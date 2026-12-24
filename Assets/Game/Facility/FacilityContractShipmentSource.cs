@@ -122,10 +122,11 @@ namespace LogistiCore.Facility
         public bool HasBackendShipment()
         {
             var snapshot = Current();
-            if (!IsTrusted(snapshot))
-                return false;
+            return IsTrusted(snapshot) && AnyWaiting(snapshot.Items);
+        }
 
-            var items = snapshot.Items;
+        bool AnyWaiting(MapJobsItem[] items)
+        {
             for (var i = 0; i < items.Length; i++)
             {
                 if (IsWaiting(items[i], out _))
@@ -133,6 +134,21 @@ namespace LogistiCore.Facility
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// True when a signed-in player's contract list is known and holds nothing a truck would load. Signed out, while the
+        /// first list still loads and after a failed read it is false. Does not allocate.
+        /// </summary>
+        public bool NothingWaiting
+        {
+            get
+            {
+                if (UsesFallback)
+                    return false;
+                var snapshot = Current();
+                return IsTrusted(snapshot) && !AnyWaiting(snapshot.Items);
+            }
         }
 
         /// <summary>

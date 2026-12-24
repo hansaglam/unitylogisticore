@@ -76,14 +76,42 @@ namespace LogistiCore.Facility
 
         public void Apply(FacilityForklift forklift, Vector3 pickup, Vector3 drop)
         {
-            if (forklift == null)
-                return;
+            if (forklift != null)
+                Apply(forklift.State, forklift.StateProgress, pickup, drop, forkLowered);
+        }
 
-            FacilityForklift.Pose(forklift.State, forklift.StateProgress, pickup, drop, out var position, out _);
+        /// <summary>
+        /// Shows an errand of <see cref="FacilityPalletErrands"/>: as loading, but the forks go right down to the dock, where the
+        /// pallet is left standing.
+        /// </summary>
+        public void ApplyErrand(FacilityForkliftState state, float progress, Vector3 pickup, Vector3 stage)
+        {
+            Apply(state, progress, pickup, stage, GroundedForks);
+        }
+
+        /// <summary>Fork height with the pallet's feet on the floor.</summary>
+        const float GroundedForks = 0f;
+
+        /// <summary>Where a pallet set down by an errand stands, from the forklift's stop.</summary>
+        public Vector3 SetDownOffset
+        {
+            get
+            {
+                if (forks == null || pallet == null)
+                    return Vector3.zero;
+                var at = forks.localPosition;
+                at.y = GroundedForks;
+                return at + pallet.transform.localPosition;
+            }
+        }
+
+        void Apply(FacilityForkliftState state, float progress, Vector3 pickup, Vector3 drop, float lowered)
+        {
+            FacilityForklift.Pose(state, progress, pickup, drop, out var position, out _);
             transform.position = position;
 
-            ApplyForks(forklift.State, forklift.StateProgress);
-            ApplyMotion(position, Time.deltaTime, forklift.State, forklift.StateProgress);
+            ApplyForks(state, progress, lowered);
+            ApplyMotion(position, Time.deltaTime, state, progress);
         }
 
         /// <summary>
@@ -223,11 +251,16 @@ namespace LogistiCore.Facility
         /// </summary>
         internal void ApplyForks(FacilityForkliftState state, float progress)
         {
+            ApplyForks(state, progress, forkLowered);
+        }
+
+        void ApplyForks(FacilityForkliftState state, float progress, float lowered)
+        {
             FacilityForklift.ForkMotion(state, progress, out var lift, out var tilt, out var carrying);
             if (forks != null)
             {
                 var local = forks.localPosition;
-                local.y = Mathf.Lerp(forkLowered, forkRaised, lift);
+                local.y = Mathf.Lerp(lowered, forkRaised, lift);
                 forks.localPosition = local;
                 forks.localRotation = Quaternion.Euler(tilt, 0f, 0f);
             }

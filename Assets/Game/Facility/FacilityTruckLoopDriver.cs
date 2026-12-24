@@ -24,7 +24,10 @@ namespace LogistiCore.Facility
     /// </para>
     /// Shipments come from the player's accepted contracts that wait to leave
     /// (<see cref="FacilityContractShipmentSource"/>, read only from the Jobs read model). Signed out, the local
-    /// <see cref="FakeFacilityContract"/> demo stands in; signed in, no made-up truck ever comes.
+    /// <see cref="FakeFacilityContract"/> demo stands in; signed in, no made-up delivery ever comes. While a signed-in player
+    /// has nothing waiting, scenery keeps the yard alive: a visitor's truck in another paint now and then
+    /// (<see cref="FacilityTruckYard.IsVisitor"/>) and a forklift with a pallet (<see cref="FacilityPalletErrands"/>); the HUD
+    /// shows neither.
     /// <see cref="SetShipmentSource"/> can replace the source.
     /// <para>
     /// While the Facility is open it refreshes the contracts itself through the map's read path
@@ -77,8 +80,10 @@ namespace LogistiCore.Facility
         static readonly System.Action RefreshContractReads = RequestContractReads;
 
         FacilityTruckYard _yard;
+        FacilityPalletErrands _errands;
         FacilityContractRefresh _refresh;
         FacilityYardRoutes _routes;
+        GameObject[] _standing;
         FacilityTruckView[] _trucks;
         FacilityForkliftView[] _forklifts;
         bool[] _truckShown;
@@ -104,6 +109,16 @@ namespace LogistiCore.Facility
             {
                 EnsureYard();
                 return _routes;
+            }
+        }
+
+        /// <summary>The forklifts' errands in a quiet yard.</summary>
+        public FacilityPalletErrands Errands
+        {
+            get
+            {
+                EnsureYard();
+                return _errands;
             }
         }
 
@@ -175,13 +190,20 @@ namespace LogistiCore.Facility
         const int BusyOpeningRamp = 2;
         const float BusyOpeningShare = 0.6f;
 
+        /// <summary>How long the visitor already stands when a quiet facility opens, seconds: it leaves while the player looks on.</summary>
+        internal const float OpeningVisitorSeconds = 6f;
+
+        /// <summary>A contract read just asked for may still bring something within this many seconds: no visitor sets off.</summary>
+        internal const float ReadSettleSeconds = 4f;
+
         void Awake()
         {
             EnsureYard();
             EnsureViews();
-            // The first look shows a truck being loaded, not an empty yard; the next one is already on the road.
-            if (Application.isPlaying)
-                _yard.BeginDocked(0, OpeningPallets);
+            // The first look shows a truck being loaded, not an empty yard; the next one is already on the road. With nothing
+            // to load a visitor stands there.
+            if (Application.isPlaying && !_yard.BeginDocked(0, OpeningPallets))
+                _yard.BeginVisitor(OpeningVisitorSeconds);
             Apply(0f);
         }
 
@@ -227,7 +249,9 @@ namespace LogistiCore.Facility
             FollowRampCount();
             AdoptOnSessionChange();
             _refresh.Tick(deltaSeconds);
+            _yard.NextReadIn = _refresh.SecondsSinceLast < ReadSettleSeconds ? 0f : _refresh.SecondsToNext;
             _yard.Step(deltaSeconds);
+            _errands.Step(deltaSeconds, _yard);
             Apply(deltaSeconds);
         }
 
@@ -322,15 +346,19 @@ namespace LogistiCore.Facility
         /// <summary>
         /// After sign-in (or any refresh of the contract, delivery or economy reads) trucks still carrying a demo
         /// shipment take the player's waiting contracts (<see cref="FacilityTruckYard.AdoptBackendShipments"/>), and once
-        /// signed in the demo trucks left over go, so the player's yard never shows a made-up delivery. One flag check per
-        /// frame; work only when it was raised.
+        /// signed in the demo trucks left over go, so the player's yard never shows a made-up delivery; signed out the visitors
+        /// go. One flag check per frame; work only when it was raised.
         /// </summary>
         void AdoptOnSessionChange()
         {
             if (!_session.Consume())
                 return;
             _yard.AdoptBackendShipments();
-            if (_yard.ShipmentSource is FacilityContractShipmentSource contracts && !contracts.UsesFallback)
+            if (!(_yard.ShipmentSource is FacilityContractShipmentSource contracts))
+                return;
+            if (contracts.UsesFallback)
+                _yard.RemoveVisitors();
+            else
                 _yard.RemoveDemoTrucks();
         }
 
@@ -373,6 +401,7 @@ namespace LogistiCore.Facility
             _yard = new FacilityTruckYard(timings, new FacilityContractShipmentSource(), DemoRampCount, _routes);
             _routes = _yard.Routes;
             _yard.TruckDeparted += OnTruckDeparted;
+            _errands = new FacilityPalletErrands(timings);
             var interval = Mathf.Max(FacilityContractRefresh.DefaultMinGapSeconds, Seconds(refreshSeconds));
             _refresh = new FacilityContractRefresh(interval, FacilityContractRefresh.DefaultMinGapSeconds, RefreshContractReads);
 
@@ -416,6 +445,19 @@ namespace LogistiCore.Facility
                 {
                     _forkliftShown[i] = _forklifts[i].gameObject.activeSelf;
                 }
+
+                // The pallet an errand leaves on each dock.
+                if (forklift.Pallet != null)
+                {
+                    _standing = new GameObject[_forklifts.Length];
+                    for (var i = 0; i < _standing.Length; i++)
+                    {
+                        _standing[i] = Instantiate(forklift.Pallet, parent);
+                        _standing[i].name = "StandingPallet " + (i + 1);
+                        _standing[i].transform.position = _routes.ForkliftStage(i) + forklift.SetDownOffset;
+                        _standing[i].SetActive(false);
+                    }
+                }
             }
         }
 
@@ -433,6 +475,8 @@ namespace LogistiCore.Facility
                     {
                         _trucks[i].gameObject.SetActive(show);
                         _truckShown[i] = show;
+                        if (appeared)
+                            Paint(i);
                     }
 
                     if (show)
@@ -455,10 +499,30 @@ namespace LogistiCore.Facility
                         _forkliftShown[r] = show;
                     }
 
-                    if (show)
+                    if (show && _errands.IsOut(r))
+                    {
+                        _errands.Pose(r, out var state, out var progress);
+                        _forklifts[r].ApplyErrand(state, progress, _routes.ForkliftPickup(r), _routes.ForkliftStage(r));
+                    }
+                    else if (show)
+                    {
                         _forklifts[r].Apply(_yard.RampForklift(r), _routes.ForkliftPickup(r), _routes.ForkliftDrop(r));
+                    }
+
+                    var stands = show && _errands.PalletStands(r);
+                    if (_standing != null && _standing[r].activeSelf != stands)
+                        _standing[r].SetActive(stands);
                 }
             }
+        }
+
+        /// <summary>The player's trucks wear their own paint; a visitor another one, so it is not taken for a delivery.</summary>
+        void Paint(int index)
+        {
+            if (_yard.IsVisitor(index))
+                _trucks[index].SetCabPaint((_yard.TruckSlot(index) & 1) == 0 ? FacilityYardDecor.PaintGreen : FacilityYardDecor.PaintBlue);
+            else
+                _trucks[index].ClearCabPaint();
         }
 
         /// <summary>Where yard truck <paramref name="index"/> stands now and where its cab points.</summary>

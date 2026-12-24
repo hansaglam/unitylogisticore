@@ -102,6 +102,18 @@ namespace LogistiCore.Facility
         public const int MaxRamps = FacilityV3Layout.MaxRamps;
         public const int PlaceCount = MaxRamps * 2;
 
+        /// <summary>
+        /// Waiting places a visitor uses, from the ramps outwards: all but the one next to the gate, so the gate stays in clear
+        /// view.
+        /// </summary>
+        public const int VisitorPlaces = MaxRamps - 1;
+
+        /// <summary>
+        /// How far behind the dock's edge the forklift stops to leave a pallet on the dock, metres: the pallet then stands
+        /// clear of the dock leveler.
+        /// </summary>
+        public const float StageBehindEdge = 2.9f;
+
         // Dock swing shapes for the v3.1 layout (see FacilitySwing): rear offset on the lane, end offset, then the
         // rear-y, rear-x and turn exponents. Solved for at least 0.3 m clearance to neighbouring parked trucks.
         static readonly float[] BackInShape = { -5.8089f, 0.7531f, 2.1606f, 1.6704f, 0.4896f };
@@ -111,10 +123,12 @@ namespace LogistiCore.Facility
         readonly FacilityYardMove[] _arrive = new FacilityYardMove[PlaceCount];
         readonly FacilityYardMove[] _waitToBay = new FacilityYardMove[MaxRamps * MaxRamps];
         readonly FacilityYardMove[] _departure = new FacilityYardMove[MaxRamps];
+        readonly FacilityYardMove[] _waitDeparture = new FacilityYardMove[VisitorPlaces];
         readonly ulong[][] _parkedClaims = new ulong[PlaceCount][];
         readonly Vector2[] _parked = new Vector2[PlaceCount];
         readonly Vector3[] _forkliftDrop = new Vector3[MaxRamps];
         readonly Vector3[] _forkliftPickup = new Vector3[MaxRamps];
+        readonly Vector3[] _forkliftStage = new Vector3[MaxRamps];
         readonly Vector3[] _doors = new Vector3[MaxRamps];
 
         public FacilityYardRoutes(FacilityPlotLayout layout, float forwardSpeed = DefaultForwardSpeed, float reverseSpeed = DefaultReverseSpeed)
@@ -157,6 +171,7 @@ namespace LogistiCore.Facility
                 _doors[r] = ToWorld(new Vector2(x, face + FacilityStructureModels.GaugeAnchorOut), FacilityStructureModels.GaugeAnchorHeight);
                 _forkliftDrop[r] = ToWorld(new Vector2(x, edge - 0.5f), FacilityStructureModels.DockHeight);
                 _forkliftPickup[r] = ToWorld(new Vector2(x, edge - 6.5f), FacilityStructureModels.DockHeight);
+                _forkliftStage[r] = ToWorld(new Vector2(x, edge - StageBehindEdge), FacilityStructureModels.DockHeight);
             }
 
             for (var place = 0; place < PlaceCount; place++)
@@ -169,7 +184,10 @@ namespace LogistiCore.Facility
             }
 
             for (var r = 0; r < MaxRamps; r++)
-                _departure[r] = Move(DeparturePath(r), BayPlace(r), -1);
+                _departure[r] = Move(DeparturePath(BayPlace(r)), BayPlace(r), -1);
+
+            for (var s = 0; s < VisitorPlaces; s++)
+                _waitDeparture[s] = Move(DeparturePath(WaitingPlace(s)), WaitingPlace(s), -1);
         }
 
         public FacilityPlotLayout Layout { get; }
@@ -229,6 +247,9 @@ namespace LogistiCore.Facility
 
         public FacilityYardMove Departure(int ramp) => _departure[Mathf.Clamp(ramp, 0, MaxRamps - 1)];
 
+        /// <summary>A visitor's way off the site from waiting place <paramref name="slot"/> (0-based, below <see cref="VisitorPlaces"/>).</summary>
+        public FacilityYardMove WaitingDeparture(int slot) => _waitDeparture[Mathf.Clamp(slot, 0, VisitorPlaces - 1)];
+
         /// <summary>World position of a truck docked at <paramref name="ramp"/> (0-based).</summary>
         public Vector3 Docked(int ramp) => ToWorld(ParkedRoot(BayPlace(ramp)));
 
@@ -247,6 +268,9 @@ namespace LogistiCore.Facility
         public Vector3 ForkliftPickup(int ramp) => _forkliftPickup[Mathf.Clamp(ramp, 0, MaxRamps - 1)];
 
         public Vector3 ForkliftDrop(int ramp) => _forkliftDrop[Mathf.Clamp(ramp, 0, MaxRamps - 1)];
+
+        /// <summary>Where the forklift stops to leave a pallet on the dock (<see cref="FacilityPalletErrands"/>).</summary>
+        public Vector3 ForkliftStage(int ramp) => _forkliftStage[Mathf.Clamp(ramp, 0, MaxRamps - 1)];
 
         /// <summary>A yard point on the ground of the facility world (height <paramref name="height"/> above the plot).</summary>
         public Vector3 ToWorld(Vector2 yard, float height = 0f)
@@ -351,10 +375,9 @@ namespace LogistiCore.Facility
                 .Build();
         }
 
-        /// <summary>Forward out of the bay onto the exit lane heading west, out through the gate and down the main road.</summary>
-        FacilityYardPath DeparturePath(int ramp)
+        /// <summary>Forward out of the bay or waiting place onto the exit lane heading west, out through the gate and down the main road.</summary>
+        FacilityYardPath DeparturePath(int place)
         {
-            var place = BayPlace(ramp);
             var swing = DepartSwing(place);
             swing.Pose(1f, out var swingStart, out _);
             return Builder(ParkedRoot(place))

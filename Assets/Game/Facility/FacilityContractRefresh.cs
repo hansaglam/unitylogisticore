@@ -50,6 +50,9 @@ namespace LogistiCore.Facility
 
         public float SecondsSinceLast => _sinceLast;
 
+        /// <summary>Seconds until the next refresh, as far as is known now.</summary>
+        public float SecondsToNext => Math.Max(0f, (_pending ? MinGapSeconds : IntervalSeconds) - _sinceLast);
+
         /// <summary>Asks for a refresh as soon as the minimum gap allows. Repeated requests merge into one.</summary>
         public void RequestSoon()
         {

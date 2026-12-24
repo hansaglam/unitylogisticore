@@ -54,6 +54,8 @@ namespace LogistiCore.Facility
         [SerializeField] Renderer[] liveryRenderers;
 
         MaterialPropertyBlock _block;
+        Renderer[] _paintRenderers;
+        int[] _paintSlots;
 
         bool _partsBound;
         bool _cabBound;
@@ -147,9 +149,75 @@ namespace LogistiCore.Facility
             }
         }
 
+        /// <summary>The material of the cab's painted panels, in whatever cab model the slot holds.</summary>
+        public const string CabPaintMaterial = "FacilityTruckCab";
+
+        /// <summary>
+        /// Paints the cab for a truck that is not the player's (a visitor of a quiet yard), without a material instance.
+        /// Allocates the first time only.
+        /// </summary>
+        public void SetCabPaint(Color paint)
+        {
+            EnsurePaint();
+            if (_block == null)
+                _block = new MaterialPropertyBlock();
+            for (var i = 0; i < _paintRenderers.Length; i++)
+            {
+                _block.Clear();
+                _block.SetColor(BaseColorId, paint);
+                _paintRenderers[i].SetPropertyBlock(_block, _paintSlots[i]);
+            }
+
+            CabPainted = _paintRenderers.Length > 0;
+        }
+
+        /// <summary>Gives the cab the player's own paint back.</summary>
+        public void ClearCabPaint()
+        {
+            if (!CabPainted)
+                return;
+            for (var i = 0; i < _paintRenderers.Length; i++)
+            {
+                if (_paintRenderers[i] != null)
+                    _paintRenderers[i].SetPropertyBlock(null, _paintSlots[i]);
+            }
+
+            CabPainted = false;
+        }
+
+        /// <summary>Whether the cab wears another paint than the player's.</summary>
+        public bool CabPainted { get; private set; }
+
+        void EnsurePaint()
+        {
+            if (_paintRenderers != null)
+                return;
+            var renderers = new List<Renderer>();
+            var slots = new List<int>();
+            if (cab != null)
+            {
+                foreach (var part in cab.GetComponentsInChildren<Renderer>(true))
+                {
+                    var materials = part.sharedMaterials;
+                    for (var m = 0; m < materials.Length; m++)
+                    {
+                        if (materials[m] == null || !string.Equals(materials[m].name, CabPaintMaterial, StringComparison.Ordinal))
+                            continue;
+                        renderers.Add(part);
+                        slots.Add(m);
+                    }
+                }
+            }
+
+            _paintRenderers = renderers.ToArray();
+            _paintSlots = slots.ToArray();
+        }
+
         public void OnModelSlotRebuilt(FacilityModelSlot slot)
         {
             _partsBound = false;
+            _paintRenderers = null;
+            CabPainted = false;
         }
 
         /// <summary>

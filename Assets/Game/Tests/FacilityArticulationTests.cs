@@ -30,6 +30,8 @@ namespace LogistiCore.Tests
 
             for (var ramp = 0; ramp < FacilityYardRoutes.MaxRamps; ramp++)
                 yield return routes.Departure(ramp);
+            for (var slot = 0; slot < FacilityYardRoutes.VisitorPlaces; slot++)
+                yield return routes.WaitingDeparture(slot);
         }
 
         [Test]

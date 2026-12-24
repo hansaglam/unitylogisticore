@@ -43,6 +43,10 @@ namespace LogistiCore.Facility
     /// <item>With more active ramps a truck takes more pallets (<see cref="FacilityLoopTimings.PalletsFor"/>), so several
     /// load at once and a big yard is busier.</item>
     /// <item>A contract never has two trucks on site at once (demo shipments excepted).</item>
+    /// <item>While the yard is quiet (<see cref="IsQuiet"/>: signed in, no contract waits to leave) a visitor
+    /// (<see cref="IsVisitor"/>) drives in now and then, stands at a waiting place and leaves. It is scenery: no shipment, never
+    /// at a ramp, not in the waiting line, not counted as served. The player's own trucks go first: a visitor sets off only
+    /// while none of them is on site or waits outside, and where it stands it is in nobody's way.</item>
     /// </list>
     /// Time only moves through <see cref="Step"/>, which lands every transition at its exact time, so stepping 1 s once or
     /// 0.1 s ten times ends in the same state. Presentation only: no economy value is decided here; the shipments come
@@ -61,6 +65,9 @@ namespace LogistiCore.Facility
 
         /// <summary>One truck per ramp plus one per waiting place.</summary>
         public const int MaxTrucks = MaxRamps * 2;
+
+        /// <summary>With this many active ramps or more two visitors may be on site at once.</summary>
+        public const int BusyVisitorRamps = 4;
 
         /// <summary>Longer steps are cut to this, so a long pause does not run hundreds of trucks at once.</summary>
         public const float MaxStepSeconds = 60f;
@@ -82,6 +89,9 @@ namespace LogistiCore.Facility
             public int FromSlot = -1;
             public bool Loaded;
             public long LoadedOrder;
+
+            /// <summary>Scenery: it carries no shipment and never docks.</summary>
+            public bool Visitor;
 
             /// <summary>Pallets that fill it, set as its loading starts (<see cref="FacilityLoopTimings.PalletsFor"/>).</summary>
             public int Pallets = 1;
@@ -112,6 +122,8 @@ namespace LogistiCore.Facility
         long _loadedCounter;
         long _freedCounter;
         bool _blocked;
+        float _visitorWait;
+        int _visitorTurn;
 
         public FacilityTruckYard(FacilityLoopTimings timings, IFacilityShipmentSource source, int rampCount = DefaultRamps, FacilityYardRoutes routes = null)
         {
@@ -188,6 +200,57 @@ namespace LogistiCore.Facility
                 return count;
             }
         }
+
+        // ----- Visitors (scenery) -----
+
+        /// <summary>
+        /// True while the player's yard has nothing to do: someone is signed in, their contract list is known, none of it waits
+        /// to leave and no truck of theirs is on site. Only then does scenery move. Does not allocate.
+        /// </summary>
+        public bool IsQuiet
+        {
+            get
+            {
+                for (var i = 0; i < MaxTrucks; i++)
+                {
+                    if (_trucks[i].State != FacilityYardTruckState.Inactive && !_trucks[i].Visitor)
+                        return false;
+                }
+
+                return _source is FacilityContractShipmentSource contracts && contracts.NothingWaiting;
+            }
+        }
+
+        /// <summary>
+        /// Seconds until the player's contracts are read again, kept by the caller (infinite when it does not know). A visitor
+        /// sets off only when its whole drive is over before that, so a contract that turns up never finds one on the lanes.
+        /// </summary>
+        public float NextReadIn { get; set; } = float.PositiveInfinity;
+
+        /// <summary>Whether a truck on site is scenery: it has no shipment, so there is nothing to show about it.</summary>
+        public bool IsVisitor(int truck)
+        {
+            return ValidTruck(truck) && _trucks[truck].Visitor;
+        }
+
+        /// <summary>Visitors on site now.</summary>
+        public int VisitorCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < MaxTrucks; i++)
+                {
+                    if (_trucks[i].Visitor)
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Visitors at most on site at once with <paramref name="ramps"/> active ramps.</summary>
+        public static int MaxVisitors(int ramps) => ramps >= BusyVisitorRamps ? 2 : 1;
 
         // ----- Focus (the HUD's truck) -----
 
@@ -472,6 +535,22 @@ namespace LogistiCore.Facility
             return true;
         }
 
+        /// <summary>
+        /// Puts a visitor at its waiting place at once, <paramref name="stood"/> seconds into its stay, so a quiet yard does not
+        /// open empty. False unless the yard is quiet (<see cref="IsQuiet"/>) and has no visitor yet.
+        /// </summary>
+        public bool BeginVisitor(float stood)
+        {
+            if (VisitorCount > 0 || !IsQuiet)
+                return false;
+            var index = AddVisitor(VisitorSlot());
+            if (index < 0)
+                return false;
+            Enter(index, FacilityYardTruckState.Queued);
+            _trucks[index].Elapsed = Mathf.Clamp(stood, 0f, FacilityLoopTimings.VisitorStaySeconds);
+            return true;
+        }
+
         /// <summary>The docked truck's forklift starts; how much it loads depends on the ramps active now.</summary>
         void BeginLoading(Truck truck)
         {
@@ -509,6 +588,18 @@ namespace LogistiCore.Facility
                             step = boundary;
                     }
                 }
+
+                for (var i = 0; i < MaxTrucks; i++)
+                {
+                    if (!_trucks[i].Visitor || _trucks[i].State != FacilityYardTruckState.Queued)
+                        continue;
+                    var stay = FacilityLoopTimings.VisitorStaySeconds - _trucks[i].Elapsed;
+                    if (stay > 0f && stay < step)
+                        step = stay;
+                }
+
+                if (_visitorWait > 0f && _visitorWait < step)
+                    step = _visitorWait;
 
                 for (var r = 0; r < MaxRamps; r++)
                 {
@@ -565,6 +656,9 @@ namespace LogistiCore.Facility
 
             if (_gateElapsed < _timings.ArrivalGapSeconds)
                 _gateElapsed = Mathf.Min(_timings.ArrivalGapSeconds, _gateElapsed + step);
+            if (_visitorWait > 0f)
+                _visitorWait = Mathf.Max(0f, _visitorWait - step);
+            NextReadIn -= step;
         }
 
         void CompleteDue()
@@ -611,7 +705,8 @@ namespace LogistiCore.Facility
                 {
                     case FacilityYardTruckState.ToQueue:
                         Enter(i, FacilityYardTruckState.Queued);
-                        QueueChanged?.Invoke();
+                        if (!truck.Visitor)
+                            QueueChanged?.Invoke();
                         break;
                     case FacilityYardTruckState.ToDock:
                         Enter(i, FacilityYardTruckState.Docked);
@@ -644,7 +739,11 @@ namespace LogistiCore.Facility
         void Depart(int index)
         {
             var shipment = _trucks[index].Shipment;
+            var visitor = _trucks[index].Visitor;
             Clear(index);
+            _visitorWait = FacilityLoopTimings.VisitorGapSeconds;
+            if (visitor)
+                return;
             _trucksServed++;
             TruckDeparted?.Invoke(shipment);
         }
@@ -663,12 +762,14 @@ namespace LogistiCore.Facility
             truck.Slot = -1;
             truck.FromSlot = -1;
             truck.Loaded = false;
+            truck.Visitor = false;
             UpdateFocus();
         }
 
         /// <summary>
         /// Starts every move that may start now, in priority order: loaded trucks leave, then one truck docks (the first in
-        /// the waiting line, or one from the gate when nobody waits), then a new truck drives to a waiting place.
+        /// the waiting line, or one from the gate when nobody waits), then a new truck drives to a waiting place, then, in a
+        /// quiet yard, a visitor.
         /// </summary>
         void Dispatch()
         {
@@ -681,6 +782,101 @@ namespace LogistiCore.Facility
             queueChanged |= DispatchToQueue();
             if (queueChanged)
                 QueueChanged?.Invoke();
+            DispatchVisitors();
+        }
+
+        /// <summary>
+        /// A visitor whose stay is over leaves, else a new one drives in when the gap has passed. Both only while the yard is
+        /// quiet and stays so for the drive (<see cref="NextReadIn"/>), so a visitor is never in front of the player's own
+        /// truck; one that stands when their contract turns up stays where it is until their trucks are gone.
+        /// </summary>
+        void DispatchVisitors()
+        {
+            var leaving = -1;
+            var count = 0;
+            for (var i = 0; i < MaxTrucks; i++)
+            {
+                var truck = _trucks[i];
+                if (!truck.Visitor)
+                    continue;
+                count++;
+                if (truck.State == FacilityYardTruckState.Queued && truck.Elapsed >= FacilityLoopTimings.VisitorStaySeconds
+                    && (leaving < 0 || truck.Elapsed > _trucks[leaving].Elapsed))
+                    leaving = i;
+            }
+
+            if (leaving < 0 && (_visitorWait > 0f || count >= MaxVisitors(_rampCount)))
+                return;
+            if (!IsQuiet)
+                return;
+
+            if (leaving >= 0)
+            {
+                var truck = _trucks[leaving];
+                var exit = _routes.WaitingDeparture(truck.Slot);
+                if (exit.Duration > NextReadIn)
+                    return;
+                if (!IsClear(exit.Claim.Full, leaving))
+                {
+                    _blocked = true;
+                    return;
+                }
+
+                _slotTruck[truck.Slot] = -1;
+                truck.Slot = -1;
+                Start(leaving, FacilityYardTruckState.Departing, exit);
+                return;
+            }
+
+            var slot = VisitorSlot();
+            if (slot < 0)
+                return;
+            var move = _routes.GateToWaiting(slot);
+            if (move.Duration > NextReadIn)
+                return;
+            if (!IsClear(move.Claim.Full, -1))
+            {
+                _blocked = true;
+                return;
+            }
+
+            var index = AddVisitor(slot);
+            if (index >= 0)
+                Start(index, FacilityYardTruckState.ToQueue, move);
+        }
+
+        /// <summary>Takes a free truck as a visitor for waiting place <paramref name="slot"/>; its index, or -1.</summary>
+        int AddVisitor(int slot)
+        {
+            var index = slot >= 0 ? FreeTruck() : -1;
+            if (index < 0)
+                return -1;
+            var truck = _trucks[index];
+            truck.Visitor = true;
+            truck.Shipment = null;
+            truck.Slot = slot;
+            truck.FromSlot = -1;
+            _slotTruck[slot] = index;
+            _visitorTurn++;
+            _visitorWait = FacilityLoopTimings.VisitorGapSeconds;
+            return index;
+        }
+
+        /// <summary>
+        /// The next visitor's waiting place, or -1: they take turns, starting away from the ramps, where the player's own
+        /// trucks wait last.
+        /// </summary>
+        int VisitorSlot()
+        {
+            var places = Mathf.Min(_rampCount, FacilityYardRoutes.VisitorPlaces);
+            for (var i = 0; i < places; i++)
+            {
+                var slot = places - 1 - (_visitorTurn + i) % places;
+                if (_slotTruck[slot] < 0)
+                    return slot;
+            }
+
+            return -1;
         }
 
         /// <summary>Loaded trucks leave in the order they finished; returns true while one still waits for its way out.</summary>
@@ -829,11 +1025,24 @@ namespace LogistiCore.Facility
         /// </summary>
         public int RemoveDemoTrucks()
         {
+            return Remove(visitors: false);
+        }
+
+        /// <summary>Takes the visitors off the site at once: signed out, the demo has the yard to itself. Returns how many.</summary>
+        public int RemoveVisitors()
+        {
+            return Remove(visitors: true);
+        }
+
+        int Remove(bool visitors)
+        {
             var removed = 0;
             for (var i = 0; i < MaxTrucks; i++)
             {
                 var truck = _trucks[i];
-                if (truck.State == FacilityYardTruckState.Inactive || truck.Shipment == null || !truck.Shipment.IsDemo)
+                if (truck.State == FacilityYardTruckState.Inactive || truck.Visitor != visitors)
+                    continue;
+                if (!visitors && (truck.Shipment == null || !truck.Shipment.IsDemo))
                     continue;
 
                 for (var q = _queueCount - 1; q >= 0; q--)
@@ -850,7 +1059,7 @@ namespace LogistiCore.Facility
                 removed++;
             }
 
-            if (removed > 0)
+            if (removed > 0 && !visitors)
                 QueueChanged?.Invoke();
             return removed;
         }

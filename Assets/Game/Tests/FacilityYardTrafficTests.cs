@@ -45,10 +45,14 @@ namespace LogistiCore.Tests
 
             for (var r = 0; r < FacilityYardRoutes.MaxRamps; r++)
                 yield return new object[] { "depart " + r, 200 + r };
+            for (var s = 0; s < FacilityYardRoutes.VisitorPlaces; s++)
+                yield return new object[] { "visitor leaves " + s, 300 + s };
         }
 
         static FacilityYardMove MoveFor(FacilityYardRoutes routes, int code)
         {
+            if (code >= 300)
+                return routes.WaitingDeparture(code - 300);
             if (code >= 200)
                 return routes.Departure(code - 200);
             if (code >= 100)

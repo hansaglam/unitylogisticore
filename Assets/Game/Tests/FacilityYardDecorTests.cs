@@ -40,6 +40,8 @@ namespace LogistiCore.Tests
 
             for (var r = 0; r < FacilityYardRoutes.MaxRamps; r++)
                 moves.Add(routes.Departure(r));
+            for (var s = 0; s < FacilityYardRoutes.VisitorPlaces; s++)
+                moves.Add(routes.WaitingDeparture(s));
 
             var boxes = new List<FacilityYardBox>();
             foreach (var move in moves)

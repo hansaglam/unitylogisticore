@@ -8,7 +8,8 @@ namespace LogistiCore.Facility
     /// ramps and the built ones). It rolls up while its ramp's truck backs on, stays up while the truck is at the ramp
     /// and while the ramp's forklift is still out, and rolls down after (<see cref="WantsOpen"/>), timed by the yard's
     /// ramp state (<see cref="OpenLeadSeconds"/> before the truck stands there, down <see cref="CloseDelaySeconds"/> after
-    /// it leaves, easing at the stops). The door's top edge never moves, so the ramp gauge anchored there stays put.
+    /// it leaves, easing at the stops), and for a forklift's errand in a quiet yard (<see cref="FacilityPalletErrands"/>).
+    /// The door's top edge never moves, so the ramp gauge anchored there stays put.
     /// <para>
     /// It finds the scene's truck loop once, and its ramp by its position (<see cref="FacilityYardRoutes.Door"/>). Moves
     /// only while the door is rolling; no allocation per frame.
@@ -146,7 +147,7 @@ namespace LogistiCore.Facility
             if (_ramp < 0)
                 FindRamp(deltaSeconds);
 
-            var wanted = _driver != null && WantsOpen(_driver.Yard, _ramp);
+            var wanted = _driver != null && (WantsOpen(_driver.Yard, _ramp) || _driver.Errands.IsOut(_ramp));
             var open = HoldOpen(wanted, ref _closeHold, deltaSeconds);
 
             var before = _openness;

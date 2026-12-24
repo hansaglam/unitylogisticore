@@ -163,6 +163,10 @@ namespace LogistiCore.Facility
         public const float PalletLayerHeight = 1f;
 
         /// <summary>Cab (or van) and trailer colour pairs for the parked vehicles.</summary>
+        /// <summary>Paints of the trucks that are not the player's: the parked ones and the visitors of a quiet yard.</summary>
+        public static readonly Color PaintBlue = new Color(0.18f, 0.34f, 0.66f);
+        public static readonly Color PaintGreen = new Color(0.22f, 0.48f, 0.30f);
+
         public const int LiveryCount = 5;
 
         /// <summary>A parked van's footprint half size: 5.6 m long, 2.1 m wide (<see cref="FacilityModelKit.VanSize"/>).</summary>
