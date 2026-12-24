@@ -276,7 +276,8 @@ namespace LogistiCore.Facility
                 target.H,
                 build.Locked,
                 build.LimitReached,
-                ToEffects(build.Effects));
+                ToEffects(build.Effects),
+                build.Slot);
         }
 
         /// <summary>The effects the backend lists (non-zero), in the contract's key order.</summary>

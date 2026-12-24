@@ -1,4 +1,5 @@
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -47,6 +48,7 @@ namespace LogistiCore.UI
         FacilityBuildPanel _buildPanel;
         FacilityStaffPanel _staffPanel;
         FacilityEarningsButton _earnings;
+        FacilityInfoCard _info;
         int _staffGeneration = -1;
         LogistiCore.Facility.FacilityMomentView _moments;
         readonly LogistiCore.Facility.FacilitySessionSignal _session = new LogistiCore.Facility.FacilitySessionSignal();
@@ -69,6 +71,7 @@ namespace LogistiCore.UI
         public FacilityStaffPanel StaffPanel => _staffPanel;
         internal LogistiCore.Facility.FacilityMomentView Moments => _moments;
         internal FacilityEarningsButton EarningsButton => _earnings;
+        internal FacilityInfoCard InfoCard => _info;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -148,6 +151,7 @@ namespace LogistiCore.UI
 
             ApplyCurrentScreen();
             SyncOpening();
+            SyncInfo();
             SyncHud();
             SyncMoments();
             OpenArrivalPanel();
@@ -252,7 +256,98 @@ namespace LogistiCore.UI
                 count = _earnings.Collect(_surfaces, count);
             if (_hud != null)
                 count = _hud.CollectLabels(_surfaces, count);
-            _moments.SetSurroundings(_surfaces, count, covered);
+            _moments.SetSurroundings(_surfaces, count, covered, _info != null ? _info.ScreenRect : default);
+        }
+
+        bool PanelOpen => (_buildPanel != null && _buildPanel.CoversHud) || (_staffPanel != null && _staffPanel.IsOpen);
+
+        /// <summary>
+        /// A tap on the scene that met no moment: the info card opens on the ramp, the ramp place or the building under it,
+        /// and closes on the same thing again or on anything else.
+        /// </summary>
+        internal void OnSceneTap(Vector2 screen)
+        {
+            if (_info == null || PanelOpen)
+                return;
+
+            var pick = PickAt(screen);
+            if (pick.Kind == FacilityPickKind.None || (_info.IsOpen && _info.Shown.Equals(pick)))
+            {
+                _info.Close();
+                return;
+            }
+
+            if (_hud != null)
+                _hud.SetShipmentExpanded(false);
+            _info.Show(pick, screen);
+            SyncInfo();
+            if (Application.isPlaying)
+                UiSoundPlayer.Play(this, UiSoundCue.Select);
+        }
+
+        internal FacilityPick PickAt(Vector2 screen)
+        {
+            var source = _hud != null ? _hud.Source : null;
+            if (source == null)
+                return default;
+
+            var ramps = source.RampCount;
+            var trucks = 0;
+            for (var i = 0; i < ramps; i++)
+            {
+                // A ramp's label belongs to its ramp, whatever is behind it.
+                if (_hud.GaugeVisible(i) && _hud.GaugeScreenRect(i).Contains(screen))
+                    return new FacilityPick(FacilityPickKind.Ramp, i + 1);
+                if (source.TryGetRamp(i, out var ramp) && ramp.HasTruck)
+                    trucks |= 1 << i;
+            }
+
+            var build = _buildPanel != null ? _buildPanel.Shown : null;
+            var scene = new FacilityPickScene
+            {
+                Layout = FacilityPlotLayout.Default,
+                Ramps = ramps,
+                Trucks = trucks,
+                SiteSlot = FacilityInfoCard.SiteSlot(build, ramps),
+                ColdRoom = ColdRoomBuilt(build)
+            };
+            return FacilityPicker.At(_hud.BoundCamera, screen, _width, _height, _hud.Metrics.Point, scene);
+        }
+
+        static bool ColdRoomBuilt(IFacilityBuildSource build)
+        {
+            for (var i = 0; build != null && i < build.OptionCount; i++)
+            {
+                var option = build.GetOption(i);
+                if (option.StructureType == FacilityBuildTypes.ColdRoom)
+                    return option.LimitReached && !(build.TryGetConstruction(out var site) && site.StructureType == FacilityBuildTypes.ColdRoom);
+            }
+
+            return false;
+        }
+
+        /// <summary>The info card's frame: it steps aside for the panels and the open shipment card, and follows its sources.</summary>
+        internal void SyncInfo()
+        {
+            if (_info == null || !_info.IsOpen)
+                return;
+            if (PanelOpen || (_hud != null && _hud.ShipmentExpanded))
+            {
+                _info.Close();
+                return;
+            }
+
+            var count = _buildPanel != null ? _buildPanel.CollectSurfaces(_avoid) : 0;
+            if (_staffPanel != null)
+                count = _staffPanel.CollectSurfaces(_avoid, count);
+            if (_earnings != null)
+                count = _earnings.Collect(_avoid, count);
+            _info.Sync(
+                _hud != null ? _hud.Source : null,
+                _buildPanel != null ? _buildPanel.Shown : null,
+                _staffPanel != null ? _staffPanel.Source : null,
+                _avoid,
+                count);
         }
 
         /// <summary>
@@ -286,6 +381,8 @@ namespace LogistiCore.UI
                 count = _staffPanel.CollectSurfaces(_avoid, count);
             if (_earnings != null)
                 count = _earnings.Collect(_avoid, count);
+            if (_info != null)
+                count = _info.Collect(_avoid, count);
             _hud.SetAvoidRects(_avoid, count);
             _hud.BindBuild(_buildPanel.Shown);
         }
@@ -313,6 +410,16 @@ namespace LogistiCore.UI
                 _hud.transform.SetAsFirstSibling();
             // The moment marks are the HUD's last child: over its labels, under every panel.
             _moments = LogistiCore.Facility.FacilityMomentView.Attach(_hud != null ? (RectTransform)_hud.transform : root);
+            if (_moments != null)
+                _moments.TapMissed += OnSceneTap;
+            // Over the marks, under every panel.
+            _info = FacilityInfoCard.Attach(_hud != null ? (RectTransform)_hud.transform : root);
+            if (_info != null)
+                _info.BuildAsked += () =>
+                {
+                    if (_buildPanel != null)
+                        _buildPanel.OpenList();
+                };
             // Over the HUD, under the bars.
             _buildPanel = FacilityBuildPanel.Attach(root, font);
             if (_buildPanel != null)
@@ -516,6 +623,8 @@ namespace LogistiCore.UI
                 _earnings.Apply(_staffPanel.Metrics);
             if (_moments != null)
                 _moments.Apply(screenWidth, screenHeight, safeArea);
+            if (_info != null && _hud != null)
+                _info.Apply(_hud.Metrics);
             SyncHud();
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);

@@ -2507,6 +2507,46 @@ MonoBehaviour:
     m_Localized: Founder
     m_Metadata:
       m_Items: []
+  - m_Id: 17944557980127232
+    m_Localized: Ramp {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487360
+    m_Localized: Ramp place {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487361
+    m_Localized: Warehouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487362
+    m_Localized: Truck is docking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487363
+    m_Localized: No truck at this ramp right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487364
+    m_Localized: Ramp {0} is built first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487365
+    m_Localized: Price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487366
+    m_Localized: Build time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487367
+    m_Localized: Company level needed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487368
+    m_Localized: Adds
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

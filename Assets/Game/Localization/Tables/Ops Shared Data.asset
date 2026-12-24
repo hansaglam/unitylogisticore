@@ -2503,6 +2503,46 @@ MonoBehaviour:
     m_Key: ops.founder.badge
     m_Metadata:
       m_Items: []
+  - m_Id: 17944557980127232
+    m_Key: ops.facility.info.ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487360
+    m_Key: ops.facility.info.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487361
+    m_Key: ops.facility.info.building
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487362
+    m_Key: ops.facility.info.docking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487363
+    m_Key: ops.facility.info.free_note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487364
+    m_Key: ops.facility.info.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487365
+    m_Key: ops.facility.info.price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487366
+    m_Key: ops.facility.info.time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487367
+    m_Key: ops.facility.info.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487368
+    m_Key: ops.facility.info.gain
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

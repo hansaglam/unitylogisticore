@@ -54,6 +54,19 @@ namespace LogistiCore.Localization
         public const string FacilityRampsLoading = "ops.facility.ramps.loading";
         public const string FacilityRampsDocking = "ops.facility.ramps.docking";
         public const string FacilityRampsFree = "ops.facility.ramps.free";
+
+        // 24 Dec: the facility info card (a tap on a ramp, a ramp place or the building).
+        public const string FacilityInfoRamp = "ops.facility.info.ramp";
+        public const string FacilityInfoPlace = "ops.facility.info.place";
+        public const string FacilityInfoBuilding = "ops.facility.info.building";
+        public const string FacilityInfoDocking = "ops.facility.info.docking";
+        public const string FacilityInfoFreeNote = "ops.facility.info.free_note";
+        public const string FacilityInfoLater = "ops.facility.info.later";
+        public const string FacilityInfoPrice = "ops.facility.info.price";
+        public const string FacilityInfoTime = "ops.facility.info.time";
+        public const string FacilityInfoLevel = "ops.facility.info.level";
+        public const string FacilityInfoGain = "ops.facility.info.gain";
+
         public const string FleetDutyActive = "ops.fleet.duty.active";
         public const string FleetDutyOnDelivery = "ops.fleet.duty.on_delivery";
         public const string FleetDutyMaintenance = "ops.fleet.duty.maintenance";
@@ -974,6 +987,16 @@ namespace LogistiCore.Localization
             FacilityRampsLoading,
             FacilityRampsDocking,
             FacilityRampsFree,
+            FacilityInfoRamp,
+            FacilityInfoPlace,
+            FacilityInfoBuilding,
+            FacilityInfoDocking,
+            FacilityInfoFreeNote,
+            FacilityInfoLater,
+            FacilityInfoPrice,
+            FacilityInfoTime,
+            FacilityInfoLevel,
+            FacilityInfoGain,
             FleetDutyActive,
             FleetDutyOnDelivery,
             FleetDutyMaintenance,
@@ -1527,6 +1550,16 @@ namespace LogistiCore.Localization
             new Line(FacilityRampsLoading, "{0} loading", "{0} yükleniyor", "{0} in Beladung"),
             new Line(FacilityRampsDocking, "{0} docking", "{0} yanaşıyor", "{0} beim Andocken"),
             new Line(FacilityRampsFree, "{0} free", "{0} boş", "{0} frei"),
+            new Line(FacilityInfoRamp, "Ramp {0}", "Rampa {0}", "Rampe {0}"),
+            new Line(FacilityInfoPlace, "Ramp place {0}", "Rampa yeri {0}", "Rampenplatz {0}"),
+            new Line(FacilityInfoBuilding, "Warehouse", "Depo binası", "Lagerhalle"),
+            new Line(FacilityInfoDocking, "Truck is docking", "Tır yanaşıyor", "Lkw dockt an"),
+            new Line(FacilityInfoFreeNote, "No truck at this ramp right now.", "Şu an bu rampada tır yok.", "An dieser Rampe steht gerade kein Lkw."),
+            new Line(FacilityInfoLater, "Ramp {0} is built first.", "Önce {0}. rampa yapılır.", "Zuerst wird Rampe {0} gebaut."),
+            new Line(FacilityInfoPrice, "Price", "Fiyat", "Preis"),
+            new Line(FacilityInfoTime, "Build time", "İnşaat süresi", "Bauzeit"),
+            new Line(FacilityInfoLevel, "Company level needed", "Gereken şirket seviyesi", "Nötige Firmenstufe"),
+            new Line(FacilityInfoGain, "Adds", "Kazandırır", "Bringt"),
             new Line(FleetDutyActive, "Active", "Aktif", "Aktiv"),
             new Line(FleetDutyOnDelivery, "On delivery", "Sevkiyatta", "Unterwegs"),
             new Line(FleetDutyMaintenance, "In maintenance", "Bakımda", "In Wartung"),

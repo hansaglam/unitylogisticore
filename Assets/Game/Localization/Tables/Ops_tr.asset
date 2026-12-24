@@ -2512,6 +2512,46 @@ MonoBehaviour:
     m_Localized: Kurucu
     m_Metadata:
       m_Items: []
+  - m_Id: 17944557980127232
+    m_Localized: Rampa {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487360
+    m_Localized: Rampa yeri {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487361
+    m_Localized: "Depo binas\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487362
+    m_Localized: "T\u0131r yana\u015F\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487363
+    m_Localized: "\u015Eu an bu rampada t\u0131r yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487364
+    m_Localized: "\xD6nce {0}. rampa yap\u0131l\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487365
+    m_Localized: Fiyat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487366
+    m_Localized: "\u0130n\u015Faat s\xFCresi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487367
+    m_Localized: "Gereken \u015Firket seviyesi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487368
+    m_Localized: "Kazand\u0131r\u0131r"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

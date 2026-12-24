@@ -25,6 +25,8 @@ namespace LogistiCore.Facility
         readonly FacilityTruckLoopDriver _driver;
         FacilityShipment _mappedFrom;
         HudShipment _mapped;
+        readonly FacilityShipment[] _rampMappedFrom = new FacilityShipment[FacilityTruckYard.MaxRamps];
+        readonly HudShipment[] _rampMapped = new HudShipment[FacilityTruckYard.MaxRamps];
 
         public FacilityHudAdapter(FacilityTruckLoopDriver driver)
         {
@@ -96,6 +98,27 @@ namespace LogistiCore.Facility
             }
 
             return _driver.TryGetRamp(index, out ramp);
+        }
+
+        /// <summary>The load of the truck at ramp <paramref name="index"/>, mapped once per shipment like the active one.</summary>
+        public bool TryGetRampShipment(int index, out HudShipment shipment, out bool demo)
+        {
+            var load = _driver != null && index >= 0 && index < _rampMapped.Length ? _driver.Yard.RampShipment(index) : null;
+            demo = load != null && load.IsDemo;
+            if (load == null)
+            {
+                shipment = default;
+                return false;
+            }
+
+            if (!ReferenceEquals(load, _rampMappedFrom[index]))
+            {
+                _rampMapped[index] = ToHud(load);
+                _rampMappedFrom[index] = load;
+            }
+
+            shipment = _rampMapped[index];
+            return true;
         }
 
         public bool TryGetShipment(out HudShipment shipment)

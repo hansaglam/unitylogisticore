@@ -130,5 +130,16 @@ namespace LogistiCore.UI
             ramp = default;
             return false;
         }
+
+        /// <summary>
+        /// The load of the truck at ramp <paramref name="index"/>, and whether that load is demo data rather than one of the
+        /// player's contracts; false when no truck is there. The default keeps a source without it compiling.
+        /// </summary>
+        bool TryGetRampShipment(int index, out FacilityHudShipment shipment, out bool demo)
+        {
+            shipment = default;
+            demo = false;
+            return false;
+        }
     }
 }

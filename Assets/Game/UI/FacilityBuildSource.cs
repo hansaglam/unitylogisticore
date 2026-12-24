@@ -131,6 +131,9 @@ namespace LogistiCore.UI
         public readonly bool LimitReached;
         public readonly FacilityBuildEffect[] Effects;
 
+        /// <summary>The dock slot (3..5) the next extra ramp goes into, as the backend states it; 0 when it has none.</summary>
+        public readonly int Slot;
+
         public FacilityBuildOption(
             string structureType,
             int nextOrdinal,
@@ -143,7 +146,8 @@ namespace LogistiCore.UI
             int height,
             bool locked,
             bool limitReached,
-            FacilityBuildEffect[] effects)
+            FacilityBuildEffect[] effects,
+            int slot = 0)
         {
             StructureType = structureType ?? string.Empty;
             NextOrdinal = nextOrdinal < 0 ? 0 : nextOrdinal;
@@ -157,6 +161,7 @@ namespace LogistiCore.UI
             Locked = locked;
             LimitReached = limitReached;
             Effects = effects ?? Array.Empty<FacilityBuildEffect>();
+            Slot = slot < 0 ? 0 : slot;
         }
 
         /// <summary>True when the player may pick it to place (the backend still decides).</summary>

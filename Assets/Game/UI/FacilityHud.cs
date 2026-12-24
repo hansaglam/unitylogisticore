@@ -115,7 +115,8 @@ namespace LogistiCore.UI
 
         readonly Rect[] _avoid = new Rect[MaxAvoidRects];
         int _avoidCount;
-        readonly Rect[] _blocked = new Rect[MaxAvoidRects + MaxRamps + 3];
+        readonly Rect[] _blocked = new Rect[MaxAvoidRects + MaxRamps + 3 + MaxRamps];
+        readonly Vector3[] _truckCorners = new Vector3[8];
         readonly Rect[] _fixed = new Rect[MaxAvoidRects + 2];
         readonly Vector3[] _doorPoints = new Vector3[MaxRamps];
         readonly FacilityHudRamp[] _ramps = new FacilityHudRamp[MaxRamps];
@@ -618,7 +619,7 @@ namespace LogistiCore.UI
         string SummaryLine()
         {
             var cargo = Named(OpsContent.Table, _shipment.CargoKey, _shipment.CargoLabel, OpsContent.JobsCargoUnknown);
-            var destination = RowValue(2);
+            var destination = DestinationText(_shipment);
             return cargo.Length == 0 ? destination : destination.Length == 0 ? cargo : cargo + " · " + destination;
         }
 
@@ -657,24 +658,39 @@ namespace LogistiCore.UI
                 case 0:
                     return _shipment.ContractId;
                 case 1:
-                    var cargo = Named(OpsContent.Table, _shipment.CargoKey, _shipment.CargoLabel, OpsContent.JobsCargoUnknown);
-                    if (!_shipment.ColdChain)
-                        return cargo;
-                    // Cold cargo: "Food · Cold cargo" (the header icon marks it too).
-                    var coldLabel = Lookup(OpsContent.Table, OpsContent.ColdChain);
-                    return coldLabel.Length == 0 ? cargo : cargo.Length == 0 ? coldLabel : cargo + " · " + coldLabel;
+                    return CargoText(_shipment);
                 case 2:
-                    return Named(MapContent.Table, _shipment.DestinationKey, _shipment.DestinationLabel, OpsContent.JobsDestinationUnknown);
+                    return DestinationText(_shipment);
                 default:
-                    var culture = LocaleService.CurrentCulture;
-                    // FB12: a backend shipment's kg reads as a weight ("14.5 t", "14,5 t"), like the job card.
-                    if (_shipment.AmountInKilograms)
-                        return MapCargoCopy.Weight(_shipment.Amount, culture);
-                    var amount = _shipment.Amount.ToString("N0", culture);
-                    // Number first in all three languages: "24 units", "24 birim", "24 Einheiten".
-                    var units = Lookup(OpsContent.Table, OpsContent.FacilityShipmentUnits);
-                    return units.Length > 0 ? amount + " " + units : amount;
+                    return AmountText(_shipment);
             }
+        }
+
+        internal static string CargoText(FacilityHudShipment shipment)
+        {
+            var cargo = Named(OpsContent.Table, shipment.CargoKey, shipment.CargoLabel, OpsContent.JobsCargoUnknown);
+            if (!shipment.ColdChain)
+                return cargo;
+            // Cold cargo: "Food · Cold cargo" (the header icon marks it too).
+            var coldLabel = Lookup(OpsContent.Table, OpsContent.ColdChain);
+            return coldLabel.Length == 0 ? cargo : cargo.Length == 0 ? coldLabel : cargo + " · " + coldLabel;
+        }
+
+        internal static string DestinationText(FacilityHudShipment shipment)
+        {
+            return Named(MapContent.Table, shipment.DestinationKey, shipment.DestinationLabel, OpsContent.JobsDestinationUnknown);
+        }
+
+        internal static string AmountText(FacilityHudShipment shipment)
+        {
+            var culture = LocaleService.CurrentCulture;
+            // FB12: a backend shipment's kg reads as a weight ("14.5 t", "14,5 t"), like the job card.
+            if (shipment.AmountInKilograms)
+                return MapCargoCopy.Weight(shipment.Amount, culture);
+            var amount = shipment.Amount.ToString("N0", culture);
+            // Number first in all three languages: "24 units", "24 birim", "24 Einheiten".
+            var units = Lookup(OpsContent.Table, OpsContent.FacilityShipmentUnits);
+            return units.Length > 0 ? amount + " " + units : amount;
         }
 
         static string Named(string table, string key, string label, string unknownKey)
@@ -945,24 +961,28 @@ namespace LogistiCore.UI
             if (canPlace && _build != null
                 && _build.TryGetConstruction(out var construction)
                 && !construction.IsEmpty
-                && !construction.IsFinished
-                && _build.TryGetConstructionAnchor(out var anchor)
-                && PlaceSite(anchor, construction.StructureType, blocked))
+                && !construction.IsFinished)
             {
-                siteShown = true;
+                // Written before it is placed: it then takes only the room of what it says.
                 PresentSite(construction);
-                MoveLabel(_site);
+                siteShown = _build.TryGetConstructionAnchor(out var anchor) && PlaceSite(anchor, construction.StructureType, blocked);
+                if (siteShown)
+                    MoveLabel(_site);
+            }
+            else
+            {
+                _siteId = string.Empty;
             }
 
             SetShown(_site, siteShown);
-            if (!siteShown)
-                _siteId = string.Empty;
         }
 
         /// <summary>
         /// The construction label above its site. A site near the top of the view has the point above it under the
         /// top bar; while the site's own ground is still in the frame the label then sits at the frame's top edge
-        /// over the site instead of hiding.
+        /// over the site instead of hiding. The ramps in use stand left of the site and in front of it, so a label with
+        /// something in its way moves right or up, never down or left onto a truck (24 December); with no room there it
+        /// hides, and the build chip still tells the time left.
         /// </summary>
         bool PlaceSite(Vector3 anchor, string structureType, int blocked)
         {
@@ -976,11 +996,65 @@ namespace LogistiCore.UI
                     screen.y = frame.yMax;
             }
 
-            if (!FacilityHudLayout.TryAnchoredRect(_metrics, screen, _metrics.SiteSize, _blocked, blocked, out var rect))
+            var size = new Vector2(_site.Rect.sizeDelta.x * _metrics.CanvasScale, _metrics.SiteSize.y);
+            // Pushed down by the frame's top edge the label could reach the trucks at the ramps: their part above its foot
+            // is in the way like any other label.
+            var foothold = Mathf.Clamp(screen.y + FacilityHudLayout.GaugeGapPoints * _metrics.Point, frame.yMin, frame.yMax - size.y);
+            var ramps = _source != null ? Mathf.Min(_source.RampCount, MaxRamps) : 0;
+            for (var i = 0; i < ramps && blocked < _blocked.Length; i++)
+            {
+                if (TryTruckAbove(i, foothold, out var truck))
+                    _blocked[blocked++] = truck;
+            }
+
+            if (!FacilityHudLayout.TryAnchoredRect(_metrics, screen, size, _blocked, blocked, out var rect, true))
                 return false;
 
             _site.Screen = rect;
             return true;
+        }
+
+        /// <summary>
+        /// What a truck standing at ramp <paramref name="index"/> covers of the screen above <paramref name="bottom"/>; whether
+        /// one stands there now or not, so the construction label does not jump as trucks come and go. Allocates nothing.
+        /// </summary>
+        bool TryTruckAbove(int index, float bottom, out Rect rect)
+        {
+            var layout = LogistiCore.Facility.FacilityPlotLayout.Default;
+            var bay = LogistiCore.Facility.FacilityV3Layout.Bay(index + 1);
+            var center = layout.RectCenter(bay);
+            var half = layout.RectWorldSize(bay) * 0.5f;
+            for (var i = 0; i < 8; i++)
+            {
+                var corner = center + new Vector3((i & 1) == 0 ? -half.x : half.x, 0f, (i & 2) == 0 ? -half.z : half.z);
+                corner.y = (i & 4) == 0 ? 0f : LogistiCore.Facility.FacilityCameraFraming.TruckHeight;
+                _truckCorners[i] = Project(_camera, corner, _screenWidth, _screenHeight);
+            }
+
+            var min = new Vector2(float.MaxValue, bottom);
+            var max = new Vector2(float.MinValue, bottom);
+            for (var i = 0; i < 8; i++)
+            {
+                for (var bit = 1; bit < 8; bit <<= 1)
+                {
+                    if ((i & bit) != 0)
+                        continue;
+                    Vector2 a = _truckCorners[i];
+                    Vector2 b = _truckCorners[i | bit];
+                    if (a.y < bottom && b.y < bottom)
+                        continue;
+                    if (a.y < bottom)
+                        a = Vector2.Lerp(a, b, (bottom - a.y) / (b.y - a.y));
+                    else if (b.y < bottom)
+                        b = Vector2.Lerp(b, a, (bottom - b.y) / (a.y - b.y));
+                    min.x = Mathf.Min(min.x, Mathf.Min(a.x, b.x));
+                    max.x = Mathf.Max(max.x, Mathf.Max(a.x, b.x));
+                    max.y = Mathf.Max(max.y, Mathf.Max(a.y, b.y));
+                }
+            }
+
+            rect = min.x < max.x && max.y > bottom ? Rect.MinMaxRect(min.x, min.y, max.x, max.y) : default;
+            return rect.width > 0f && rect.height > 0f;
         }
 
         void PresentGauge(WorldLabel gauge, FacilityHudRamp ramp)
@@ -1208,7 +1282,7 @@ namespace LogistiCore.UI
                 rect.sizeDelta.y * scale);
         }
 
-        static void Anchor(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+        internal static void Anchor(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
         {
             rect.anchorMin = anchor;
             rect.anchorMax = anchor;
@@ -1218,7 +1292,7 @@ namespace LogistiCore.UI
         }
 
         /// <summary>A full-width row placed from the top of its parent, with left and right insets.</summary>
-        static void Row(RectTransform rect, float left, float right, float top, float height)
+        internal static void Row(RectTransform rect, float left, float right, float top, float height)
         {
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);

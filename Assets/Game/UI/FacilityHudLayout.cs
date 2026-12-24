@@ -160,7 +160,8 @@ namespace LogistiCore.UI
         /// False when the point is behind the camera or outside the frame, or when no clear spot is
         /// found; the label is then hidden rather than drawn over a button. Allocates nothing.
         /// </summary>
-        public static bool TryAnchoredRect(Metrics metrics, Vector3 screenPoint, Vector2 size, Rect[] avoid, int avoidCount, out Rect rect)
+        /// <param name="rightOrUp">The label may only move right or up (the construction label: trucks stand left of and below its site).</param>
+        public static bool TryAnchoredRect(Metrics metrics, Vector3 screenPoint, Vector2 size, Rect[] avoid, int avoidCount, out Rect rect, bool rightOrUp = false)
         {
             rect = default;
             if (!(screenPoint.z > 0f) || float.IsNaN(screenPoint.x) || float.IsNaN(screenPoint.y))
@@ -213,6 +214,10 @@ namespace LogistiCore.UI
                     }
 
                     if (x < frame.xMin - 0.01f || x + size.x > frame.xMax + 0.01f || y < frame.yMin - 0.01f || y + size.y > frame.yMax + 0.01f)
+                        continue;
+
+                    // Above something that lies lower is still a move down.
+                    if (rightOrUp && (x < bx - 0.01f || y < by - 0.01f))
                         continue;
 
                     var distance = Mathf.Abs(x - bx) + Mathf.Abs(y - by);

@@ -236,7 +236,8 @@ namespace LogistiCore.UI
                     {
                         new FacilityBuildEffect(FacilityBuildTypes.EffectLoadingDocks, "1"),
                         new FacilityBuildEffect(FacilityBuildTypes.EffectQueueSlots, "1")
-                    }),
+                    },
+                    rampFull ? 0 : LogistiCore.Facility.FacilityV3Layout.FixedRamps + _rampsBuilt + 1),
                 new FacilityBuildOption(
                     FacilityBuildTypes.ColdRoom,
                     1,

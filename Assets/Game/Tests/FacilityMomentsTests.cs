@@ -377,6 +377,25 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void AMarkUnderAnOpenCard_WaitsHidden_AndTheOthersStayWhereTheyAre()
+        {
+            var view = View(new FacilityMomentsDemo(ClientServerClock.UtcNow));
+            Assert.IsTrue(view.TryGetMark(ClientFacilityMomentType.PalletTipped, out var pallet, out _, out _));
+            Assert.IsTrue(view.TryGetMark(ClientFacilityMomentType.TruckAtGate, out var truck, out _, out _));
+            var shown = view.MarksShown;
+            var card = new Rect(pallet.center.x - 4f, pallet.center.y - 4f, 8f, 8f);
+            view.SetSurroundings(null, 0, false, card);
+            view.Tick(0f);
+            Assert.AreEqual(shown - 1, view.MarksShown, "it does not wander off over a truck");
+            Assert.IsFalse(view.BeginDrag(pallet.center));
+            Assert.IsTrue(view.TryGetMark(ClientFacilityMomentType.TruckAtGate, out var still, out _, out _));
+            Assert.AreEqual(truck.x, still.x, 0.01f);
+            view.SetSurroundings(null, 0, false);
+            view.Tick(0f);
+            Assert.AreEqual(shown, view.MarksShown, "back when the card closes");
+        }
+
+        [Test]
         public void BuildMode_HidesTheMarksAndTakesNoTouch()
         {
             var source = LoadedLive();

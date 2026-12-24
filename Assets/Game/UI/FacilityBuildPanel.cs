@@ -1178,7 +1178,7 @@ namespace LogistiCore.UI
             return n + 1;
         }
 
-        string EffectText(FacilityBuildEffect effect, FacilityBuildOption option, CultureInfo culture)
+        internal static string EffectText(FacilityBuildEffect effect, FacilityBuildOption option, CultureInfo culture)
         {
             var template = Lookup(FacilityBuildTypes.EffectKey(effect.Id));
             if (template.Length == 0)

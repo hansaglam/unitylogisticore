@@ -121,6 +121,7 @@ namespace LogistiCore.Facility
         float _point = 1f;
         float _unit;
         bool _covered;
+        Rect _card;
         Mark _dragging;
         Vector2 _dragFrom;
         float _time;
@@ -259,8 +260,10 @@ namespace LogistiCore.Facility
         /// The surfaces the marks keep clear of (panel buttons, the HUD's cards and labels), and whether a panel or build
         /// mode has the screen: then no mark shows and no touch is taken. Copied; does not allocate.
         /// </summary>
-        public void SetSurroundings(Rect[] avoid, int count, bool covered)
+        /// <param name="card">An open card over the scene: a mark under it waits hidden until it closes, it does not wander off over a truck.</param>
+        public void SetSurroundings(Rect[] avoid, int count, bool covered, Rect card = default)
         {
+            _card = card;
             _avoidCount = avoid == null ? 0 : Mathf.Clamp(count, 0, Mathf.Min(avoid.Length, MaxAvoid));
             for (var i = 0; i < _avoidCount; i++)
                 _avoid[i] = avoid[i];
@@ -659,11 +662,16 @@ namespace LogistiCore.Facility
                     if (mark.Worker >= 0 && _workers != null && _workers.TryGetPosition(mark.Worker, out var stands))
                         mark.Ground = stands;
                     show = PlaceMark(mark, placed);
+                    if (show)
+                    {
+                        // Under the open card it keeps its place, so the other marks keep theirs.
+                        _placed[placed++] = mark.Screen;
+                        show = !mark.Touch.Overlaps(_card);
+                    }
                 }
 
                 if (show)
                 {
-                    _placed[placed++] = mark.Screen;
                     var bob = still || mark.Phase == Phase.Sending ? 0f : Mathf.Sin(_time * 3f + i) * BobPoints * _point;
                     mark.Rect.anchoredPosition = new Vector2(mark.Screen.x / _canvas, (mark.Screen.y + bob) / _canvas);
                     mark.Group.alpha = mark.Phase == Phase.Sending ? 0.55f : 1f;
@@ -801,11 +809,18 @@ namespace LogistiCore.Facility
             return null;
         }
 
+        /// <summary>A tap on the scene that met no moment's mark: the facility's info card may answer it.</summary>
+        internal event System.Action<Vector2> TapMissed;
+
         internal void OnTap(Vector2 screen)
         {
             var mark = HitMark(screen, false);
             if (mark == null)
+            {
+                TapMissed?.Invoke(screen);
                 return;
+            }
+
             if (mark.AtEdge)
             {
                 if (_rig != null)

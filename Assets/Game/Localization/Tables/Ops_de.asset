@@ -2508,6 +2508,46 @@ MonoBehaviour:
     m_Localized: "Gr\xFCnder"
     m_Metadata:
       m_Items: []
+  - m_Id: 17944557980127232
+    m_Localized: Rampe {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487360
+    m_Localized: Rampenplatz {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487361
+    m_Localized: Lagerhalle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487362
+    m_Localized: Lkw dockt an
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487363
+    m_Localized: An dieser Rampe steht gerade kein Lkw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487364
+    m_Localized: Zuerst wird Rampe {0} gebaut.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487365
+    m_Localized: Preis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487366
+    m_Localized: Bauzeit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487367
+    m_Localized: "N\xF6tige Firmenstufe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17944558009487368
+    m_Localized: Bringt
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
