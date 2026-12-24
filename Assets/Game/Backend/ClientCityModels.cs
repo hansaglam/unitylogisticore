@@ -38,7 +38,9 @@ namespace LogistiCore.Backend
             int requiredLevel,
             bool freeNeighbour,
             string firstDeliveryBonusMinor,
-            bool firstDeliveryBonusPaid)
+            bool firstDeliveryBonusPaid,
+            string typicalDryCargoId = "",
+            string typicalColdCargoId = "")
         {
             CityId = cityId ?? "";
             Open = open;
@@ -48,6 +50,8 @@ namespace LogistiCore.Backend
             FreeNeighbour = freeNeighbour;
             FirstDeliveryBonusMinor = firstDeliveryBonusMinor ?? "";
             FirstDeliveryBonusPaid = firstDeliveryBonusPaid;
+            TypicalDryCargoId = typicalDryCargoId ?? "";
+            TypicalColdCargoId = typicalColdCargoId ?? "";
         }
 
         public string CityId { get; }
@@ -68,6 +72,15 @@ namespace LogistiCore.Backend
         public string FirstDeliveryBonusMinor { get; }
 
         public bool FirstDeliveryBonusPaid { get; }
+
+        /// <summary>
+        /// City character (§7 typicalCargoIds): the dry and the cold cargo that leave this city more often; "" when the
+        /// read does not say. The table is the backend's: the client keeps none.
+        /// </summary>
+        public string TypicalDryCargoId { get; }
+        public string TypicalColdCargoId { get; }
+
+        public bool HasTypicalCargo => !string.IsNullOrEmpty(TypicalDryCargoId) && !string.IsNullOrEmpty(TypicalColdCargoId);
 
         public bool IsStartCity => Ring == 0;
         public bool HasPrice => PriceMinor.Length > 0;
@@ -317,8 +330,26 @@ namespace LogistiCore.Backend
                 bonus = "";
             else if (!ClientValue.TryBool(paidRaw, out paid))
                 return false;
-            terms = new ClientCityTerms(cityId, open, ring, price, level, free, bonus, paid);
+            ReadTypicalCargo(ClientValue.Get(row, "typicalCargoIds"), out var dry, out var cold);
+            terms = new ClientCityTerms(cityId, open, ring, price, level, free, bonus, paid, dry, cold);
             return true;
+        }
+
+        /// <summary>
+        /// §7 typicalCargoIds, read leniently: exactly two different cargo ids, the dry one first. Anything else (an
+        /// older backend without the field, another count) is no typical cargo for that city, never a failed read.
+        /// </summary>
+        static void ReadTypicalCargo(object raw, out string dry, out string cold)
+        {
+            dry = "";
+            cold = "";
+            if (!ClientValue.TryList(raw, out var ids) || ids.Count != 2
+                || !ClientValue.TryString(ids[0], out var first) || string.IsNullOrEmpty(first)
+                || !ClientValue.TryString(ids[1], out var second) || string.IsNullOrEmpty(second)
+                || first == second)
+                return;
+            dry = first;
+            cold = second;
         }
 
         public static bool TryParseHeadquarters(object result, out ClientHeadquartersResult parsed)

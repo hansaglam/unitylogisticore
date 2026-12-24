@@ -130,7 +130,9 @@ namespace LogistiCore.Map
     /// 16 Dec; art direction guide section 7). From the top: the plate and region badges beside the city name, on
     /// the header's one line; the city's banner, whole (768:328, never cropped, nothing drawn on it); the warehouse
     /// row, one line (your warehouse with its ramps, the backend's bonus as a badge and the fleet totals, or one
-    /// quiet line; no row at all while the warehouse read has not arrived); the jobs title with their count and
+    /// quiet line; no row at all while the warehouse read has not arrived); one quiet line with the cargo the city
+    /// is known for (open and locked cities; the city read's, no line without it; where the cards leave it no room, on
+    /// a phone, it stands beside the smaller banner instead); the jobs title with their count and
     /// the "All jobs" link; the job cards, which scroll; and the
     /// one primary button, fixed at the bottom. A card is two lines: "origin › destination" over cargo · weight,
     /// with the reward (the only amber text) over the duration at its right. Tapping a card selects it and previews
@@ -191,6 +193,18 @@ namespace LogistiCore.Map
 
         /// <summary>The warehouse row in the warehouse city, in points.</summary>
         public const float DepotRowPoints = 22f;
+
+        /// <summary>The gap between the warehouse row and the line with the city's typical cargo, in points.</summary>
+        public const float TypicalGapPoints = 2f;
+
+        /// <summary>The gap between a phone's banner and the typical cargo beside it, in points.</summary>
+        public const float TypicalSideGapPoints = 8f;
+
+        /// <summary>
+        /// The least room beside the banner for the typical cargo, in points: the longest Turkish name on one line. The
+        /// narrower panel of a 16:9 or 4:3 screen has less, and keeps the line under the warehouse row for every city.
+        /// </summary>
+        public const float TypicalSideMinPoints = 98f;
 
         const float BottomPadPoints = 8f;
         const float CardPadPoints = 10f;
@@ -256,6 +270,11 @@ namespace LogistiCore.Map
         Image _warehouseIcon;
         Text _warehouse;
         Text _ramps;
+        Text _typical;
+        RectTransform _typicalSide;
+        CanvasGroup _typicalSideGroup;
+        Text _typicalSideTitle;
+        Text _typicalSideNames;
         Image _truckIcon;
         Text _truckCount;
         Image _driverIcon;
@@ -286,6 +305,12 @@ namespace LogistiCore.Map
         MapCityWarehouse _warehouseState;
         string _warehouseFull = "";
         string _rampsFull = "";
+        string _typicalFull = "";
+        string _typicalDry = "";
+        string _typicalCold = "";
+        string _typicalTitleFull = "";
+        float _typicalSideHeight;
+        bool _typicalBeside;
         string _truckFull = "";
         string _driverFull = "";
         string _offersTitleFull = "";
@@ -361,6 +386,13 @@ namespace LogistiCore.Map
         /// <summary>The plate badge and the region badge as shown ("06 · Central Anatolia Region").</summary>
         public string PlateText => MapDispatchCopy.Join(Shown(_plate), Shown(_region));
         public string WarehouseText => Shown(_warehouse);
+        /// <summary>"Known for: dry cargo · cold cargo" as shown; "" when the city read has none for the city.</summary>
+        public string TypicalText => _typicalBeside ? Shown(_typicalSideTitle) + "\n" + Shown(_typicalSideNames) : Shown(_typical);
+        /// <summary>The typical cargo stands beside the banner: no room for its line over the job cards.</summary>
+        internal bool TypicalBeside => _typicalBeside;
+        internal RectTransform TypicalSide => _typicalSide;
+        internal Text TypicalSideNames => _typicalSideNames;
+        internal float TypicalSideAlpha => _typicalSideGroup != null ? _typicalSideGroup.alpha : 0f;
         /// <summary>The ramps beside "Your warehouse" (the backend's count); empty when it is not known.</summary>
         public string RampsText => Shown(_ramps);
         /// <summary>The player's trucks and drivers, shown in the warehouse city only; empty elsewhere.</summary>
@@ -461,6 +493,7 @@ namespace LogistiCore.Map
         internal Text PlateLabel => _plate;
         internal Text RegionLabel => _region;
         internal Text WarehouseLabel => _warehouse;
+        internal Text TypicalLabel => _typical;
         internal Text OffersTitleLabel => _offersTitle;
         internal Text EmptyLabel => _empty;
         internal Text OfferTitleLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTitle[index] : null;
@@ -668,6 +701,11 @@ namespace LogistiCore.Map
             if (_locked && _warehouseState != MapCityWarehouse.Owned)
                 _warehouseFull = MapDispatchCopy.Format(Line(OpsContent.CityLocked), cityTerms.RequiredLevel.ToString(culture), culture);
 
+            // City character: the cargo the city is known for, in open and locked cities alike.
+            var typical = MapCargoCopy.TryTypical(cities, cityId, Line, out _typicalDry, out _typicalCold);
+            _typicalFull = typical ? MapDispatchCopy.Format(Line(OpsContent.CityTypical), _typicalDry, _typicalCold, culture) : "";
+            _typicalTitleFull = typical ? Line(OpsContent.CityTypicalTitle) : "";
+
             _offersTitleFull = Line(OpsContent.CityOffers);
             _allJobsFull = _openJobs != null ? Line(OpsContent.CityAllJobs) : "";
             _levelGated = _locked && MapCityUnlockCopy.BelowLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level, cityTerms.RequiredLevel);
@@ -779,10 +817,21 @@ namespace LogistiCore.Map
             var progress = fold > 0.01f ? folded / fold : 0f;
             var height = _bannerOpen - folded;
             // A banner drawn narrower than the panel widens to the panel as it folds, and its frame thins away.
-            var width = Mathf.Lerp(_bannerOpenWidth, _bodyWidth, progress);
+            var widen = progress;
+            if (_typicalBeside)
+            {
+                // The typical cargo beside it stays as long as the banner is as high as its text, then it goes at
+                // once (a list may rest anywhere, so never half faded) and only then the banner widens over its place.
+                var stays = fold > 0.01f ? Mathf.Clamp01((_bannerOpen - _typicalSideHeight) / fold) : 1f;
+                widen = Mathf.InverseLerp(stays, 1f, progress);
+                _typicalSideGroup.alpha = progress <= stays ? 1f : 0f;
+                _typicalSide.anchoredPosition = new Vector2(_typicalSide.anchoredPosition.x, -Mathf.Max(0f, height - _typicalSideHeight) * 0.5f);
+            }
+
+            var width = Mathf.Lerp(_bannerOpenWidth, _bodyWidth, widen);
             var frame = _bannerFrame * (1f - progress);
             _bannerNow = height;
-            var x = (_bodyWidth - width) * 0.5f;
+            var x = _typicalBeside ? 0f : (_bodyWidth - width) * 0.5f;
             Box(_frameCard.rectTransform, x, 0f, width, height);
             Box(_frameCardLine.rectTransform, x, 0f, width, height);
             var pictureWidth = width - frame * 2f;
@@ -868,6 +917,7 @@ namespace LogistiCore.Map
             _region.text = _regionOnly;
             _warehouse.text = _warehouseFull;
             _ramps.text = _rampsFull;
+            _typical.text = _typicalFull;
             _truckCount.text = _truckFull;
             _driverCount.text = _driverFull;
             _offersTitle.text = _offersTitleFull;
@@ -1056,9 +1106,13 @@ namespace LogistiCore.Map
             LayoutBadges(top, left, width, u, min);
 
             // What the open panel must show under the header, measured before anything is placed: the warehouse
-            // row, the footer, and in the list the first two cards whole with the top of the next one. The jobs
-            // title goes first when a short screen has no room for that, then the banner is drawn smaller.
-            var depot = MeasureDepot(u);
+            // row (with the typical cargo line under it), the footer, and in the list the first two cards whole with
+            // the top of the next one. The jobs title goes first when a short screen has no room for that, then the
+            // banner is drawn smaller.
+            var depotRow = MeasureDepot(u);
+            var typical = MeasureTypical(width, u, min);
+            var typicalTop = depotRow > 0f && typical > 0f ? depotRow + TypicalGapPoints * u : depotRow;
+            var depot = typicalTop + typical;
             var footer = _rowCount > 0 || _locked ? UiMetrics.PrimaryHeight * u : _demoShown ? UiMetrics.SecondaryHeight * u : 0f;
             var listBottom = height - (footer > 0f ? footer + gap : 0f);
             var titleRow = UiType.Section.LineHeight(u);
@@ -1068,19 +1122,34 @@ namespace LogistiCore.Map
             var peeks = _rowCount > whole && whole > 0;
             var need = cards + (peeks ? gap + OpenPeekPoints * u : 0f);
             var needLeast = cards + (peeks ? gap + OpenPeekMinPoints * u : 0f);
-            var banner = width / BannerAspect;
+            var wholeBanner = width / BannerAspect;
+            var banner = wholeBanner;
+            // The cards come first: where they leave no room for the whole banner and the line too (a phone), the
+            // banner takes its smallest size and the typical cargo stands beside it, in the room it leaves.
+            _typicalBeside = typical > 0f && whole > 0
+                && listBottom - (wholeBanner + gap + depot + gap) < needLeast
+                && FitTypicalSide(wholeBanner * BannerMinShare, width, u, min);
+            if (_typicalBeside)
+            {
+                _typical.gameObject.SetActive(false);
+                banner = wholeBanner * BannerMinShare;
+                typical = 0f;
+                typicalTop = depotRow;
+                depot = depotRow;
+            }
+
             // No warehouse row (the read has not arrived): its gap goes too, and the banner takes the room.
             var depotGap = depot > 0f ? gap : 0f;
             var room = listBottom - (banner + gap + depot + depotGap);
             _titleShown = _offersTitleFull.Length > 0 && room - titleRow - gap >= need;
             var fixedRows = _titleShown ? titleRow + gap : 0f;
-            _bannerShare = 1f;
+            _bannerShare = banner / wholeBanner;
             if (room - fixedRows < needLeast)
             {
                 // A short screen: the next card shows less of its top first, then the banner is drawn smaller,
                 // still whole.
-                _bannerShare = Mathf.Clamp((banner - (needLeast - (room - fixedRows))) / banner, BannerMinShare, 1f);
-                banner *= _bannerShare;
+                _bannerShare = Mathf.Clamp((banner - (needLeast - (room - fixedRows))) / wholeBanner, BannerMinShare, 1f);
+                banner = wholeBanner * _bannerShare;
             }
 
             // A banner narrower than the panel sits in a thin glass frame, like a card; the picture keeps its own
@@ -1097,7 +1166,10 @@ namespace LogistiCore.Map
             _bannerStrip = Mathf.Min(banner, BannerStripPoints * u);
             _openList = Mathf.Max(0f, listBottom - (banner + gap + depot + depotGap));
             LayoutBanner(u);
-            LayoutDepot(width, depot, u, min);
+            _typicalSide.gameObject.SetActive(_typicalBeside);
+            LayoutDepot(width, depotRow, u, min);
+            Box(_typical.rectTransform, 0f, typicalTop, width, typical);
+            _depot.gameObject.SetActive(depot > 0f);
 
             // The list's window is as high as it gets, under the folded banner. Its content starts with the room
             // the folding gives back, so the cards of an unscrolled list sit under the whole banner.
@@ -1195,6 +1267,66 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
+        /// The line with the city's typical cargo: its height, or nothing without the backend's cargo. Never cut:
+        /// where the whole line has no room the lead word goes and the two names stay; a panel too narrow for the
+        /// names on one line (a 4:3 tablet) wraps the whole line at a word.
+        /// </summary>
+        float MeasureTypical(float width, float u, int min)
+        {
+            Type(_typical, CardMeta, u, TextAnchor.MiddleLeft);
+            var text = _typicalFull;
+            _typical.gameObject.SetActive(text.Length > 0);
+            if (text.Length == 0)
+                return 0f;
+            var line = CardMeta.LineHeight(u);
+            if (MapTextFit.Width(_typical, text) > width)
+            {
+                var names = MapDispatchCopy.Join(_typicalDry, _typicalCold);
+                if (MapTextFit.Width(_typical, names) <= width)
+                {
+                    text = names;
+                }
+                else
+                {
+                    Box(_typical.rectTransform, 0f, 0f, width, line);
+                    line = Mathf.Max(line, MapTextFit.Words(_typical, text, _typical.fontSize, min));
+                    _typical.verticalOverflow = VerticalWrapMode.Overflow;
+                }
+            }
+
+            _typical.text = text;
+            return line;
+        }
+
+        /// <summary>
+        /// A phone's typical cargo beside a banner <paramref name="banner"/> high: "Known for" over the two names,
+        /// wrapped at words, in the middle of the banner's height. False when it cannot stand there whole.
+        /// </summary>
+        bool FitTypicalSide(float banner, float width, float u, int min)
+        {
+            var frame = BannerFramePoints * u;
+            var x = (banner - frame * 2f) * BannerAspect + frame * 2f + TypicalSideGapPoints * u;
+            var room = width - x;
+            if (room < TypicalSideMinPoints * u)
+                return false;
+            Type(_typicalSideTitle, UiType.Label, u, TextAnchor.MiddleLeft);
+            Type(_typicalSideNames, CardMeta, u, TextAnchor.UpperLeft);
+            var title = UiType.Label.LineHeight(u);
+            Box(_typicalSideTitle.rectTransform, 0f, 0f, room, title);
+            _typicalSideTitle.text = _typicalTitleFull;
+            Box(_typicalSideNames.rectTransform, 0f, title, room, banner);
+            var both = _typicalDry + "\n" + _typicalCold;
+            var names = MapTextFit.Words(_typicalSideNames, both, _typicalSideNames.fontSize, min);
+            _typicalSideNames.verticalOverflow = VerticalWrapMode.Overflow;
+            var height = title + names;
+            Box(_typicalSideNames.rectTransform, 0f, title, room, names);
+            _typicalSideHeight = height;
+            Box(_typicalSide, x, (banner - height) * 0.5f, room, height);
+            return height <= banner + 0.5f && _typicalSideNames.text == both && MapTextFit.WordsFit(_typicalSideNames)
+                && MapTextFit.Width(_typicalSideTitle, _typicalTitleFull) <= room + 0.5f;
+        }
+
+        /// <summary>
         /// The warehouse row, one line. In the warehouse city: the well with the warehouse icon, "Your warehouse",
         /// the ramps, the bonus badge when the offers carry the backend's percentage, and the fleet totals at the
         /// right; else one quiet line (and the badge). A row too narrow for all of it shows the badge as the
@@ -1204,7 +1336,6 @@ namespace LogistiCore.Map
         {
             var owned = _warehouseState == MapCityWarehouse.Owned;
             var space = 6f * u;
-            _depot.gameObject.SetActive(line > 0f);
             _warehouseWell.gameObject.SetActive(owned);
             var x = 0f;
             var right = width;
@@ -1689,6 +1820,14 @@ namespace LogistiCore.Map
             _warehouseIcon = OverlayWidgets.Icon(_warehouseWell.transform, "WarehouseIcon", UiIcons.Warehouse, MapHudPalette.InkSecondary);
             _warehouse = Label(_depot, "Warehouse", false);
             _ramps = Label(_depot, "Ramps", false);
+            _typical = Label(_depot, "TypicalCargo", false);
+            _typicalSide = Host("TypicalCargoSide", root);
+            _typicalSideGroup = _typicalSide.gameObject.AddComponent<CanvasGroup>();
+            _typicalSideGroup.interactable = false;
+            _typicalSideGroup.blocksRaycasts = false;
+            _typicalSideTitle = Label(_typicalSide, "Title", false);
+            _typicalSideNames = Label(_typicalSide, "Names", false);
+            _typicalSide.gameObject.SetActive(false);
             _truckIcon = OverlayWidgets.Icon(_depot, "TruckIcon", UiIcons.Truck, MapHudPalette.InkSecondary);
             _truckCount = Label(_depot, "TruckCount", false);
             _driverIcon = OverlayWidgets.Icon(_depot, "DriverIcon", UiIcons.Staff, MapHudPalette.InkSecondary);

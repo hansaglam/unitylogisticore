@@ -2587,6 +2587,18 @@ MonoBehaviour:
     m_Key: ops.facility.growth.solar
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318910
+    m_Key: ops.jobs.cargo.lc_cargo_dry_food_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000056
+    m_Key: ops.city.typical
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000057
+    m_Key: ops.city.typical_title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -2592,6 +2592,18 @@ MonoBehaviour:
     m_Localized: Solardach
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318910
+    m_Localized: Trockenware
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000056
+    m_Localized: "Typisch: {0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000057
+    m_Localized: Typisch
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

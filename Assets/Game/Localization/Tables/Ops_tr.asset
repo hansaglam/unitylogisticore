@@ -2597,6 +2597,18 @@ MonoBehaviour:
     m_Localized: "G\xFCne\u015F panelleri"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318910
+    m_Localized: "Kuru g\u0131da"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000056
+    m_Localized: "\xD6ne \xE7\u0131kan: {0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000057
+    m_Localized: "\xD6ne \xE7\u0131kan"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

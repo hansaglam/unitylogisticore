@@ -23,6 +23,30 @@ namespace LogistiCore.Map
             return string.IsNullOrEmpty(key) ? OpsContent.JobsCargoUnknown : key;
         }
 
+        /// <summary>
+        /// City character (CITY_UNLOCK_CONTRACT §7): the names of the dry and the cold cargo <paramref name="cityId"/>
+        /// is known for, from the city read alone; the client keeps no table. False (and no names) while the read has
+        /// not come, when it has no typical cargo for the city, or when it names a cargo this client has no name for.
+        /// </summary>
+        public static bool TryTypical(MapCitySnapshot cities, string cityId, Func<string, string> lookup, out string dry, out string cold)
+        {
+            dry = "";
+            cold = "";
+            if (lookup == null || !cities.TryGet(cityId, out var terms) || !terms.HasTypicalCargo)
+                return false;
+            var dryKey = OpsContent.CargoKey(terms.TypicalDryCargoId);
+            var coldKey = OpsContent.CargoKey(terms.TypicalColdCargoId);
+            if (dryKey.Length == 0 || coldKey.Length == 0)
+                return false;
+            var dryName = lookup(dryKey);
+            var coldName = lookup(coldKey);
+            if (string.IsNullOrEmpty(dryName) || string.IsNullOrEmpty(coldName))
+                return false;
+            dry = dryName;
+            cold = coldName;
+            return true;
+        }
+
         /// <summary>True when <paramref name="unit"/> is the backend's kg unit.</summary>
         public static bool IsKilograms(string unit)
         {

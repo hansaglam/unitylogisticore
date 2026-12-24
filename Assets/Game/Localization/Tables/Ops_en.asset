@@ -2591,6 +2591,18 @@ MonoBehaviour:
     m_Localized: Solar panels
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318910
+    m_Localized: Dry food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000056
+    m_Localized: "Known for: {0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000057
+    m_Localized: Known for
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

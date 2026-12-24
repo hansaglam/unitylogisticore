@@ -359,6 +359,7 @@ namespace LogistiCore.Localization
         public const string JobsCargoFreshProduce = "ops.jobs.cargo.lc_cargo_fresh_produce_v1";
         public const string JobsCargoDairy = "ops.jobs.cargo.lc_cargo_dairy_v1";
         public const string JobsCargoPharma = "ops.jobs.cargo.lc_cargo_pharma_v1";
+        public const string JobsCargoDryFood = "ops.jobs.cargo.lc_cargo_dry_food_v1";
         public const string JobsStatusField = "ops.jobs.field.status";
         public const string JobsReward = "ops.jobs.reward";
         public const string JobsRewardUnavailable = "ops.jobs.reward.unavailable";
@@ -730,6 +731,12 @@ namespace LogistiCore.Localization
         // Akış 4: below the city's level, the panel's disabled button
         public const string CityUnlockAtLevel = "ops.city.unlock_at_level";
 
+        /// <summary>City character, the city panel's line: "Known for: {dry cargo} · {cold cargo}".</summary>
+        public const string CityTypical = "ops.city.typical";
+
+        /// <summary>The same as a small label over the two names, beside the picture on a phone.</summary>
+        public const string CityTypicalTitle = "ops.city.typical_title";
+
         // Akış 5: the new-city bonus mark on a Jobs list card
         public const string JobsCityBonusShort = "ops.jobs.city_bonus_short";
 
@@ -822,6 +829,7 @@ namespace LogistiCore.Localization
             JobsCargoFreshProduce,
             JobsCargoDairy,
             JobsCargoPharma,
+            JobsCargoDryFood,
             JobsStatusField,
             JobsReward,
             JobsRewardUnavailable,
@@ -1380,6 +1388,8 @@ namespace LogistiCore.Localization
             CityUnlockFailed,
             JobsCityBonus,
             CityUnlockAtLevel,
+            CityTypical,
+            CityTypicalTitle,
             JobsCityBonusShort,
             HqFreePreview,
             CityLockedJobs,
@@ -1480,6 +1490,7 @@ namespace LogistiCore.Localization
             new Line(JobsCargoFreshProduce, "Fresh produce", "Taze meyve-sebze", "Frisches Obst und Gemüse"),
             new Line(JobsCargoDairy, "Dairy", "Süt ürünleri", "Milchprodukte"),
             new Line(JobsCargoPharma, "Medicines", "İlaç", "Arzneimittel"),
+            new Line(JobsCargoDryFood, "Dry food", "Kuru gıda", "Trockenware"),
             new Line(JobsStatusField, "Status", "Durum", "Status"),
             new Line(JobsReward, "Reward", "Ödül", "Prämie"),
             new Line(JobsRewardUnavailable, "Reward is not in this snapshot.", "Ödül bu özette yok.", "Prämie ist in diesem Stand nicht enthalten."),
@@ -2038,6 +2049,8 @@ namespace LogistiCore.Localization
             new Line(CityUnlockFailed, "The city was not unlocked. Try again.", "Şehir açılamadı. Tekrar dene.", "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."),
             new Line(JobsCityBonus, "New city bonus: +{0} · first delivery only", "Yeni şehir bonusu: +{0} · yalnız bu şehre ilk sevkiyatta", "Neue-Stadt-Bonus: +{0} · nur bei der ersten Lieferung"),
             new Line(CityUnlockAtLevel, "Opens at level {0}", "{0}. seviyede açılır", "Ab Stufe {0} freischaltbar"),
+            new Line(CityTypical, "Known for: {0} · {1}", "Öne çıkan: {0} · {1}", "Typisch: {0} · {1}"),
+            new Line(CityTypicalTitle, "Known for", "Öne çıkan", "Typisch"),
             new Line(JobsCityBonusShort, "+{0} bonus", "+{0} bonus", "+{0} Bonus"),
             new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
             new Line(CityLockedJobs, "Unlock this city to take jobs from here", "Bu şehri açınca buradan iş alabilirsin", "Schalte diese Stadt frei, um hier Aufträge anzunehmen"),
@@ -2125,6 +2138,7 @@ namespace LogistiCore.Localization
             "lc_cargo_fresh_produce_v1",
             "lc_cargo_dairy_v1",
             "lc_cargo_pharma_v1",
+            "lc_cargo_dry_food_v1",
         };
 
         static readonly string[] BackendCargoKeys =
@@ -2139,6 +2153,7 @@ namespace LogistiCore.Localization
             JobsCargoFreshProduce,
             JobsCargoDairy,
             JobsCargoPharma,
+            JobsCargoDryFood,
         };
 
         /// <summary>The Ops key of a backend cargo id, or empty for an unknown id (the caller shows "Unknown cargo").</summary>

@@ -79,6 +79,13 @@ namespace LogistiCore.Map
         Image[] _rowFills;
         Text[] _rowNames;
         Text[] _rowPlates;
+        // City character: the cargo each city is known for, from the city read, and what the labels were painted from
+        // (81 rows are written again only for a new read or language).
+        Text[] _rowTypical;
+        int _typicalVersion = -1;
+        string _typicalCode;
+        float _typicalBottom;
+        const float RowTextGap = 8f;
         int[] _order;
         int _selected = -1;
         Phase _phase;
@@ -174,6 +181,19 @@ namespace LogistiCore.Map
         {
             var i = MapCities.IndexOf(cityId);
             return i >= 0 && _rows != null ? _rows[i] : null;
+        }
+
+        /// <summary>The row's typical cargo names (tests read them), or null.</summary>
+        internal Text RowTypical(string cityId)
+        {
+            var i = MapCities.IndexOf(cityId);
+            return i >= 0 && _rowTypical != null ? _rowTypical[i] : null;
+        }
+
+        internal Text RowName(string cityId)
+        {
+            var i = MapCities.IndexOf(cityId);
+            return i >= 0 && _rowNames != null ? _rowNames[i] : null;
         }
 
         internal Image RowLine(string cityId)
@@ -549,7 +569,75 @@ namespace LogistiCore.Map
                 _rowPlates[i].text = MapCities.All[i].Plate;
             }
 
+            PaintTypical();
             PaintSelection();
+        }
+
+        /// <summary>
+        /// City character: at the right of each row the dry and the cold cargo the city is known for, the city read's
+        /// (§7 typicalCargoIds). A row without it keeps its name alone.
+        /// </summary>
+        void PaintTypical()
+        {
+            var code = LocaleService.CurrentCode;
+            if (_typicalVersion == MapCityStore.Version && _typicalCode == code)
+                return;
+            // Not taken as painted while the text table is still loading: the next Paint asks again.
+            if (!string.IsNullOrEmpty(Lookup(OpsContent.CityTypicalTitle)))
+            {
+                _typicalVersion = MapCityStore.Version;
+                _typicalCode = code;
+            }
+
+            var cities = MapCityStore.Current;
+            for (var i = 0; i < _rowTypical.Length; i++)
+            {
+                _rowTypical[i].text = MapCargoCopy.TryTypical(cities, MapCities.All[i].Id, Lookup, out var dry, out var cold)
+                    ? dry + "\n" + cold
+                    : string.Empty;
+            }
+
+            FitTypical();
+        }
+
+        /// <summary>
+        /// The two names one under the other, right-aligned, beside the city's name. Never cut and never over the
+        /// name: a row without room for them (no city today) shows its name alone.
+        /// </summary>
+        void FitTypical()
+        {
+            if (_rowTypical == null || _layout.PointPixels <= 0f)
+                return;
+            var u = _unit;
+            var pad = MapHeadquartersLayout.Pad;
+            var lines = LineOf(UiType.Label) * 2f;
+            var top = (MapHeadquartersLayout.Row - lines) * 0.5f;
+            _typicalBottom = top + lines;
+            for (var i = 0; i < _rowTypical.Length; i++)
+            {
+                var typical = _rowTypical[i];
+                typical.fontSize = UiType.Label.FontSize(u);
+                var shows = typical.text.Length > 0;
+                var width = 0f;
+                if (shows)
+                {
+                    width = Mathf.Ceil(typical.preferredWidth) + 1f;
+                    var room = _rowNames[i].rectTransform.rect.width - MapTextFit.Width(_rowNames[i], _rowNames[i].text);
+                    shows = width + RowTextGap * u <= room;
+                }
+
+                SetActive(typical.gameObject, shows);
+                if (!shows)
+                    continue;
+                var rect = typical.rectTransform;
+                rect.anchorMin = new Vector2(1f, 1f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(1f, 1f);
+                rect.sizeDelta = new Vector2(width, lines * u);
+                rect.anchoredPosition = new Vector2(-pad * u, -top * u);
+            }
+
+            ShowReadableRows();
         }
 
         void PaintSelection()
@@ -669,7 +757,10 @@ namespace LogistiCore.Map
         /// <summary>A row slower than this many rows a second settles, at this speed.</summary>
         const float SettleRowsPerSecond = 5f;
 
-        /// <summary>While the list moves, a row cut so far that its name does not read is not drawn: no nameless strip.</summary>
+        /// <summary>
+        /// While the list moves, a row cut so far that its name does not read is not drawn: no nameless strip. The
+        /// same for the row's typical cargo: its two lines show once both are above the list's lower edge.
+        /// </summary>
         void ShowReadableRows()
         {
             if (_rows == null || _scroll == null)
@@ -690,6 +781,11 @@ namespace LogistiCore.Map
                     group.alpha = alpha;
                     group.blocksRaycasts = alpha > 0f;
                 }
+
+                var typical = _rowTypical[_shown[i]];
+                var whole = view - top >= (_typicalBottom - 0.5f) * _unit;
+                if (typical.enabled != whole)
+                    typical.enabled = whole;
             }
         }
 
@@ -775,6 +871,8 @@ namespace LogistiCore.Map
                 name.offsetMin = new Vector2(pad * u * 2f + plateWidth, 0f);
                 name.offsetMax = new Vector2(-pad * u, 0f);
             }
+
+            FitTypical();
 
             FitConfirm(screenWidth, screenHeight, scale, u);
             PlaceRows();
@@ -1034,6 +1132,7 @@ namespace LogistiCore.Map
             _rowFills = new Image[cities.Length];
             _rowNames = new Text[cities.Length];
             _rowPlates = new Text[cities.Length];
+            _rowTypical = new Text[cities.Length];
             _rowLines = new Image[cities.Length];
             for (var i = 0; i < cities.Length; i++)
             {
@@ -1055,6 +1154,13 @@ namespace LogistiCore.Map
                 _rowNames[i] = UiGlass.Label(row, "Name", UiType.CardTitleStrong, u);
                 _rowNames[i].horizontalOverflow = HorizontalWrapMode.Wrap;
                 _rowNames[i].verticalOverflow = VerticalWrapMode.Truncate;
+                var typical = UiGlass.Label(row, "TypicalCargo", UiType.Label, u);
+                typical.color = MapHudPalette.InkSecondary;
+                typical.alignment = TextAnchor.MiddleRight;
+                typical.horizontalOverflow = HorizontalWrapMode.Overflow;
+                typical.verticalOverflow = VerticalWrapMode.Overflow;
+                typical.gameObject.SetActive(false);
+                _rowTypical[i] = typical;
             }
 
             _empty = UiGlass.Label(_card, "Empty", UiType.Secondary, u);
