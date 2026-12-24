@@ -499,6 +499,10 @@ namespace LogistiCore.EditorTools
             material.SetTexture("_BaseMap", texture);
             material.mainTexture = texture;
             material.SetFloat("_Cull", (float)CullMode.Off);
+            // Plain see-through. With "preserve specular" on (URP's default) Unity rewrites the blend each time it checks the
+            // material, so the file would change on its own.
+            material.SetFloat("_BlendModePreserveSpecular", 0f);
+            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
             EditorUtility.SetDirty(material);
             return material;
         }

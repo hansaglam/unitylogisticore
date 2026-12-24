@@ -201,6 +201,16 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void FenceWireMaterial_IsPlainSeeThrough_SoUnityDoesNotRewriteIt()
+        {
+            var material = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Facility/Generated/FacilityFenceWire.mat");
+            Assert.AreEqual((float)UnityEngine.Rendering.BlendMode.SrcAlpha, material.GetFloat("_SrcBlend"));
+            Assert.AreEqual((float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha, material.GetFloat("_DstBlend"));
+            Assert.AreEqual(0f, material.GetFloat("_BlendModePreserveSpecular"));
+            Assert.IsFalse(material.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON"));
+        }
+
+        [Test]
         public void FenceWire_IsSeeThrough_WithPostsAndRails_AndTilesAlongTheFence()
         {
             const int size = FacilityGroundTextures.WireSize;
