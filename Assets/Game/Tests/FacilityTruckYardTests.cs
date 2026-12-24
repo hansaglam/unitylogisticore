@@ -64,6 +64,22 @@ namespace LogistiCore.Tests
             }
         }
 
+        sealed class TwoContracts : IFacilityShipmentSource
+        {
+            readonly FacilityShipment[] _shipments =
+            {
+                new FacilityShipment("a", "cargo.general", "Bursa", "bursa", 5, isDemo: false),
+                new FacilityShipment("b", "cargo.general", "Ankara", "ankara", 5, isDemo: false)
+            };
+
+            int _next;
+
+            public FacilityShipment Next()
+            {
+                return _shipments[_next++ % 2];
+            }
+        }
+
         static void Run(FacilityTruckYard yard, float seconds, float step = 0.05f)
         {
             var steps = (int)Math.Round(seconds / step);
@@ -119,6 +135,81 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void BeginDocked_LeavesABayAloneThatATruckOnItsWayCrosses()
+        {
+            var yard = new FacilityTruckYard(Quick(5), new Numbered(), 5);
+            Assert.IsTrue(RunUntil(yard, () => yard.RampState(1) == FacilityDockState.Arriving));
+            var truck = yard.RampTruck(1);
+            for (var r = 2; r < 5; r++)
+            {
+                var crossed = FacilityYardZones.Intersects(yard.TruckMove(truck).Claim.Full, yard.Routes.ParkedClaim(FacilityYardRoutes.BayPlace(r)));
+                Assert.AreEqual(!crossed, yard.BeginDocked(r, 1), "ramp " + (r + 1));
+            }
+        }
+
+        [TestCase(2, 0.6f, 1f)]
+        [TestCase(3, 1.05f, 2f)]
+        [TestCase(4, 1.4f, 2.5f)]
+        [TestCase(5, 2f, 3f)]
+        public void ABiggerYard_LoadsMoreTrucksAtOnce_ButStaysCalm(int ramps, float least, float most)
+        {
+            var yard = new FacilityTruckYard(FacilityLoopTimings.Default, new Numbered(), ramps);
+            Run(yard, 120f, 0.1f);
+            var loading = 0;
+            const int steps = 12000;
+            for (var i = 0; i < steps; i++)
+            {
+                yard.Step(0.1f);
+                for (var t = 0; t < FacilityTruckYard.MaxTrucks; t++)
+                {
+                    if (yard.TruckState(t) == FacilityYardTruckState.Docked && !yard.IsTruckLoaded(t))
+                        loading++;
+                }
+            }
+
+            var average = loading / (float)steps;
+            Assert.GreaterOrEqual(average, least);
+            Assert.LessOrEqual(average, most);
+        }
+
+        [Test]
+        public void ATruck_KeepsThePalletsItStartedWith_WhenARampIsAdded()
+        {
+            var yard = new FacilityTruckYard(Quick(4), new Numbered(), 2);
+            Assert.IsTrue(yard.BeginDocked(0, 2));
+            Assert.AreEqual(0.5f, yard.RampLoadProgress(0), 0.0001f);
+            yard.SetRampCount(5);
+            Assert.AreEqual(0.5f, yard.RampLoadProgress(0), 0.0001f, "the load never falls back");
+            Assert.IsTrue(yard.BeginDocked(4, 0));
+            var pallets = yard.Timings.PalletsFor(5);
+            Assert.AreEqual(4 + 3 * FacilityLoopTimings.DefaultPalletsPerExtraRamp, pallets);
+            Assert.IsTrue(RunUntil(yard, () => yard.RampForklift(4).PalletsDelivered == 1));
+            Assert.AreEqual(1f / pallets, yard.RampLoadProgress(4), 0.0001f);
+        }
+
+        [Test]
+        public void RemoveDemoTrucks_TakesOnlyDemoTrucksAway_WhereverTheyAre()
+        {
+            var yard = new FacilityTruckYard(Quick(40), new FakeFacilityContract(), 3);
+            Assert.IsTrue(RunUntil(yard, () => yard.QueueCount >= 2 && ActiveTrucks(yard) >= 5));
+            var real = new Numbered();
+            yard.SetShipmentSource(real);
+            var served = yard.TrucksServed;
+            Assert.IsTrue(RunUntil(yard, () => real.Calls > 0));
+            var own = 0;
+            for (var t = 0; t < FacilityTruckYard.MaxTrucks; t++)
+                own += yard.IsTruckActive(t) && !yard.TruckShipment(t).IsDemo ? 1 : 0;
+            Assert.Greater(own, 0);
+
+            Assert.Greater(yard.RemoveDemoTrucks(), 0);
+            Assert.AreEqual(own, ActiveTrucks(yard), "the player's own trucks stay");
+            Assert.AreEqual(0, yard.RemoveDemoTrucks());
+            for (var q = 0; q < yard.QueueCount; q++)
+                Assert.IsTrue(yard.IsTruckActive(yard.QueueTruck(q)), "no gap in the waiting line");
+            Assert.IsTrue(RunUntil(yard, () => yard.TrucksServed >= served + 6), "the ramps, places and forklifts work on");
+        }
+
+        [Test]
         public void Timings_RejectInvalidValues()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityLoopTimings(0f, 2, 1f, 1f, 1f));
@@ -126,10 +217,15 @@ namespace LogistiCore.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityLoopTimings(1f, 2, float.NaN, 1f, 1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityLoopTimings(1f, 2, 1f, 1f, 1f, 1f, 0.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityLoopTimings(1f, 2, 1f, 1f, 1f, 1f, 5f, float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityLoopTimings(1f, 2, 1f, 1f, 1f, 1f, 5f, 5f, -1));
             var timings = FacilityLoopTimings.Default;
             Assert.AreEqual(FacilityYardRoutes.DefaultForwardSpeed, timings.ForwardSpeed);
             Assert.AreEqual(FacilityYardRoutes.DefaultReverseSpeed, timings.ReverseSpeed);
             Assert.AreEqual(5 * (1f + 1.8f + 1f) + 4 * 1.8f, timings.LoadSeconds, 0.0001f);
+            Assert.AreEqual(5, timings.PalletsFor(1));
+            Assert.AreEqual(5, timings.PalletsFor(2), "the starter yard is as it was");
+            Assert.AreEqual(8, timings.PalletsFor(3));
+            Assert.AreEqual(14, timings.PalletsFor(5));
         }
 
         [Test]
@@ -338,6 +434,30 @@ namespace LogistiCore.Tests
             }
 
             Assert.Greater(yard.TrucksServed, 1);
+        }
+
+        [Test]
+        public void TwoContracts_BringTwoTrucksAtMost_HoweverManyRampsThereAre()
+        {
+            var yard = new FacilityTruckYard(FacilityLoopTimings.Default, new TwoContracts(), 5);
+            Assert.IsTrue(yard.BeginDocked(0, 2));
+            Assert.IsTrue(yard.BeginDocked(2, 8));
+            Assert.IsFalse(yard.BeginDocked(4, 1), "both contracts are on site");
+            for (var i = 0; i < 8000; i++)
+            {
+                yard.Step(0.05f);
+                Assert.LessOrEqual(ActiveTrucks(yard), 2);
+                string seen = null;
+                for (var t = 0; t < FacilityTruckYard.MaxTrucks; t++)
+                {
+                    if (!yard.IsTruckActive(t))
+                        continue;
+                    Assert.AreNotEqual(seen, yard.TruckShipment(t).ContractId, "one truck per contract");
+                    seen = yard.TruckShipment(t).ContractId;
+                }
+            }
+
+            Assert.Greater(yard.TrucksServed, 2);
         }
 
         [Test]

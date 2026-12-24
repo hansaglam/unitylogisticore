@@ -40,6 +40,8 @@ namespace LogistiCore.Facility
     /// their place; the one that came first docks first, at the ramp that has been free longest.</item>
     /// <item>A ramp stays free for <see cref="FacilityLoopTimings.FreeSeconds"/> after its truck has pulled out before it
     /// takes the next one. Each ramp has its own forklift; the truck is loaded when its last pallet is in.</item>
+    /// <item>With more active ramps a truck takes more pallets (<see cref="FacilityLoopTimings.PalletsFor"/>), so several
+    /// load at once and a big yard is busier.</item>
     /// <item>A contract never has two trucks on site at once (demo shipments excepted).</item>
     /// </list>
     /// Time only moves through <see cref="Step"/>, which lands every transition at its exact time, so stepping 1 s once or
@@ -80,6 +82,9 @@ namespace LogistiCore.Facility
             public int FromSlot = -1;
             public bool Loaded;
             public long LoadedOrder;
+
+            /// <summary>Pallets that fill it, set as its loading starts (<see cref="FacilityLoopTimings.PalletsFor"/>).</summary>
+            public int Pallets = 1;
         }
 
         sealed class Ramp
@@ -257,7 +262,7 @@ namespace LogistiCore.Facility
                         return 1f;
                     var forklift = _ramps[ramp].Forklift;
                     var loaded = forklift.PalletsDelivered + forklift.DropFraction;
-                    return Mathf.Clamp01(loaded / _timings.PalletsPerTruck);
+                    return Mathf.Clamp01(loaded / truck.Pallets);
                 case FacilityDockState.Departing:
                     return 1f;
                 default:
@@ -336,7 +341,7 @@ namespace LogistiCore.Facility
             var t = _trucks[truck];
             if (IsMoving(t.State))
                 return t.Move.Duration;
-            return t.State == FacilityYardTruckState.Docked ? _timings.LoadSeconds : 0f;
+            return t.State == FacilityYardTruckState.Docked ? _timings.LoadSecondsFor(t.Pallets) : 0f;
         }
 
         /// <summary>0..1 through a truck's current state; Docked reports its ramp's load progress.</summary>
@@ -437,11 +442,12 @@ namespace LogistiCore.Facility
         /// Puts a truck at the free ramp <paramref name="ramp"/> (0-based) at once, with <paramref name="palletsLoaded"/> of
         /// its pallets in and the forklift at the next one, so the yard opens mid-work instead of empty; the next truck may
         /// enter right away. Its shipment comes from the shipment source like any other truck's. False when the ramp is
-        /// taken or not active, or there is no shipment.
+        /// taken or not active, when a truck on its way would cross it, or when there is no shipment.
         /// </summary>
         public bool BeginDocked(int ramp, int palletsLoaded)
         {
-            if (!ValidRamp(ramp) || ramp >= _rampCount || _ramps[ramp].Truck >= 0)
+            if (!ValidRamp(ramp) || ramp >= _rampCount || _ramps[ramp].Truck >= 0
+                || !IsClear(_routes.ParkedClaim(FacilityYardRoutes.BayPlace(ramp)), -1))
                 return false;
             var free = FreeTruck();
             if (free < 0 || !TakeShipment(free))
@@ -454,16 +460,23 @@ namespace LogistiCore.Facility
             truck.FromSlot = -1;
             truck.Move = null;
             Enter(free, FacilityYardTruckState.Docked);
+            BeginLoading(truck);
             var forklift = _ramps[ramp].Forklift;
-            forklift.BeginLoading(_timings.PalletsPerTruck);
-            var target = Mathf.Clamp(palletsLoaded, 0, _timings.PalletsPerTruck - 1);
+            var target = Mathf.Clamp(palletsLoaded, 0, truck.Pallets - 1);
             // Four states a pallet: pick, carry, drop, return. The last pass ends with the next pallet being picked.
-            for (var guard = 0; guard < _timings.PalletsPerTruck * 4
+            for (var guard = 0; guard < truck.Pallets * 4
                 && (forklift.PalletsDelivered < target || forklift.State == FacilityForkliftState.Returning); guard++)
                 forklift.CompleteState();
             UpdateFocus();
             RaiseRamp(ramp);
             return true;
+        }
+
+        /// <summary>The docked truck's forklift starts; how much it loads depends on the ramps active now.</summary>
+        void BeginLoading(Truck truck)
+        {
+            truck.Pallets = _timings.PalletsFor(_rampCount);
+            _ramps[truck.Ramp].Forklift.BeginLoading(truck.Pallets);
         }
 
         /// <summary>
@@ -567,7 +580,7 @@ namespace LogistiCore.Facility
                 {
                     var truck = _trucks[ramp.Truck];
                     if (truck.State == FacilityYardTruckState.Docked && !truck.Loaded
-                        && ramp.Forklift.PalletsDelivered >= _timings.PalletsPerTruck)
+                        && ramp.Forklift.PalletsDelivered >= truck.Pallets)
                     {
                         truck.Loaded = true;
                         truck.LoadedOrder = ++_loadedCounter;
@@ -602,7 +615,7 @@ namespace LogistiCore.Facility
                         break;
                     case FacilityYardTruckState.ToDock:
                         Enter(i, FacilityYardTruckState.Docked);
-                        _ramps[truck.Ramp].Forklift.BeginLoading(_timings.PalletsPerTruck);
+                        BeginLoading(truck);
                         RaiseRamp(truck.Ramp);
                         break;
                     case FacilityYardTruckState.Departing:
@@ -630,11 +643,19 @@ namespace LogistiCore.Facility
 
         void Depart(int index)
         {
+            var shipment = _trucks[index].Shipment;
+            Clear(index);
+            _trucksServed++;
+            TruckDeparted?.Invoke(shipment);
+        }
+
+        /// <summary>Takes a truck off the site and gives its ramp back.</summary>
+        void Clear(int index)
+        {
             if (_trucks[index].Ramp >= 0)
                 ReleaseRamp(index);
 
             var truck = _trucks[index];
-            var shipment = truck.Shipment;
             truck.State = FacilityYardTruckState.Inactive;
             truck.Elapsed = 0f;
             truck.Shipment = null;
@@ -642,9 +663,7 @@ namespace LogistiCore.Facility
             truck.Slot = -1;
             truck.FromSlot = -1;
             truck.Loaded = false;
-            _trucksServed++;
             UpdateFocus();
-            TruckDeparted?.Invoke(shipment);
         }
 
         /// <summary>
@@ -715,7 +734,7 @@ namespace LogistiCore.Facility
                     return false;
                 }
 
-                RemoveQueueHead();
+                RemoveFromQueue(0);
                 _slotTruck[truck.Slot] = -1;
                 truck.FromSlot = truck.Slot;
                 truck.Slot = -1;
@@ -804,6 +823,38 @@ namespace LogistiCore.Facility
             return changed;
         }
 
+        /// <summary>
+        /// Takes the trucks that carry a demo shipment off the site at once, wherever they are: a signed-in player's yard
+        /// shows only their own contracts. They do not count as served. Returns the trucks taken away.
+        /// </summary>
+        public int RemoveDemoTrucks()
+        {
+            var removed = 0;
+            for (var i = 0; i < MaxTrucks; i++)
+            {
+                var truck = _trucks[i];
+                if (truck.State == FacilityYardTruckState.Inactive || truck.Shipment == null || !truck.Shipment.IsDemo)
+                    continue;
+
+                for (var q = _queueCount - 1; q >= 0; q--)
+                {
+                    if (_queue[q] == i)
+                        RemoveFromQueue(q);
+                }
+
+                if (truck.Slot >= 0 && _slotTruck[truck.Slot] == i)
+                    _slotTruck[truck.Slot] = -1;
+                if (truck.State == FacilityYardTruckState.Docked)
+                    _ramps[truck.Ramp].Forklift.Reset();
+                Clear(i);
+                removed++;
+            }
+
+            if (removed > 0)
+                QueueChanged?.Invoke();
+            return removed;
+        }
+
         bool TryAdopt(FacilityContractShipmentSource contracts, int index)
         {
             var truck = _trucks[index];
@@ -883,9 +934,9 @@ namespace LogistiCore.Facility
             Enter(index, state);
         }
 
-        void RemoveQueueHead()
+        void RemoveFromQueue(int position)
         {
-            for (var i = 1; i < _queueCount; i++)
+            for (var i = position + 1; i < _queueCount; i++)
                 _queue[i - 1] = _queue[i];
             _queueCount--;
             _queue[_queueCount] = -1;

@@ -21,9 +21,11 @@ namespace LogistiCore.Facility
     /// player (<see cref="FacilityServedSet"/>, emptied on sign-out or a different player).</item>
     /// <item>While a refresh is loading, the last ready contract list is used, so trucks do not switch to demo
     /// trucks for the length of a read.</item>
-    /// <item>Fallback: with no trusted backend data (not configured, loading, error, a synthetic editor fixture) or no
-    /// waiting contract, the next shipment comes from the fallback source, by default the local
-    /// <see cref="FakeFacilityContract"/> demo (its shipments carry IsDemo, so the HUD shows the Demo mark).</item>
+    /// <item>Signed in, only the player's own contracts come: with none waiting there is no truck, never a made-up one
+    /// (24 December).</item>
+    /// <item>Fallback, only while signed out (<see cref="UsesFallback"/>): with no trusted backend data or no waiting
+    /// contract, the next shipment comes from the fallback source, by default the local <see cref="FakeFacilityContract"/>
+    /// demo (its shipments carry IsDemo, so the HUD shows the Demo mark).</item>
     /// </list>
     /// A shipment object is made once per contract and reused, so asking again for known contracts does not allocate.
     /// </summary>
@@ -77,6 +79,9 @@ namespace LogistiCore.Facility
 
         public IFacilityShipmentSource Fallback => _fallback;
 
+        /// <summary>True while nobody is signed in: the fallback may then stand in for the player's contracts.</summary>
+        public bool UsesFallback => string.IsNullOrEmpty(_uid());
+
         public FacilityServedSet Served => _served;
 
         /// <summary>
@@ -101,7 +106,7 @@ namespace LogistiCore.Facility
             if (TryNextBackend(snapshot, out var shipment))
                 return shipment;
 
-            return _fallback.Next();
+            return UsesFallback ? _fallback.Next() : null;
         }
 
         /// <summary>

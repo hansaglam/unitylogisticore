@@ -65,7 +65,7 @@ namespace LogistiCore.Facility
             if (source is FakeFacilityContract)
                 return true;
             if (source is FacilityContractShipmentSource contracts)
-                return !contracts.HasBackendShipment() && contracts.Fallback is FakeFacilityContract;
+                return contracts.UsesFallback && !contracts.HasBackendShipment() && contracts.Fallback is FakeFacilityContract;
             return false;
         }
 

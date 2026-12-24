@@ -15,6 +15,13 @@ namespace LogistiCore.Facility
 
         public const float DefaultFreeSeconds = 1.5f;
         public const int DefaultPalletsPerTruck = 5;
+
+        /// <summary>
+        /// Pallets a truck takes on top for each active ramp after the two starter ones. Trucks dock one after another, so
+        /// with short loads a big yard had one truck at work and the other ramps empty; longer loads overlap: about two to
+        /// three at once with five ramps. Only what the yard shows: a delivery's time and reward are the backend's.
+        /// </summary>
+        public const int DefaultPalletsPerExtraRamp = 3;
         public const float DefaultPickSeconds = 1f;
         public const float DefaultCarrySeconds = 1.8f;
         public const float DefaultDropSeconds = 1f;
@@ -40,13 +47,17 @@ namespace LogistiCore.Facility
             float dropSeconds,
             float arrivalGapSeconds = DefaultArrivalGapSeconds,
             float forwardSpeed = DefaultForwardSpeed,
-            float reverseSpeed = DefaultReverseSpeed)
+            float reverseSpeed = DefaultReverseSpeed,
+            int palletsPerExtraRamp = DefaultPalletsPerExtraRamp)
         {
             if (palletsPerTruck < 1)
                 throw new ArgumentOutOfRangeException(nameof(palletsPerTruck));
+            if (palletsPerExtraRamp < 0)
+                throw new ArgumentOutOfRangeException(nameof(palletsPerExtraRamp));
 
             FreeSeconds = Seconds(freeSeconds, nameof(freeSeconds));
             PalletsPerTruck = palletsPerTruck;
+            PalletsPerExtraRamp = palletsPerExtraRamp;
             PickSeconds = Seconds(pickSeconds, nameof(pickSeconds));
             CarrySeconds = Seconds(carrySeconds, nameof(carrySeconds));
             DropSeconds = Seconds(dropSeconds, nameof(dropSeconds));
@@ -58,8 +69,11 @@ namespace LogistiCore.Facility
         /// <summary>How long the ramp stays free between two trucks.</summary>
         public float FreeSeconds { get; }
 
-        /// <summary>Forklift trips that fill one truck.</summary>
+        /// <summary>Forklift trips that fill one truck in a yard with the two starter ramps.</summary>
         public int PalletsPerTruck { get; }
+
+        /// <summary>Forklift trips a truck takes on top for each active ramp after the starter ones.</summary>
+        public int PalletsPerExtraRamp { get; }
 
         public float PickSeconds { get; }
 
@@ -81,7 +95,19 @@ namespace LogistiCore.Facility
         /// Time at the ramp when the forklift waits at the pickup point as the truck docks: every pallet is
         /// picked, carried and dropped, with a trip back between pallets. The last trip back overlaps departure.
         /// </summary>
-        public float LoadSeconds => PalletsPerTruck * (PickSeconds + CarrySeconds + DropSeconds) + (PalletsPerTruck - 1) * CarrySeconds;
+        public float LoadSeconds => LoadSecondsFor(PalletsPerTruck);
+
+        /// <summary><see cref="LoadSeconds"/> of a truck that takes <paramref name="pallets"/> pallets.</summary>
+        public float LoadSecondsFor(int pallets)
+        {
+            return pallets * (PickSeconds + CarrySeconds + DropSeconds) + (pallets - 1) * CarrySeconds;
+        }
+
+        /// <summary>Forklift trips that fill a truck docking while <paramref name="ramps"/> ramps are active.</summary>
+        public int PalletsFor(int ramps)
+        {
+            return PalletsPerTruck + PalletsPerExtraRamp * Math.Max(0, ramps - FacilityTruckYard.DefaultRamps);
+        }
 
         static float Seconds(float value, string name)
         {

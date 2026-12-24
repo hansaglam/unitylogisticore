@@ -207,6 +207,66 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void SignedIn_NoDemoTruckEverComes_WhateverTheReadSays()
+        {
+            var uid = "player";
+            var store = new Store { Snapshot = MapJobsSnapshot.Loading() };
+            var source = new FacilityContractShipmentSource(store.Read, new FakeFacilityContract(), () => uid, new FacilityServedSet());
+            var cases = new[]
+            {
+                MapJobsSnapshot.Loading(),
+                MapJobsSnapshot.Error(),
+                new MapJobsSnapshot(MapJobsStatus.Empty, null, "", MapJobCategory.Available, false),
+                Ready(Row("offered", MapJobContractStatus.Offered), Row("started", delivery: MapJobDeliveryStatus.Active))
+            };
+            foreach (var snapshot in cases)
+            {
+                store.Snapshot = snapshot;
+                Assert.IsNull(source.Next(), snapshot.Status.ToString());
+                Assert.IsFalse(source.UsesFallback);
+            }
+
+            store.Snapshot = Ready(Row("contract_a"));
+            Assert.AreEqual("contract_a", source.Next().ContractId);
+            source.MarkServed(source.Next());
+            Assert.IsNull(source.Next(), "its truck left: the yard is empty, not made up");
+
+            uid = string.Empty;
+            store.Snapshot = MapJobsSnapshot.Unconfigured();
+            Assert.IsTrue(source.UsesFallback);
+            Assert.IsTrue(source.Next().IsDemo, "signed out: the demo again");
+        }
+
+        [Test]
+        public void SigningIn_ClearsTheDemoTrucks_AndTheCardSaysThereIsNoShipment()
+        {
+            var uid = string.Empty;
+            var store = new Store { Snapshot = MapJobsSnapshot.Unconfigured() };
+            var driver = CreateDriver();
+            driver.SetShipmentSource(new FacilityContractShipmentSource(store.Read, new FakeFacilityContract(), () => uid, new FacilityServedSet()));
+            var adapter = new FacilityHudAdapter(driver);
+            for (var i = 0; i < 2000 && driver.ActiveShipment == null; i++)
+                driver.Tick(0.05f);
+            Assert.IsTrue(adapter.IsDemo);
+
+            uid = "player";
+            store.Snapshot = new MapJobsSnapshot(MapJobsStatus.Empty, null, "", MapJobCategory.Available, false);
+            driver.Session.Raise();
+            for (var i = 0; i < 400; i++)
+            {
+                driver.Tick(0.05f);
+                Assert.IsFalse(adapter.TryGetShipment(out _));
+                Assert.IsFalse(adapter.IsDemo);
+            }
+
+            store.Snapshot = Ready(Row("contract_a"));
+            for (var i = 0; i < 2000 && driver.ActiveShipment == null; i++)
+                driver.Tick(0.05f);
+            Assert.AreEqual("contract_a", driver.ActiveShipment.ContractId, "the player's first contract brings its truck");
+            Assert.IsFalse(adapter.IsDemo);
+        }
+
+        [Test]
         public void TryUnits_AcceptsOnlyPositiveWholeNumbers()
         {
             Assert.IsTrue(FacilityContractShipmentSource.TryUnits("1", out var one));

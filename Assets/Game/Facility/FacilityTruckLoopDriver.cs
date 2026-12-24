@@ -23,8 +23,8 @@ namespace LogistiCore.Facility
     /// truck. The yard exists from the first read of <see cref="Yard"/>, so a HUD can subscribe in its own Awake or Start.
     /// </para>
     /// Shipments come from the player's accepted contracts that wait to leave
-    /// (<see cref="FacilityContractShipmentSource"/>, read only from the Jobs read model); with no signed-in
-    /// data or no waiting contract it falls back to the local <see cref="FakeFacilityContract"/> demo.
+    /// (<see cref="FacilityContractShipmentSource"/>, read only from the Jobs read model). Signed out, the local
+    /// <see cref="FakeFacilityContract"/> demo stands in; signed in, no made-up truck ever comes.
     /// <see cref="SetShipmentSource"/> can replace the source.
     /// <para>
     /// While the Facility is open it refreshes the contracts itself through the map's read path
@@ -84,6 +84,7 @@ namespace LogistiCore.Facility
         bool[] _truckShown;
         bool[] _forkliftShown;
         ClientFacilityState _rampSource;
+        bool _opened;
         int _markedRamps = -1;
         readonly FacilitySessionSignal _session = new FacilitySessionSignal();
 
@@ -169,6 +170,11 @@ namespace LogistiCore.Facility
         /// <summary>Pallets already in the truck that stands at ramp 1 when the facility opens.</summary>
         internal const int OpeningPallets = 2;
 
+        /// <summary>With this many ramps or more a second truck is already at work when the facility opens, at ramp 3.</summary>
+        internal const int BusyOpeningRamps = 4;
+        const int BusyOpeningRamp = 2;
+        const float BusyOpeningShare = 0.6f;
+
         void Awake()
         {
             EnsureYard();
@@ -177,6 +183,13 @@ namespace LogistiCore.Facility
             if (Application.isPlaying)
                 _yard.BeginDocked(0, OpeningPallets);
             Apply(0f);
+        }
+
+        /// <summary>The first facility read of a big facility: a second truck stands further along at ramp 3.</summary>
+        void OpenBusy()
+        {
+            if (_yard.RampCount >= BusyOpeningRamps)
+                _yard.BeginDocked(BusyOpeningRamp, Mathf.RoundToInt(_yard.Timings.PalletsFor(_yard.RampCount) * BusyOpeningShare));
         }
 
         void OnEnable()
@@ -297,6 +310,10 @@ namespace LogistiCore.Facility
 
             _rampSource = state;
             _yard.SetRampCount(RampCountFor(state));
+            if (_opened || state == null || !state.FacilityReady)
+                return;
+            _opened = true;
+            OpenBusy();
         }
 
         /// <summary>The session signal for tests: raising it makes the next tick adopt backend shipments.</summary>
@@ -304,13 +321,17 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// After sign-in (or any refresh of the contract, delivery or economy reads) trucks still carrying a demo
-        /// shipment take the player's waiting contracts (<see cref="FacilityTruckYard.AdoptBackendShipments"/>), so the
-        /// card stops showing the demo without restarting. One flag check per frame; work only when it was raised.
+        /// shipment take the player's waiting contracts (<see cref="FacilityTruckYard.AdoptBackendShipments"/>), and once
+        /// signed in the demo trucks left over go, so the player's yard never shows a made-up delivery. One flag check per
+        /// frame; work only when it was raised.
         /// </summary>
         void AdoptOnSessionChange()
         {
-            if (_session.Consume())
-                _yard.AdoptBackendShipments();
+            if (!_session.Consume())
+                return;
+            _yard.AdoptBackendShipments();
+            if (_yard.ShipmentSource is FacilityContractShipmentSource contracts && !contracts.UsesFallback)
+                _yard.RemoveDemoTrucks();
         }
 
         void OnTruckDeparted(FacilityShipment shipment)

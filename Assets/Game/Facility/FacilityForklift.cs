@@ -72,6 +72,15 @@ namespace LogistiCore.Facility
                 Enter(FacilityForkliftState.Picking);
         }
 
+        /// <summary>Drops what it is doing: idle at the pickup point, its truck gone.</summary>
+        internal void Reset()
+        {
+            _remaining = 0;
+            _delivered = 0;
+            if (State != FacilityForkliftState.Idle)
+                Enter(FacilityForkliftState.Idle);
+        }
+
         internal void Advance(float seconds)
         {
             if (State != FacilityForkliftState.Idle)

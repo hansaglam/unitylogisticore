@@ -265,11 +265,9 @@ namespace LogistiCore.Tests
             source.MarkServed(second);
 
             Assert.IsFalse(source.HasBackendShipment(), "both trucks left");
-            var demo = source.Next();
-            Assert.IsTrue(demo.IsDemo, "nothing waits: demo trucks, with the HUD's Demo mark");
-            source.MarkServed(demo);
-            Assert.AreEqual(2, source.Served.Count, "demo trucks are not remembered");
-            Assert.IsTrue(source.Next().IsDemo);
+            Assert.IsNull(source.Next(), "nothing waits: no truck, and never a made-up one for a signed-in player");
+            Assert.AreEqual(2, source.Served.Count);
+            Assert.IsNull(source.Next());
 
             store.Snapshot = Ready(Row("contract_a"), Row("contract_b"), Row("contract_c"));
             Assert.AreEqual("contract_c", source.Next().ContractId, "a newly accepted contract still docks");
@@ -281,12 +279,15 @@ namespace LogistiCore.Tests
             var store = new Store { Snapshot = Ready(Row("contract_a")) };
             var source = Source(store);
             source.MarkServed(source.Next());
-            Assert.IsTrue(source.Next().IsDemo);
+            Assert.IsNull(source.Next());
 
             store.Uid = "";
             store.Snapshot = MapJobsSnapshot.Unconfigured();
-            Assert.IsTrue(source.Next().IsDemo, "signed out");
+            var demo = source.Next();
+            Assert.IsTrue(demo.IsDemo, "signed out: demo trucks, with the HUD's Demo mark");
             Assert.AreEqual(0, source.Served.Count, "sign-out empties the served set");
+            source.MarkServed(demo);
+            Assert.AreEqual(0, source.Served.Count, "demo trucks are not remembered");
 
             store.Uid = "player_1";
             store.Snapshot = Ready(Row("contract_a"));
@@ -310,19 +311,19 @@ namespace LogistiCore.Tests
             Assert.AreEqual("contract_b", source.Next().ContractId);
 
             store.Snapshot = MapJobsSnapshot.Error();
-            Assert.IsTrue(source.Next().IsDemo, "a failed read falls back to the demo");
+            Assert.IsNull(source.Next(), "a failed read brings no made-up truck");
             store.Snapshot = MapJobsSnapshot.Loading();
-            Assert.IsTrue(source.Next().IsDemo, "no ready list to keep any more");
+            Assert.IsNull(source.Next(), "no ready list to keep any more");
 
             store.Snapshot = Ready(Row("contract_a"));
             source.Next();
             store.Uid = "player_2";
             store.Snapshot = MapJobsSnapshot.Loading();
-            Assert.IsTrue(source.Next().IsDemo, "another player's load never shows the previous player's list");
+            Assert.IsNull(source.Next(), "another player's load never shows the previous player's list");
         }
 
         [Test]
-        public void Loop_DocksEachContractOnceThenRunsDemoTrucks()
+        public void Loop_DocksEachContractOnceThenStandsEmptyUntilTheNextOne()
         {
             var store = new Store { Snapshot = Ready(Row("contract_a"), Row("contract_b", "izmir")) };
             var source = Source(store);
@@ -336,17 +337,20 @@ namespace LogistiCore.Tests
                     arrived.Add(loop.RampShipment(ramp).ContractId);
             };
 
-            var cycles = 4;
-            // One ramp: a truck docks, loads and pulls out in well under two minutes.
-            var steps = Mathf.CeilToInt(120f * (cycles + 1) / 0.05f);
+            // One ramp: a truck docks, loads and pulls out in well under two minutes; time for five of them.
+            var steps = Mathf.CeilToInt(120f * 5f / 0.05f);
             for (var i = 0; i < steps; i++)
                 loop.Step(0.05f);
 
-            Assert.GreaterOrEqual(arrived.Count, cycles);
-            Assert.AreEqual("contract_a", arrived[0]);
-            Assert.AreEqual("contract_b", arrived[1]);
-            Assert.AreEqual("DEMO-0001", arrived[2], "served contracts do not dock again");
-            Assert.AreEqual("DEMO-0002", arrived[3]);
+            CollectionAssert.AreEqual(new[] { "contract_a", "contract_b" }, arrived, "served contracts do not dock again, and no demo truck comes");
+            Assert.AreEqual(2, loop.TrucksServed);
+            for (var t = 0; t < FacilityTruckYard.MaxTrucks; t++)
+                Assert.IsFalse(loop.IsTruckActive(t), "the yard stands empty");
+
+            store.Snapshot = Ready(Row("contract_a"), Row("contract_b", "izmir"), Row("contract_c"));
+            for (var i = 0; i < steps; i++)
+                loop.Step(0.05f);
+            CollectionAssert.AreEqual(new[] { "contract_a", "contract_b", "contract_c" }, arrived, "the next accepted contract docks, once");
         }
 
         [Test]
@@ -420,11 +424,18 @@ namespace LogistiCore.Tests
             Assert.AreEqual(refreshesBefore + 1, driver.Refresh.RefreshCount);
             Assert.IsFalse(driver.Refresh.Pending);
 
+            for (guard = 0; guard < 1000; guard++)
+            {
+                driver.Tick(0.25f);
+                Assert.AreNotEqual(FacilityDockState.Arriving, driver.DockState, "contract_a does not dock again, and no demo truck comes");
+            }
+
+            store.Snapshot = Ready(Row("contract_a", "antalya"), Row("contract_b"));
             guard = 0;
             while (driver.DockState != FacilityDockState.Arriving && guard++ < 1000)
                 driver.Tick(0.25f);
             Assert.AreEqual(FacilityDockState.Arriving, driver.DockState);
-            Assert.IsTrue(driver.ActiveShipment.IsDemo, "contract_a does not dock again");
+            Assert.AreEqual("contract_b", driver.ActiveShipment.ContractId, "the next contract brings its truck");
         }
 
         [Test]
