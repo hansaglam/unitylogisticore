@@ -406,7 +406,35 @@ Dosya: `gemini/rozet-altin-1.png`.
 
 İkisi de ilk denemede oturdu, revize istenmedi. Gümüş karede dört yerine iki tır vardı ve bizim tırımız değildi; yerine bronzdaki kendi tırımızdan iki sıra hâlinde dört tane kondu. Takvimin "30"u ve depo tabelasının "5"i oyunun kendi yazı tipiyle eklendi. On iki rozetin dış çizgisi aynı kalıptan kesildi (altının zemine taşan ışığı böyle gitti). Kayıtlı iki dosya bu düzeltilmiş hâlidir; asılları `LogistiCore-banner-kaynak` klasöründe. Listede bekleyen resim kalmadı.
 
-Haritadaki tır ve yol olayı resimleri bu listede yok; sahip isterse ayrıca yazılır.
+# Haritadaki yol olayları (10 olay, 2 kare)
+
+Sahip 25 Aralık gecesi istedi. "Yol çalışması" (kepçe) ve "Kar" (karlı çamlar) `gemini/gunluk-4.png`'den alınır; kalan sekizi aşağıda. Haritadaki tır burada yok: 48 yönden çizilmesi gerekir, üretilen resimle olmaz.
+
+### Olay 1: kaza, sis, sağanak, koyun sürüsü. Yeni sohbet, tek görsel `gemini/gunluk-4.png`
+
+```text
+Same painting style, light and flat background as in the attached image, but four new small scenes.
+Square 1:1 picture with four separate scenes in a clean 2 by 2 grid, one in the middle of each quarter, all about the same size, each with free space around it: nothing touches another scene or the edge of the picture. All four are seen from the same high three-quarter angle, clearly from above, like small models standing on a map, lit from the left by warm orange evening light, with a thin cool blue rim light on their dark right side. No road and no ground plate under them.
+Top left: two small cars, one red and one cream, that have bumped into each other at their front corners, only light dents, and one red warning triangle standing in front of them. Top right: a small blue car with its yellow headlights on, half hidden between three soft rounded banks of pale grey fog. Bottom left: one dark blue-grey rain cloud with a single thick yellow lightning bolt and a few thick turquoise raindrops under it. Bottom right: a flock of four cream sheep with dark faces standing close together, one of them small.
+Keep every scene simple, with few big shapes: in the game each one is only as big as a fingernail. Stylized semi-realistic digital painting with soft visible brushwork, slightly chunky shapes and strong clear silhouettes. Not a 3D render, not low-poly, not flat vector art.
+Background: one perfectly flat dark navy color (#0E1826) everywhere: no gradient, no floor, no shadow on the background, no glow, no frames, no grid lines.
+No text, no letters, no numbers, no logos, no license plates, no people.
+```
+
+Dosya: `gemini/olay-1.png`.
+
+### Olay 2: trafik, düğün konvoyu, geçit kapalı, yol bomboş. Yeni sohbet, tek görsel `gemini/gunluk-4.png`
+
+```text
+Same painting style, light and flat background as in the attached image, but four new small scenes.
+Square 1:1 picture with four separate scenes in a clean 2 by 2 grid, one in the middle of each quarter, all about the same size, each with free space around it: nothing touches another scene or the edge of the picture. All four are seen from the same high three-quarter angle, clearly from above, like small models standing on a map, lit from the left by warm orange evening light, with a thin cool blue rim light on their dark right side. No road and no ground plate under them.
+Top left: a small traffic jam, three cars close behind each other in one line, blue, cream and orange, their red brake lights on. Top right: a white wedding car with a big pink bow on its hood and two balloons, pink and light blue, tied to its back. Bottom left: a red and white striped road barrier with one round red no-entry sign with a white bar, half buried in a heap of snow. Bottom right: a traffic light on a short grey pole, its lowest lamp shining bright turquoise green, the two upper lamps dark.
+Keep every scene simple, with few big shapes: in the game each one is only as big as a fingernail. Stylized semi-realistic digital painting with soft visible brushwork, slightly chunky shapes and strong clear silhouettes. Not a 3D render, not low-poly, not flat vector art.
+Background: one perfectly flat dark navy color (#0E1826) everywhere: no gradient, no floor, no shadow on the background, no glow, no frames, no grid lines.
+No text, no letters, no numbers, no logos, no license plates, no people.
+```
+
+Dosya: `gemini/olay-2.png`.
 
 ---
 
