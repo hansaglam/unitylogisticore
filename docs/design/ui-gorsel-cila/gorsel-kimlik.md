@@ -451,7 +451,7 @@ FB13 testinin nedeni (16 Aralık): test paneli 1920×1080 için kurar, ama yazı
 
 ## 12. "Akşam Seferi": resimlerin ve sahnelerin çizgisi (25 Aralık)
 
-**Durum: 25 Aralık gecesi, sahibin verdiği karar yetkisiyle kabul edildi; sabah birlikte bakılacak.** Serin cam arayüzün çizgisidir; bu bölüm arayüzün arkasındaki dünyayı anlatır: paket resimleri, Tesis'in çevresi, sonra gelecek sahneler. Çıkış noktası oyunda zaten duran iki şeydir: şehir resimleri (`Assets/Game/Map/Resources/CityBanners`, ör. `53.jpg`) ve Tesis'in mavi saati (bölüm 7).
+**Durum: 25 Aralık gecesi, sahibin verdiği karar yetkisiyle kabul edildi; sahip aynı gün onayladı.** Serin cam arayüzün çizgisidir; bu bölüm arayüzün arkasındaki dünyayı anlatır: paket resimleri, Tesis'in çevresi, sonra gelecek sahneler. Çıkış noktası oyunda zaten duran iki şeydir: şehir resimleri (`Assets/Game/Map/Resources/CityBanners`, ör. `53.jpg`) ve Tesis'in mavi saati (bölüm 7).
 
 Tek cümle: **gün batmış, gökyüzü hâlâ sıcak, ışıklar yeni yanmış; bizim tırımız yola çıkıyor.**
 

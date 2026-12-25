@@ -2,7 +2,7 @@
 
 Durum: **FINAL** (20 Aralık 2026). Tasarım [canli-yollar-tesis-anlari.md](../design/canli-yollar-tesis-anlari.md) §7 (sahip onaylı, 20 Aralık), uygulama planı `docs/superpowers/plans/2026-12-20-canli-yollar-tesis-anlari.md` Görev 5, 6 ve 10. Yalnız emulator (`demo-logisticore-local`); **production/deploy/migration BLOCK devam eder.** Sayılar adaydır (ekonomi turu ayarlar); her kural değişikliği yeni politika kimliği ister.
 
-**v2 (25 Aralık 2026, sahibin "arıza" kararı):** iki arıza eklendi (`door_stuck`, `forklift_fault`) ve aynı anda açık anların türleri birbirinden farklı oldu (§2.2). Günlük sınır, süre, dilim, saklama ve eski türlerin ödülleri aynıdır; günlük tavan değişmez (900 LGC + 30 XP). `momentId` biçimi aynı kaldığı için v1 ile ödenmiş an yeniden ödenmez. v1 hiçbir canlı ortamda açılmadı.
+**v2 (25 Aralık 2026, sahibin "arıza" kararı):** iki arıza eklendi (`door_stuck`, `forklift_fault`) ve aynı anda açık anların türleri birbirinden farklı oldu (§2.2). Günlük sınır, süre, dilim, saklama ve eski türlerin ödülleri aynıdır; günlük tavan değişmez (900 LGC + 30 XP). `momentId` biçimi aynı kaldığı için v1 ile ödenmiş an yeniden ödenmez. v1 hiçbir canlı ortamda açılmadı. Arıza ödülleri (150 LGC + 5 XP) aynı gün sahip tarafından onaylandı.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci an üretmez: yalnız sunucunun okuduğu anları çizer ve "bu anı çöz" der. An programı, etkinlik, ödül, günlük sınır ve para sunucudadır. UID yalnız Auth context'inden gelir. `resolveFacilityMoment` finansal komuttur: tek idempotency anahtarı, istemci **asla otomatik yeniden denemez**.
 

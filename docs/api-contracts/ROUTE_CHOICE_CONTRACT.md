@@ -365,7 +365,7 @@ Yeni kod yoktur. `ROUTE_NOT_AVAILABLE` ve `REROUTE_LIMIT_REACHED` §6 ile aynı.
 
 ## Olay çeşitleri eki — `road_events_v4` (25 Aralık 2026)
 
-Durum: sahibin 25 Aralık isteği ("daha çeşitli, daha eğlenceli"); sayılar **adaydır**, sahibin onayı bekleniyor. Yalnız emulator.
+Durum: sahibin 25 Aralık isteği ("daha çeşitli, daha eğlenceli"); sayılar aynı gün sahip tarafından **onaylandı**. Yalnız emulator.
 
 - `road_events_v1`–`v3` kural nesneleri, hash'leri ve olayları **bayt bayt aynı** kalır; `lc_dev_contract_v1`–`v10` ve onlardan çıkmış teklif, sözleşme ve teslimatlar kendi politikasıyla sürer.
 - `lc_dev_contract_v11`'in (CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki") `roadNetwork.eventPolicy` değeri `"road_events_v4"`tür. Dünya özeti (`getMyRoadEvents.eventPolicy`, `events`) de `road_events_v4`'e geçer.

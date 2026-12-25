@@ -323,7 +323,7 @@ Neden bu yükler: `docs/design/sehir-karakteri-plani.md`.
 
 ## Tır sayısıyla büyüyen havuz eki — `lc_dev_contract_v11` (25 Aralık 2026, sahibin kararı)
 
-Durum: IMPLEMENTED, yalnız emülatör. İki sorun: (1) havuz tır sayısından bağımsız 5 işti, ikinci tır yarı boş, dördüncü tır %70 boş duruyordu; (2) aynı rotalar listelerde sık tekrarlanıyordu.
+Durum: IMPLEMENTED, yalnız emülatör; sayılar 25 Aralık'ta sahip tarafından onaylandı. İki sorun: (1) havuz tır sayısından bağımsız 5 işti, ikinci tır yarı boş, dördüncü tır %70 boş duruyordu; (2) aynı rotalar listelerde sık tekrarlanıyordu.
 
 ### Katalog
 

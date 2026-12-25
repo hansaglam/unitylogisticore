@@ -1,6 +1,6 @@
 # ACHIEVEMENT_CONTRACT — `achievements_v1`: başarımlar (rozetler)
 
-Durum: **ADAY** (25 Aralık 2026). Sahip başarımları istedi ("bunların da hepsini yapalım"); on iki başarımın seçimi ve hedef sayıları gece çalışmasında önerildi, sahibin onayını bekliyor. Yalnız emulator (`demo-logisticore-local`); **production/deploy/migration BLOCK devam eder.** `getMyAchievements` canlıda kapalıdır, sahiple birlikte açılır.
+Durum: **ONAYLI** (25 Aralık 2026). Sahip başarımları istedi ("bunların da hepsini yapalım"); on iki başarımın seçimi ve hedef sayıları gece çalışmasında önerildi, sahip aynı gün onayladı. Yalnız emulator (`demo-logisticore-local`); **production/deploy/migration BLOCK devam eder.** `getMyAchievements` canlıda kapalıdır, sahiple birlikte açılır.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İlerlemeyi ve kazanılıp kazanılmadığını yalnız sunucu hesaplar.
 

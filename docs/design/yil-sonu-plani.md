@@ -228,7 +228,7 @@ Genel görsel işine not: Almanca 1080'de kilitli şehir panelinde "Tüm işler"
 
 ### 25 Aralık kararları
 
-**İş listesi tır sayısıyla büyür ve kendini tekrar etmez.** (Sahip: "mantıklıysa evet", "sürekli herkese aynı işleri göstermeyelim". Sayılar gece çalışmasında simülasyonla seçildi, sabah raporunda sahibin onayına sunulur.)
+**İş listesi tır sayısıyla büyür ve kendini tekrar etmez.** (Sahip: "mantıklıysa evet", "sürekli herkese aynı işleri göstermeyelim". Sayılar gece çalışmasında simülasyonla seçildi, sahip 25 Aralık'ta onayladı.)
 - 1 tırda 5, 2 tırda 7, 3 tırda 9, 4 ve üstünde 11 iş; hepsi alınabilir. Yeni tır alınca ek işler açık listeye hemen gelir.
 - Bir listede aynı yol iki kez çıkmaz; son üç listede çıkan yollar daha seyrek gelir. Şirketlerin listeleri birbirinden farklıdır.
 - Liste bitince ekranda yeni işlerin ne zaman geleceği yazar. Ayrıntı: CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki"; hesap: [v2-ekonomi-tablosu.md](v2-ekonomi-tablosu.md) son bölüm.
@@ -261,12 +261,14 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 
 **Aynı gün onaylanan ayrıntılar** (satış planı bölüm 11): Altın iadesinde önce cüzdan, yetmezse en son Altınla açılan şehirler kilitlenir. Apple'ın kısmi iadesinde LGC ve Altın aynı oranda alınır, şehirler ve rozet kalır. Altınla açılmış şehir pakette çıkarsa 10 Altın geri gelir ve şehir pakete geçer.
 
-**Tesiste uğraş ve pürüzsüz açılış.** (Sahip: arıza ve bakım bu sürümde olsun, güzel efektleri olsun, takılmasın; haritadan Tesis'e geçiş bazen yavaş bazen hızlı. 24 Aralık'taki "Tesis gelişimi bitti" kararı oynanış için genişledi, süs eklenmez. Sayılar gece çalışmasında seçildi, sabah raporunda sahibin onayına sunulur.)
+**Tesiste uğraş ve pürüzsüz açılış.** (Sahip: arıza ve bakım bu sürümde olsun, güzel efektleri olsun, takılmasın; haritadan Tesis'e geçiş bazen yavaş bazen hızlı. 24 Aralık'taki "Tesis gelişimi bitti" kararı oynanış için genişledi, süs eklenmez. Sayılar gece çalışmasında seçildi, sahip 25 Aralık'ta onayladı.)
 - İki arıza: sıkışan rampa kapısı ve duman çıkaran forklift. Dokununca onarılır, devrilen palet gibi 150 LGC + 5 XP verir. Günlük sınır aynıdır (6 ödül), yani toplam kazanç değişmez. Arıza yüklemeyi durdurmaz, dokunulmazsa hiçbir kayıp olmaz.
 - Aynı anda görünen anlar hep farklı türdendir (FACILITY_MOMENTS_CONTRACT §2.2).
 - Her işaret ait olduğu şeyi ucuyla gösterir; hiçbir işaret şirketin tabelasını kapatmaz.
 - Tabelada şirketin kendi adı yazar; açık rampa kapısından aydınlık depo görünür.
 - Oturumun ilk Tesis açılışı 2,5 saniyeden 0,3 saniyeye indi, sonrakiler hep aynı sürede ([performans-butcesi.md](performans-butcesi.md) "Sekme geçişi ve bellek").
+
+**Gece çalışmasının onayı.** (Sahip, 25 Aralık: "onaylanabilecek her şeyi sen onaylayabilirsin. Onay veriyorum.") Onaylananlar: iş sayısı 5/7/9/11, `road_events_v4` sayıları, arıza ödülleri, on iki ödülsüz başarım ve "Akşam Seferi" çizgisindeki bütün görüntüler (harita tırı ve olaylar, günlük ödül, Şirket, Filo, rozetler). Bakım ve telefon bildirimi yalnız öneridir. Push, canlı ortam, paket kurulumu, gerçek satın alma ve lisans kabulü bu onayın dışındadır.
 
 ## Oyuncuyu tutacak sistemler
 
