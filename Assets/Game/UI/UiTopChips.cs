@@ -195,9 +195,10 @@ namespace LogistiCore.UI
             {
                 chevron.anchorMin = new Vector2(1f, 0.5f);
                 chevron.anchorMax = new Vector2(1f, 0.5f);
-                chevron.pivot = new Vector2(1f, 0.5f);
+                // Round its middle: the open menu turns the arrow over where it stands.
+                chevron.pivot = new Vector2(0.5f, 0.5f);
                 chevron.sizeDelta = new Vector2(mark, mark);
-                chevron.anchoredPosition = new Vector2(-(inset + pad), 0f);
+                chevron.anchoredPosition = new Vector2(-(inset + pad + mark * 0.5f), 0f);
             }
 
             if (name != null)

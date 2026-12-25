@@ -974,6 +974,8 @@ namespace LogistiCore.Tests
             var back = panel.transform.Find(FacilityBuildPanel.ConfirmName + "/Back");
             Assert.IsNotNull(back, "the confirm's back plate");
             Assert.AreEqual(1f, back.GetComponent<UnityEngine.UI.Graphic>().color.a, 1e-4f, "opaque");
+            var tray = panel.transform.Find(FacilityBuildPanel.TrayName + "/Fill");
+            Assert.AreEqual(FacilityStaffPanel.PanelGlass, tray.GetComponent<UnityEngine.UI.Graphic>().color, "the tray is as full as the staff panel");
             panel.ConfirmCancelButton.onClick.Invoke();
             panel.ConfirmCancelButton.onClick.Invoke();
             Assert.IsFalse(panel.ConfirmCancel());

@@ -821,6 +821,54 @@ namespace LogistiCore.Tests
             Assert.AreEqual(SceneSha, Sha(ScenePath));
         }
 
+        /// <summary>
+        /// 26 Dec: the chip's arrow turns where it stands (it used to swing out to the chip's edge), and a row's name
+        /// keeps its air from the list's edge and the cyan mark in points, on a phone as on a big screen.
+        /// </summary>
+        [Test]
+        public void RegionMenu_ArrowTurnsInPlace_AndNamesKeepTheirAir()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                foreach (var screen in new[] { new Vector2(844f, 390f), new Vector2(1688f, 780f), new Vector2(1920f, 1080f) })
+                {
+                    shell.Apply(screen.x, screen.y, new Rect(0f, 0f, screen.x, screen.y));
+                    shell.CloseRegionMenu();
+                    var chip = Find(shell.transform, "RegionChip");
+                    var arrow = (RectTransform)chip.Find("Chevron");
+                    var closed = chip.InverseTransformPoint(arrow.TransformPoint(arrow.rect.center));
+                    shell.ToggleRegionMenu();
+                    Canvas.ForceUpdateCanvases();
+                    var open = chip.InverseTransformPoint(arrow.TransformPoint(arrow.rect.center));
+                    Assert.AreEqual(180f, arrow.localEulerAngles.z, 0.1f, screen.ToString());
+                    Assert.AreEqual(closed.x, open.x, 0.1f, screen + " arrow x");
+                    Assert.AreEqual(closed.y, open.y, 0.1f, screen + " arrow y");
+
+                    var toPoints = MapHudLayout.CanvasScale(screen.x, screen.y) / MapCommandLayout.PointScale(screen.x, screen.y);
+                    for (var i = 0; i < 8; i++)
+                    {
+                        var row = Find(shell.transform, "Region" + i);
+                        var name = (RectTransform)row.Find("Name");
+                        var mark = (RectTransform)row.Find("Active");
+                        var from = name.offsetMin.x * toPoints;
+                        Assert.GreaterOrEqual(from, 12f, screen + " row " + i + " name from the edge");
+                        Assert.GreaterOrEqual(from - (mark.anchoredPosition.x + mark.sizeDelta.x) * toPoints, 6f, screen + " row " + i + " name from the mark");
+                        Assert.LessOrEqual(name.offsetMax.x * toPoints, -12f, screen + " row " + i + " right side");
+                    }
+                }
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+
+            Assert.AreEqual(SceneSha, Sha(ScenePath));
+        }
+
         [Test]
         public void RegionMenu_FitsLongLabelsWithoutTheRetiredSoonColumn()
         {

@@ -79,6 +79,10 @@ namespace LogistiCore.Map
         CanvasGroup _regionToastGroup;
         float _regionToastLeft;
         Rect _menuScreen;
+        /// <summary>A region row in design points: its side air, and the cyan mark of the shown region inside it.</summary>
+        const float RegionRowPad = 14f;
+        const float RegionMarkInset = 3f;
+        const float RegionMarkWidth = 3f;
         float _rowTextPad = -12f;
         int _rowFont = 15;
 
@@ -2792,7 +2796,9 @@ namespace LogistiCore.Map
                 track.color = MapHudPalette.Well;
             }
 
-            var textPad = scrolling ? -(12f + barCanvas) : -12f;
+            // The row's air is in points, like the menu's width: canvas units shrink to a third on a phone.
+            var toCanvas = point / Mathf.Max(0.01f, scale);
+            var textPad = -(RegionRowPad * toCanvas + (scrolling ? barCanvas : 0f));
             _rowTextPad = textPad;
             _rowFont = MapCommandLayout.MenuCanvasSize(metrics.Header.xMax, metrics.Header.yMax, scale);
             for (var i = 0; i < _regionRows.Length; i++)
@@ -2801,7 +2807,17 @@ namespace LogistiCore.Map
                     continue;
                 var name = _regionRows[i].transform.Find("Name") as RectTransform;
                 if (name != null)
+                {
+                    name.offsetMin = new Vector2(RegionRowPad * toCanvas, 0f);
                     name.offsetMax = new Vector2(textPad, 0f);
+                }
+
+                var mark = _regionRows[i].transform.Find("Active") as RectTransform;
+                if (mark != null)
+                {
+                    mark.sizeDelta = new Vector2(RegionMarkWidth * toCanvas, 0f);
+                    mark.anchoredPosition = new Vector2(RegionMarkInset * toCanvas, 0f);
+                }
             }
             if (_regionToast != null && _regionToastText != null)
             {

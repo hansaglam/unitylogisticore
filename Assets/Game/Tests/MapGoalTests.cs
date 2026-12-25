@@ -127,6 +127,12 @@ namespace LogistiCore.Tests
             Assert.AreEqual("15.000 / 80.000 LGC", MapGoalCard.Detail(goal, tr));
             Assert.AreEqual(0.1875f, goal.Progress, 0.0001f);
 
+            f.BalanceMinor = "9668500";
+            goal = MapGoals.Next(f);
+            Assert.AreEqual("80.000 / 80.000 LGC", MapGoalCard.Detail(goal, tr), "more than enough reads as enough");
+            Assert.AreEqual(1f, goal.Progress, 0.0001f);
+            f.BalanceMinor = Company().BalanceMinor;
+
             f.TruckTerms = default;
             goal = MapGoals.Next(f);
             Assert.AreEqual(MapGoalKind.Truck, goal.Kind);

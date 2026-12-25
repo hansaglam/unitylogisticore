@@ -1923,8 +1923,11 @@ namespace LogistiCore.UI
         static RectTransform Glass(Transform parent, string name, float unit, float radiusPoints, bool panel)
         {
             var rect = panel
-                ? UiGlass.Panel(parent, name, unit, radiusPoints, out _)
-                : UiGlass.Chip(parent, name, unit, radiusPoints, out _);
+                ? UiGlass.Panel(parent, name, unit, radiusPoints, out var fill)
+                : UiGlass.Chip(parent, name, unit, radiusPoints, out fill);
+            // As full as the staff panel beside it: the yard's trucks and arrows do not show through the text.
+            if (panel)
+                fill.color = FacilityStaffPanel.PanelGlass;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;

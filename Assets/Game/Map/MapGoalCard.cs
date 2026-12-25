@@ -282,7 +282,8 @@ namespace LogistiCore.Map
                 return Line(OpsContent.GoalBuilding);
             if (goal.HasXp)
                 return OverlayWidgets.Format(Line(OpsContent.GoalXp), goal.Xp.ToString("N0", culture), goal.NextXp.ToString("N0", culture));
-            if (goal.HasMoney && MapDeliveryResult.TryAmount(goal.HaveMinor, goal.Scale, out var have))
+            // Enough is enough: a balance past the price reads "15.500 / 15.500"; the whole of it stands in the top bar.
+            if (goal.HasMoney && MapDeliveryResult.TryAmount(goal.Progress >= 1f ? goal.NeedMinor : goal.HaveMinor, goal.Scale, out var have))
                 return LocalizedFormatting.WholeAmount(have, culture) + " / " + MapDeliveryResult.MoneyText(goal.NeedMinor, goal.Currency, goal.Scale, culture);
             return Line(OpsContent.GoalLabel);
         }
