@@ -23,8 +23,9 @@ namespace LogistiCore.Map
         public const float ShowSeconds = 3f;
         public const float FadeSeconds = 0.35f;
 
-        /// <summary>Screen pixels (1080p) the chip sits above the icon's centre, clear of the icon.</summary>
-        public const float LiftPixels = 34f;
+        /// <summary>Points between the top of the event's picture and the chip.</summary>
+        public const float GapPoints = 5f;
+        public const float TextPoints = 14f;
 
         /// <summary>Between the two end cities of an unnamed corridor: "Düzce – Bolu".</summary>
         public const string EndsSeparator = " – ";
@@ -44,6 +45,7 @@ namespace LogistiCore.Map
         CanvasGroup _group;
         float _left;
         Vector3 _world;
+        float _tall;
 
         internal bool Showing => _chip != null && _chip.gameObject.activeSelf;
         internal string CopyText => _text != null ? _text.text : "";
@@ -133,26 +135,29 @@ namespace LogistiCore.Map
             return chip;
         }
 
-        /// <summary>A tap on the map: shows the chip when it hit a road event icon. True when it did.</summary>
-        public static bool TapAt(Vector2 screen)
+        /// <summary>
+        /// A tap on the map: shows the chip when it hit a road event, or only when it hit the picture itself with
+        /// <paramref name="onPicture"/> (a city beside the event keeps the taps round it). True when it did.
+        /// </summary>
+        public static bool TapAt(Vector2 screen, bool onPicture = false)
         {
             if (_current == null || _current._camera == null)
                 return false;
             var layer = MapRoadEventLayer.Current;
             var camera = _current._camera;
             var centre = camera.transform.position;
-            return _current.Tap(layer, screen, new Vector2(centre.x, centre.y), camera.orthographicSize, Screen.width, Screen.height);
+            return _current.Tap(layer, screen, new Vector2(centre.x, centre.y), camera.orthographicSize, Screen.width, Screen.height, onPicture);
         }
 
         /// <summary>Hit-tests <paramref name="layer"/>'s icons and shows the chip for the one tapped (tests drive it).</summary>
-        internal bool Tap(MapRoadEventLayer layer, Vector2 screen, Vector2 cameraCenter, float orthographicSize, float width, float height)
+        internal bool Tap(MapRoadEventLayer layer, Vector2 screen, Vector2 cameraCenter, float orthographicSize, float width, float height, bool onPicture = false)
         {
             if (layer == null)
                 return false;
-            var index = layer.HitAt(screen, cameraCenter, orthographicSize, width, height);
+            var index = layer.HitAt(screen, cameraCenter, orthographicSize, width, height, onPicture);
             if (index < 0)
                 return false;
-            Show(layer.TypeAt(index), layer.ExtraMsAt(index), layer.PlaceKeyAt(index), layer.EdgeAt(index), layer.PositionAt(index));
+            Show(layer.TypeAt(index), layer.ExtraMsAt(index), layer.PlaceKeyAt(index), layer.EdgeAt(index), layer.PositionAt(index), layer.OnRouteAt(index), width, height);
             return true;
         }
 
@@ -224,15 +229,16 @@ namespace LogistiCore.Map
             Show(type, extraMs, "", "", world);
         }
 
-        internal void Show(MapRoadEventType type, long extraMs, string placeKey, string edgeId, Vector3 world)
+        internal void Show(MapRoadEventType type, long extraMs, string placeKey, string edgeId, Vector3 world, bool onRoute = false, float width = 0f, float height = 0f)
         {
             Build();
             _world = world;
+            var cell = MapEventSheet.IndexOf(type);
+            _tall = (cell < 0 ? 0.5f : 1f - MapEventSheet.RoadAt(cell).y) * (onRoute ? MapRoadEventLayer.OnRouteMultiplier : 1f);
             _text.text = Copy(type, extraMs, placeKey, edgeId);
-            var tone = MapDispatchCopy.EventTone(type);
-            _icon.sprite = UiIcons.Get(MapDispatchCopy.EventIcon(type));
-            _icon.color = tone;
-            Fit();
+            _icon.sprite = MapDispatchCopy.EventPicture(type);
+            _icon.color = MapDispatchCopy.EventPictureTint(type);
+            Fit(width > 0f ? width : Screen.width, height > 0f ? height : Screen.height);
             _left = ShowSeconds;
             _group.alpha = 1f;
             if (!_chip.gameObject.activeSelf)
@@ -240,6 +246,15 @@ namespace LogistiCore.Map
             // Its size now, not at the next layout pass: the names keep out of it from this frame (on a tap only).
             LayoutRebuilder.ForceRebuildLayoutImmediate(_chip);
             Follow(Screen.width, Screen.height);
+        }
+
+        /// <summary>From the event's place on the road to the chip's lower edge, screen pixels: over the picture's top.</summary>
+        float Lift(float orthographicSize, float width, float height)
+        {
+            var points = MapCommandLayout.PointScale(width, height);
+            var aspect = height < 1f ? 1f : width / height;
+            var size = MapRoadEventLayer.PointsFor(orthographicSize / MapRoadEventFx.TurkeyFrameSize(aspect));
+            return (_tall * size + GapPoints) * points;
         }
 
         /// <summary>
@@ -258,27 +273,28 @@ namespace LogistiCore.Map
             if (size.x <= 0f || size.y <= 0f)
                 return false;
             var pivot = _chip.pivot;
-            var lift = LiftPixels * height / 1080f;
+            var lift = Lift(orthographicSize, width, height);
             rect = new Rect(at.x - size.x * pivot.x, at.y + lift - size.y * pivot.y, size.x, size.y);
             return true;
         }
 
         /// <summary>
-        /// The chip's text reads like the map's city names at every screen (about 14 screen pixels, the same canvas
-        /// size rule); the icon and padding follow it. Set on a tap, never per frame.
+        /// The chip's text is as large as the map's city names on every screen (<see cref="TextPoints"/>); the picture and
+        /// the padding follow it. Set on a tap, never per frame.
         /// </summary>
-        void Fit()
+        void Fit(float width, float height)
         {
             if (_canvas == null && _root != null)
                 _canvas = _root.GetComponentInParent<Canvas>();
-            var size = MapMarkerLayer.LabelFontSize(_canvas != null ? _canvas.scaleFactor : 1f, false);
+            var scale = _canvas != null ? _canvas.scaleFactor : 1f;
+            var size = Mathf.RoundToInt(TextPoints * MapCommandLayout.PointScale(width, height) / Mathf.Max(0.05f, scale));
             if (size == _fontSize)
                 return;
             _fontSize = size;
             _text.fontSize = size;
-            _iconSize.preferredWidth = size * 1.1f;
-            _iconSize.preferredHeight = size * 1.1f;
-            _layout.padding = new RectOffset(Mathf.RoundToInt(size * 0.6f), Mathf.RoundToInt(size * 0.75f), Mathf.RoundToInt(size * 0.3f), Mathf.RoundToInt(size * 0.3f));
+            _iconSize.preferredWidth = size * 1.7f;
+            _iconSize.preferredHeight = size * 1.7f;
+            _layout.padding = new RectOffset(Mathf.RoundToInt(size * 0.4f), Mathf.RoundToInt(size * 0.75f), Mathf.RoundToInt(size * 0.15f), Mathf.RoundToInt(size * 0.15f));
             _layout.spacing = size * 0.4f;
             UiShapes.Round(_background, UiShapes.Fill(), size * 0.5f);
         }
@@ -325,7 +341,7 @@ namespace LogistiCore.Map
             if (_camera == null || _root == null)
                 return;
             var screen = _camera.WorldToScreenPoint(_world);
-            var lift = LiftPixels * (height < 1 ? 1f : height / 1080f);
+            var lift = Lift(_camera.orthographicSize, width, height);
             if (_canvas == null)
                 _canvas = _root.GetComponentInParent<Canvas>();
             var eventCamera = _canvas != null && _canvas.renderMode == RenderMode.ScreenSpaceCamera ? _canvas.worldCamera : null;
@@ -345,14 +361,24 @@ namespace LogistiCore.Map
             _root.offsetMin = Vector2.zero;
             _root.offsetMax = Vector2.zero;
 
-            var chip = new GameObject("EventChip", typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            var chip = new GameObject("EventChip", typeof(RectTransform), typeof(CanvasGroup), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
             chip.hideFlags = HideFlags.DontSave;
             chip.transform.SetParent(transform, false);
             _chip = (RectTransform)chip.transform;
             _chip.anchorMin = new Vector2(0.5f, 0.5f);
             _chip.anchorMax = new Vector2(0.5f, 0.5f);
             _chip.pivot = new Vector2(0.5f, 0f);
-            var background = chip.GetComponent<Image>();
+            // The glass lies under the chip on its own: in the layout its sprite's least size would stretch the chip.
+            var glass = new GameObject("Glass", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            glass.hideFlags = HideFlags.DontSave;
+            glass.transform.SetParent(chip.transform, false);
+            glass.GetComponent<LayoutElement>().ignoreLayout = true;
+            var glassRect = (RectTransform)glass.transform;
+            glassRect.anchorMin = Vector2.zero;
+            glassRect.anchorMax = Vector2.one;
+            glassRect.offsetMin = Vector2.zero;
+            glassRect.offsetMax = Vector2.zero;
+            var background = glass.GetComponent<Image>();
             // Serin cam: the dark glass of the map's chips; the event's tone is on its icon only.
             background.color = MapHudPalette.Glass;
             _background = background;

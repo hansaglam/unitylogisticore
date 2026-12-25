@@ -99,6 +99,16 @@ namespace LogistiCore.Map
                     return OpsContent.RouteEventPassClosure;
                 case MapRoadEventType.ClearRoad:
                     return OpsContent.RouteEventClearRoad;
+                case MapRoadEventType.Fog:
+                    return OpsContent.RouteEventFog;
+                case MapRoadEventType.Storm:
+                    return OpsContent.RouteEventStorm;
+                case MapRoadEventType.Flock:
+                    return OpsContent.RouteEventFlock;
+                case MapRoadEventType.Traffic:
+                    return OpsContent.RouteEventTraffic;
+                case MapRoadEventType.Convoy:
+                    return OpsContent.RouteEventConvoy;
                 default:
                     return OpsContent.RouteEventUnknown;
             }
@@ -122,6 +132,19 @@ namespace LogistiCore.Map
                 default:
                     return UiIcons.RoadEvent;
             }
+        }
+
+        /// <summary>The event's own picture, the one on the map; the icon of its type when it has none.</summary>
+        public static Sprite EventPicture(MapRoadEventType type)
+        {
+            var picture = MapEventSheet.Get(type);
+            return picture != null ? picture : UiIcons.Get(EventIcon(type));
+        }
+
+        /// <summary>A picture keeps its own colours; an icon takes the event's tone.</summary>
+        public static Color EventPictureTint(MapRoadEventType type)
+        {
+            return MapEventSheet.Get(type) != null ? Color.white : EventTone(type);
         }
 
         /// <summary>

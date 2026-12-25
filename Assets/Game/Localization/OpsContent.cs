@@ -541,6 +541,11 @@ namespace LogistiCore.Localization
 
         /// <summary>İ10's good surprise <c>clear_road</c>: the road is empty, the drive is shorter.</summary>
         public const string RouteEventClearRoad = "ops.route.event.clear_road";
+        public const string RouteEventFog = "ops.route.event.fog";
+        public const string RouteEventStorm = "ops.route.event.storm";
+        public const string RouteEventFlock = "ops.route.event.flock";
+        public const string RouteEventTraffic = "ops.route.event.traffic";
+        public const string RouteEventConvoy = "ops.route.event.wedding_convoy";
         public const string RouteReroute = "ops.route.reroute";
         public const string RouteRerouteTitle = "ops.route.reroute.title";
         public const string RouteRerouteUsed = "ops.route.reroute.used";
@@ -1302,6 +1307,11 @@ namespace LogistiCore.Localization
             RouteEventPassClosure,
             RouteEventUnknown,
             RouteEventClearRoad,
+            RouteEventFog,
+            RouteEventStorm,
+            RouteEventFlock,
+            RouteEventTraffic,
+            RouteEventConvoy,
             RouteReroute,
             RouteRerouteTitle,
             RouteRerouteUsed,
@@ -2023,6 +2033,11 @@ namespace LogistiCore.Localization
             new Line(RouteEventPassClosure, "Pass closed", "Geçit kapalı", "Pass gesperrt"),
             new Line(RouteEventUnknown, "Road event", "Yol olayı", "Straßenereignis"),
             new Line(RouteEventClearRoad, "Clear road", "Yol bomboş", "Freie Fahrt"),
+            new Line(RouteEventFog, "Fog", "Sis", "Nebel"),
+            new Line(RouteEventStorm, "Thunderstorm", "Sağanak", "Gewitter"),
+            new Line(RouteEventFlock, "Sheep on the road", "Koyun sürüsü", "Schafe"),
+            new Line(RouteEventTraffic, "Heavy traffic", "Yoğun trafik", "Dichter Verkehr"),
+            new Line(RouteEventConvoy, "Wedding convoy", "Düğün konvoyu", "Hochzeitszug"),
             new Line(RouteReroute, "Change route", "Rotayı değiştir", "Route ändern"),
             new Line(RouteRerouteTitle, "Routes from {0}", "{0} çıkışlı rotalar", "Routen ab {0}"),
             new Line(RouteRerouteUsed, "Route changes used: {0} / {1}", "Kullanılan rota değişikliği: {0} / {1}", "Genutzte Routenwechsel: {0} / {1}"),

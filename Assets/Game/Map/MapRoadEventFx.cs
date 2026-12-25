@@ -4,21 +4,23 @@ using UnityEngine;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// The calm loop of each road event on the map (Canlı Yollar, design §6.1/§6.3), drawn around the event's icon by
-    /// <see cref="MapRoadEventLayer"/>: snow drops flakes, a closed pass turns a warning light, an accident pulses, road
-    /// works turn a warning light slowly, a clear road (the good surprise) sends light along its corridor. A type the
-    /// client does not know has no loop.
+    /// The calm loop of each road event on the map (Canlı Yollar, design §6.1/§6.3), drawn on and round the event's
+    /// picture by <see cref="MapRoadEventLayer"/>: snow falls over the firs, a closed pass blinks its two lamps, an accident
+    /// sends out a ring, dust rises at the excavator's bucket, a clear road (the good surprise) sends light along its
+    /// corridor, fog drifts, a storm flashes, brake lights glow in a jam, confetti rises from the wedding car and the
+    /// flock hops (<see cref="Sways"/>). A type the client does not know has no loop.
     /// <para>
     /// Look (serin cam): the warning pink for what slows a truck, the palette's cyan for the clear road, the cold-cargo
-    /// ice for flakes; never amber. Every part sits under the route lines, the route options and the trucks
-    /// (<see cref="Order"/>) and, except the clear road's light on its own corridor, within
-    /// <see cref="MaxReachPixels"/> of its icon, so the loops never cover a route, a truck or a city name. Shapes are
-    /// the map's own marks (<see cref="MapCityMarks"/>) and the Material Symbols snowflake; nothing is drawn by code.
+    /// ice and the ink white for snow, fog and dust; never amber. A part either stays inside its own picture, in front of
+    /// it (<see cref="InFront"/>), or lies under the route lines, the route options and the trucks (<see cref="Order"/>)
+    /// within <see cref="MaxReachPixels"/> of its road point (the clear road's light on its own corridor excepted), so
+    /// the loops never cover a route, a truck or a city name that the picture does not. Shapes are the map's own marks
+    /// (<see cref="MapCityMarks"/>); nothing is drawn by code.
     /// </para>
     /// <para>
     /// Cost: parts are pooled (made once per slot, the first time a slot needs them, then reused), an event off the
     /// screen draws nothing, a far camera shrinks the loops and then stops them (<see cref="LevelFor"/>), Effects Low
-    /// keeps the icons still. A frame only moves and fades existing parts: it allocates nothing. Display only: nothing
+    /// keeps the pictures still. A frame only moves and fades existing parts: it allocates nothing. Display only: nothing
     /// about the event is computed here.
     /// </para>
     /// </summary>
@@ -40,11 +42,11 @@ namespace LogistiCore.Map
 
         public const float NearZ = -0.01f;
 
-        /// <summary>How far a loop reaches from its icon's centre, as a share of the icon (the clear road's light excepted).</summary>
+        /// <summary>How far a loop reaches from its road point, as a share of the picture (the clear road's light excepted).</summary>
         public const float ReachIcons = 1.35f;
 
-        /// <summary><see cref="ReachIcons"/> in screen pixels at full size.</summary>
-        public const float MaxReachPixels = MapRoadEventLayer.IconPixels * ReachIcons;
+        /// <summary><see cref="ReachIcons"/> in points over Turkey.</summary>
+        public const float MaxReachPixels = MapRoadEventLayer.IconPoints * ReachIcons;
 
         /// <summary>
         /// Camera size, relative to the Turkey frame, at which the loops have shrunk away and stop; from the Turkey
@@ -52,17 +54,18 @@ namespace LogistiCore.Map
         /// </summary>
         public const float StopRelative = 1.8f;
 
-        const float FlakeX0 = -0.80f;
-        const float FlakeX1 = 0.74f;
-        const float FlakeX2 = -0.05f;
-        const float FlakeFall = 0.85f;
-        const float FlakeSize = 0.34f;
-        const float OrbitRadius = 0.80f;
-        const float BeaconSize = 0.62f;
-        const float WorksSize = 0.36f;
-        const float PulseFrom = 1.0f;
-        const float PulseTo = 2.3f;
-        const float FlowSize = 0.95f;
+        const float PulseFrom = 0.75f;
+        const float PulseTo = 1.4f;
+        const float FlowSize = 0.62f;
+
+        // Places in the pictures, shares of the cell (MapEventSheet): the barrier's two lamps, the excavator's bucket,
+        // the bolt, and the brake lights of two cars in the jam.
+        static readonly Vector2 LampLeft = new Vector2(0.137f, 0.566f);
+        static readonly Vector2 LampRight = new Vector2(0.820f, 0.566f);
+        static readonly Vector2 Bucket = new Vector2(0.16f, 0.42f);
+        static readonly Vector2 Bolt = new Vector2(0.516f, 0.330f);
+        static readonly Vector2 BrakesNear = new Vector2(0.488f, 0.117f);
+        static readonly Vector2 BrakesFar = new Vector2(0.188f, 0.510f);
 
         static float _frameAspect = -1f;
         static float _frameSize = 1f;
@@ -76,6 +79,8 @@ namespace LogistiCore.Map
         readonly MapRoadEventType[] _type;
         readonly Vector2[] _center;
         readonly bool[] _inView;
+        readonly float[] _size;
+        float _time;
         readonly Vector2[] _points;
         readonly float[] _along;
         readonly int[] _flowCount;
@@ -94,13 +99,17 @@ namespace LogistiCore.Map
             _type = new MapRoadEventType[_slots];
             _center = new Vector2[_slots];
             _inView = new bool[_slots];
+            _size = new float[_slots];
             _points = new Vector2[_slots * FlowPoints];
             _along = new float[_slots * FlowPoints];
             _flowCount = new int[_slots];
             _flowMin = new Vector2[_slots];
             _flowMax = new Vector2[_slots];
             for (var i = 0; i < _slots; i++)
+            {
                 _inView[i] = true;
+                _size[i] = 1f;
+            }
         }
 
         /// <summary>The loops' size now: 1 over Turkey and closer, falling to 0 at <see cref="StopRelative"/>.</summary>
@@ -134,15 +143,25 @@ namespace LogistiCore.Map
             switch (type)
             {
                 case MapRoadEventType.Snow:
-                    return 2.4f;
+                    return 2.6f;
                 case MapRoadEventType.PassClosure:
-                    return 1.2f;
+                    return 1.4f;
                 case MapRoadEventType.Accident:
-                    return 1.6f;
+                    return 1.8f;
                 case MapRoadEventType.RoadWorks:
-                    return 3.6f;
+                    return 2.2f;
                 case MapRoadEventType.ClearRoad:
                     return 2.8f;
+                case MapRoadEventType.Fog:
+                    return 5.6f;
+                case MapRoadEventType.Storm:
+                    return 3.4f;
+                case MapRoadEventType.Flock:
+                    return 2.4f;
+                case MapRoadEventType.Traffic:
+                    return 1.8f;
+                case MapRoadEventType.Convoy:
+                    return 1.6f;
                 default:
                     return 0f;
             }
@@ -155,15 +174,61 @@ namespace LogistiCore.Map
             {
                 case MapRoadEventType.Snow:
                 case MapRoadEventType.ClearRoad:
+                case MapRoadEventType.Convoy:
+                case MapRoadEventType.Storm:
                     return 3;
                 case MapRoadEventType.PassClosure:
                 case MapRoadEventType.Accident:
-                    return 2;
                 case MapRoadEventType.RoadWorks:
-                    return 1;
+                case MapRoadEventType.Fog:
+                case MapRoadEventType.Traffic:
+                    return 2;
                 default:
                     return 0;
             }
+        }
+
+        /// <summary>The type's parts stand in front of its picture and stay inside it; else they lie on the road under it.</summary>
+        public static bool InFront(MapRoadEventType type)
+        {
+            return type != MapRoadEventType.ClearRoad && type != MapRoadEventType.Accident;
+        }
+
+        /// <summary>
+        /// The picture's own small move at the last frame: <paramref name="lift"/> up as a share of its size and
+        /// <paramref name="turn"/> degrees. False for a type whose picture stands still.
+        /// </summary>
+        internal bool Sways(int slot, out float lift, out float turn)
+        {
+            lift = 0f;
+            turn = 0f;
+            var type = _type[slot];
+            if (type != MapRoadEventType.Flock && type != MapRoadEventType.Convoy)
+                return false;
+            if (!Moving || !_inView[slot])
+                return true;
+            var u = Fraction(_time / PeriodSeconds(type));
+            if (type == MapRoadEventType.Convoy)
+            {
+                turn = Mathf.Sin(u * Mathf.PI * 2f) * 2.4f;
+                lift = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f)) * 0.02f;
+                return true;
+            }
+
+            // Two short hops, then a rest.
+            const float hop = 0.13f;
+            if (u < hop)
+                lift = Mathf.Sin(u / hop * Mathf.PI) * 0.055f;
+            else if (u < hop * 2f)
+                lift = Mathf.Sin((u - hop) / hop * Mathf.PI) * 0.030f;
+            lift *= _size[slot];
+            return true;
+        }
+
+        /// <summary>How large <paramref name="slot"/>'s picture is against the others'.</summary>
+        internal void Size(int slot, float size)
+        {
+            _size[slot] = size;
         }
 
         internal int ActiveParts(int slot)
@@ -292,6 +357,7 @@ namespace LogistiCore.Map
             Level = Mathf.Clamp01(level);
             Moving = motion && Level > 0f;
             _unitsPerPixel = unitsPerPixel;
+            _time = time;
             for (var i = 0; i < _slots; i++)
             {
                 var parts = i < shown && Moving && _inView[i] ? PartsOf(_type[i]) : 0;
@@ -304,8 +370,8 @@ namespace LogistiCore.Map
                         continue;
                     }
 
-                    Pose(i, p, parts, time, iconWorld * Level, out var position, out var size, out var alpha);
-                    Place(index, position, size, alpha);
+                    Pose(i, p, parts, time, iconWorld * _size[i], out var position, out var size, out var alpha);
+                    Place(index, position, size * Level, alpha);
                 }
             }
         }
@@ -320,27 +386,31 @@ namespace LogistiCore.Map
             {
                 case MapRoadEventType.Snow:
                 {
-                    var x = part == 0 ? FlakeX0 : part == 1 ? FlakeX1 : FlakeX2;
-                    position = center + new Vector2(x * icon, Mathf.Lerp(FlakeFall, -FlakeFall, u) * icon);
-                    size = FlakeSize * icon;
-                    alpha = Mathf.Sin(u * Mathf.PI) * 0.9f;
+                    var x = part == 0 ? 0.24f : part == 1 ? 0.78f : 0.52f;
+                    position = center + In(type, x + Mathf.Sin((u + part * 0.3f) * Mathf.PI * 2f) * 0.03f, Mathf.Lerp(0.92f, 0.20f, u)) * icon;
+                    size = (part == 1 ? 0.075f : 0.10f) * icon;
+                    alpha = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI) * 1.6f);
                     return;
                 }
                 case MapRoadEventType.PassClosure:
+                {
+                    position = center + In(type, part == 0 ? LampLeft : LampRight) * icon;
+                    size = 0.46f * icon;
+                    alpha = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(u * Mathf.PI * 2f)), 0.6f);
+                    return;
+                }
                 case MapRoadEventType.RoadWorks:
                 {
-                    var angle = u * Mathf.PI * 2f;
-                    position = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (OrbitRadius * icon);
-                    var closure = type == MapRoadEventType.PassClosure;
-                    size = (closure ? BeaconSize : WorksSize) * icon;
-                    alpha = closure ? 0.95f : 0.8f;
+                    position = center + In(type, Bucket + new Vector2((part == 0 ? -0.03f : 0.05f) * u, 0.16f * u)) * icon;
+                    size = Mathf.Lerp(0.14f, 0.30f, u) * icon;
+                    alpha = Mathf.Sin(u * Mathf.PI) * 0.6f;
                     return;
                 }
                 case MapRoadEventType.Accident:
                 {
                     position = center;
                     size = Mathf.Lerp(PulseFrom, PulseTo, u) * icon;
-                    alpha = (1f - u) * 0.85f;
+                    alpha = Mathf.Clamp01(u * 6f) * (1f - u) * 0.6f;
                     return;
                 }
                 case MapRoadEventType.ClearRoad:
@@ -350,6 +420,48 @@ namespace LogistiCore.Map
                     alpha = Mathf.Sin(u * Mathf.PI) * 0.95f;
                     return;
                 }
+                case MapRoadEventType.Fog:
+                {
+                    var drift = Mathf.Sin(u * Mathf.PI * 2f);
+                    position = center + In(type, 0.5f + drift * 0.16f, part == 0 ? 0.42f : 0.62f) * icon;
+                    size = 0.62f * icon;
+                    alpha = 0.34f + 0.16f * Mathf.Cos(u * Mathf.PI * 2f);
+                    return;
+                }
+                case MapRoadEventType.Storm:
+                {
+                    if (part > 0)
+                    {
+                        // Rain between the drawn drops, three falls to a flash.
+                        var fall = Fraction(time / period * 3f + part * 0.5f);
+                        position = center + In(type, (part == 1 ? 0.24f : 0.78f) - fall * 0.10f, Mathf.Lerp(0.42f, 0.10f, fall)) * icon;
+                        size = 0.055f * icon;
+                        alpha = Mathf.Clamp01(Mathf.Sin(fall * Mathf.PI) * 1.6f);
+                        return;
+                    }
+
+                    u = Fraction(time / period);
+                    position = center + In(type, Bolt) * icon;
+                    size = 0.66f * icon;
+                    // Two quick flashes, then dark.
+                    alpha = u < 0.06f ? 1f - u / 0.06f : u > 0.10f && u < 0.22f ? (0.22f - u) / 0.12f * 0.8f : 0f;
+                    return;
+                }
+                case MapRoadEventType.Traffic:
+                {
+                    position = center + In(type, part == 0 ? BrakesNear : BrakesFar) * icon;
+                    size = 0.34f * icon;
+                    alpha = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI) * 1.4f);
+                    return;
+                }
+                case MapRoadEventType.Convoy:
+                {
+                    var x = part == 0 ? 0.30f : part == 1 ? 0.50f : 0.68f;
+                    position = center + In(type, x + Mathf.Sin(u * 7f + part) * 0.03f, Mathf.Lerp(0.42f, 0.92f, u)) * icon;
+                    size = 0.075f * icon;
+                    alpha = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI) * 1.5f);
+                    return;
+                }
                 default:
                     position = center;
                     size = 0f;
@@ -357,6 +469,11 @@ namespace LogistiCore.Map
                     return;
             }
         }
+
+        /// <summary>A place in the type's picture, shares of its cell, as an offset from the road point under it.</summary>
+        static Vector2 In(MapRoadEventType type, Vector2 cell) => cell - MapEventSheet.RoadAt(MapEventSheet.IndexOf(type));
+
+        static Vector2 In(MapRoadEventType type, float x, float y) => In(type, new Vector2(x, y));
 
         static float Fraction(float value)
         {
@@ -445,6 +562,9 @@ namespace LogistiCore.Map
             var scale = size / (_partBase[index] > 1e-5f ? _partBase[index] : 1f);
             var transform = renderer.transform;
             transform.localPosition = new Vector3(position.x, position.y, NearZ);
+            var order = InFront(_type[slot]) ? MapRoadEventLayer.IconOrder : Order;
+            if (renderer.sortingOrder != order)
+                renderer.sortingOrder = order;
             transform.localScale = new Vector3(scale, scale, 1f);
             _partPose[index] = new Vector3(position.x, position.y, size);
             Set(index, true);
@@ -458,17 +578,22 @@ namespace LogistiCore.Map
             switch (type)
             {
                 case MapRoadEventType.Snow:
-                    // The snowflake (ac_unit) of the cold chain icon: one name, one constant.
-                    sprite = UiIcons.Get(UiIcons.ColdChain);
+                    sprite = MapCityMarks.Disc();
                     tone = MapHudPalette.Ice;
                     break;
                 case MapRoadEventType.PassClosure:
+                case MapRoadEventType.Traffic:
                     sprite = MapCityMarks.Halo();
                     tone = MapHudPalette.Warn;
                     break;
                 case MapRoadEventType.RoadWorks:
-                    sprite = MapCityMarks.Disc();
-                    tone = MapHudPalette.Warn;
+                case MapRoadEventType.Fog:
+                    sprite = MapCityMarks.Halo();
+                    tone = MapHudPalette.InkSecondary;
+                    break;
+                case MapRoadEventType.Storm:
+                    sprite = part == 0 ? MapCityMarks.Halo() : MapCityMarks.Disc();
+                    tone = MapHudPalette.Ice;
                     break;
                 case MapRoadEventType.Accident:
                     sprite = MapCityMarks.InnerRing();
@@ -477,6 +602,10 @@ namespace LogistiCore.Map
                 case MapRoadEventType.ClearRoad:
                     sprite = MapCityMarks.Halo();
                     tone = MapHudPalette.Cyan;
+                    break;
+                case MapRoadEventType.Convoy:
+                    sprite = MapCityMarks.Disc();
+                    tone = part == 0 ? MapHudPalette.Warn : part == 1 ? MapHudPalette.Ink : MapHudPalette.Cyan;
                     break;
                 default:
                     return;

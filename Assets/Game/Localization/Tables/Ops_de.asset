@@ -2860,6 +2860,26 @@ MonoBehaviour:
     m_Localized: "Gleich neue Auftr\xE4ge"
     m_Metadata:
       m_Items: []
+  - m_Id: 18199065758961664
+    m_Localized: Nebel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127488
+    m_Localized: Gewitter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127489
+    m_Localized: Schafe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127490
+    m_Localized: Dichter Verkehr
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127491
+    m_Localized: Hochzeitszug
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

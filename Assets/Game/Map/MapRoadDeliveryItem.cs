@@ -21,8 +21,10 @@ namespace LogistiCore.Map
             string startedAt = "",
             string driverId = "",
             MapUpcomingEvent upcoming = default,
-            MapDeliverySettlement settlement = default)
+            MapDeliverySettlement settlement = default,
+            bool cold = false)
         {
+            Cold = cold;
             Settlement = settlement;
             Upcoming = upcoming;
             DeliveryId = deliveryId ?? "";
@@ -41,6 +43,8 @@ namespace LogistiCore.Map
             DriverId = driverId ?? "";
         }
 
+        /// <summary>The backend's <c>coldChain</c>: the load needs the cold, so the map shows a cold trailer.</summary>
+        public bool Cold { get; }
         public string DeliveryId { get; }
         public string ContractId { get; }
         public MapRoadLifecycle Lifecycle { get; }

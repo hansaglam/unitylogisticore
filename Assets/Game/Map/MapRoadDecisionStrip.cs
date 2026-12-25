@@ -34,6 +34,9 @@ namespace LogistiCore.Map
         const float ChipHeight = 26f;
 
         /// <summary>Under this width beside the buttons the place's name would be cut: the words go above them (4:3 tablets).</summary>
+        /// <summary>The event's picture beside the words, points.</summary>
+        const float Picture = 42f;
+
         const float MinTextWidth = 176f;
 
         RectTransform _root;
@@ -333,8 +336,8 @@ namespace LogistiCore.Map
             var upcoming = _decision.Upcoming;
             var options = _decision.Options;
             var busy = MapDispatch.Busy && _sent;
-            _icon.sprite = UiIcons.Get(MapDispatchCopy.EventIcon(_decision.Type));
-            _icon.color = MapDispatchCopy.EventTone(_decision.Type);
+            _icon.sprite = MapDispatchCopy.EventPicture(_decision.Type);
+            _icon.color = MapDispatchCopy.EventPictureTint(_decision.Type);
             _title.text = MapDispatchCopy.Join(MapRoadEventChip.Place(upcoming.PlaceKey, upcoming.EdgeId), Line(MapDispatchCopy.EventKey(_decision.Type)));
 
             _enterBucket = Bucket(upcoming.EnterAtUtc);
@@ -453,7 +456,7 @@ namespace LogistiCore.Map
             var w = width / point;
             var continueWidth = w >= MaxWidth - 0.5f ? ContinueWidth : ContinueWidthNarrow;
             var rerouteWidth = RerouteWidth;
-            var text = Pad + UiMetrics.IconTitle + Gap;
+            var text = Pad + Picture + Gap;
             var stacked = !info && w - text - Pad - rerouteWidth - continueWidth - Gap * 2f < MinTextWidth;
             if (stacked)
                 continueWidth = rerouteWidth = (w - Pad * 2f - Gap) * 0.5f;
@@ -471,7 +474,7 @@ namespace LogistiCore.Map
             // Centred against the taller of the two columns.
             var first = stacked ? Pad : Pad + (inner - lines) * 0.5f;
             var y = first;
-            Set((RectTransform)_icon.transform, Pad, y + 5f, UiMetrics.IconTitle, UiMetrics.IconTitle);
+            Set((RectTransform)_icon.transform, Pad, y - 2f, Picture, Picture);
             var titleW = Mathf.Max(1f, textW - UiMetrics.IconRow - 4f);
             Set(_title.rectTransform, text, y, titleW, 18f);
             y += 20f;
@@ -563,7 +566,8 @@ namespace LogistiCore.Map
             _show.transition = Selectable.Transition.None;
             _show.onClick.AddListener(ShowEvent);
             _showIcon = UiGlass.Icon(_card, "ShowIcon", UiIcons.Follow, UiMetrics.IconRow, MapHudPalette.Cyan, unit);
-            _icon = UiGlass.Icon(_card, "Icon", UiIcons.RoadEvent, UiMetrics.IconTitle, MapHudPalette.Warn, unit);
+            _icon = UiGlass.Icon(_card, "Icon", UiIcons.RoadEvent, Picture, MapHudPalette.Warn, unit);
+            _icon.preserveAspect = true;
             _title = UiGlass.Label(_card, "Title", UiType.CardTitleStrong, unit);
             _sub = UiGlass.Label(_card, "Sub", UiType.Secondary, unit);
             _info = UiGlass.Label(_card, "Info", UiType.Secondary, unit);

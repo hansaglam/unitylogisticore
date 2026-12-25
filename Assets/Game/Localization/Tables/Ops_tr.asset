@@ -2872,6 +2872,26 @@ MonoBehaviour:
     m_Localized: "Yeni i\u015Fler birazdan"
     m_Metadata:
       m_Items: []
+  - m_Id: 18199065758961664
+    m_Localized: Sis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127488
+    m_Localized: "Sa\u011Fanak"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127489
+    m_Localized: "Koyun s\xFCr\xFCs\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127490
+    m_Localized: "Yo\u011Fun trafik"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127491
+    m_Localized: "D\xFC\u011F\xFCn konvoyu"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

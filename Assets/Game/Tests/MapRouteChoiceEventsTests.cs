@@ -119,9 +119,9 @@ namespace LogistiCore.Tests
             // Ankara → Yalova: the motorway crosses Bolu Dağı in snow; the state road has no event.
             Assert.AreEqual("Bolu Dağı · +" + Ms(54000), card.OptionEvents(0), "the option's own extraMs (activeEvents), its place");
             Assert.IsTrue(card.OptionEventIconVisible(0));
-            Assert.AreEqual(UiIcons.Get(UiIcons.EventSnow), card.OptionEventIconSprite(0), "the snow icon, not the generic one");
+            Assert.AreEqual(MapDispatchCopy.EventPicture(MapRoadEventType.Snow), card.OptionEventIconSprite(0), "the snow's own picture, not the generic icon");
             Assert.AreEqual(MapHudPalette.Warn, card.OptionEventsColor(0));
-            Assert.AreEqual(MapHudPalette.Warn, card.OptionEventIconColor(0));
+            Assert.AreEqual(Color.white, card.OptionEventIconColor(0), "a picture keeps its own colours");
             AssertNotAmber(card.OptionEventsColor(0), "the event line");
             Assert.AreEqual("", card.OptionSurprise(0));
 
@@ -144,9 +144,9 @@ namespace LogistiCore.Tests
             CollectionAssert.AreEquivalent(new[] { MapDispatchDemo.EventWorks, MapDispatchDemo.EventClearRoad }, kayseri.RouteOptions[1].ActiveEventIds);
             Assert.AreEqual("Ankara – Aksaray · −" + Ms(7200), card.OptionSurprise(1));
             Assert.IsTrue(card.OptionSurpriseIconVisible(1));
-            Assert.AreEqual(UiIcons.Get(UiIcons.EventClearRoad), card.OptionSurpriseIconSprite(1));
+            Assert.AreEqual(MapDispatchCopy.EventPicture(MapRoadEventType.ClearRoad), card.OptionSurpriseIconSprite(1));
             Assert.AreEqual(MapHudPalette.Cyan, card.OptionSurpriseColor(1), "a good surprise is cyan");
-            Assert.AreEqual(MapHudPalette.Cyan, card.OptionSurpriseIconColor(1));
+            Assert.AreEqual(Color.white, card.OptionSurpriseIconColor(1), "a picture keeps its own colours");
             AssertNotAmber(card.OptionSurpriseColor(1), "the clear road line");
 
             Assert.AreEqual("Aksaray – Nevşehir · +" + Ms(27000), card.OptionEvents(1), "the road works stay a warning");

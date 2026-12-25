@@ -14,8 +14,8 @@ namespace LogistiCore.Tests
     /// <summary>
     /// Görev 7 (Canlı Yollar, design §6.1/§6.3): road events on the map name their place ("Bolu Dağı · Kar") or, without
     /// a place key, their end cities ("Düzce – Bolu"); <c>clear_road</c> shows as a good surprise with the time it
-    /// saves; every type has its own calm loop (<see cref="MapRoadEventFx"/>) that stays under the route lines, in the
-    /// warning pink or (clear road) the cyan of the palette, never amber; 50 events animate without allocating; an
+    /// saves; every type has its own calm loop (<see cref="MapRoadEventFx"/>) that stays under the route lines or
+    /// inside its own picture, never amber; 50 events animate without allocating; an
     /// event off the screen is not drawn; a far camera shrinks the loops and then stops them.
     /// </summary>
     public sealed class MapRoadEventFxTests
@@ -44,7 +44,12 @@ namespace LogistiCore.Tests
             MapRoadEventType.PassClosure,
             MapRoadEventType.Accident,
             MapRoadEventType.RoadWorks,
-            MapRoadEventType.ClearRoad
+            MapRoadEventType.ClearRoad,
+            MapRoadEventType.Fog,
+            MapRoadEventType.Storm,
+            MapRoadEventType.Flock,
+            MapRoadEventType.Traffic,
+            MapRoadEventType.Convoy
         };
 
         GameObject _root;
@@ -179,7 +184,7 @@ namespace LogistiCore.Tests
             var chip = MapRoadEventChip.Create(chipHost, null);
             var at = layer.PositionAt(0);
             Assert.IsTrue(chip.Tap(layer, new Vector2(422f, 195f), new Vector2(at.x, at.y), 1f, 844f, 390f));
-            Assert.AreEqual(MapMarkerLayer.LabelFontSize(canvas.scaleFactor, false), chip.FontSize, "the city names' size rule");
+            Assert.AreEqual(14f, chip.FontSize * canvas.scaleFactor, 0.3f, "the city names' size");
             Assert.GreaterOrEqual(chip.FontSize * canvas.scaleFactor, 12f, "at least 12 pt at 844×390");
         }
 
@@ -215,7 +220,7 @@ namespace LogistiCore.Tests
         public void EachType_HasItsOwnMovingLoop()
         {
             var events = new MapRoadEvent[Animated.Length];
-            var edges = new[] { "e-81-14", "e-37-18", "e-16-10", "e-68-50", "e-22-34" };
+            var edges = new[] { "e-81-14", "e-37-18", "e-16-10", "e-68-50", "e-22-34", "e-57-55", "e-07-33", "e-66-58", "e-27-80", "e-63-27" };
             for (var i = 0; i < Animated.Length; i++)
                 events[i] = Event("ev-" + i, edges[i], Animated[i], Animated[i] == MapRoadEventType.ClearRoad ? -12 : 40);
             Show(events);
@@ -228,6 +233,16 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(Animated[i], layer.TypeAt(i), label);
                 Frame(layer, i, 1f, 0.25f);
                 var count = layer.Fx.ActiveParts(i);
+                if (Animated[i] == MapRoadEventType.Flock)
+                {
+                    // The flock itself hops: no part beside its picture.
+                    Assert.IsTrue(layer.Fx.Sways(i, out var lift, out _));
+                    Frame(layer, i, 1f, 2f);
+                    Assert.IsTrue(layer.Fx.Sways(i, out var rest, out _));
+                    Assert.Greater(lift, rest, "it hops, then rests");
+                    continue;
+                }
+
                 Assert.Greater(count, 0, label + " has a loop");
                 var before = new Vector3[count];
                 var alphaBefore = new float[count];
@@ -250,10 +265,10 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Loops_UseTheWarningPinkOrTheCyanNeverAmber_AndStayUnderTheRouteLines()
+        public void Loops_AreNeverAmber_AndStayInsideTheirPictureOrUnderTheRouteLines()
         {
             var events = new MapRoadEvent[Animated.Length];
-            var edges = new[] { "e-81-14", "e-37-18", "e-16-10", "e-68-50", "e-22-34" };
+            var edges = new[] { "e-81-14", "e-37-18", "e-16-10", "e-68-50", "e-22-34", "e-57-55", "e-07-33", "e-66-58", "e-27-80", "e-63-27" };
             for (var i = 0; i < Animated.Length; i++)
                 events[i] = Event("ev-" + i, edges[i], Animated[i], 40);
             Show(events);
@@ -264,12 +279,18 @@ namespace LogistiCore.Tests
             for (var i = 0; i < Animated.Length; i++)
             {
                 Frame(layer, i, 1f, 0.4f);
-                var expected = Animated[i] == MapRoadEventType.ClearRoad ? MapHudPalette.Cyan : MapHudPalette.Warn;
-                Assert.AreEqual(expected, layer.ColorAt(i), Animated[i] + " icon");
+                Assert.AreEqual(Color.white, layer.ColorAt(i), Animated[i] + "'s picture keeps its own colours");
                 for (var p = 0; p < layer.Fx.ActiveParts(i); p++)
                 {
                     var tone = layer.Fx.PartColor(i, p);
-                    Assert.AreEqual(MapRoadEventFx.Order, layer.Fx.PartOrder(i, p));
+                    Assert.AreEqual(MapRoadEventFx.InFront(Animated[i]) ? MapRoadEventLayer.IconOrder : MapRoadEventFx.Order, layer.Fx.PartOrder(i, p));
+                    if (MapRoadEventFx.InFront(Animated[i]) && layer.Fx.PartAlpha(i, p) > 0.05f)
+                    {
+                        var from = (Vector2)layer.Fx.PartPose(i, p) - layer.MiddleAt(i);
+                        var size = MapMarkerLod.ScaleForPixels(layer.PixelsAt(i), MapRoadEventFx.TurkeyFrameSize(844f / 390f), 390f);
+                        Assert.LessOrEqual(Mathf.Max(Mathf.Abs(from.x), Mathf.Abs(from.y)), size * 0.5f, Animated[i] + " stays inside its picture");
+                    }
+
                     Assert.IsFalse(Same(tone, MapHudPalette.Amber), Animated[i] + " never amber");
                     if (Animated[i] != MapRoadEventType.ClearRoad)
                         Assert.LessOrEqual(layer.Fx.PartReachPixels(i, p, 390f), MapRoadEventFx.MaxReachPixels + 0.5f, Animated[i] + " stays close to its icon, clear of city names");
@@ -308,6 +329,63 @@ namespace LogistiCore.Tests
             }
 
             Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - before, "no allocation per frame with 50 events");
+        }
+
+        // --- the place on the road ----------------------------------------------------------------------------
+
+        /// <summary>
+        /// Every event stands on its own road, never on a city: a corridor drawn with two points put it on the end city
+        /// before (25 of the 152 corridors), others up to a third of their length away from the middle.
+        /// </summary>
+        [Test]
+        public void EveryEvent_StandsOnItsRoad_HalfWayOrAtItsPass()
+        {
+            var points = new Vector2[MapRoadEventSpot.MaxPoints];
+            var along = new float[MapRoadEventSpot.MaxPoints];
+            foreach (var edge in MapRoadNetwork.Edges)
+            {
+                Assert.IsTrue(MapRoadEventLayer.TryPlace(edge.Id, out var at), edge.Id);
+                var count = MapRoadEventSpot.Stretch(edge.Id, points, along);
+                Assert.GreaterOrEqual(count, 2, edge.Id);
+                var nearest = float.MaxValue;
+                var share = 0f;
+                for (var i = 1; i < count; i++)
+                {
+                    var step = points[i] - points[i - 1];
+                    var t = step.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(at - points[i - 1], step) / step.sqrMagnitude) : 0f;
+                    var distance = (points[i - 1] + step * t - at).magnitude;
+                    if (distance >= nearest)
+                        continue;
+                    nearest = distance;
+                    share = (along[i - 1] + step.magnitude * t) / along[count - 1];
+                }
+
+                Assert.Less(nearest, 1e-3f, edge.Id + " is on its drawn road");
+                if (edge.MountainPass || edge.Id == "e-34-gebze")
+                    Assert.That(share, Is.InRange(0.1f, 0.9f), edge.Id + ": the pass is away from both cities");
+                else
+                    Assert.AreEqual(0.5f, share, 0.01f, edge.Id + ": half way along the road");
+            }
+        }
+
+        /// <summary>An event is as large in points on every phone, grows as the map comes closer, and its road is coloured.</summary>
+        [Test]
+        public void Picture_KeepsItsSizeInPoints_AndItsRoadIsColoured()
+        {
+            Show(Event("ev-1", "e-16-10", MapRoadEventType.Accident, 30), Event("ev-2", "e-06-68", MapRoadEventType.ClearRoad, -12));
+            var layer = Layer();
+            var turkey = MapRoadEventFx.TurkeyFrameSize(844f / 390f);
+            layer.Tick(turkey, 844f, 390f, Vector2.zero, 0f);
+            Assert.AreEqual(MapRoadEventLayer.IconPoints, layer.PixelsAt(0), 0.1f);
+            layer.Tick(MapRoadEventFx.TurkeyFrameSize(2532f / 1170f), 2532f, 1170f, Vector2.zero, 0f);
+            Assert.AreEqual(MapRoadEventLayer.IconPoints * 3f, layer.PixelsAt(0), 0.5f, "three times the pixels on a 3x phone");
+            layer.Tick(turkey * MapRoadEventLayer.CloseRelative, 844f, 390f, Vector2.zero, 0f);
+            Assert.AreEqual(MapRoadEventLayer.ClosePoints, layer.PixelsAt(0), 0.1f, "larger up close");
+            Assert.IsTrue(layer.Stretch.VisibleAt(false, false), "the slowed road");
+            Assert.IsTrue(layer.Stretch.VisibleAt(true, false), "the clear road");
+            Assert.IsFalse(layer.Stretch.VisibleAt(false, true), "no event on the player's own route");
+            layer.Tick(turkey * 2f, 844f, 390f, Vector2.zero, 0f);
+            Assert.IsFalse(layer.Stretch.VisibleAt(false, false), "the world view hides it with the pictures");
         }
 
         // --- off screen and far away ---------------------------------------------------------------------------
@@ -388,11 +466,11 @@ namespace LogistiCore.Tests
         // --- the demo: all five types --------------------------------------------------------------------------
 
         [Test]
-        public void Demo_ShowsAllFiveTypes_KopAndAnkaraAksarayIncluded()
+        public void Demo_ShowsEveryType_KopAndAnkaraAksarayIncluded()
         {
             MapDispatchDemo.Begin();
             var events = MapRoadEventsStore.Current.Events;
-            Assert.AreEqual(5, events.Length, "snow, road works, accident, pass closure, clear road");
+            Assert.AreEqual(Animated.Length, events.Length, "one of each type");
             for (var t = 0; t < Animated.Length; t++)
             {
                 var found = false;

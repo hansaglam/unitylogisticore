@@ -24,7 +24,12 @@ namespace LogistiCore.Map
         Accident = 2,
         Snow = 3,
         PassClosure = 4,
-        ClearRoad = 5
+        ClearRoad = 5,
+        Fog = 6,
+        Storm = 7,
+        Flock = 8,
+        Traffic = 9,
+        Convoy = 10
     }
 
     /// <summary>
@@ -271,6 +276,16 @@ namespace LogistiCore.Map
                     return MapRoadEventType.PassClosure;
                 case "clear_road":
                     return MapRoadEventType.ClearRoad;
+                case "fog":
+                    return MapRoadEventType.Fog;
+                case "storm":
+                    return MapRoadEventType.Storm;
+                case "flock":
+                    return MapRoadEventType.Flock;
+                case "traffic":
+                    return MapRoadEventType.Traffic;
+                case "wedding_convoy":
+                    return MapRoadEventType.Convoy;
                 default:
                     return MapRoadEventType.Unknown;
             }

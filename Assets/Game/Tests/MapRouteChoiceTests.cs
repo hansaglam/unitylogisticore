@@ -260,7 +260,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapDispatch.Demo);
             Assert.AreEqual(5, MapDispatch.Jobs.Items.Length, "four 2–3 route jobs and the İ6 single-route job");
             Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status, "the trusted store stays empty");
-            Assert.AreEqual(5, MapRoadEventsStore.Current.Events.Length, "all five event types (owner, 20 Dec)");
+            Assert.AreEqual(10, MapRoadEventsStore.Current.Events.Length, "one event of every type");
             Assert.IsTrue(MapRoadEventsStore.ShowingDemo);
             Assert.IsTrue(MapDispatch.Source.IsDemo);
             MapDispatchDemo.End();

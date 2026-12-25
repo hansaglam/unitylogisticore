@@ -188,11 +188,11 @@ namespace LogistiCore.Tests
             var after = _layer.SlotVehicle(slot).transform.localPosition.x;
             Assert.AreNotEqual(before, after, "the vehicle travels along the line");
             Assert.That(after, Is.InRange(0f, 10f));
-            Assert.IsFalse(_layer.SlotVehicle(slot).flipX, "faces the way it goes");
+            Assert.AreEqual(MapTruckSheet.Headings / 4, _layer.SlotCabHeading(slot), "faces the way it goes");
 
             var back = _layer.Show("d2", MapTransportMode.Road, destination, origin);
             _layer.Tick(0.3f);
-            Assert.IsTrue(_layer.SlotVehicle(back).flipX, "a westward truck faces west");
+            Assert.AreEqual(MapTruckSheet.Headings * 3 / 4, _layer.SlotCabHeading(back), "a westward truck faces west");
         }
 
         [Test]

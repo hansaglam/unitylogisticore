@@ -47,6 +47,11 @@ namespace LogistiCore.Map
         public const string EventAccident = "ev-demo-e-16-10";
         public const string EventPassClosure = "ev-demo-e-69-25";
         public const string EventClearRoad = "ev-demo-e-06-68";
+        public const string EventFog = "ev-demo-e-57-55";
+        public const string EventStorm = "ev-demo-e-07-33";
+        public const string EventFlock = "ev-demo-e-66-58";
+        public const string EventTraffic = "ev-demo-e-27-80";
+        public const string EventConvoy = "ev-demo-e-63-27";
 
         /// <summary>
         /// Görev 9: snow that starts on Alacabel once a demo truck is on the way there (Ankara → Antalya over Konya):
@@ -134,9 +139,14 @@ namespace LogistiCore.Map
             new DemoEvent(EventSnow, "e-81-14", MapRoadEventType.Snow, 90, 54000, MapContent.PlaceBoluDagi),
             new DemoEvent(EventWorks, "e-68-50", MapRoadEventType.RoadWorks, 45, 27000),
             new DemoEvent(EventAccident, "e-16-10", MapRoadEventType.Accident, 30, 18000),
-            // Owner, 20 Dec: all five types in the demo. No demo route carries these two, so no delivery is delayed.
+            // Every type is in the demo. No demo route carries these, so no delivery is delayed.
             new DemoEvent(EventPassClosure, "e-69-25", MapRoadEventType.PassClosure, 150, 90000, MapContent.PlaceKop),
-            new DemoEvent(EventClearRoad, "e-06-68", MapRoadEventType.ClearRoad, -12, -7200)
+            new DemoEvent(EventClearRoad, "e-06-68", MapRoadEventType.ClearRoad, -12, -7200),
+            new DemoEvent(EventFog, "e-57-55", MapRoadEventType.Fog, 25, 15000),
+            new DemoEvent(EventStorm, "e-07-33", MapRoadEventType.Storm, 30, 18000),
+            new DemoEvent(EventFlock, "e-66-58", MapRoadEventType.Flock, 12, 7200),
+            new DemoEvent(EventTraffic, "e-27-80", MapRoadEventType.Traffic, 20, 12000),
+            new DemoEvent(EventConvoy, "e-63-27", MapRoadEventType.Convoy, 10, 6000)
         };
 
         static readonly DemoEvent LateSnow =
@@ -805,7 +815,8 @@ namespace LogistiCore.Map
                     Iso(LegStarted),
                     Driver,
                     upcoming,
-                    Settlement(Job, Route));
+                    Settlement(Job, Route),
+                    Job.Cold);
             }
 
             string Arrival(DateTime now)

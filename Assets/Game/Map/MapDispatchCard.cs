@@ -1541,7 +1541,8 @@ namespace LogistiCore.Map
         {
             var u = _unit;
             var pad = BadgePad * u;
-            var icon = FactIcon * u;
+            // The event's picture, as tall as its badge allows.
+            var icon = (BadgeHeight - 1f) * u;
             var gap = FactGap * u;
             var label = badge.Label;
             var color = badge.Good ? MapHudPalette.Cyan : MapDispatchCopy.EventColor;
@@ -1887,8 +1888,8 @@ namespace LogistiCore.Map
                     badge.Good = good;
                     badge.Label.text = copy;
                     badge.Label.color = color;
-                    badge.Icon.sprite = UiIcons.Get(MapDispatchCopy.EventIcon(type));
-                    badge.Icon.color = color;
+                    badge.Icon.sprite = MapDispatchCopy.EventPicture(type);
+                    badge.Icon.color = MapDispatchCopy.EventPictureTint(type);
                     badge.Edge.color = good ? MapHudPalette.CyanLine : MapHudPalette.WarnLine;
                     badge.Root.gameObject.SetActive(true);
                 }

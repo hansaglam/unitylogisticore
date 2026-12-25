@@ -217,6 +217,10 @@ float CabPlan(float2 xz, float half_, float back, float front, float r)
     return Rect(xz - c, float2(half_, (front - back) * 0.5), r);
 }
 
+// Which of the truck's two halves is drawn: 0 both, 1 the cab, 2 the trailer with the chassis under it (the map turns
+// the two separately).
+static int _half = 0;
+
 float2 Truck(float3 p)
 {
     float bound = Box(p - float3(0, 2.0, TRUCK_REAR * 0.5), float3(1.8, 2.1, 7.5), 0.0);
@@ -336,6 +340,16 @@ float2 Truck(float3 p)
     guard_ = max(guard_, max(abs(q.x - 0.95) - 0.29, 0.62 - p.y));
     r = Nearer(r, float2(guard_, M_PLASTIC));
 
+    if (_half == 1)
+    {
+        r = Nearer(r, Wheel(float3(q.x - 1.03, p.y - 0.52, p.z - TRUCK_FRONT_AXLE), 0.165, false));
+        r.x = max(r.x, -2.96 - p.z);
+        return r;
+    }
+
+    if (_half == 2)
+        r.x = max(r.x, p.z + 2.96);
+
     // --- Trailer: a tall box with rails, ribs and rounded front corners. ---
     float3 t = p - float3(0, 2.60, (-2.98 + TRUCK_REAR) * 0.5);
     float halfLong = (-2.98 - TRUCK_REAR) * 0.5;
@@ -371,6 +385,11 @@ float2 Truck(float3 p)
     r = Nearer(r, float2(cover, M_PLASTIC));
 
     // --- Wheels. ---
+    if (_half == 2)
+    {
+        r = Nearer(r, Wheel(float3(q.x - 0.93, p.y - 0.52, p.z - TRUCK_REAR_AXLE), 0.29, true));
+        return Nearer(r, Wheel(float3(q.x - 1.02, p.y - 0.52, axle), 0.19, false));
+    }
     r = Nearer(r, Wheel(float3(q.x - 1.03, p.y - 0.52, p.z - TRUCK_FRONT_AXLE), 0.165, false));
     r = Nearer(r, Wheel(float3(q.x - 0.93, p.y - 0.52, p.z - TRUCK_REAR_AXLE), 0.29, true));
     r = Nearer(r, Wheel(float3(q.x - 1.02, p.y - 0.52, axle), 0.19, false));

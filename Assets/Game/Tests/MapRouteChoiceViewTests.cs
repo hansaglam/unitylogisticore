@@ -101,7 +101,7 @@ namespace LogistiCore.Tests
             StringAssert.Contains(OpsContent.RouteToll, card.OptionFacts(0), "the toll line comes from the option's settlement");
             StringAssert.Contains(OpsContent.RouteNet, card.OptionFacts(0));
             // Owner, 21 Dec (Görev 8, A.2): the badge names the event with its icon, not its name.
-            Assert.AreEqual(UiIcons.Get(MapDispatchCopy.EventIcon(MapRoadEventType.Snow)), card.OptionEventIconSprite(0), "the snow on Bolu is on the shortest option");
+            Assert.AreEqual(MapDispatchCopy.EventPicture(MapRoadEventType.Snow), card.OptionEventIconSprite(0), "the snow on Bolu is on the shortest option");
             StringAssert.Contains(MapContent.PlaceBoluDagi, card.OptionEvents(0), "with its place");
             Assert.AreEqual("", card.OptionEvents(2));
             Assert.IsTrue(card.DemoMarkVisible);
@@ -193,14 +193,14 @@ namespace LogistiCore.Tests
             var layer = MapRoadEventLayer.Create(_root, null);
             MapDispatchDemo.Begin();
             layer.Tick(12f, 1080f);
-            Assert.AreEqual(5, layer.ShownCount, "all five demo events (owner, 20 Dec)");
+            Assert.AreEqual(10, layer.ShownCount, "every type is in the demo");
             for (var i = 0; i < layer.ShownCount; i++)
             {
                 Assert.IsTrue(MapRoadEventsStore.Current.TryGet(layer.EventAt(i), out var roadEvent));
                 Assert.IsTrue(MapRoadEventLayer.TryPlace(roadEvent.EdgeId, out var world), roadEvent.EdgeId);
                 Assert.AreEqual(world.x, layer.PositionAt(i).x, 1e-4f);
                 Assert.AreEqual(world.y, layer.PositionAt(i).y, 1e-4f);
-                Assert.AreEqual(UiIcons.Get(MapDispatchCopy.EventIcon(roadEvent.Type)), layer.SpriteAt(i));
+                Assert.AreEqual(MapDispatchCopy.EventPicture(roadEvent.Type), layer.SpriteAt(i));
             }
 
             Assert.IsFalse(MapRoadEventLayer.TryPlace("e-nowhere", out _));

@@ -1,0 +1,3887 @@
+fileFormatVersion: 2
+guid: 12ea1784d15e53146ab6d78f9d2424ab
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6492999208901649795
+    second: MapTruck_0
+  - first:
+      213: -4128117186347168380
+    second: MapTruck_1
+  - first:
+      213: 4585073215562931010
+    second: MapTruck_2
+  - first:
+      213: 6198066776227877688
+    second: MapTruck_3
+  - first:
+      213: 5849505199872528152
+    second: MapTruck_4
+  - first:
+      213: -6146699872848450909
+    second: MapTruck_5
+  - first:
+      213: -2824646926915043073
+    second: MapTruck_6
+  - first:
+      213: -7653478439122741954
+    second: MapTruck_7
+  - first:
+      213: 7948149307770327557
+    second: MapTruck_8
+  - first:
+      213: 3284073736029625453
+    second: MapTruck_9
+  - first:
+      213: 7149561454727131363
+    second: MapTruck_10
+  - first:
+      213: 9197557065951641396
+    second: MapTruck_11
+  - first:
+      213: 5642936094960068568
+    second: MapTruck_12
+  - first:
+      213: -7997035549691870912
+    second: MapTruck_13
+  - first:
+      213: 2420236771534661639
+    second: MapTruck_14
+  - first:
+      213: -5383691699746074422
+    second: MapTruck_15
+  - first:
+      213: 8965177894441917718
+    second: MapTruck_16
+  - first:
+      213: 5083890478695765913
+    second: MapTruck_17
+  - first:
+      213: 5781837077586776917
+    second: MapTruck_18
+  - first:
+      213: -2689357115761591002
+    second: MapTruck_19
+  - first:
+      213: -9057559802088838625
+    second: MapTruck_20
+  - first:
+      213: -2591872978669864229
+    second: MapTruck_21
+  - first:
+      213: -5099911258664178912
+    second: MapTruck_22
+  - first:
+      213: 3148860145423449997
+    second: MapTruck_23
+  - first:
+      213: -8669085232519675823
+    second: MapTruck_24
+  - first:
+      213: 1333358799844698245
+    second: MapTruck_25
+  - first:
+      213: -39680322258556148
+    second: MapTruck_26
+  - first:
+      213: 8217494214404758677
+    second: MapTruck_27
+  - first:
+      213: -1237074545074388573
+    second: MapTruck_28
+  - first:
+      213: 5835326710875700972
+    second: MapTruck_29
+  - first:
+      213: -612931018101754275
+    second: MapTruck_30
+  - first:
+      213: -4540467270622537036
+    second: MapTruck_31
+  - first:
+      213: 8275550483143123336
+    second: MapTruck_32
+  - first:
+      213: 1363158420124882639
+    second: MapTruck_33
+  - first:
+      213: 388123935659731371
+    second: MapTruck_34
+  - first:
+      213: 4919191032260945590
+    second: MapTruck_35
+  - first:
+      213: 8213988609359437529
+    second: MapTruck_36
+  - first:
+      213: -9129363487920806285
+    second: MapTruck_37
+  - first:
+      213: -1141849057100901392
+    second: MapTruck_38
+  - first:
+      213: 1018658773336621976
+    second: MapTruck_39
+  - first:
+      213: 1869583502660139979
+    second: MapTruck_40
+  - first:
+      213: 8397064958224282396
+    second: MapTruck_41
+  - first:
+      213: -7426072383105016200
+    second: MapTruck_42
+  - first:
+      213: -4572831398931412244
+    second: MapTruck_43
+  - first:
+      213: 6763192960862455149
+    second: MapTruck_44
+  - first:
+      213: 1833575535733669000
+    second: MapTruck_45
+  - first:
+      213: -4695849713335953016
+    second: MapTruck_46
+  - first:
+      213: 6204882097956728904
+    second: MapTruck_47
+  - first:
+      213: -573406506064488405
+    second: MapTruck_48
+  - first:
+      213: 1606145072201540342
+    second: MapTruck_49
+  - first:
+      213: -5037947146785355914
+    second: MapTruck_50
+  - first:
+      213: -4961249920467713126
+    second: MapTruck_51
+  - first:
+      213: -9103945048416354346
+    second: MapTruck_52
+  - first:
+      213: 6876405671330941497
+    second: MapTruck_53
+  - first:
+      213: -1888408568566072330
+    second: MapTruck_54
+  - first:
+      213: 2418832689032656725
+    second: MapTruck_55
+  - first:
+      213: 2963115457784985933
+    second: MapTruck_56
+  - first:
+      213: -6526542509935093883
+    second: MapTruck_57
+  - first:
+      213: 3610313533017302986
+    second: MapTruck_58
+  - first:
+      213: -6115709765625749658
+    second: MapTruck_59
+  - first:
+      213: 7188826446823217265
+    second: MapTruck_60
+  - first:
+      213: -3294332100253896847
+    second: MapTruck_61
+  - first:
+      213: -905958007732705086
+    second: MapTruck_62
+  - first:
+      213: 7476218505661296348
+    second: MapTruck_63
+  - first:
+      213: -2720637985570354635
+    second: MapTruck_64
+  - first:
+      213: -3115559351326293848
+    second: MapTruck_65
+  - first:
+      213: 3151969573137246635
+    second: MapTruck_66
+  - first:
+      213: 8376986401172033161
+    second: MapTruck_67
+  - first:
+      213: -7796869331071302373
+    second: MapTruck_68
+  - first:
+      213: -3418534461492068863
+    second: MapTruck_69
+  - first:
+      213: -2951341987940994952
+    second: MapTruck_70
+  - first:
+      213: 7315739253228444391
+    second: MapTruck_71
+  - first:
+      213: -1821134194935899590
+    second: MapTruck_72
+  - first:
+      213: -5673369476114160421
+    second: MapTruck_73
+  - first:
+      213: -1233659371724257298
+    second: MapTruck_74
+  - first:
+      213: 6987818089900407569
+    second: MapTruck_75
+  - first:
+      213: -1500161725772449735
+    second: MapTruck_76
+  - first:
+      213: -3823418704228246102
+    second: MapTruck_77
+  - first:
+      213: -7413688878568292252
+    second: MapTruck_78
+  - first:
+      213: -4091534789384352390
+    second: MapTruck_79
+  - first:
+      213: 9081239158839822735
+    second: MapTruck_80
+  - first:
+      213: -5900936329229185130
+    second: MapTruck_81
+  - first:
+      213: -4534650836103537372
+    second: MapTruck_82
+  - first:
+      213: -3119521293934645200
+    second: MapTruck_83
+  - first:
+      213: -5147660781147245323
+    second: MapTruck_84
+  - first:
+      213: 712662782267533989
+    second: MapTruck_85
+  - first:
+      213: -6661259314721570748
+    second: MapTruck_86
+  - first:
+      213: 1940118589996849340
+    second: MapTruck_87
+  - first:
+      213: -8155647838610615813
+    second: MapTruck_88
+  - first:
+      213: 3545408449938910775
+    second: MapTruck_89
+  - first:
+      213: -9196265554442401024
+    second: MapTruck_90
+  - first:
+      213: 8191237110842388212
+    second: MapTruck_91
+  - first:
+      213: -1954456820809878371
+    second: MapTruck_92
+  - first:
+      213: -4805832071384956391
+    second: MapTruck_93
+  - first:
+      213: 1957790247349102254
+    second: MapTruck_94
+  - first:
+      213: 5379108955900504722
+    second: MapTruck_95
+  - first:
+      213: -1462511672573532426
+    second: MapTruck_96
+  - first:
+      213: -1070266013436492751
+    second: MapTruck_97
+  - first:
+      213: -890179498840799608
+    second: MapTruck_98
+  - first:
+      213: -1352192041180247958
+    second: MapTruck_99
+  - first:
+      213: -8694168125633795271
+    second: MapTruck_100
+  - first:
+      213: -3107470074077850374
+    second: MapTruck_101
+  - first:
+      213: 4016555687141884182
+    second: MapTruck_102
+  - first:
+      213: -3324231793530389078
+    second: MapTruck_103
+  - first:
+      213: 6535328497706441984
+    second: MapTruck_104
+  - first:
+      213: -2860070096711656950
+    second: MapTruck_105
+  - first:
+      213: -206227083076777861
+    second: MapTruck_106
+  - first:
+      213: 5534742566832061853
+    second: MapTruck_107
+  - first:
+      213: 423165122665259354
+    second: MapTruck_108
+  - first:
+      213: -1880190101273626306
+    second: MapTruck_109
+  - first:
+      213: 6816939963951517152
+    second: MapTruck_110
+  - first:
+      213: -1232136743764568701
+    second: MapTruck_111
+  - first:
+      213: 4311918632123115786
+    second: MapTruck_112
+  - first:
+      213: -7120419853936161887
+    second: MapTruck_113
+  - first:
+      213: -7060303121886358315
+    second: MapTruck_114
+  - first:
+      213: 8679717132242385664
+    second: MapTruck_115
+  - first:
+      213: 4922185848954161925
+    second: MapTruck_116
+  - first:
+      213: -8671178680636351405
+    second: MapTruck_117
+  - first:
+      213: -4024475584199486115
+    second: MapTruck_118
+  - first:
+      213: 1984387668105446634
+    second: MapTruck_119
+  - first:
+      213: -8176472106772516413
+    second: MapTruck_120
+  - first:
+      213: 6107729251032745339
+    second: MapTruck_121
+  - first:
+      213: -4618924480258693731
+    second: MapTruck_122
+  - first:
+      213: 4721212601993759512
+    second: MapTruck_123
+  - first:
+      213: 670561389363150910
+    second: MapTruck_124
+  - first:
+      213: 8679890483623334543
+    second: MapTruck_125
+  - first:
+      213: 7320766921772569305
+    second: MapTruck_126
+  - first:
+      213: -688484754318409495
+    second: MapTruck_127
+  - first:
+      213: -204123624772357671
+    second: MapTruck_128
+  - first:
+      213: 5995317624399605350
+    second: MapTruck_129
+  - first:
+      213: 3985077913916832591
+    second: MapTruck_130
+  - first:
+      213: -4122652312309543222
+    second: MapTruck_131
+  - first:
+      213: -8277444526398594053
+    second: MapTruck_132
+  - first:
+      213: 8160105445733260858
+    second: MapTruck_133
+  - first:
+      213: 5344233307910990248
+    second: MapTruck_134
+  - first:
+      213: -3992332930806122766
+    second: MapTruck_135
+  - first:
+      213: 7838430369944249834
+    second: MapTruck_136
+  - first:
+      213: -8158203404682646713
+    second: MapTruck_137
+  - first:
+      213: -4206541855059939976
+    second: MapTruck_138
+  - first:
+      213: 541372871535480959
+    second: MapTruck_139
+  - first:
+      213: 1278556972283798466
+    second: MapTruck_140
+  - first:
+      213: 236705724065917195
+    second: MapTruck_141
+  - first:
+      213: -3070287545710223412
+    second: MapTruck_142
+  - first:
+      213: 5800630200678568243
+    second: MapTruck_143
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: MapTruck_0
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 899
+        width: 38
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 385a97d0164cb1a50800000000000000
+      internalID: 6492999208901649795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_1
+      rect:
+        serializedVersion: 2
+        x: 77
+        y: 899
+        width: 41
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 48d879c6a4bf5b6c0800000000000000
+      internalID: -4128117186347168380
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_2
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 900
+        width: 44
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24b59cafbc371af30800000000000000
+      internalID: 4585073215562931010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_3
+      rect:
+        serializedVersion: 2
+        x: 202
+        y: 899
+        width: 46
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 833963be4e4f30650800000000000000
+      internalID: 6198066776227877688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_4
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 898
+        width: 48
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81fc33ebcfd9d2150800000000000000
+      internalID: 5849505199872528152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_5
+      rect:
+        serializedVersion: 2
+        x: 328
+        y: 898
+        width: 50
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aaede1480982baa0800000000000000
+      internalID: -6146699872848450909
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_6
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 898
+        width: 51
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff08459e596dcc8d0800000000000000
+      internalID: -2824646926915043073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_7
+      rect:
+        serializedVersion: 2
+        x: 455
+        y: 898
+        width: 50
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e355af3d8e169c590800000000000000
+      internalID: -7653478439122741954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_8
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 898
+        width: 49
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 502da6f2faf7d4e60800000000000000
+      internalID: 7948149307770327557
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_9
+      rect:
+        serializedVersion: 2
+        x: 584
+        y: 898
+        width: 48
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6c5c34c9af539d20800000000000000
+      internalID: 3284073736029625453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_10
+      rect:
+        serializedVersion: 2
+        x: 649
+        y: 899
+        width: 46
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e0f5d85348583360800000000000000
+      internalID: 7149561454727131363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_11
+      rect:
+        serializedVersion: 2
+        x: 714
+        y: 900
+        width: 44
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43f7e65bb6944af70800000000000000
+      internalID: 9197557065951641396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_12
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 833
+        width: 51
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d723561b7cbf4e40800000000000000
+      internalID: 5642936094960068568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_13
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 833
+        width: 50
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0410274a982d40190800000000000000
+      internalID: -7997035549691870912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_14
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 833
+        width: 49
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70869af4588669120800000000000000
+      internalID: 2420236771534661639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_15
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 834
+        width: 48
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac09a605ce84945b0800000000000000
+      internalID: -5383691699746074422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_16
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 834
+        width: 46
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61d1562abc5ba6c70800000000000000
+      internalID: 8965177894441917718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_17
+      rect:
+        serializedVersion: 2
+        x: 334
+        y: 835
+        width: 44
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 997d6ab647b9d8640800000000000000
+      internalID: 5083890478695765913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_18
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 836
+        width: 44
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5531eb640363d3050800000000000000
+      internalID: 5781837077586776917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_19
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 835
+        width: 44
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62d7cd8b3fb7daad0800000000000000
+      internalID: -2689357115761591002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_20
+      rect:
+        serializedVersion: 2
+        x: 521
+        y: 834
+        width: 46
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1a23a859551d4280800000000000000
+      internalID: -9057559802088838625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_21
+      rect:
+        serializedVersion: 2
+        x: 584
+        y: 834
+        width: 48
+        height: 58
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdaf27b1241d70cd0800000000000000
+      internalID: -2591872978669864229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_22
+      rect:
+        serializedVersion: 2
+        x: 648
+        y: 833
+        width: 49
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02b6e411bb97939b0800000000000000
+      internalID: -5099911258664178912
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_23
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 833
+        width: 50
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8f795f6e9ff2bb20800000000000000
+      internalID: 3148860145423449997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_24
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 833
+        width: 51
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 150841c69e831b780800000000000000
+      internalID: -8669085232519675823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_25
+      rect:
+        serializedVersion: 2
+        x: 840
+        y: 833
+        width: 50
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58862e693ca018210800000000000000
+      internalID: 1333358799844698245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_26
+      rect:
+        serializedVersion: 2
+        x: 905
+        y: 833
+        width: 48
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0ba43705f6037ff0800000000000000
+      internalID: -39680322258556148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_27
+      rect:
+        serializedVersion: 2
+        x: 970
+        y: 834
+        width: 46
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59c5c6923776a0270800000000000000
+      internalID: 8217494214404758677
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_28
+      rect:
+        serializedVersion: 2
+        x: 1035
+        y: 835
+        width: 44
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a1c92c614705dee0800000000000000
+      internalID: -1237074545074388573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_29
+      rect:
+        serializedVersion: 2
+        x: 1101
+        y: 835
+        width: 41
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cee38160abe3bf050800000000000000
+      internalID: 5835326710875700972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_30
+      rect:
+        serializedVersion: 2
+        x: 12
+        y: 773
+        width: 44
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d56f93a8c7e6e77f0800000000000000
+      internalID: -612931018101754275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_31
+      rect:
+        serializedVersion: 2
+        x: 78
+        y: 772
+        width: 44
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ba9144e2150df0c0800000000000000
+      internalID: -4540467270622537036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_32
+      rect:
+        serializedVersion: 2
+        x: 141
+        y: 771
+        width: 46
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 881ee849159a8d270800000000000000
+      internalID: 8275550483143123336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_33
+      rect:
+        serializedVersion: 2
+        x: 204
+        y: 770
+        width: 48
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc6502c5c59eae210800000000000000
+      internalID: 1363158420124882639
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_34
+      rect:
+        serializedVersion: 2
+        x: 267
+        y: 770
+        width: 49
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba923d1c9a4e26500800000000000000
+      internalID: 388123935659731371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_35
+      rect:
+        serializedVersion: 2
+        x: 331
+        y: 770
+        width: 50
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b6633c4e2a744440800000000000000
+      internalID: 4919191032260945590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_36
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 770
+        width: 51
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9de59f1ee13fdf170800000000000000
+      internalID: 8213988609359437529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_37
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 770
+        width: 50
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3762f05f64cfd4180800000000000000
+      internalID: -9129363487920806285
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_38
+      rect:
+        serializedVersion: 2
+        x: 523
+        y: 770
+        width: 48
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f3d26415565720f0800000000000000
+      internalID: -1141849057100901392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_39
+      rect:
+        serializedVersion: 2
+        x: 587
+        y: 771
+        width: 47
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 893801cd1c0032e00800000000000000
+      internalID: 1018658773336621976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_40
+      rect:
+        serializedVersion: 2
+        x: 652
+        y: 772
+        width: 45
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcbfcf94a4812f910800000000000000
+      internalID: 1869583502660139979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_41
+      rect:
+        serializedVersion: 2
+        x: 718
+        y: 771
+        width: 41
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c13b6d6071e588470800000000000000
+      internalID: 8397064958224282396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_42
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 771
+        width: 38
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87edfa8338a41f890800000000000000
+      internalID: -7426072383105016200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_43
+      rect:
+        serializedVersion: 2
+        x: 846
+        y: 771
+        width: 41
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ceac0f0121a0a80c0800000000000000
+      internalID: -4572831398931412244
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_44
+      rect:
+        serializedVersion: 2
+        x: 909
+        y: 771
+        width: 44
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6501ab3a20bbdd50800000000000000
+      internalID: 6763192960862455149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_45
+      rect:
+        serializedVersion: 2
+        x: 972
+        y: 770
+        width: 46
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88c704c2c3b227910800000000000000
+      internalID: 1833575535733669000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_46
+      rect:
+        serializedVersion: 2
+        x: 1035
+        y: 769
+        width: 48
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8899dfdb09df4deb0800000000000000
+      internalID: -4695849713335953016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_47
+      rect:
+        serializedVersion: 2
+        x: 1098
+        y: 769
+        width: 50
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84034e9a46b2c1650800000000000000
+      internalID: 6204882097956728904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_48
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 691
+        width: 84
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b28d02e12d9da08f0800000000000000
+      internalID: -573406506064488405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_49
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 688
+        width: 86
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f22156fe6c2a4610800000000000000
+      internalID: 1606145072201540342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_50
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 685
+        width: 88
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6778aae13cd951ab0800000000000000
+      internalID: -5037947146785355914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_51
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 682
+        width: 88
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a934690bb79162bb0800000000000000
+      internalID: -4961249920467713126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_52
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 679
+        width: 86
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6df7776963a48a180800000000000000
+      internalID: -9103945048416354346
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_53
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 677
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93a892b7686ed6f50800000000000000
+      internalID: 6876405671330941497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_54
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 675
+        width: 80
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6fbb0df79660bc5e0800000000000000
+      internalID: -1888408568566072330
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_55
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 674
+        width: 76
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 557f4e0e38b619120800000000000000
+      internalID: 2418832689032656725
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_56
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 673
+        width: 70
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d493eb14fc91f1920800000000000000
+      internalID: 2963115457784985933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_57
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 673
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58715d39a201d65a0800000000000000
+      internalID: -6526542509935093883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_58
+      rect:
+        serializedVersion: 2
+        x: 983
+        y: 673
+        width: 54
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac7284fa7096a1230800000000000000
+      internalID: 3610313533017302986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_59
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 673
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66f5d7ede52a02ba0800000000000000
+      internalID: -6115709765625749658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_60
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 578
+        width: 38
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 178d4dab097d3c360800000000000000
+      internalID: 7188826446823217265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_61
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 577
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17f2330b86e2842d0800000000000000
+      internalID: -3294332100253896847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_62
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 577
+        width: 54
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c8ebafedf36d63f0800000000000000
+      internalID: -905958007732705086
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_63
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 577
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cdea425ce1dd0c760800000000000000
+      internalID: 7476218505661296348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_64
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 578
+        width: 70
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53a05abaa2a5e3ad0800000000000000
+      internalID: -2720637985570354635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_65
+      rect:
+        serializedVersion: 2
+        x: 492
+        y: 579
+        width: 76
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a0cc83e64f43c4d0800000000000000
+      internalID: -3115559351326293848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_66
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 580
+        width: 80
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba96fad70ab0ebb20800000000000000
+      internalID: 3151969573137246635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_67
+      rect:
+        serializedVersion: 2
+        x: 680
+        y: 582
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98e032aafb8014470800000000000000
+      internalID: 8376986401172033161
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_68
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 585
+        width: 86
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b158b5927a4fbc390800000000000000
+      internalID: -7796869331071302373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_69
+      rect:
+        serializedVersion: 2
+        x: 870
+        y: 588
+        width: 88
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 10e755af40dee80d0800000000000000
+      internalID: -3418534461492068863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_70
+      rect:
+        serializedVersion: 2
+        x: 966
+        y: 591
+        width: 88
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 870f41e491aba07d0800000000000000
+      internalID: -2951341987940994952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_71
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 593
+        width: 86
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ea1012271ab68560800000000000000
+      internalID: 7315739253228444391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_72
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 499
+        width: 84
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3a578639180ab6e0800000000000000
+      internalID: -1821134194935899590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_73
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 497
+        width: 87
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd4eba035842441b0800000000000000
+      internalID: -5673369476114160421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_74
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 495
+        width: 88
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee74b8e665921eee0800000000000000
+      internalID: -1233659371724257298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_75
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 492
+        width: 88
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11bff8b9787b9f060800000000000000
+      internalID: 6987818089900407569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_76
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 489
+        width: 86
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93832bdcbda5e2be0800000000000000
+      internalID: -1500161725772449735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_77
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 486
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aad14e222fc70fac0800000000000000
+      internalID: -3823418704228246102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_78
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 484
+        width: 80
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4604cad8e394d1990800000000000000
+      internalID: -7413688878568292252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_79
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 483
+        width: 76
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7dc79479c2f737c0800000000000000
+      internalID: -4091534789384352390
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_80
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 482
+        width: 70
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f89c30786ea070e70800000000000000
+      internalID: 9081239158839822735
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_81
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 481
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69fc81e4ca9ab1ea0800000000000000
+      internalID: -5900936329229185130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_82
+      rect:
+        serializedVersion: 2
+        x: 983
+        y: 481
+        width: 54
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42dde95171fa111c0800000000000000
+      internalID: -4534650836103537372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_83
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 481
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03032cd39eb35b4d0800000000000000
+      internalID: -3119521293934645200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_84
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 386
+        width: 38
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f432830bc5df88b0800000000000000
+      internalID: -5147660781147245323
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_85
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 385
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5aaa2bd4603e3e900800000000000000
+      internalID: 712662782267533989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_86
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 385
+        width: 54
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 440424532f37e83a0800000000000000
+      internalID: -6661259314721570748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_87
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 385
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb8d4e2149facea10800000000000000
+      internalID: 1940118589996849340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_88
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 385
+        width: 70
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf19e62508151de80800000000000000
+      internalID: -8155647838610615813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_89
+      rect:
+        serializedVersion: 2
+        x: 492
+        y: 386
+        width: 76
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73ee64a6332d33130800000000000000
+      internalID: 3545408449938910775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_90
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 387
+        width: 80
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00bcc4fb33d406080800000000000000
+      internalID: -9196265554442401024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_91
+      rect:
+        serializedVersion: 2
+        x: 680
+        y: 389
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fee1c6d0ce1da170800000000000000
+      internalID: 8191237110842388212
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_92
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 391
+        width: 86
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d94b9ca60ef50e4e0800000000000000
+      internalID: -1954456820809878371
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_93
+      rect:
+        serializedVersion: 2
+        x: 870
+        y: 394
+        width: 88
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9128be681314e4db0800000000000000
+      internalID: -4805832071384956391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_94
+      rect:
+        serializedVersion: 2
+        x: 966
+        y: 397
+        width: 88
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ea6a7fd6bd77b2b10800000000000000
+      internalID: 1957790247349102254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_95
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 400
+        width: 86
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29a629c781f66aa40800000000000000
+      internalID: 5379108955900504722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_96
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 307
+        width: 84
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f6646ce16d14bbe0800000000000000
+      internalID: -1462511672573532426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_97
+      rect:
+        serializedVersion: 2
+        x: 103
+        y: 304
+        width: 86
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 134c1f53bb6a521f0800000000000000
+      internalID: -1070266013436492751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_98
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 301
+        width: 88
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8864241567275a3f0800000000000000
+      internalID: -890179498840799608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_99
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 298
+        width: 88
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a684755b08c0c3de0800000000000000
+      internalID: -1352192041180247958
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_100
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 295
+        width: 86
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93be216472c185780800000000000000
+      internalID: -8694168125633795271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_101
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 293
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af4de648e6c00e4d0800000000000000
+      internalID: -3107470074077850374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_102
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 291
+        width: 80
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 611caa8ed1cadb730800000000000000
+      internalID: 4016555687141884182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_103
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 290
+        width: 76
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aadbf8bdbc4fdd1d0800000000000000
+      internalID: -3324231793530389078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_104
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 289
+        width: 70
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00d974c94a622ba50800000000000000
+      internalID: 6535328497706441984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_105
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 289
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0ad8cc766dfe48d0800000000000000
+      internalID: -2860070096711656950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_106
+      rect:
+        serializedVersion: 2
+        x: 983
+        y: 289
+        width: 54
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b78c4228f85532df0800000000000000
+      internalID: -206227083076777861
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_107
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 289
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9d324b4a0b5fcc40800000000000000
+      internalID: 5534742566832061853
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_108
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 194
+        width: 38
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a512cc1ef626fd500800000000000000
+      internalID: 423165122665259354
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_109
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 193
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e393167801938e5e0800000000000000
+      internalID: -1880190101273626306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_110
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 193
+        width: 54
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ed8e7e87c2aa9e50800000000000000
+      internalID: 6816939963951517152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_111
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 193
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 385d431e82296eee0800000000000000
+      internalID: -1232136743764568701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_112
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 194
+        width: 70
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a092610862307db30800000000000000
+      internalID: 4311918632123115786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_113
+      rect:
+        serializedVersion: 2
+        x: 492
+        y: 195
+        width: 76
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ab0f725edf2f2d90800000000000000
+      internalID: -7120419853936161887
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_114
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 196
+        width: 80
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d4d16db7b3c40e90800000000000000
+      internalID: -7060303121886358315
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_115
+      rect:
+        serializedVersion: 2
+        x: 680
+        y: 198
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00bfd22aebc847870800000000000000
+      internalID: 8679717132242385664
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_116
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 201
+        width: 86
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50b0e5563fd1f4440800000000000000
+      internalID: 4922185848954161925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_117
+      rect:
+        serializedVersion: 2
+        x: 870
+        y: 204
+        width: 88
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35cdabc8ee8c9a780800000000000000
+      internalID: -8671178680636351405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_118
+      rect:
+        serializedVersion: 2
+        x: 966
+        y: 207
+        width: 88
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d559e8c57c03628c0800000000000000
+      internalID: -4024475584199486115
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_119
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 209
+        width: 86
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae447160216f98b10800000000000000
+      internalID: 1984387668105446634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_120
+      rect:
+        serializedVersion: 2
+        x: 8
+        y: 115
+        width: 84
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c13fef80f5578e80800000000000000
+      internalID: -8176472106772516413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_121
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 113
+        width: 87
+        height: 61
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b75c118c46303c450800000000000000
+      internalID: 6107729251032745339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_122
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 111
+        width: 88
+        height: 66
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9523d548a846efb0800000000000000
+      internalID: -4618924480258693731
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_123
+      rect:
+        serializedVersion: 2
+        x: 294
+        y: 108
+        width: 88
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81b8fe2f8dd158140800000000000000
+      internalID: 4721212601993759512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_124
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 105
+        width: 86
+        height: 78
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e304515e7005e4900800000000000000
+      internalID: 670561389363150910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_125
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 102
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8299a5286a257870800000000000000
+      internalID: 8679890483623334543
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_126
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 100
+        width: 80
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d21faf6ab6989560800000000000000
+      internalID: 7320766921772569305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_127
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 99
+        width: 76
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e0449183c20276f0800000000000000
+      internalID: -688484754318409495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_128
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 98
+        width: 70
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d1bd2f05aeca2df0800000000000000
+      internalID: -204123624772357671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_129
+      rect:
+        serializedVersion: 2
+        x: 883
+        y: 97
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66e2af56d95a33350800000000000000
+      internalID: 5995317624399605350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_130
+      rect:
+        serializedVersion: 2
+        x: 983
+        y: 97
+        width: 54
+        height: 94
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4b7445bf37dd4730800000000000000
+      internalID: 3985077913916832591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_131
+      rect:
+        serializedVersion: 2
+        x: 1083
+        y: 97
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acec850909569c6c0800000000000000
+      internalID: -4122652312309543222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_132
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 2
+        width: 38
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf3a20c1f0c902d80800000000000000
+      internalID: -8277444526398594053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_133
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 1
+        width: 46
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3e59a63ba48e3170800000000000000
+      internalID: 8160105445733260858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_134
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 1
+        width: 54
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a968dae0e78a2a40800000000000000
+      internalID: 5344233307910990248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_135
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 1
+        width: 62
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f6f43a0a526898c0800000000000000
+      internalID: -3992332930806122766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_136
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 1
+        width: 70
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae5292544e2b7cc60800000000000000
+      internalID: 7838430369944249834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_137
+      rect:
+        serializedVersion: 2
+        x: 492
+        y: 2
+        width: 76
+        height: 91
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74b228a3a3d38ce80800000000000000
+      internalID: -8158203404682646713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_138
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 3
+        width: 80
+        height: 88
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87de654587c5f95c0800000000000000
+      internalID: -4206541855059939976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_139
+      rect:
+        serializedVersion: 2
+        x: 680
+        y: 5
+        width: 84
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f70d7e222c7538700800000000000000
+      internalID: 541372871535480959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_140
+      rect:
+        serializedVersion: 2
+        x: 775
+        y: 7
+        width: 86
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c3231ecac85eb110800000000000000
+      internalID: 1278556972283798466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_141
+      rect:
+        serializedVersion: 2
+        x: 870
+        y: 10
+        width: 88
+        height: 74
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0920471a92f84300800000000000000
+      internalID: 236705724065917195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_142
+      rect:
+        serializedVersion: 2
+        x: 966
+        y: 13
+        width: 88
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccfd2a78eb52465d0800000000000000
+      internalID: -3070287545710223412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MapTruck_143
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 16
+        width: 86
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33159d83f6aff7050800000000000000
+      internalID: 5800630200678568243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      MapTruck_0: 6492999208901649795
+      MapTruck_1: -4128117186347168380
+      MapTruck_10: 7149561454727131363
+      MapTruck_100: -8694168125633795271
+      MapTruck_101: -3107470074077850374
+      MapTruck_102: 4016555687141884182
+      MapTruck_103: -3324231793530389078
+      MapTruck_104: 6535328497706441984
+      MapTruck_105: -2860070096711656950
+      MapTruck_106: -206227083076777861
+      MapTruck_107: 5534742566832061853
+      MapTruck_108: 423165122665259354
+      MapTruck_109: -1880190101273626306
+      MapTruck_11: 9197557065951641396
+      MapTruck_110: 6816939963951517152
+      MapTruck_111: -1232136743764568701
+      MapTruck_112: 4311918632123115786
+      MapTruck_113: -7120419853936161887
+      MapTruck_114: -7060303121886358315
+      MapTruck_115: 8679717132242385664
+      MapTruck_116: 4922185848954161925
+      MapTruck_117: -8671178680636351405
+      MapTruck_118: -4024475584199486115
+      MapTruck_119: 1984387668105446634
+      MapTruck_12: 5642936094960068568
+      MapTruck_120: -8176472106772516413
+      MapTruck_121: 6107729251032745339
+      MapTruck_122: -4618924480258693731
+      MapTruck_123: 4721212601993759512
+      MapTruck_124: 670561389363150910
+      MapTruck_125: 8679890483623334543
+      MapTruck_126: 7320766921772569305
+      MapTruck_127: -688484754318409495
+      MapTruck_128: -204123624772357671
+      MapTruck_129: 5995317624399605350
+      MapTruck_13: -7997035549691870912
+      MapTruck_130: 3985077913916832591
+      MapTruck_131: -4122652312309543222
+      MapTruck_132: -8277444526398594053
+      MapTruck_133: 8160105445733260858
+      MapTruck_134: 5344233307910990248
+      MapTruck_135: -3992332930806122766
+      MapTruck_136: 7838430369944249834
+      MapTruck_137: -8158203404682646713
+      MapTruck_138: -4206541855059939976
+      MapTruck_139: 541372871535480959
+      MapTruck_14: 2420236771534661639
+      MapTruck_140: 1278556972283798466
+      MapTruck_141: 236705724065917195
+      MapTruck_142: -3070287545710223412
+      MapTruck_143: 5800630200678568243
+      MapTruck_15: -5383691699746074422
+      MapTruck_16: 8965177894441917718
+      MapTruck_17: 5083890478695765913
+      MapTruck_18: 5781837077586776917
+      MapTruck_19: -2689357115761591002
+      MapTruck_2: 4585073215562931010
+      MapTruck_20: -9057559802088838625
+      MapTruck_21: -2591872978669864229
+      MapTruck_22: -5099911258664178912
+      MapTruck_23: 3148860145423449997
+      MapTruck_24: -8669085232519675823
+      MapTruck_25: 1333358799844698245
+      MapTruck_26: -39680322258556148
+      MapTruck_27: 8217494214404758677
+      MapTruck_28: -1237074545074388573
+      MapTruck_29: 5835326710875700972
+      MapTruck_3: 6198066776227877688
+      MapTruck_30: -612931018101754275
+      MapTruck_31: -4540467270622537036
+      MapTruck_32: 8275550483143123336
+      MapTruck_33: 1363158420124882639
+      MapTruck_34: 388123935659731371
+      MapTruck_35: 4919191032260945590
+      MapTruck_36: 8213988609359437529
+      MapTruck_37: -9129363487920806285
+      MapTruck_38: -1141849057100901392
+      MapTruck_39: 1018658773336621976
+      MapTruck_4: 5849505199872528152
+      MapTruck_40: 1869583502660139979
+      MapTruck_41: 8397064958224282396
+      MapTruck_42: -7426072383105016200
+      MapTruck_43: -4572831398931412244
+      MapTruck_44: 6763192960862455149
+      MapTruck_45: 1833575535733669000
+      MapTruck_46: -4695849713335953016
+      MapTruck_47: 6204882097956728904
+      MapTruck_48: -573406506064488405
+      MapTruck_49: 1606145072201540342
+      MapTruck_5: -6146699872848450909
+      MapTruck_50: -5037947146785355914
+      MapTruck_51: -4961249920467713126
+      MapTruck_52: -9103945048416354346
+      MapTruck_53: 6876405671330941497
+      MapTruck_54: -1888408568566072330
+      MapTruck_55: 2418832689032656725
+      MapTruck_56: 2963115457784985933
+      MapTruck_57: -6526542509935093883
+      MapTruck_58: 3610313533017302986
+      MapTruck_59: -6115709765625749658
+      MapTruck_6: -2824646926915043073
+      MapTruck_60: 7188826446823217265
+      MapTruck_61: -3294332100253896847
+      MapTruck_62: -905958007732705086
+      MapTruck_63: 7476218505661296348
+      MapTruck_64: -2720637985570354635
+      MapTruck_65: -3115559351326293848
+      MapTruck_66: 3151969573137246635
+      MapTruck_67: 8376986401172033161
+      MapTruck_68: -7796869331071302373
+      MapTruck_69: -3418534461492068863
+      MapTruck_7: -7653478439122741954
+      MapTruck_70: -2951341987940994952
+      MapTruck_71: 7315739253228444391
+      MapTruck_72: -1821134194935899590
+      MapTruck_73: -5673369476114160421
+      MapTruck_74: -1233659371724257298
+      MapTruck_75: 6987818089900407569
+      MapTruck_76: -1500161725772449735
+      MapTruck_77: -3823418704228246102
+      MapTruck_78: -7413688878568292252
+      MapTruck_79: -4091534789384352390
+      MapTruck_8: 7948149307770327557
+      MapTruck_80: 9081239158839822735
+      MapTruck_81: -5900936329229185130
+      MapTruck_82: -4534650836103537372
+      MapTruck_83: -3119521293934645200
+      MapTruck_84: -5147660781147245323
+      MapTruck_85: 712662782267533989
+      MapTruck_86: -6661259314721570748
+      MapTruck_87: 1940118589996849340
+      MapTruck_88: -8155647838610615813
+      MapTruck_89: 3545408449938910775
+      MapTruck_9: 3284073736029625453
+      MapTruck_90: -9196265554442401024
+      MapTruck_91: 8191237110842388212
+      MapTruck_92: -1954456820809878371
+      MapTruck_93: -4805832071384956391
+      MapTruck_94: 1957790247349102254
+      MapTruck_95: 5379108955900504722
+      MapTruck_96: -1462511672573532426
+      MapTruck_97: -1070266013436492751
+      MapTruck_98: -890179498840799608
+      MapTruck_99: -1352192041180247958
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

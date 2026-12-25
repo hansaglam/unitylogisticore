@@ -211,7 +211,7 @@ namespace LogistiCore.Tests
             SetSpot(inputs, aegean, 2, new Vector2(700f, 300f));
             Assert.AreEqual(1, inputs.Choose(6f, MapScope.Turkey));
             Assert.AreEqual(0, MapWaterLabels.PlaceOf(aegean));
-            var icon = MapWaterLabelLayer.EventRect(new Vector2(500f, 500f), MapRoadEventLayer.IconPixels);
+            var icon = MapWaterLabelLayer.EventRect(new Vector2(500f, 500f), MapRoadEventLayer.IconPoints);
             inputs.Blockers[0] = icon;
             inputs.BlockerCount = 1;
             Assert.AreEqual(1, inputs.Choose(6f, MapScope.Turkey));
@@ -953,7 +953,7 @@ namespace LogistiCore.Tests
             for (var i = 0; i < routes.Length; i++)
             {
                 var middle = (routes[i][0] + routes[i][routes[i].Length - 1]) * 0.5f;
-                inputs.Blockers[count] = MapWaterLabelLayer.EventRect(middle, MapRoadEventLayer.IconPixels * MapRoadEventLayer.OnRouteMultiplier);
+                inputs.Blockers[count] = MapWaterLabelLayer.EventRect(middle, MapRoadEventLayer.IconPoints * MapRoadEventLayer.OnRouteMultiplier);
                 count++;
             }
 

@@ -340,7 +340,8 @@ namespace LogistiCore.Tests
         [Test]
         public void RoadEventChip_ShowsTheEventNameAndExtraTimeOnATapAndHides()
         {
-            Assert.GreaterOrEqual(MapRoadEventLayer.HitRadiusPixels * 2f, MapCommandLayout.MinTouchPixels, "a touch-sized hit area");
+            Assert.GreaterOrEqual(MapRoadEventLayer.HitRadiusPoints * 2f, MapCommandLayout.MinTouchPixels, "a touch-sized hit area");
+            var radius = MapRoadEventLayer.HitRadiusPoints * MapCommandLayout.PointScale(1920f, 1080f);
             MapDispatchDemo.Begin();
             MapRoadEventsStore.ApplyDemo(MapDispatchDemo.EventsSnapshot());
             _root = new GameObject("EventChipRoot", typeof(RectTransform), typeof(Canvas));
@@ -359,9 +360,9 @@ namespace LogistiCore.Tests
                 var at = layer.PositionAt(0);
                 var centre = new Vector2(at.x, at.y);
                 var middle = new Vector2(960f, 540f);
-                Assert.IsFalse(chip.Tap(layer, middle + new Vector2(MapRoadEventLayer.HitRadiusPixels + 30f, 0f), centre, 12f, 1920f, 1080f), "a tap beside the icon misses");
+                Assert.IsFalse(chip.Tap(layer, middle + new Vector2(radius + 30f, 0f), centre, 12f, 1920f, 1080f), "a tap beside the icon misses");
                 Assert.IsFalse(chip.Showing);
-                Assert.IsTrue(chip.Tap(layer, middle + new Vector2(MapRoadEventLayer.HitRadiusPixels - 4f, 0f), centre, 12f, 1920f, 1080f), "a tap within the touch radius hits");
+                Assert.IsTrue(chip.Tap(layer, middle + new Vector2(radius - 8f, 0f), centre, 12f, 1920f, 1080f), "a tap within the touch radius hits");
                 Assert.IsTrue(chip.Showing);
                 var name = MapDispatchCard.Resolve(MapDispatchCopy.EventKey(layer.TypeAt(0)));
                 // Owner, 21 Dec (Görev 8): the extra is the server's real time (ms) through the route duration's format.
@@ -373,7 +374,7 @@ namespace LogistiCore.Tests
                 Assert.IsNotEmpty(place, locale);
                 StringAssert.StartsWith(place + MapDispatchCopy.Separator + name, chip.CopyText, locale);
                 StringAssert.Contains("+" + extra, chip.CopyText, locale + " the DTO's extra time");
-                Assert.AreEqual(UiIcons.Get(MapDispatchCopy.EventIcon(layer.TypeAt(0))), chip.IconSprite, locale);
+                Assert.AreEqual(MapDispatchCopy.EventPicture(layer.TypeAt(0)), chip.IconSprite, locale);
 
                 chip.Tick(MapRoadEventChip.ShowSeconds * 0.5f, 1920, 1080);
                 Assert.IsTrue(chip.Showing);

@@ -63,8 +63,26 @@ namespace LogistiCore.Map
         /// <summary>Points kept between a truck and a city name plate when it steps aside.</summary>
         public const float LabelGapPoints = 3f;
 
-        // The farthest a truck steps off its road for a city plate, in half icon steps (3 = one and a half icons).
-        const int MaxSideSteps = 3;
+        /// <summary>The road truck's length in screen points, the same at every zoom and on every phone.</summary>
+        public const float TruckPoints = 31f;
+
+        /// <summary>How much of a truck is seen while it passes under a city's name (the name wins).</summary>
+        public const float UnderNameAlpha = 0.45f;
+
+        /// <summary>Seconds a truck takes to fade under a name and to come back.</summary>
+        public const float NameFadeSeconds = 0.25f;
+
+        // The dark edge that lifts a delivery's line off the map, pixels at 1080.
+        const float CasingPixels = 2.2f;
+
+        // How far the drawn truck's middle stands over the road, metres.
+        const float TruckTall = 1.4f;
+
+        /// <summary>A truck is looked at in this many stretches, nose to tail, when a city name may cover it.</summary>
+        internal const int TruckParts = 5;
+
+        /// <summary>Half the size of one stretch, metres.</summary>
+        internal static readonly Vector2 TruckPartHalf = new Vector2(1.6f, 1.9f);
 
         /// <summary>Effects Low: the timed trucks move in steps this far apart instead of every frame.</summary>
         public const float LowStepSeconds = 5f;
@@ -91,6 +109,9 @@ namespace LogistiCore.Map
         static readonly int PatternId = Shader.PropertyToID("_Pattern");
         static readonly int CoreId = Shader.PropertyToID("_Core");
         static readonly int FillId = Shader.PropertyToID("_Fill");
+        static readonly int DoneId = Shader.PropertyToID("_Done");
+        static readonly int FlowId = Shader.PropertyToID("_Flow");
+        static readonly int CasingId = Shader.PropertyToID("_Casing");
 
         sealed class Slot
         {
@@ -99,6 +120,20 @@ namespace LogistiCore.Map
             public Mesh Mesh;
             public SpriteRenderer Vehicle;
             public float SpriteHeight = 1f;
+
+            /// <summary>The road's truck: <see cref="Vehicle"/> is its cab, these its trailer and its headlamps' light.</summary>
+            public SpriteRenderer Trailer;
+            public SpriteRenderer Beam;
+            public bool Truck;
+            public bool Cold;
+            public int CabHeading = -1;
+            public int TrailerHeading = -1;
+            public float Fade = 1f;
+            public float Alpha = 1f;
+            public float DoneApplied = -1f;
+
+            /// <summary>Its own depth, so two trucks that meet never interleave.</summary>
+            public float Depth;
             public string Key = string.Empty;
             public bool Used;
             public MapTransportMode Mode;
@@ -310,6 +345,13 @@ namespace LogistiCore.Map
         internal bool SlotTimed(int index) => Valid(index) && _slots[index].Timed;
 
         /// <summary>True while the truck hides because no place beside its road keeps clear of a city name.</summary>
+        /// <summary>The drawn heading of a road truck's cab or trailer (<see cref="MapTruckSheet"/>), or −1.</summary>
+        internal int SlotCabHeading(int index) => Valid(index) && _slots[index].Truck ? _slots[index].CabHeading : -1;
+        internal int SlotTrailerHeading(int index) => Valid(index) && _slots[index].Truck ? _slots[index].TrailerHeading : -1;
+        internal bool SlotTruckPicture(int index) => Valid(index) && _slots[index].Truck;
+        internal Vector2 SlotDirection(int index) => Valid(index) ? _slots[index].Direction : Vector2.right;
+        internal SpriteRenderer SlotTrailer(int index) => Valid(index) ? _slots[index].Trailer : null;
+        internal SpriteRenderer SlotBeam(int index) => Valid(index) ? _slots[index].Beam : null;
         internal bool SlotYielded(int index) => Valid(index) && _slots[index].Used && _slots[index].Yielded;
 
         /// <summary>The truck's place on its route, before any step aside from a city name (world units).</summary>
@@ -535,6 +577,8 @@ namespace LogistiCore.Map
             slot.RouteId = item.RouteId;
             slot.TruckId = item.TruckId;
             slot.DriverId = item.DriverId;
+            slot.Cold = item.Cold;
+            slot.TrailerHeading = -1;
             slot.OriginCityId = item.OriginCityId;
             slot.DestinationCityId = item.DestinationCityId;
             slot.ArrivalIso = item.ExpectedArrivalAt;
@@ -659,6 +703,29 @@ namespace LogistiCore.Map
             return index;
         }
 
+        /// <summary>Tests: a road along any points, and the truck put anywhere on it (it stays there until the next Tick).</summary>
+        internal int ShowPath(string key, Vector2[] path)
+        {
+            Build();
+            var index = FreeSlot();
+            if (index < 0)
+                return -1;
+            var slot = _slots[index];
+            System.Array.Copy(path, slot.Points, path.Length);
+            slot.Count = path.Length;
+            MapRouteMesh.Measure(slot.Points, slot.Cumulative, slot.Count);
+            BeginRoute(slot, key, MapTransportMode.Road);
+            return index;
+        }
+
+        internal void SetShare(int index, float share)
+        {
+            var slot = _slots[index];
+            slot.Share = share;
+            slot.Base = MapRouteMesh.PointAt(slot.Points, slot.Cumulative, slot.Count, share, out var direction);
+            slot.Direction = direction;
+        }
+
         int FreeSlot()
         {
             for (var i = 0; i < _slots.Length; i++)
@@ -679,10 +746,20 @@ namespace LogistiCore.Map
             slot.Arrived = false;
             MapRouteMesh.Fill(slot.Mesh, slot.Points, slot.Cumulative, slot.Count, 0f, _vertices, _uv0, _uv1, _uv2, _triangles);
             slot.Renderer.sharedMaterial = MaterialFor(mode);
-            var sprite = UiIcons.Get(style.Icon);
+            slot.Truck = mode == MapTransportMode.Road && MapTruckSheet.Ready;
+            slot.Cold = false;
+            slot.CabHeading = -1;
+            slot.TrailerHeading = -1;
+            slot.Fade = 1f;
+            slot.DoneApplied = -1f;
+            var sprite = slot.Truck ? null : UiIcons.Get(style.Icon);
             slot.Vehicle.sprite = sprite;
             slot.SpriteHeight = sprite != null && sprite.bounds.size.y > 0.0001f ? sprite.bounds.size.y : 1f;
-            slot.Vehicle.color = style.IconColor;
+            slot.Vehicle.color = slot.Truck ? Color.white : style.IconColor;
+            slot.Vehicle.flipX = false;
+            slot.Vehicle.transform.localRotation = Quaternion.identity;
+            slot.Trailer.gameObject.SetActive(slot.Truck);
+            slot.Beam.gameObject.SetActive(slot.Truck);
             slot.Draw = _draws ? 0f : 1f;
             slot.Travel = 0f;
             slot.FillApplied = false;
@@ -791,14 +868,6 @@ namespace LogistiCore.Map
                 slot.FillApplied = false;
             }
 
-            if (!slot.FillApplied)
-            {
-                var drawn = slot.Draw >= 1f;
-                _block.SetFloat(FillId, drawn ? FullFill : UiFeel.EaseInOutCubic(slot.Draw));
-                slot.Renderer.SetPropertyBlock(_block);
-                slot.FillApplied = drawn;
-            }
-
             float share;
             var alpha = 1f;
             if (slot.Timed)
@@ -838,10 +907,31 @@ namespace LogistiCore.Map
             var position = MapRouteMesh.PointAt(slot.Points, slot.Cumulative, slot.Count, share, out var direction);
             slot.Base = position;
             slot.Direction = direction;
+            slot.Alpha = alpha;
+            slot.Fade = dt <= 0f ? slot.Fade : Mathf.MoveTowards(slot.Fade, slot.Yielded ? UnderNameAlpha : 1f, dt / NameFadeSeconds);
+            // The road behind the truck is quiet, the road still ahead of it bright.
+            var done = slot.Timed ? share : 0f;
+            if (!slot.FillApplied || Mathf.Abs(done - slot.DoneApplied) > 0.0002f)
+            {
+                var drawn = slot.Draw >= 1f;
+                _block.SetFloat(FillId, drawn ? FullFill : UiFeel.EaseInOutCubic(slot.Draw));
+                _block.SetFloat(DoneId, done);
+                _block.SetFloat(FlowId, _moves && slot.Timed && !slot.Arrived ? 1f : 0f);
+                slot.Renderer.SetPropertyBlock(_block);
+                slot.FillApplied = drawn;
+                slot.DoneApplied = done;
+            }
+
             var vehicle = slot.Vehicle;
             var t = vehicle.transform;
             t.localPosition = new Vector3(position.x, position.y, 0f);
             var ortho = _camera != null && _camera.orthographic ? _camera.orthographicSize : 12f;
+            if (slot.Truck)
+            {
+                PoseTruck(slot, TruckPoints / MapTruckSheet.Length * _pointScale * PixelUnits(ortho, _screenHeight));
+                return;
+            }
+
             var world = MapMarkerLod.ScaleForPixels(VehiclePixels * _pointScale, ortho, _screenHeight);
             var scale = world / slot.SpriteHeight;
             t.localScale = new Vector3(scale, scale, 1f);
@@ -863,10 +953,64 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
+        /// Turns, sizes and lights a road truck at its place on the road: the cab looks to where its front axle will be, the
+        /// trailer to where its wheels still are, so it bends through a corner as a real one does. The half nearer to the
+        /// eye covers the other. <paramref name="metre"/> is a metre of truck in map units. No allocation.
+        /// </summary>
+        void PoseTruck(Slot slot, float metre)
+        {
+            var total = slot.Count > 1 ? slot.Cumulative[slot.Count - 1] : 0f;
+            var at = Mathf.Clamp01(slot.Share) * total;
+            if (slot.Draw < 1f)
+                at = Mathf.Min(at, UiFeel.EaseInOutCubic(slot.Draw) * total);
+            var front = Along(slot, at + MapTruckSheet.CabReach * metre, total) - slot.Base;
+            var back = slot.Base - Along(slot, at - MapTruckSheet.TrailerReach * metre, total);
+            var cab = MapTruckSheet.Heading(front);
+            var trailer = MapTruckSheet.Heading(back);
+            if (cab != slot.CabHeading)
+            {
+                slot.CabHeading = cab;
+                slot.Vehicle.sprite = MapTruckSheet.Cab(cab);
+                slot.Beam.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(front.y, front.x) * Mathf.Rad2Deg - 90f);
+            }
+
+            if (trailer != slot.TrailerHeading)
+            {
+                slot.TrailerHeading = trailer;
+                slot.Trailer.sprite = MapTruckSheet.Trailer(trailer, slot.Cold);
+            }
+
+            var size = new Vector3(metre, metre, 1f);
+            var cabNear = front.y <= 0f;
+            slot.Vehicle.transform.localScale = size;
+            slot.Vehicle.transform.localPosition = new Vector3(slot.Base.x, slot.Base.y, slot.Depth + (cabNear ? -0.002f : 0f));
+            slot.Trailer.transform.localScale = size;
+            slot.Trailer.transform.localPosition = new Vector3(slot.Base.x, slot.Base.y, slot.Depth + (cabNear ? 0f : -0.002f));
+            var ahead = front.sqrMagnitude > 1e-12f ? front.normalized : Vector2.right;
+            var lamps = slot.Base + ahead * (metre * 3.1f);
+            slot.Beam.transform.localScale = size;
+            slot.Beam.transform.localPosition = new Vector3(lamps.x, lamps.y, slot.Depth);
+            var alpha = slot.Alpha * slot.Fade;
+            var tint = new Color(1f, 1f, 1f, alpha);
+            slot.Vehicle.color = tint;
+            slot.Trailer.color = tint;
+            slot.Beam.color = slot.Arrived ? Color.clear : new Color(1f, 0.87f, 0.62f, 0.62f * alpha);
+        }
+
+        /// <summary>A point of the route at a length along it; before its start and past its end the road runs straight on.</summary>
+        static Vector2 Along(Slot slot, float length, float total)
+        {
+            if (total <= 0f)
+                return slot.Base;
+            var point = MapRouteMesh.PointAt(slot.Points, slot.Cumulative, slot.Count, length / total, out var direction);
+            return length < 0f ? point + direction * length : length > total ? point + direction * (length - total) : point;
+        }
+
+        /// <summary>
         /// Puts the trucks on screen for this camera pose (play mode every frame after <see cref="Tick"/>; tests drive
-        /// it): one size in screen points at every zoom, and a truck that would cover a city name plate in
-        /// <paramref name="labels"/> steps to the side of its road, or hides while no side is clear (city labels win).
-        /// No allocation.
+        /// it): one size in screen points at every zoom, always on its road (owner, 25 Dec: a truck beside its road looks
+        /// lost). While a truck passes under a city name in <paramref name="labels"/> it goes quiet, so the name still
+        /// reads. No allocation.
         /// </summary>
         internal void Place(Vector2 cameraCenter, float orthographicSize, float width, float height, Rect[] labels, int labelCount)
         {
@@ -877,23 +1021,48 @@ namespace LogistiCore.Map
             var units = PixelUnits(orthographicSize, _screenHeight);
             var pixels = VehiclePixels * _pointScale;
             var world = MapMarkerLod.ScaleForPixels(pixels, orthographicSize, _screenHeight);
+            var metre = TruckPoints / MapTruckSheet.Length * _pointScale;
             var gap = LabelGapPoints * _pointScale;
             for (var i = 0; i < _slots.Length; i++)
             {
                 var slot = _slots[i];
                 if (!slot.Used)
                     continue;
-                var scale = world / slot.SpriteHeight;
-                var t = slot.Vehicle.transform;
-                t.localScale = new Vector3(scale, scale, 1f);
                 var screen = MapMarkerLod.ToScreen(slot.Base, cameraCenter, units, width, height);
-                var clear = ClearSpot(screen, slot.Direction, pixels * 0.5f, gap, labels, labelCount, out var shift);
-                slot.Yielded = !clear;
-                if (slot.Vehicle.enabled != clear)
-                    slot.Vehicle.enabled = clear;
-                var at = slot.Base + shift * units;
-                t.localPosition = new Vector3(at.x, at.y, 0f);
+                if (slot.Truck)
+                {
+                    PoseTruck(slot, metre * units);
+                    slot.Yielded = TruckUnder(screen, slot.Direction, metre, labels, labelCount);
+                    continue;
+                }
+
+                var scale = world / slot.SpriteHeight;
+                slot.Vehicle.transform.localScale = new Vector3(scale, scale, 1f);
+                slot.Yielded = Covers(screen, new Vector2(pixels * 0.5f + gap, pixels * 0.5f + gap), labels, labelCount);
             }
+        }
+
+        /// <summary>
+        /// The middle of one stretch of a road truck, pixels from its place on the road (<see cref="TruckParts"/> of them, nose
+        /// to tail), for a truck that lies along <paramref name="direction"/> with <paramref name="metre"/> pixels to the
+        /// metre; each reaches <see cref="TruckPartHalf"/> metres round it. Pure maths.
+        /// </summary>
+        internal static Vector2 TruckPart(Vector2 direction, float metre, int part)
+        {
+            var d = direction.sqrMagnitude > 1e-8f ? direction.normalized : Vector2.right;
+            var ahead = -MapTruckSheet.Coupling - TruckPartHalf.x - part * (MapTruckSheet.Length - TruckPartHalf.x * 2f) / (TruckParts - 1);
+            return (d * ahead + new Vector2(0f, TruckTall)) * metre;
+        }
+
+        static bool TruckUnder(Vector2 screen, Vector2 direction, float metre, Rect[] labels, int labelCount)
+        {
+            for (var part = 0; part < TruckParts; part++)
+            {
+                if (Covers(screen + TruckPart(direction, metre, part), TruckPartHalf * metre, labels, labelCount))
+                    return true;
+            }
+
+            return false;
         }
 
         static float PixelUnits(float orthographicSize, float height)
@@ -901,61 +1070,13 @@ namespace LogistiCore.Map
             return MapMarkerLod.UnitsPerPixel(orthographicSize, height);
         }
 
-        /// <summary>
-        /// A screen offset (pixels) that keeps an icon of half size <paramref name="half"/> at <paramref name="screen"/>
-        /// clear of every rectangle in <paramref name="labels"/>: none, then to either side of the road
-        /// (<paramref name="direction"/>), then along it; one icon away first, then one and a half (fb9: a city plate
-        /// is taller than one icon step, so one step never cleared it). False when every place touches a
-        /// label (the icon yields).
-        /// </summary>
-        internal static bool ClearSpot(Vector2 screen, Vector2 direction, float half, float gap, Rect[] labels, int labelCount, out Vector2 shift)
+        static bool Covers(Vector2 centre, Vector2 half, Rect[] labels, int labelCount)
         {
-            shift = Vector2.zero;
-            if (labels == null || labelCount <= 0 || !Covers(screen, half + gap, labels, labelCount))
-                return true;
-            var along = direction.sqrMagnitude > 1e-8f ? direction.normalized : Vector2.right;
-            var side = new Vector2(-along.y, along.x);
-            var reach = half * 2f + gap;
-            for (var step = 2; step <= MaxSideSteps; step++)
-            {
-                var distance = reach * step * 0.5f;
-                for (var c = 0; c < 4; c++)
-                {
-                    Vector2 candidate;
-                    switch (c)
-                    {
-                        case 0:
-                            candidate = side * distance;
-                            break;
-                        case 1:
-                            candidate = -side * distance;
-                            break;
-                        case 2:
-                            candidate = along * distance;
-                            break;
-                        default:
-                            candidate = -along * distance;
-                            break;
-                    }
-
-                    if (!Covers(screen + candidate, half + gap, labels, labelCount))
-                    {
-                        shift = candidate;
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        static bool Covers(Vector2 centre, float half, Rect[] labels, int labelCount)
-        {
-            var count = Mathf.Min(labelCount, labels.Length);
+            var count = labels != null ? Mathf.Min(labelCount, labels.Length) : 0;
             for (var i = 0; i < count; i++)
             {
                 var r = labels[i];
-                if (centre.x + half > r.xMin && centre.x - half < r.xMax && centre.y + half > r.yMin && centre.y - half < r.yMax)
+                if (centre.x + half.x > r.xMin && centre.x - half.x < r.xMax && centre.y + half.y > r.yMin && centre.y - half.y < r.yMax)
                     return true;
             }
 
@@ -1018,6 +1139,8 @@ namespace LogistiCore.Map
             slot.Yielded = false;
             slot.Line.SetActive(false);
             slot.Vehicle.gameObject.SetActive(false);
+            slot.Trailer.gameObject.SetActive(false);
+            slot.Beam.gameObject.SetActive(false);
         }
 
         void Build()
@@ -1027,6 +1150,7 @@ namespace LogistiCore.Map
 
             _built = true;
             MapSceneOwned.ClearChildren(transform, "Route", "Vehicle");
+            MapSceneOwned.ClearChildren(transform, "Trailer", "Beam");
             _block = new MaterialPropertyBlock();
             var template = Resources.Load<Material>(MaterialResource);
             for (var m = 0; m < _materials.Length; m++)
@@ -1042,6 +1166,7 @@ namespace LogistiCore.Map
                 material.SetFloat(PatternId, (float)style.Pattern);
                 material.SetFloat(CoreId, MapTransportStyles.RailCoreShare);
                 material.SetFloat(FillId, FullFill);
+                material.SetFloat(CasingId, CasingPixels);
                 _materials[m] = material;
             }
 
@@ -1066,10 +1191,25 @@ namespace LogistiCore.Map
                 vehicle.transform.SetParent(transform, false);
                 slot.Vehicle = vehicle.GetComponent<SpriteRenderer>();
                 slot.Vehicle.sortingOrder = VehicleOrder;
+                slot.Trailer = Part("Trailer" + i, VehicleOrder);
+                slot.Beam = Part("Beam" + i, VehicleOrder - 1);
+                slot.Beam.sprite = MapTruckSheet.Beam();
+                slot.Depth = -0.01f * i;
                 slot.Line.SetActive(false);
                 vehicle.SetActive(false);
                 _slots[i] = slot;
             }
+        }
+
+        SpriteRenderer Part(string name, int order)
+        {
+            var part = new GameObject(name, typeof(SpriteRenderer));
+            part.hideFlags = HideFlags.DontSave;
+            part.transform.SetParent(transform, false);
+            part.SetActive(false);
+            var renderer = part.GetComponent<SpriteRenderer>();
+            renderer.sortingOrder = order;
+            return renderer;
         }
 
         static void Discard(UnityEngine.Object target)

@@ -230,7 +230,8 @@ namespace LogistiCore.Map
                     row.StartedAt,
                     MapRoadDeliveryItem.DriverFromAssets(kinds, ids),
                     MapRouteChoiceBridge.Upcoming(row.Upcoming),
-                    Settlement(row.Settlement));
+                    Settlement(row.Settlement),
+                    row.ColdChain);
                 count++;
             }
 

@@ -70,7 +70,8 @@ namespace LogistiCore.Tests
                 var events = MapRoadEventLayer.Create(root, camera);
                 var layer = MapRouteLayer.Create(root, camera);
                 var children = root.transform.childCount;
-                Assert.AreEqual(MapRouteLayer.MaxRoutes * 2 + EventIcons(events), children);
+                // A route's line, its truck's cab and trailer and their light; the events' pictures and their coloured roads.
+                Assert.AreEqual(MapRouteLayer.MaxRoutes * 4 + EventIcons(events) + MapRoadEventStretch.Kinds, children);
                 Assert.IsNotNull(layer.SlotMesh(0));
 
                 // What a script reload leaves: empty readonly arrays and, with [NonSerialized], a reset flag.

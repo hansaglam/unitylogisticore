@@ -14,6 +14,9 @@ Shader "LogistiCore/Map/RouteLine"
         _Pattern ("Pattern (0 solid, 1 ties, 2 dashed, 3 dotted)", Float) = 0
         _Core ("Rail Core Share", Range(0, 1)) = 0.36
         _Fill ("Fill", Range(0, 1.01)) = 1.01
+        _Done ("Share Driven", Range(0, 1)) = 0
+        _Flow ("Light Running Ahead", Range(0, 1)) = 0
+        _Casing ("Dark Edge Pixels (1080p)", Float) = 0
     }
 
     SubShader
@@ -49,6 +52,9 @@ Shader "LogistiCore/Map/RouteLine"
                 float _Pattern;
                 float _Core;
                 float _Fill;
+                float _Done;
+                float _Flow;
+                float _Casing;
             CBUFFER_END
 
             struct Attributes
@@ -90,7 +96,7 @@ Shader "LogistiCore/Map/RouteLine"
                 float2 normal = float2(-dir.y, dir.x);
                 float halfWidth = 0.5 * _WidthPixels * ReferenceScale();
                 // One extra pixel each side for the soft edge.
-                float reach = halfWidth + 1.0;
+                float reach = halfWidth + _Casing * ReferenceScale() + 1.0;
                 c0.xy += normal * (v.alongSide.y * reach) / halfScreen * w0;
                 o.positionCS = c0;
                 o.alongPx = v.alongSide.x * pixelsPerWorld;
@@ -133,7 +139,20 @@ Shader "LogistiCore/Map/RouteLine"
                     shape = max(core, tie * 0.85);
                 }
 
-                return half4(_Color.rgb, _Color.a * shape);
+                float3 color = _Color.rgb;
+                float alpha = _Color.a * shape;
+                // The road already driven stays as a quiet trace; light runs along the road still ahead.
+                float ahead = saturate((i.share - _Done) * 4000.0 + 0.5);
+                alpha *= lerp(0.42, 1.0, ahead);
+                float run = frac(i.alongPx / (230.0 * ReferenceScale()) - _Time.y * 0.40);
+                float light = smoothstep(0.62, 0.90, run) * smoothstep(0.96, 0.90, run);
+                color = lerp(color, float3(1.0, 0.88, 0.62), light * ahead * _Flow * 0.75);
+                // A dark edge under the line, so it lifts off the map.
+                float edgePx = _Casing * ReferenceScale();
+                float casing = edgePx > 0.0 ? saturate(halfWidth + edgePx - s + 0.5) * 0.55 * lerp(0.5, 1.0, ahead) : 0.0;
+                float under = casing * (1.0 - alpha);
+                float whole = alpha + under;
+                return half4(whole > 0.001 ? (color * alpha + float3(0.012, 0.035, 0.065) * under) / whole : color, whole);
             }
             ENDHLSL
         }

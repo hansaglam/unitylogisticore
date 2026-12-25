@@ -40,7 +40,10 @@ namespace LogistiCore.EditorTools
             Stand,
 
             /// <summary>Plants on nothing, seen along parallel lines: cut-out pictures for the Facility.</summary>
-            Plant
+            Plant,
+
+            /// <summary>One of the map's small pictures on nothing (<see cref="Shot.Token"/>).</summary>
+            Token
         }
 
         public enum PlantKind
@@ -128,6 +131,9 @@ namespace LogistiCore.EditorTools
             public float RoadRadius = 40f;
             public float RoadSweep;
             public Vector4 Truck;
+
+            /// <summary>Which small picture <see cref="Scene.Token"/> draws (EveningTokens.hlsl).</summary>
+            public int Token;
             public Vector4 House;
             public Vector4 HouseB;
             public readonly List<Vector4> Posts = new List<Vector4>();
@@ -268,6 +274,7 @@ namespace LogistiCore.EditorTools
             shader.SetVector("_RoadA", new Vector4(shot.RoadStart.x, shot.RoadStart.y, shot.RoadHeading, shot.RoadStraight));
             shader.SetVector("_RoadB", new Vector4(shot.RoadRadius, shot.RoadSweep, 0f, 0f));
             shader.SetVector("_TruckAt", shot.Truck);
+            shader.SetInt("_Token", shot.Token);
             shader.SetVector("_HouseAt", shot.House);
             shader.SetVector("_HouseB", shot.HouseB);
 

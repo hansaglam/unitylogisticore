@@ -1491,9 +1491,9 @@ namespace LogistiCore.Map
             {
                 if (!events.VisibleAt(i))
                     continue;
-                var icon = events.PositionAt(i);
+                var icon = events.MiddleAt(i);
                 var at = MapMarkerLod.ToScreen(new Vector2(icon.x, icon.y), center, units, width, height);
-                var pixels = MapRoadEventLayer.IconPixels * (events.OnRouteAt(i) ? MapRoadEventLayer.OnRouteMultiplier : 1f);
+                var pixels = events.PixelsAt(i);
                 _obstacles[_obstacleCount++] = MapWaterLabelLayer.EventRect(at, pixels);
             }
         }

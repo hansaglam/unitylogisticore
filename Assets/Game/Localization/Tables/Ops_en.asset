@@ -2850,6 +2850,26 @@ MonoBehaviour:
     m_Localized: New jobs any moment
     m_Metadata:
       m_Items: []
+  - m_Id: 18199065758961664
+    m_Localized: Fog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127488
+    m_Localized: Thunderstorm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127489
+    m_Localized: Sheep on the road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127490
+    m_Localized: Heavy traffic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18199065784127491
+    m_Localized: Wedding convoy
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -7,13 +7,14 @@ using UnityEngine.SceneManagement;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Shows getMyRoadEvents' world summary on the map (İ3/İ4, Canlı Yollar): a small Material Symbols icon of the
-    /// event type in the middle of each affected corridor (edge), in the warning pink, or cyan for a clear road; an
-    /// event on the player's own route is drawn a little bigger. Each icon plays its type's calm loop
+    /// Shows getMyRoadEvents' world summary on the map (İ3/İ4, Canlı Yollar): the picture of each event
+    /// (<see cref="MapEventSheet"/>) stands on its road at the pass or half way along it (<see cref="MapRoadEventSpot"/>),
+    /// the piece of road it covers is coloured (<see cref="MapRoadEventStretch"/>), and an event on the player's own
+    /// route is a little bigger. A type without a picture shows its Material Symbols icon. Each plays its type's calm loop
     /// (<see cref="MapRoadEventFx"/>). Icons and loop parts are pooled; positions are rebuilt only when
     /// <see cref="MapRoadEventsStore"/> changes, a frame rescales icons on zoom, hides what is off the screen and
     /// moves the loops, so it allocates nothing. It also asks <see cref="MapRoadEventsRead"/> to refresh (it reads at
-    /// most once a minute). A tap on an icon (within <see cref="HitRadiusPixels"/>, a full touch target) shows
+    /// most once a minute). A tap on an icon (within <see cref="HitRadiusPoints"/>, a full touch target) shows
     /// <see cref="MapRoadEventChip"/> with the event's place, name and extra time from the DTO.
     /// </summary>
     [DisallowMultipleComponent]
@@ -25,12 +26,18 @@ namespace LogistiCore.Map
 
         /// <summary>Above the route lines, below city markers (18).</summary>
         public const int IconOrder = 17;
-        public const float IconPixels = 26f;
-        public const float OnRouteMultiplier = 1.3f;
+
+        /// <summary>An event's size over Turkey, and close to the road; points, so it is as large on every phone.</summary>
+        public const float IconPoints = 26f;
+        public const float ClosePoints = 36f;
+
+        /// <summary>The camera size, as a share of the Turkey frame, from which the pictures have grown to <see cref="ClosePoints"/>.</summary>
+        public const float CloseRelative = 0.4f;
+        public const float OnRouteMultiplier = 1.18f;
         public const float RefreshPollSeconds = 5f;
 
-        /// <summary>Screen pixels around an icon's centre that count as a tap on it: a 52 px circle (≥ 44 px touch).</summary>
-        public const float HitRadiusPixels = 26f;
+        /// <summary>Points around a picture's middle that count as a tap on it: a circle 52 pt wide (≥ 44 pt touch).</summary>
+        public const float HitRadiusPoints = 26f;
 
         static MapRoadEventLayer _current;
 
@@ -42,7 +49,9 @@ namespace LogistiCore.Map
         readonly long[] _extraMs = new long[MaxIcons];
         readonly string[] _placeKeys = new string[MaxIcons];
         readonly string[] _edgeIds = new string[MaxIcons];
+        readonly Vector3[] _home = new Vector3[MaxIcons];
         MapRoadEventFx _fx;
+        MapRoadEventStretch _stretch;
         FacilityEffectsSettings _effects;
         bool _motion = true;
         float _qualityPoll;
@@ -56,11 +65,30 @@ namespace LogistiCore.Map
         int _shown;
         float _lastOrtho = -1f;
         float _lastHeight = -1f;
+        float _iconPixels = IconPoints;
+        float _iconWorld = 1f;
         float _poll;
 
         internal int ShownCount => _shown;
         internal string EventAt(int index) => index >= 0 && index < _shown ? _eventIds[index] : "";
-        internal Vector3 PositionAt(int index) => index >= 0 && index < _shown ? _icons[index].transform.localPosition : Vector3.zero;
+        internal Vector3 PositionAt(int index) => index >= 0 && index < _shown ? _home[index] : Vector3.zero;
+        /// <summary>A shown event's size now, screen pixels.</summary>
+        internal float PixelsAt(int index) => _iconPixels * SizeOf(index);
+
+        /// <summary>The middle of a shown event's picture on the map: its place on the road is lower down in it.</summary>
+        internal Vector2 MiddleAt(int index)
+        {
+            if (index < 0 || index >= _shown)
+                return Vector2.zero;
+            var at = (Vector2)_home[index];
+            var cell = MapEventSheet.IndexOf(_types[index]);
+            return cell < 0 ? at : at + (Vector2.one * 0.5f - MapEventSheet.RoadAt(cell)) * (_iconWorld * SizeOf(index));
+        }
+
+        float SizeOf(int index) => (_onRoute[index] ? OnRouteMultiplier : 1f) * (_types[index] == MapRoadEventType.ClearRoad ? 0.86f : 1f);
+
+        internal MapRoadEventStretch Stretch => _stretch;
+
         internal Sprite SpriteAt(int index) => index >= 0 && index < _shown ? _icons[index].sprite : null;
         internal bool OnRouteAt(int index) => index >= 0 && index < _shown && _onRoute[index];
         internal MapRoadEventType TypeAt(int index) => index >= 0 && index < _shown ? _types[index] : MapRoadEventType.Unknown;
@@ -101,21 +129,21 @@ namespace LogistiCore.Map
         internal static MapRoadEventLayer Current => _current;
 
         /// <summary>
-        /// The shown icon nearest to <paramref name="screen"/> within <see cref="HitRadiusPixels"/> (the larger
-        /// on-route icon a little more), or −1. Pure screen maths: the camera's centre, size and the screen.
+        /// The shown icon nearest to <paramref name="screen"/> within <see cref="HitRadiusPoints"/> (the larger
+        /// on-route icon a little more), or −1; with <paramref name="onPicture"/> only a tap on the picture itself. Pure screen maths: the camera's centre, size and the screen.
         /// </summary>
-        internal int HitAt(Vector2 screen, Vector2 cameraCenter, float orthographicSize, float screenWidth, float screenHeight)
+        internal int HitAt(Vector2 screen, Vector2 cameraCenter, float orthographicSize, float screenWidth, float screenHeight, bool onPicture = false)
         {
             var unitsPerPixel = MapMarkerLod.UnitsPerPixel(orthographicSize, screenHeight);
+            var points = MapCommandLayout.PointScale(screenWidth, screenHeight);
             var best = -1;
             var bestDistance = float.MaxValue;
             for (var i = 0; i < _shown; i++)
             {
                 if (!_icons[i].enabled)
                     continue;
-                var position = _icons[i].transform.localPosition;
-                var at = MapMarkerLod.ToScreen(new Vector2(position.x, position.y), cameraCenter, unitsPerPixel, screenWidth, screenHeight);
-                var radius = Mathf.Max(HitRadiusPixels, IconPixels * (_onRoute[i] ? OnRouteMultiplier : 1f) * 0.5f + 8f);
+                var at = MapMarkerLod.ToScreen(MiddleAt(i), cameraCenter, unitsPerPixel, screenWidth, screenHeight);
+                var radius = onPicture ? PixelsAt(i) * 0.5f : Mathf.Max(HitRadiusPoints * points, PixelsAt(i) * 0.5f + 4f * points);
                 var distance = (at - screen).sqrMagnitude;
                 if (distance <= radius * radius && distance < bestDistance)
                 {
@@ -189,15 +217,10 @@ namespace LogistiCore.Map
             return layer;
         }
 
-        /// <summary>The map world position of an event on <paramref name="edgeId"/>: the corridor's middle point.</summary>
+        /// <summary>The map world position of an event on <paramref name="edgeId"/>: its pass, or half way along it.</summary>
         public static bool TryPlace(string edgeId, out Vector2 world)
         {
-            world = Vector2.zero;
-            if (!MapRoadNetwork.TryGetEdge(edgeId, out var edge) || edge.Count < 1)
-                return false;
-            var lonLat = MapRoadNetwork.EdgePoint(edge, edge.Count / 2);
-            world = MapProjection.Project(lonLat.y, lonLat.x);
-            return true;
+            return MapRoadEventSpot.TryPlace(edgeId, out world);
         }
 
         void OnEnable()
@@ -212,6 +235,12 @@ namespace LogistiCore.Map
             if (_current == this)
                 _current = null;
             MapRoadEventsStore.Changed -= MarkDirty;
+        }
+
+        void OnDestroy()
+        {
+            if (_stretch != null)
+                _stretch.Discard();
         }
 
         void MarkDirty()
@@ -285,14 +314,17 @@ namespace LogistiCore.Map
                 _lastOrtho = -1f;
             }
 
+            var height1 = screenHeight < 1f ? 1f : screenHeight;
+            var aspect = screenWidth / height1;
             if (!Mathf.Approximately(orthographicSize, _lastOrtho) || !Mathf.Approximately(screenHeight, _lastHeight))
             {
                 _lastOrtho = orthographicSize;
                 _lastHeight = screenHeight;
+                _iconPixels = PointsFor(orthographicSize / MapRoadEventFx.TurkeyFrameSize(aspect)) * MapCommandLayout.PointScale(screenWidth, height1);
+                _iconWorld = MapMarkerLod.ScaleForPixels(_iconPixels, orthographicSize, height1);
                 for (var i = 0; i < _shown; i++)
                 {
-                    var pixels = IconPixels * (_onRoute[i] ? OnRouteMultiplier : 1f);
-                    var world = MapMarkerLod.ScaleForPixels(pixels, orthographicSize, screenHeight);
+                    var world = _iconWorld * SizeOf(i);
                     var sprite = _icons[i].sprite;
                     var height = sprite != null && sprite.bounds.size.y > 1e-5f ? sprite.bounds.size.y : 1f;
                     var scale = world / height;
@@ -301,14 +333,16 @@ namespace LogistiCore.Map
             }
 
             _time = time;
-            var height1 = screenHeight < 1f ? 1f : screenHeight;
-            var aspect = screenWidth / height1;
-            var iconWorld = MapMarkerLod.ScaleForPixels(IconPixels, orthographicSize, height1);
-            _fx.Cull(_shown, cameraCenter, orthographicSize, aspect, iconWorld, cull);
+            for (var i = 0; i < _shown; i++)
+                _fx.Size(i, SizeOf(i));
+            _fx.Cull(_shown, cameraCenter, orthographicSize, aspect, _iconWorld, cull);
             // Owner, 20 Dec: the world view shows no event icon; they hide where the loops stop and return closer.
             var level = MapRoadEventFx.LevelFor(orthographicSize, aspect);
             var near = level > 0f;
             HideUnderStrip(orthographicSize, screenWidth, height1, cameraCenter);
+            if (cull)
+                HideUnderChrome(orthographicSize, screenWidth, height1, cameraCenter);
+            _stretch.Show(near);
             for (var i = 0; i < _shown; i++)
             {
                 var on = near && _fx.InView(i);
@@ -316,7 +350,34 @@ namespace LogistiCore.Map
                     _icons[i].enabled = on;
             }
 
-            _fx.Animate(_shown, time, iconWorld, level, _motion, MapMarkerLod.UnitsPerPixel(orthographicSize, height1));
+            _fx.Animate(_shown, time, _iconWorld, level, _motion, MapMarkerLod.UnitsPerPixel(orthographicSize, height1));
+            for (var i = 0; i < _shown; i++)
+            {
+                if (!_fx.Sways(i, out var lift, out var turn))
+                    continue;
+                _icons[i].transform.localPosition = _home[i] + new Vector3(0f, lift * _iconWorld, 0f);
+                _icons[i].transform.localRotation = Quaternion.Euler(0f, 0f, turn);
+            }
+        }
+
+        /// <summary>An event's size for a camera at <paramref name="relative"/> of the Turkey frame: it grows as the map comes closer.</summary>
+        internal static float PointsFor(float relative)
+        {
+            return Mathf.Lerp(ClosePoints, IconPoints, Mathf.InverseLerp(CloseRelative, 1f, relative));
+        }
+
+        /// <summary>A picture whose middle lies under the top chips' band or the tab bar hides, as the city names do. No allocation.</summary>
+        void HideUnderChrome(float orthographicSize, float screenWidth, float screenHeight, Vector2 cameraCenter)
+        {
+            var safe = Application.isPlaying ? Screen.safeArea : new Rect(0f, 0f, screenWidth, screenHeight);
+            MapPlayArea.Chrome(screenWidth, screenHeight, safe, MapCommandLayout.PointScale(screenWidth, screenHeight), out var top, out var tabBar);
+            var units = MapMarkerLod.UnitsPerPixel(orthographicSize, screenHeight);
+            for (var i = 0; i < _shown; i++)
+            {
+                var at = MapMarkerLod.ToScreen(MiddleAt(i), cameraCenter, units, screenWidth, screenHeight);
+                if (top.Contains(at) || tabBar.Contains(at))
+                    _fx.Hide(i);
+            }
         }
 
         /// <summary>An icon the open decision strip covers or cuts hides with its loop (owner, 22 Dec). No allocation.</summary>
@@ -328,9 +389,8 @@ namespace LogistiCore.Map
             var units = MapMarkerLod.UnitsPerPixel(orthographicSize, screenHeight);
             for (var i = 0; i < _shown; i++)
             {
-                var position = _icons[i].transform.localPosition;
-                var at = MapMarkerLod.ToScreen(new Vector2(position.x, position.y), cameraCenter, units, screenWidth, screenHeight);
-                var half = IconPixels * (_onRoute[i] ? OnRouteMultiplier : 1f) * 0.5f;
+                var at = MapMarkerLod.ToScreen(MiddleAt(i), cameraCenter, units, screenWidth, screenHeight);
+                var half = PixelsAt(i) * 0.5f;
                 if (strip.Overlaps(new Rect(at.x - half, at.y - half, half * 2f, half * 2f)))
                     _fx.Hide(i);
             }
@@ -347,9 +407,11 @@ namespace LogistiCore.Map
                     if (!TryPlace(events[i].EdgeId, out var world))
                         continue;
                     var icon = _icons[_shown];
-                    icon.sprite = UiIcons.Get(MapDispatchCopy.EventIcon(events[i].Type));
-                    icon.color = MapDispatchCopy.EventTone(events[i].Type);
-                    icon.transform.localPosition = new Vector3(world.x, world.y, 0f);
+                    icon.sprite = MapDispatchCopy.EventPicture(events[i].Type);
+                    icon.color = MapDispatchCopy.EventPictureTint(events[i].Type);
+                    _home[_shown] = new Vector3(world.x, world.y, 0f);
+                    icon.transform.localPosition = _home[_shown];
+                    icon.transform.localRotation = Quaternion.identity;
                     icon.enabled = true;
                     icon.gameObject.SetActive(true);
                     _onRoute[_shown] = events[i].OnMyRoute;
@@ -375,6 +437,8 @@ namespace LogistiCore.Map
                 _edgeIds[i] = "";
                 _fx.Clear(i);
             }
+
+            _stretch.Rebuild(_edgeIds, _types, _onRoute, _shown);
         }
 
         void Build()
@@ -383,7 +447,9 @@ namespace LogistiCore.Map
                 return;
             _built = true;
             MapSceneOwned.ClearChildren(transform, "Event", MapRoadEventFx.PartName);
+            MapSceneOwned.ClearChildren(transform, MapRoadEventStretch.Name);
             _fx = new MapRoadEventFx(transform, MaxIcons);
+            _stretch = new MapRoadEventStretch(transform);
             for (var i = 0; i < MaxIcons; i++)
             {
                 var item = new GameObject("Event" + i, typeof(SpriteRenderer));

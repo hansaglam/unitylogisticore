@@ -130,7 +130,7 @@ namespace LogistiCore.Tests
                 Assert.IsFalse(badge.text.Contains("\n"), label + " one line");
                 Assert.IsFalse(card.OptionBadgeGood(0, 0), label);
                 Assert.AreEqual(MapDispatchCopy.EventColor, badge.color, label + " a bad event is pink");
-                Assert.AreSame(UiIcons.Get(UiIcons.EventSnow), card.OptionBadgeIconSprite(0, 0), label);
+                Assert.AreSame(MapDispatchCopy.EventPicture(MapRoadEventType.Snow), card.OptionBadgeIconSprite(0, 0), label);
                 var badgeRect = World(card.OptionBadgeRect(0, 0));
                 Assert.IsTrue(Contains(World(card.OptionRect(0)), badgeRect), label + " the badge is on its card");
                 Assert.LessOrEqual(badgeRect.yMax, World(card.OptionFactsLabel(0).rectTransform).yMin + 0.5f, label + " under the facts");

@@ -7,6 +7,7 @@
 #pragma kernel Anatolia SCENE_LAND=1 PLACE=2
 #pragma kernel Stand SCENE_STAND=1
 #pragma kernel Plant SCENE_PLANT=1
+#pragma kernel Token SCENE_PLANT=1 SCENE_TOKEN=1
 
 #ifndef SCENE_LAND
 #define SCENE_LAND 0
@@ -18,7 +19,11 @@
 #define SCENE_PLANT 0
 #endif
 
-// Which land: 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe.
+#ifndef SCENE_TOKEN
+#define SCENE_TOKEN 0
+#endif
+
+// Which land (tokens rev 6): 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe.
 #ifndef PLACE
 #define PLACE 0
 #endif
@@ -53,6 +58,7 @@ float4 _RoadB;     // the bend's radius, its sweep
 float4 _TruckAt;   // x, y, z, heading of its front
 float4 _HouseAt;
 float4 _HouseB;
+int _Token;        // the map's small pictures: which one (EveningTokens)
 int _Posts;
 float4 _Post[6];   // x, y, z, heading of the arm
 
@@ -435,9 +441,15 @@ float2 ThingOf(int i, float3 p)
 }
 #endif
 
+#if SCENE_TOKEN
+#include "EveningTokens.hlsl"
+#endif
+
 float2 Map(float3 p)
 {
-#if SCENE_PLANT
+#if SCENE_TOKEN
+    return TokenAt(p);
+#elif SCENE_PLANT
     float2 r = float2(1e3, 0);
     [loop] for (int i = 0; i < _Plants; i++)
     {
@@ -534,6 +546,11 @@ float Stroke(float3 p, float3 stretch)
     return 0.74 + 0.30 * Noise3(p * stretch) + 0.22 * Noise3(p * 0.9 + 5.0);
 }
 
+#if SCENE_TOKEN
+#define TOKEN_SURFACES
+#include "EveningTokens.hlsl"
+#endif
+
 Surface SurfaceAt(float3 p, float3 n, int id)
 {
     Surface s;
@@ -546,6 +563,11 @@ Surface SurfaceAt(float3 p, float3 n, int id)
     t.xz = Rot(t.xz, _TruckAt.w);
     float3 tn = n;
     tn.xz = Rot(tn.xz, _TruckAt.w);
+#if SCENE_TOKEN
+    t = TokenSpace(t);
+    if (TokenSurface(p, t, tn, id, s))
+        return s;
+#endif
 
     if (id == M_PAINT)
     {
@@ -1134,3 +1156,6 @@ void Stand(uint3 id : SV_DispatchThreadID) { Shoot(id); }
 
 [numthreads(8, 8, 1)]
 void Plant(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void Token(uint3 id : SV_DispatchThreadID) { Shoot(id); }

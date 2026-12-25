@@ -218,7 +218,7 @@ Harita koyulaşır ve sadeleşir; aydınlık olan tek şey yol ağıdır. Taslak
 | Türkiye sınırı | Parlak camgöbeği | Sakin çelik mavisi ince çizgi |
 | Yollar | Soluk bej / mavi | İnce açık çizgi (0,7 pt, %34) ve altında çok soluk geniş çizgi; otoyol 1 pt, %62 |
 | Seçili işin rotası | Turuncu | Turuncu kalır (17 Aralık kararı; taslaktaki camgöbeği önerisi geri çekildi) |
-| Yoldaki teslimat | Turuncu çizgi, kamyon | Turuncu çizgi ve kamyon |
+| Yoldaki teslimat | Turuncu çizgi, kamyon | Turuncu çizgi ve üstünde bizim tırımız (25 Aralık gecesi, aşağıda) |
 
 Kamyon rozeti yalnızca gerçek bir teslimat için görünür (`MapRoadDeliveryStore`); süs trafiği yoktur.
 
@@ -244,6 +244,7 @@ Etiket genişliği hatası düzeltildi (`f75b6f9`): şehir adı plakaya sonradan
 - **Boy ve dokunma:** boylar pt ile ölçeklenir; dokunma alanı şehir başına en az 48 pt, alanlar çakışırsa parmağa en yakın şehir kazanır. (Bugün işaret 34, dokunma yarıçapı 48 ham piksel: 3× telefonda yaklaşık 11 pt ve 16 pt.)
 - **Depo diski** editördeki pişirme aracıyla üretilir (harita işareti; ikon kuralı Material Symbols içindir).
 - **Rota (B):** aktif teslimat 2 pt dolu camgöbeği (`#7FE0F7`) ve 6 pt soluk hale; gidilen kısım soluk (%38), kalan kısım dolu. Seçili işin önizlemesi 1,8 pt kesikli; öteki seçenekler 1,2 pt soluk buz. Yeni çizgi 1,2 sn'de çizilir, önizleme 0,35 sn'de; biten teslimatın çizgisi ve kamyonu 0,35 sn'de solar.
+- **25 Aralık gecesi yenilendi (sahibin verdiği karar yetkisiyle, sabah birlikte bakılacak):** kamyon rozeti ve olay rozetleri kalktı. Haritada bizim tırımız yukarıdan görünür (48 yön, dorse virajda arkadan gelir, soğuk yükte buz mavisi dorse), **her zaman kendi yolunun üstündedir**; bir şehir adının altına girince yarı saydam olur. Gidilen yol soluk, kalan yol parlak ve üstünde kısa bir ışık ilerler. Yol olayı kendi küçük resmiyle, gerçek geçidinde ya da yolunun tam ortasında durur; etkilediği yolun tamamı boyanır (pembe yavaşlatır, camgöbeği açık yol). Resim uzakta 26 pt, yakında 36 pt, oyuncunun rotasında ×1,18. Aynı resim bilgi etiketinde, karar şeridinde ve iş kartında kullanılır. Aşağıdaki kamyon ve yol olayı satırları eski halidir.
 - **Kamyon (A):** 18 pt rozet, 12 pt ikon, yön oku yok; sola giderken aynalanır. Aynı yerdeki kamyonlar tek rozet ve sayı.
 - **Yol olayı (A):** uyarı pembesi rozet, 18 pt; oyuncunun rotasındaysa 22 pt. Olayın kendi ikonu.
 - **Adlar:** Barlow 12 pt, plakasız, koyu gölgeli; seçili ve depo 13 pt SemiBold, cam plakalı. Görünme sırası: seçili, depo, işi olanlar, sonra büyüklük. Ad hiçbir işaretin, kamyonun ya da rozetin üstüne binmez; sığmazsa gizlenir. Kademe kuralı (uzakta büyük şehirler) bugünkü gibi kalır.
@@ -463,5 +464,7 @@ Tek cümle: **gün batmış, gökyüzü hâlâ sıcak, ışıklar yeni yanmış;
 | **Tır** | Tek bir LogistiCore tırı var: kırmızı kabin, camgöbeği ince çizgi, beyaz dorsede lacivert ve camgöbeği iki eğik şerit; ızgara, far, güneşlik, ayna, basamak, tampon, dorse rayları. Gerçek bir markaya benzemez, üstünde yazı ya da plaka yoktur. |
 
 **Yapılmayacaklar:** köşeli bulut, ağaç ve tepe; parlak gündüz yeşili; önü boş oyuncak araç; düz tek renk yüzey; fotoğraf ya da başka bir oyunun tarzı; resmin içinde yazı, logo, plaka; her yere parlama.
+
+**Haritanın küçük resimleri:** tır ve on yol olayı da aynı atölyede çizilir (`EveningTokens`, menü `LogistiCore/Map/Draw Evening Road Events`); oyuna yalnız iki resim sayfası girer (`Resources/MapRoad`, birlikte yaklaşık 1,3 MB). Bunlar ikon değil resimdir, Material Symbols kuralının dışındadır; düğme ve menü ikonları kurala uymaya devam eder.
 
 **Nerede nasıl:** oyunda yalnız bitmiş resim görünen yerde (paketler) ayrıntıdan kaçınılmaz, çizim editörde yapılır (`Assets/Game/Editor/EveningStudio`), oyuna yalnız resim girer. Canlı sahnede (Tesis) önce akıcılık gelir: kamera dönmediği için ağaç, çalı ve çiçek aynı atölyede çizilmiş kesme resimlerdir, üçgen harcamaz.

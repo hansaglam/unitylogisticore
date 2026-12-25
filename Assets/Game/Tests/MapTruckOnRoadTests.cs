@@ -17,7 +17,7 @@ namespace LogistiCore.Tests
     /// <summary>
     /// Owner feedback fb8 2, trucks on the road: every active delivery's truck stands where the backend's times put
     /// it (the plan's per-node times, else start and expected arrival) along the route geometry, keeps one on-screen
-    /// size, steps aside from or yields to city name plates, takes a touch-sized tap that opens a small card
+    /// size, stays on its road and goes quiet under a city name, takes a touch-sized tap that opens a small card
     /// ("plate · driver", "Ankara → Yalova", "Varışa 12 dk (17:42)"), moves in steps on Effects Low and allocates
     /// nothing per frame. The route demo's deliveries show too.
     /// </summary>
@@ -203,17 +203,17 @@ namespace LogistiCore.Tests
                 foreach (var ortho in new[] { 3f, 12f, 40f })
                 {
                     _layer.Place(Vector2.zero, ortho, screen.x, screen.y, null, 0);
-                    var vehicle = _layer.SlotVehicle(0);
-                    var worldHeight = vehicle.sprite.bounds.size.y * vehicle.transform.localScale.y;
-                    var pixels = worldHeight / MapMarkerLod.UnitsPerPixel(ortho, screen.y);
-                    var points = pixels / MapCommandLayout.PointScale(screen.x, screen.y);
-                    Assert.AreEqual(MapRouteLayer.VehiclePixels, points, 0.05f, screen + " at size " + ortho);
+                    Assert.IsTrue(_layer.SlotTruckPicture(0), "our own truck, not an icon");
+                    var length = MapTruckSheet.Length * _layer.SlotVehicle(0).transform.localScale.x;
+                    var points = length / MapMarkerLod.UnitsPerPixel(ortho, screen.y) / MapCommandLayout.PointScale(screen.x, screen.y);
+                    Assert.AreEqual(_layer.SlotVehicle(0).transform.localScale, _layer.SlotTrailer(0).transform.localScale);
+                    Assert.AreEqual(MapRouteLayer.TruckPoints, points, 0.05f, screen + " at size " + ortho);
                 }
             }
         }
 
         [Test]
-        public void Place_YieldsToCityLabelsAndAYieldedTruckTakesNoTap()
+        public void Place_StaysOnTheRoadAndGoesQuietUnderACityName()
         {
             _layer.Sync(MapRoadDeliverySnapshot.Fixture(MapRoadDeliveryStatus.Ready, new[] { Timed("dl_y", "ankara", "istanbul", Start, Start.AddMinutes(40)) }));
             _now = Start.AddMinutes(20);
@@ -226,21 +226,55 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, _layer.HitAt(screen + new Vector2((MapRouteLayer.HitRadiusPoints - 2f) * point, 0f), centre, 4f, 1920f, 1080f), "a touch-sized target");
             Assert.AreEqual(-1, _layer.HitAt(screen + new Vector2((MapRouteLayer.HitRadiusPoints + 10f) * point, 0f), centre, 4f, 1920f, 1080f));
 
+            // Owner, 25 Dec: the truck never leaves its road. Under a city name it goes quiet and the name's tap wins.
             var name = new[] { new Rect(930f, 525f, 60f, 30f) };
             _layer.Place(centre, 4f, 1920f, 1080f, name, 1);
-            Assert.IsFalse(_layer.SlotYielded(0), "one side of the road is clear");
-            var moved = _layer.SlotVehicle(0).transform.localPosition;
-            var units = MapMarkerLod.UnitsPerPixel(4f, 1080f);
-            var at = MapMarkerLod.ToScreen(new Vector2(moved.x, moved.y), centre, units, 1920f, 1080f);
-            Assert.IsFalse(Overlaps(at, MapRouteLayer.VehiclePixels * 0.5f, name[0]), "it stepped off the city name");
+            Assert.IsTrue(_layer.SlotYielded(0));
+            var stands = _layer.SlotVehicle(0).transform.localPosition;
+            Assert.AreEqual(centre.x, stands.x, 1e-4f, "still on its road");
+            Assert.AreEqual(centre.y, stands.y, 1e-4f);
+            Assert.AreEqual(-1, _layer.HitAt(screen, centre, 4f, 1920f, 1080f), "the name takes the tap");
+            _layer.Tick(MapRouteLayer.NameFadeSeconds);
+            Assert.AreEqual(MapRouteLayer.UnderNameAlpha, _layer.SlotVehicle(0).color.a, 1e-3f);
+            Assert.AreEqual(MapRouteLayer.UnderNameAlpha, _layer.SlotTrailer(0).color.a, 1e-3f);
 
-            var cover = new[] { new Rect(860f, 440f, 200f, 200f) };
-            _layer.Place(centre, 4f, 1920f, 1080f, cover, 1);
-            Assert.IsTrue(_layer.SlotYielded(0), "no side is clear: the city name wins");
-            Assert.IsFalse(_layer.SlotVehicle(0).enabled);
-            Assert.AreEqual(-1, _layer.HitAt(screen, centre, 4f, 1920f, 1080f), "a hidden truck takes no tap");
             _layer.Place(centre, 4f, 1920f, 1080f, null, 0);
-            Assert.IsTrue(_layer.SlotVehicle(0).enabled, "it shows again once the name is out of the way");
+            Assert.IsFalse(_layer.SlotYielded(0));
+            _layer.Tick(MapRouteLayer.NameFadeSeconds);
+            Assert.AreEqual(1f, _layer.SlotVehicle(0).color.a, 1e-3f, "it comes back once the name is out of the way");
+            Assert.AreEqual(0, _layer.HitAt(screen, centre, 4f, 1920f, 1080f));
+        }
+
+        [Test]
+        public void Trailer_FollowsTheCabRoundACorner()
+        {
+            // East, then north: past the corner the cab already looks north while the trailer still comes from the west.
+            var slot = _layer.ShowPath("corner", new[] { new Vector2(0f, 0f), new Vector2(10f, 0f), new Vector2(10f, 10f) });
+            _layer.Tick(MapRouteLayer.DrawSeconds * 2f);
+            _layer.SetShare(slot, 0.25f);
+            _layer.Place(Vector2.zero, 12f, 1920f, 1080f, null, 0);
+            Assert.AreEqual(MapTruckSheet.Headings / 4, _layer.SlotCabHeading(slot), "straight on: east");
+            Assert.AreEqual(MapTruckSheet.Headings / 4, _layer.SlotTrailerHeading(slot));
+            Assert.AreEqual(_layer.SlotVehicle(slot).transform.localPosition.x, _layer.SlotTrailer(slot).transform.localPosition.x, 1e-5f, "coupled");
+            _layer.SetShare(slot, 0.502f);
+            _layer.Place(Vector2.zero, 12f, 1920f, 1080f, null, 0);
+            Assert.AreEqual(0, _layer.SlotCabHeading(slot), "the cab is round the corner: north");
+            Assert.Greater(_layer.SlotTrailerHeading(slot), 6, "the trailer is not, yet");
+            _layer.SetShare(slot, 0.9f);
+            _layer.Place(Vector2.zero, 12f, 1920f, 1080f, null, 0);
+            Assert.AreEqual(0, _layer.SlotTrailerHeading(slot), "now it is");
+        }
+
+        [Test]
+        public void ColdLoad_RidesInTheColdTrailer()
+        {
+            var warm = Timed("dl_w", "ankara", "istanbul", Start, Start.AddMinutes(40));
+            var cold = new MapRoadDeliveryItem("dl_c", "c", MapRoadLifecycle.Active, "ankara", "istanbul", MapDispatchDemo.TruckB, Iso(Start.AddMinutes(40)), false, startedAt: Iso(Start), cold: true);
+            _now = Start.AddMinutes(20);
+            _layer.Sync(MapRoadDeliverySnapshot.Fixture(MapRoadDeliveryStatus.Ready, new[] { warm, cold }));
+            _layer.Tick(MapRouteLayer.DrawSeconds * 2f);
+            Assert.AreSame(MapTruckSheet.Trailer(_layer.SlotTrailerHeading(0), false), _layer.SlotTrailer(0).sprite);
+            Assert.AreSame(MapTruckSheet.Trailer(_layer.SlotTrailerHeading(1), true), _layer.SlotTrailer(1).sprite);
         }
 
         [Test]
@@ -305,7 +339,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Trucks_NeverCoverCityNamesOnPhoneAndDesktop()
+        public void Trucks_AreFullOnlyClearOfCityNamesOnPhoneAndDesktop()
         {
             var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
             try
@@ -358,7 +392,7 @@ namespace LogistiCore.Tests
                             _layer.Tick(MapRouteLayer.DrawSeconds * 2f);
                             _layer.Place(centre, camera.orthographicSize, screen.x, screen.y, labels, count);
                             var units = MapMarkerLod.UnitsPerPixel(camera.orthographicSize, screen.y);
-                            var half = MapRouteLayer.VehiclePixels * MapCommandLayout.PointScale(screen.x, screen.y) * 0.5f;
+                            var metre = MapRouteLayer.TruckPoints / MapTruckSheet.Length * MapCommandLayout.PointScale(screen.x, screen.y);
                             for (var s = 0; s < MapRouteLayer.MaxRoutes; s++)
                             {
                                 if (_layer.SlotKey(s).Length == 0 || _layer.SlotYielded(s))
@@ -366,8 +400,8 @@ namespace LogistiCore.Tests
                                 shown++;
                                 var p = _layer.SlotVehicle(s).transform.localPosition;
                                 var at = MapMarkerLod.ToScreen(new Vector2(p.x, p.y), centre, units, screen.x, screen.y);
-                                for (var l = 0; l < count; l++)
-                                    Assert.IsFalse(Overlaps(at, half, labels[l]), label + " truck " + _layer.SlotKey(s) + " at step " + step + " covers a city name " + labels[l]);
+                                for (var l = 0; l < count * MapRouteLayer.TruckParts; l++)
+                                    Assert.IsFalse(Overlaps(at + MapRouteLayer.TruckPart(_layer.SlotDirection(s), metre, l % MapRouteLayer.TruckParts), MapRouteLayer.TruckPartHalf * metre, labels[l / MapRouteLayer.TruckParts]), label + " truck " + _layer.SlotKey(s) + " at step " + step + " covers a city name " + labels[l / MapRouteLayer.TruckParts]);
                             }
                         }
 
@@ -430,13 +464,13 @@ namespace LogistiCore.Tests
             return cumulative;
         }
 
-        static bool Overlaps(Vector2 centre, float half, Rect rect)
+        static bool Overlaps(Vector2 centre, Vector2 half, Rect rect)
         {
-            return centre.x + half > rect.xMin && centre.x - half < rect.xMax && centre.y + half > rect.yMin && centre.y - half < rect.yMax;
+            return centre.x + half.x > rect.xMin && centre.x - half.x < rect.xMax && centre.y + half.y > rect.yMin && centre.y - half.y < rect.yMax;
         }
     }
 
-    /// <summary>fb8 2: the pure maths behind the map truck (no scene objects): its schedule and its step aside.</summary>
+    /// <summary>fb8 2: the pure maths behind the map truck (no scene objects): its schedule, its stretches and its drawn headings.</summary>
     public sealed class MapTruckMathTests
     {
         static readonly DateTime Start = new DateTime(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
@@ -461,28 +495,47 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void ClearSpot_StepsAsideFromALabelOrYields()
+        public void TruckParts_CoverTheTruckFromNoseToTail()
         {
-            var labels = new[] { new Rect(90f, 90f, 60f, 20f) };
-            Assert.IsTrue(MapRouteLayer.ClearSpot(new Vector2(300f, 300f), Vector2.right, 13f, 3f, labels, 1, out var shift));
-            Assert.AreEqual(Vector2.zero, shift, "clear already: stays on the road");
+            var nose = MapRouteLayer.TruckPart(Vector2.right, 1f, 0);
+            var tail = MapRouteLayer.TruckPart(Vector2.right, 1f, MapRouteLayer.TruckParts - 1);
+            Assert.AreEqual(-MapTruckSheet.Coupling, nose.x + MapRouteLayer.TruckPartHalf.x, 1e-4f, "up to the bumper");
+            Assert.AreEqual(-MapTruckSheet.Coupling - MapTruckSheet.Length, tail.x - MapRouteLayer.TruckPartHalf.x, 1e-4f, "back to the trailer's doors");
+            Assert.Less(nose.x - tail.x, (MapRouteLayer.TruckParts - 1) * MapRouteLayer.TruckPartHalf.x * 2f, "no gap between two stretches");
+            Assert.Less(MapRouteLayer.TruckPart(Vector2.up, 1f, MapRouteLayer.TruckParts - 1).y, 0f, "heading north the trailer is below it");
+        }
 
-            Assert.IsTrue(MapRouteLayer.ClearSpot(new Vector2(120f, 100f), Vector2.right, 13f, 3f, labels, 1, out shift));
-            Assert.AreNotEqual(Vector2.zero, shift);
-            Assert.IsFalse(Overlaps(new Vector2(120f, 100f) + shift, 13f, labels[0]), "the step aside clears the label");
-
-            // fb9: a city plate taller than one icon step still has a clear side, a little farther off the road.
-            var plate = new[] { new Rect(90f, 85f, 60f, 30f) };
-            Assert.IsTrue(MapRouteLayer.ClearSpot(new Vector2(120f, 100f), Vector2.right, 13f, 3f, plate, 1, out shift));
-            Assert.IsFalse(Overlaps(new Vector2(120f, 100f) + shift, 13f, plate[0]), "the step aside clears the plate");
-            Assert.LessOrEqual(shift.magnitude, (13f * 2f + 3f) * 1.5f + 0.01f, "at most one and a half icons off the road");
-
-            // Labels all around: the truck yields (city labels win).
-            var boxed = new[]
+        [Test]
+        public void Heading_GoesRoundClockwiseFromNorthAndLiesAlongTheRoad()
+        {
+            Assert.AreEqual(0, MapTruckSheet.Heading(Vector2.up));
+            Assert.AreEqual(MapTruckSheet.Headings / 4, MapTruckSheet.Heading(Vector2.right));
+            Assert.AreEqual(MapTruckSheet.Headings / 2, MapTruckSheet.Heading(Vector2.down));
+            Assert.AreEqual(MapTruckSheet.Headings * 3 / 4, MapTruckSheet.Heading(Vector2.left));
+            // The drawn truck's side runs along the road on the map in every direction (half a step of the drawings at most).
+            for (var degrees = 0; degrees < 360; degrees += 5)
             {
-                new Rect(60f, 60f, 120f, 80f)
-            };
-            Assert.IsFalse(MapRouteLayer.ClearSpot(new Vector2(120f, 100f), Vector2.right, 13f, 3f, boxed, 1, out _));
+                var road = new Vector2(Mathf.Sin(degrees * Mathf.Deg2Rad), Mathf.Cos(degrees * Mathf.Deg2Rad));
+                var a = MapTruckSheet.Radians(MapTruckSheet.Heading(road));
+                var drawn = new Vector2(Mathf.Sin(a), Mathf.Cos(a) * Mathf.Sin(MapTruckSheet.Pitch * Mathf.Deg2Rad));
+                Assert.Less(Vector2.Angle(road, drawn), 5f, degrees + " degrees");
+            }
+        }
+
+        [Test]
+        public void Sheet_HasEveryHeadingInItsOwnCell()
+        {
+            var seen = new System.Collections.Generic.List<RectInt>();
+            for (var h = 0; h < MapTruckSheet.Headings; h++)
+            {
+                foreach (var cell in new[] { MapTruckSheet.CabRect(h), MapTruckSheet.TrailerRect(h, false), MapTruckSheet.TrailerRect(h, true) })
+                {
+                    Assert.IsTrue(cell.xMin >= 0 && cell.yMin >= 0 && cell.xMax <= MapTruckSheet.Width && cell.yMax <= MapTruckSheet.Height, cell + " is on the sheet");
+                    foreach (var other in seen)
+                        Assert.IsFalse(cell.Overlaps(other), cell + " / " + other);
+                    seen.Add(cell);
+                }
+            }
         }
 
         [Test]
@@ -516,11 +569,6 @@ namespace LogistiCore.Tests
             {
                 MapDispatchDemo.End();
             }
-        }
-
-        static bool Overlaps(Vector2 centre, float half, Rect rect)
-        {
-            return centre.x + half > rect.xMin && centre.x - half < rect.xMax && centre.y + half > rect.yMin && centre.y - half < rect.yMax;
         }
     }
 }

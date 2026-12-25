@@ -441,9 +441,9 @@ namespace LogistiCore.Map
                 {
                     if (!_events.VisibleAt(i))
                         continue;
-                    var position = _events.PositionAt(i);
+                    var position = _events.MiddleAt(i);
                     var at = MapMarkerLod.ToScreen(new Vector2(position.x, position.y), center, units, width, height);
-                    var pixels = MapRoadEventLayer.IconPixels * (_events.OnRouteAt(i) ? MapRoadEventLayer.OnRouteMultiplier : 1f);
+                    var pixels = _events.PixelsAt(i);
                     _blockers[count] = EventRect(at, pixels);
                     count++;
                 }

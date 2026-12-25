@@ -214,8 +214,8 @@ namespace LogistiCore.Map
         {
             if (FirstRunHoldsTaps)
                 return;
-            // A road event icon first: it is the small target the player aimed at (a short chip, display only).
-            if (MapRoadEventChip.TapAt(screen))
+            // A road event's picture first: it is the small target the player aimed at (a short chip, display only).
+            if (MapRoadEventChip.TapAt(screen, true))
                 return;
 
             var layer = GetComponent<MapMarkerLayer>();
@@ -227,6 +227,8 @@ namespace LogistiCore.Map
 
             if (!layer.TrySelect(screen, out _))
             {
+                if (MapRoadEventChip.TapAt(screen))
+                    return;
                 // A truck on the road (fb8 2: its card, display only). Cities win: a truck waiting at a city does not
                 // take that city's tap.
                 if (MapTruckCard.TapAt(screen))
