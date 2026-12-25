@@ -32,6 +32,7 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   getMyRoadEvents: "İ3 road events (ROUTE_CHOICE_CONTRACT §4): opens at İ9 once the client draws road events.",
   getMyFacilityMoments: "İ10 facility moments (FACILITY_MOMENTS_CONTRACT §9): opened in live together with the owner.",
   resolveFacilityMoment: "İ10 facility moments (FACILITY_MOMENTS_CONTRACT §9): opened in live together with the owner.",
+  getMyAchievements: "25 Dec achievements (ACHIEVEMENT_CONTRACT): read-only badges; opened in live together with the owner.",
   registerMyPushToken: "B2 push tokens (PUSH_TOKEN_CONTRACT): opens in live with notifications (B1, B3–B5) together with the owner.",
   clearMyPushToken: "B2 push tokens (PUSH_TOKEN_CONTRACT): opens in live with notifications (B1, B3–B5) together with the owner.",
   selectHeadquarters: "Ş3 headquarters (CITY_UNLOCK_CONTRACT §6a): opens in live with the HQ selection screen (Ş9), with the owner.",

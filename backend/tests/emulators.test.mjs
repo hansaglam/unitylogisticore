@@ -699,4 +699,6 @@ await import('./founder.emulators.test.mjs');
 await import('./pushTokens.emulators.test.mjs');
 // CONTRACT_CONTRACT "Şehir karakteri eki": v10 pools beside a v9 contract, typical cargos in getMyCityState.
 await import('./cityCharacter.emulators.test.mjs');
+// ACHIEVEMENT_CONTRACT: badges read from existing state, nothing written.
+await import('./achievements.emulators.test.mjs');
 await import('./firestoreRules.emulators.test.mjs');

@@ -140,7 +140,7 @@ test('callable wiring: every state-changing callable is rate-limited, reads are 
     if (!commands.includes(name)) assert.ok(wrapper === 'read' || name === 'localHealth', `${name} uses ${wrapper}`);
     if (wrapper === 'read') assert.ok(/^(get|ensure)/.test(name), `${name} is a read`);
   }
-  assert.equal(exports.size, 56);
+  assert.equal(exports.size, 57);
   // Every onCall goes through the one options constant (App Check is switched there for the live launch).
   const onCalls = [...source.matchAll(/onCall\(([^,]+),/g)].map(m => m[1]);
   assert.ok(onCalls.length >= 3 && onCalls.every(arg => arg === 'CALLABLE_OPTIONS'), onCalls.join(' '));

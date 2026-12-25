@@ -50,7 +50,7 @@ async function assertSourceUnused(tx: Transaction, state: CompanyState, source: 
   if ((await tx.getAll(...refs)).some(doc => doc.exists)) invalid();
 }
 function dayRef(state: CompanyState, dayKey: string) { return state.companyRef.collection("dailyQuests").doc(dayKey); }
-function loginRef(state: CompanyState) { return state.companyRef.collection("state").doc("loginStreak"); }
+export function loginRef(state: CompanyState) { return state.companyRef.collection("state").doc("loginStreak"); }
 
 /** The day and the rules it runs on. §3.2: a stored day keeps the rules version it was opened with (a day opened under v1
  * finishes under v1); a missing day uses the active rules. Read phase only. */
