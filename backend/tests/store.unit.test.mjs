@@ -238,7 +238,7 @@ test('refused evidence writes nothing: forged, unknown product, two of a pack, p
 test('Altın products: again and again, times the quantity the store names; Altın of one purchase goes to one company only', async () => {
   const w = world(), p = w.player('buyer'), first = w.pay(KUCUK.productId), out = await p.claim(first);
   assert.deepEqual(out, { outcome: 'granted', productId: 'altin_kucuk', packId: null, badgeId: null, grantedAt: out.grantedAt, openedCityIds: [], creditedCityIds: [], goldReturnedCityIds: [],
-    lgc: '0', deductionLgc: '0', balance: '1500000', currency: 'LGC', scale: 2, gold: 20, deductionGold: 0, goldReturn: 0, goldBalance: 20, openCityCount: out.openCityCount });
+    lgc: '0', deductionLgc: '0', balance: '1500000', currency: 'LGC', scale: 2, gold: 20, deductionGold: 0, goldReturn: 0, totalGold: 20, goldBalance: 20, openCityCount: out.openCityCount });
   assert.equal((await p.claim(w.pay(KUCUK.productId))).goldBalance, 40); assert.equal((await p.claim(w.pay(ORTA.productId))).goldBalance, 90);
   assert.equal((await p.claim(w.pay(BUYUK.productId, { quantity: 3 }))).gold, 390); assert.equal(p.goldBalance(), 480); assert.equal(p.ledger().length, 0, 'no LGC');
   const other = w.player('other'); await assert.rejects(other.claim(first), code('STORE_PURCHASE_USED')); assert.equal(other.gold(), undefined);

@@ -191,6 +191,17 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:909
 
 Test hesabı için gerçek `refreshMyAcquisitionOffersCommand`'ı çalıştırır (tır + şoför ve bir şoför, 24 saat). Geçerli teklif varken yenisini yazmaz; cüzdana dokunmaz. Oyun da Mağaza açılınca aynı komutu ister.
 
+### Emülatörde taklit mağaza
+
+`STORE_PURCHASE_CONTRACT` §6'daki taklit mağazaya satın alma yazar ya da durumunu değiştirir; oyuncuya bir şey vermez, yalnız telefonun göndereceği kanıtı yazdırır (önce `npm run build`):
+
+```
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node scripts/fake-store.mjs buy karadeniz_hatti_pack
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node scripts/fake-store.mjs set apple <işlem no> refunded 100000
+```
+
+Unity'de menü `LogistiCore > Store > Pretend Store (local emulator)` işaretliyken Play'e girilince oyun bu mağazadan alır (`FakeStoreFront`, yalnız editör; fiyat yerine "Örnek fiyat" yazar). Guard `seed:emulator-player` ile aynı.
+
 ## İ6 ekonomi simülasyonu
 
 `tools/i6-sim/run.mjs` gerçek backend formülleriyle (derlenmiş `functions/lib`, seed belgeleri, `makeTerms`, olay programı, çevrimdışı kazanç) N oyun günü oynar: Ankara'dan başlayan hafif/ortalama/yoğun oyuncu, ilk rampalar, personel, soğuk oda, ek tırlar. Firebase, ağ ve kimlik bilgisi kullanmaz. `backend/` içinden: `npm run build`, sonra `node tools/i6-sim/run.mjs --days 7`. Varsayılan dünya owner onaylı İ6b'dir (`lc_dev_contract_v5`, `lc_dev_daily_quests_v2`, `lc_dev_commerce_v1` tır fiyatları); `--before` İ6b öncesini (v4, görev v1, §8 tır adayları) oynar, `--candidate <dosya>` bir öneriyi `--before` üstüne bellekte uygular, `--summary` yalnız özet tabloyu basar. Çıktı ve gerekçe: `docs/design/v2-ekonomi-tablosu.md` "İ6" ve "İ6b".

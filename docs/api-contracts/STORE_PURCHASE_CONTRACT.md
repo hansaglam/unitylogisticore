@@ -128,13 +128,13 @@ Sıra: kanıt mağazayla doğrulanır (transaction **dışında**, çünkü ağ 
 | 8 | Paket: satın alma 3 kez geri yüklenmiş | `STORE_RESTORE_LIMIT` | resource-exhausted |
 | 9 | Altın ürünü: Altın'ı daha önce başka (ya da silinmiş) bir şirkete verilmiş | `STORE_PURCHASE_USED` | already-exists |
 
-Başarı sonucu (paket; Altın ürününde `packId` ve `badgeId` `null`, şehir dizileri boş, `lgc` `"0"`). `lgc` ve `gold` borç düşülmüş tutardır, `goldReturn` pakete geçen şehirlerden dönen Altın'dır:
+Başarı sonucu (paket; Altın ürününde `packId` ve `badgeId` `null`, şehir dizileri boş, `lgc` `"0"`). `lgc` ve `gold` borç düşülmüş tutardır, `goldReturn` pakete geçen şehirlerden dönen Altın'dır, `totalGold` ikisinin toplamıdır (kutlamada görünen sayı):
 
 ```json
 {"outcome":"granted","productId":"karadeniz_hatti_pack","packId":"karadeniz_hatti_v1","badgeId":null,"grantedAt":"2026-12-25T10:00:00.000Z",
  "openedCityIds":["tr-28-giresun","…"],"creditedCityIds":["tr-67-zonguldak"],"goldReturnedCityIds":[],
  "lgc":"4360000","deductionLgc":"0","balance":"5860000","currency":"LGC","scale":2,
- "gold":20,"deductionGold":0,"goldReturn":0,"goldBalance":70,"openCityCount":16}
+ "gold":20,"deductionGold":0,"goldReturn":0,"totalGold":20,"goldBalance":70,"openCityCount":16}
 ```
 
 | `outcome` | Ne zaman | LGC ve Altın |

@@ -313,10 +313,11 @@ export async function claimStorePurchaseCommand(db: Firestore, auth: Auth, data:
 
 function claimResult(outcome: "granted" | "restored" | "already_applied", product: Product, mine: CompanyPurchase, openedCityIds: string[],
   economy: NonNullable<CompanyState["economy"]>, goldBalance: number, openCityCount: number) {
+  const goldReturn = mine.goldReturnedCityIds.length * RULES.cityGoldPrice;
   return { outcome, productId: product.productId, packId: product.pack?.packId ?? null, badgeId: product.pack?.badgeId ?? null, grantedAt: iso(mine.addedAt), openedCityIds,
     creditedCityIds: mine.creditedCityIds, goldReturnedCityIds: mine.goldReturnedCityIds, lgc: String(mine.grantMinor), deductionLgc: String(mine.deductionMinor),
     balance: String(economy.balance), currency: economy.config.currency, scale: economy.config.scale, gold: mine.grantGold, deductionGold: mine.deductionGold,
-    goldReturn: mine.goldReturnedCityIds.length * RULES.cityGoldPrice, goldBalance, openCityCount };
+    goldReturn, totalGold: mine.grantGold + goldReturn, goldBalance, openCityCount };
 }
 
 /** getMyStore (§3). Settles a due refund first, then reads. Every number the player sees before paying is made here. */
