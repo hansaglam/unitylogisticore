@@ -99,7 +99,7 @@ namespace LogistiCore.Map
         }
 
         // Points: the strip's side margin, a pill's inner margins, its badge, and the space between two pills.
-        const float StepsSide = 4f;
+        const float StepsSide = 8f;
         const float StepLeft = 3f;
         const float StepBadge = 18f;
         const float StepGap = 5f;
@@ -146,6 +146,34 @@ namespace LogistiCore.Map
         Button _crewChange;
         Text _crewChangeLabel;
         string _crewLine = "";
+        // Owner, 26 Dec: the summary is a card with the parked truck's picture, and under it the picked route on one
+        // line (its kind, km and duration, then its net), so "Depart" says everything it is about to do.
+        Image _crewGlass;
+        Image _crewEdge;
+        RectTransform _crewWindow;
+        RawImage _crewPicture;
+        Text _crewCaption;
+        Image _picked;
+        Image _pickedKind;
+        Text _pickedRoute;
+        Image _pickedWallet;
+        Text _pickedNet;
+        // A delivery on the road: its arrival large on the picture of the driving truck, how far along it is as a line
+        // at the card's foot, and an event picture before each delay.
+        RectTransform _road;
+        RawImage _roadPicture;
+        RectTransform _roadTrack;
+        RectTransform _roadDone;
+        DateTime _roadStart;
+        DateTime _roadEnd;
+        bool _hasRoad;
+        bool _roadArrived;
+        float _roadPoll;
+        const int MaxDelayIcons = 4;
+        readonly Image[] _delayIcon = new Image[MaxDelayIcons];
+        int _delayCount;
+        int _bigSize = 17;
+        int _step = -1;
         readonly Button[] _option = new Button[MaxOptions];
         // The kind's icon in the card's title: cyan on the picked card, grey on the others (OptionColor).
         readonly Image[] _optionSwatch = new Image[MaxOptions];
@@ -154,6 +182,13 @@ namespace LogistiCore.Map
         readonly Text[] _optionTitle = new Text[MaxOptions];
         readonly Text[] _optionDuration = new Text[MaxOptions];
         readonly Text[] _optionNet = new Text[MaxOptions];
+        // A clock before the duration, a wallet before the net and a hairline over the small facts.
+        readonly Image[] _optionClock = new Image[MaxOptions];
+        readonly Image[] _optionWallet = new Image[MaxOptions];
+        readonly Image[] _optionRule = new Image[MaxOptions];
+        bool _bigIcons;
+        /// <summary>Air given back to tight cards between their parts when the room is not used up.</summary>
+        float _air;
         readonly Text[] _optionFacts = new Text[MaxOptions];
         // The small facts before they are grouped into lines at the card's width, the fact that leads each line (its
         // icon) and the icons.
@@ -417,6 +452,19 @@ namespace LogistiCore.Map
 
         /// <summary>The whole summary before fitting ("06 LX 001 · Murat K.").</summary>
         public string CrewLine => CrewVisible ? _crewLine : "";
+
+        /// <summary>The step the job is at (0 route, 1 truck &amp; driver, 2 depart); −1 without steps.</summary>
+        internal int CurrentStep => _mode == CardMode.Choose ? _step : -1;
+
+        /// <summary>True for a delivery that has left.</summary>
+        internal bool OnTheRoad => _mode == CardMode.Delivery;
+        internal RectTransform RoadCardRect => OnTheRoad && _road != null && _road.gameObject.activeSelf ? _road : null;
+        internal Text ArrivalLabel => _arrival;
+        /// <summary>The share of the way the line at the arrival card's foot shows (0–1).</summary>
+        internal float RoadShare => _roadDone.anchorMax.x;
+        internal RectTransform PickedRect => _picked.gameObject.activeSelf ? _picked.rectTransform : null;
+        internal Text PickedRouteLabel => _pickedRoute;
+        internal Text PickedNetLabel => _pickedNet;
 
         internal Button CrewChangeButton => _crewChange;
         internal Text CrewLabel => _crewText;
@@ -700,6 +748,13 @@ namespace LogistiCore.Map
         {
             if (!Application.isPlaying || _mode != CardMode.Delivery)
                 return;
+            _roadPoll += Time.unscaledDeltaTime;
+            if (_roadPoll >= 0.2f)
+            {
+                _roadPoll = 0f;
+                ShowRoad();
+            }
+
             _countdownPoll += Time.unscaledDeltaTime;
             if (_countdownPoll >= 1f)
             {
@@ -875,6 +930,7 @@ namespace LogistiCore.Map
             _depart.interactable = accepted && !MapDispatch.Busy;
             _departLabel.text = Line(OpsContent.RouteDepart);
             PresentCrew(step == 2 ? CrewSummary(item, culture) : "");
+            PresentPicked(picked, culture);
             _message.text = Line(MapDispatch.MessageFor(_contractId));
             HideDelivery();
             MapRoutePreview.Show(_contractId, _options, picked);
@@ -918,6 +974,10 @@ namespace LogistiCore.Map
                 ? Line(OpsContent.RouteArrivalReady)
                 : arrival;
             _arrivalIcon.gameObject.SetActive(_arrival.text.Length > 0);
+            _roadArrived = delivery.ArrivalReady;
+            _hasRoad = MapCountdownCopy.TryUtc(delivery.StartedAt, out _roadStart)
+                && MapCountdownCopy.TryUtc(delivery.ExpectedArrivalAt, out _roadEnd)
+                && _roadStart < _roadEnd;
             if (!_firstArrival.TryGetValue(delivery.DeliveryId, out var first) && delivery.HasArrival)
                 _firstArrival[delivery.DeliveryId] = delivery.ExpectedArrivalAt;
             var later = !delivery.ArrivalReady
@@ -927,6 +987,17 @@ namespace LogistiCore.Map
 
             var events = MapRoadEventsStore.Current;
             var delays = "";
+            _delayCount = plan.Present ? plan.Delays.Length : 0;
+            for (var i = 0; i < MaxDelayIcons; i++)
+            {
+                var pictured = i < _delayCount;
+                _delayIcon[i].gameObject.SetActive(pictured);
+                if (!pictured)
+                    continue;
+                _delayIcon[i].sprite = MapDispatchCopy.EventPicture(plan.Delays[i].Type);
+                _delayIcon[i].color = MapDispatchCopy.EventPictureTint(plan.Delays[i].Type);
+            }
+
             if (plan.Present)
             {
                 for (var i = 0; i < plan.Delays.Length; i++)
@@ -1002,6 +1073,11 @@ namespace LogistiCore.Map
         {
             _arrival.text = "";
             _arrivalIcon.gameObject.SetActive(false);
+            _road.gameObject.SetActive(false);
+            _hasRoad = false;
+            _delayCount = 0;
+            for (var i = 0; i < MaxDelayIcons; i++)
+                _delayIcon[i].gameObject.SetActive(false);
             _arrivalLater.text = "";
             _arrivalLater.gameObject.SetActive(false);
             _delays.text = "";
@@ -1023,6 +1099,7 @@ namespace LogistiCore.Map
             var keys = new[] { OpsContent.RouteStepRoute, OpsContent.RouteStepAssign, OpsContent.RouteStepDepart };
             var culture = LocaleService.CurrentCulture;
             var shown = current >= 0;
+            _step = current;
             if (_steps.gameObject.activeSelf != shown)
                 _steps.gameObject.SetActive(shown);
             _stepsFitWidth = -1f;
@@ -1053,13 +1130,32 @@ namespace LogistiCore.Map
             if (_crew.gameObject.activeSelf != show)
                 _crew.gameObject.SetActive(show);
             _crewText.text = _crewLine;
+            _crewCaption.text = show ? Line(OpsContent.RouteStepAssign) : "";
             _crewChangeLabel.text = show ? Line(OpsContent.RouteCrewChange) : "";
             _crewChange.interactable = show && !MapDispatch.Busy;
+        }
+
+        /// <summary>The picked route on the depart step: the same values as on its card.</summary>
+        void PresentPicked(int picked, System.Globalization.CultureInfo culture)
+        {
+            var show = CrewVisible && picked >= 0 && picked < _optionCount;
+            if (_picked.gameObject.activeSelf != show)
+                _picked.gameObject.SetActive(show);
+            if (!show)
+                return;
+            var option = _options[picked];
+            _pickedKind.sprite = UiIcons.Get(MapDispatchCopy.KindIcon(option.Kind));
+            var route = MapDispatchCopy.Join(Line(MapDispatchCopy.KindKey(option.Kind)), MapDispatchCopy.Km(option.DistanceKm, culture));
+            _pickedRoute.text = MapDispatchCopy.Join(route, _optionDuration[picked].text);
+            _pickedNet.text = _optionNet[picked].text;
+            _pickedWallet.gameObject.SetActive(_pickedNet.text.Length > 0);
         }
 
         void HideCrew()
         {
             _crewLine = "";
+            if (_picked != null && _picked.gameObject.activeSelf)
+                _picked.gameObject.SetActive(false);
             if (_crew != null && _crew.gameObject.activeSelf)
                 _crew.gameObject.SetActive(false);
         }
@@ -1181,6 +1277,7 @@ namespace LogistiCore.Map
                 return 0f;
             _touch = touch;
             _unit = MapJobsLayout.CanvasPerPoint(touch);
+            _bigSize = titleSize;
             var u = _unit;
             var y = 0f;
             // Owner, 21 Dec: on a short screen the card's demo line is gone; the top bar's Demo badge and "End demo"
@@ -1220,9 +1317,21 @@ namespace LogistiCore.Map
 
         // Canvas units: the cards' side margin. Points: the gap between two cards and a card's inner margins.
         const float ColumnSide = 10f;
+        /// <summary>The compact detail's side margin in points: the cards and the lines keep clear of its edge.</summary>
+        internal const float CompactSidePoints = 8f;
+        float Side => StepsInHead ? CompactSidePoints * _unit : ColumnSide;
         const float ColumnGap = 6f;
-        const float ColumnInset = 6f;
-        const float ColumnPad = 5f;
+        const float ColumnInset = 7f;
+        // Where the large lines have no room for their icons: narrower margins, so the words keep the width they had.
+        const float NarrowGap = 5f;
+        const float NarrowInset = 5f;
+        const float NarrowBadgeInset = 2f;
+        // A badge whose text would wrap by a hair: a smaller picture and margins before a second line.
+        const float SlimBadgePad = 2f;
+        const float SlimBadgeIcon = 16f;
+        const float SlimBadgeIconLeast = 12f;
+        const float SlimBadgeGap = 2f;
+        const float ColumnPad = 6f;
         const float KindIcon = 14f;
         const float FactIcon = 11f;
         const float FactGap = 3f;
@@ -1253,20 +1362,18 @@ namespace LogistiCore.Map
             }
 
             top += 4f;
+            // The icons before the large lines cost the small print some width; where that would press the cards to their
+            // tightest, the cards go without them.
             var gap = ColumnGap * _unit;
-            var columnWidth = Mathf.Max(1f, (width - ColumnSide * 2f - gap * (count - 1)) / count);
-            _tight = false;
-            _tighter = false;
-            var height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
-            if (FitHeight > 0f && top + height > FitHeight + 0.5f)
+            var columnWidth = Mathf.Max(1f, (width - Side * 2f - gap * (count - 1)) / count);
+            _bigIcons = BigIconsFit(columnWidth, bigSize);
+            var height = _bigIcons ? FitColumns(top, columnWidth, gap, bigSize, titleSize, smallSize, touch) : 0f;
+            if (!_bigIcons || _tighter)
             {
-                _tight = true;
-                height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
-                if (top + height > FitHeight + 0.5f)
-                {
-                    _tighter = true;
-                    height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
-                }
+                _bigIcons = false;
+                gap = NarrowGap * _unit;
+                columnWidth = Mathf.Max(1f, (width - Side * 2f - gap * (count - 1)) / count);
+                height = FitColumns(top, columnWidth, gap, bigSize, titleSize, smallSize, touch);
             }
 
             for (var i = 0; i < MaxOptions; i++)
@@ -1289,6 +1396,47 @@ namespace LogistiCore.Map
             return top + height;
         }
 
+        /// <summary>
+        /// The cards' height at the loosest spacing that fits <see cref="FitHeight"/>: normal, tight (what is left over
+        /// goes back between a card's parts) or tightest.
+        /// </summary>
+        float FitColumns(float top, float columnWidth, float gap, int bigSize, int titleSize, int smallSize, float touch)
+        {
+            _tight = false;
+            _tighter = false;
+            _air = 0f;
+            var height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
+            if (FitHeight <= 0f || top + height <= FitHeight + 0.5f)
+                return height;
+            _tight = true;
+            height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
+            if (top + height > FitHeight + 0.5f)
+            {
+                _tighter = true;
+                return Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
+            }
+
+            _air = Mathf.Min(3f * _unit, (FitHeight - top - height - 2f) / 3f);
+            return _air >= 1f ? Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize)) : height;
+        }
+
+        /// <summary>True when every shown card has room for the icon before its whole duration and net; all cards or none.</summary>
+        bool BigIconsFit(float columnWidth, int size)
+        {
+            var room = columnWidth - (ColumnInset * 2f + KindIcon + 4f) * _unit;
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                if (!_option[i].gameObject.activeSelf)
+                    continue;
+                Text(_optionDuration[i], size, FontStyle.Bold, Ink);
+                Text(_optionNet[i], size, FontStyle.Bold, Ink);
+                if (MapTextFit.Width(_optionDuration[i], _optionDuration[i].text) + 1f > room || MapTextFit.Width(_optionNet[i], _optionNet[i].text) + 1f > room)
+                    return false;
+            }
+
+            return true;
+        }
+
         /// <summary>Lays out every shown card's content at the current tightness; returns the tallest card's height.</summary>
         float MeasureColumns(float top, float columnWidth, float gap, int bigSize, int titleSize, int smallSize)
         {
@@ -1299,7 +1447,7 @@ namespace LogistiCore.Map
             {
                 if (!_option[i].gameObject.activeSelf)
                     continue;
-                _optionOwnHeight[i] = LayoutColumn(i, ColumnSide + shown * (columnWidth + gap), top, columnWidth, bigSize, titleSize, smallSize);
+                _optionOwnHeight[i] = LayoutColumn(i, Side + shown * (columnWidth + gap), top, columnWidth, bigSize, titleSize, smallSize);
                 height = Mathf.Max(height, _optionOwnHeight[i]);
                 shown++;
             }
@@ -1325,7 +1473,8 @@ namespace LogistiCore.Map
             UiShapes.Round(_option[index].GetComponent<Image>(), UiShapes.Fill(), UiMetrics.RadiusCard * u);
             UiShapes.Round(_optionEdge[index], UiShapes.Line(UiMetrics.RadiusCard, picked ? UiMetrics.LineSelected : UiMetrics.LineWidth), UiMetrics.RadiusCard * u);
 
-            var inset = ColumnInset * u;
+            var inset = (_bigIcons ? ColumnInset : NarrowInset) * u;
+            var badgeInset = (_bigIcons ? BadgeInset : NarrowBadgeInset) * u;
             var icon = KindIcon * u;
             // Tight (the cards would not fit the room): smaller margins and a smaller title; lines sit closer.
             var pad = (_tighter ? 2.5f : _tight ? 4f : ColumnPad) * u;
@@ -1343,18 +1492,24 @@ namespace LogistiCore.Map
             // One line of a tight title gives back the air under its letters; the next line starts in it.
             y += _tight && titleH <= titleFont * 1.3f + 2f ? titleFont * 1.15f : titleH;
             _titleRowBottom = Mathf.Max(_titleRowBottom, y);
-            if (!_tight)
-                y += 1f * u;
-
-            y = PlaceBig(_optionDuration[index], inset, y, bigSize);
-            y = PlaceBig(_optionNet[index], inset, y, bigSize);
+            y += _tight ? _air : 2f * u;
+            y = PlaceBig(_optionDuration[index], _optionClock[index], inset, y, bigSize);
+            y = PlaceBig(_optionNet[index], _optionWallet[index], inset, y, bigSize);
             if (!_tighter)
-                y += 1f * u;
+                y += _tight ? 1f * u + _air : 4f * u;
+            // The hairline parts what decides (time and money) from the small print; tight cards go without it.
+            var rule = _optionRule[index];
+            rule.gameObject.SetActive(!_tight && !string.IsNullOrEmpty(_optionFacts[index].text));
+            if (rule.gameObject.activeSelf)
+            {
+                PlaceRow(rule.rectTransform, inset, inset, y, Mathf.Max(1f, u));
+                y += 4f * u;
+            }
 
             // The small facts: as few lines as the card's width allows, each after the icon of the fact that leads it.
             var facts = _optionFacts[index];
             var factIcon = FactIcon * u;
-            var factsLeft = inset + factIcon + FactGap * u;
+            var factsLeft = _bigIcons ? titleLeft : inset + factIcon + FactGap * u;
             var floor = Mathf.Min(smallSize, Mathf.Max(smallSize - 2, Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * u)));
             Text(facts, smallSize, FontStyle.Normal, InkMuted);
             facts.lineSpacing = _tight ? 0.9f : 1f;
@@ -1381,27 +1536,33 @@ namespace LogistiCore.Map
                 factsH = Mathf.Max(facts.fontSize * 1.15f, MapTextFit.Words(facts, facts.text, facts.fontSize, floor) + 2f);
             PlaceRow(facts.rectTransform, factsLeft, inset, y, factsH);
             facts.gameObject.SetActive(factsH > 0f);
-            PlaceFactIcons(index, inset, y, factIcon);
+            PlaceFactIcons(index, _bigIcons ? inset + (icon - factIcon) * 0.5f : inset, y, factIcon);
             y += factsH;
 
             // A badge is one line: on a narrow card its text may step down to the smallest readable size first.
             var badgeFloor = Mathf.Min(floor, Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * u));
+            if (_tight && _optionBadgeCount[index] > 0)
+                y += _air;
             for (var b = 0; b < _optionBadgeCount[index]; b++)
-                y = PlaceBadge(_optionBadges[index][b], BadgeInset * u, y + (_tighter ? 1f : _tight ? 2f : 3f) * u, width - BadgeInset * 2f * u, smallSize, badgeFloor);
+                y = PlaceBadge(_optionBadges[index][b], badgeInset, y + (_tighter ? 1f : _tight ? 2f : 3f) * u, width - badgeInset * 2f, smallSize, badgeFloor);
             return y + pad;
         }
 
         /// <summary>A large heavy line (the duration, the net): whole, wrapped at words only when it must.</summary>
-        float PlaceBig(Text label, float inset, float y, int size)
+        float PlaceBig(Text label, Image mark, float inset, float y, int size)
         {
             var show = !string.IsNullOrEmpty(label.text);
             label.gameObject.SetActive(show);
+            mark.gameObject.SetActive(show && _bigIcons);
             if (!show)
                 return y;
+            var icon = KindIcon * _unit;
+            var left = _bigIcons ? inset + icon + 4f * _unit : inset;
             Text(label, size, FontStyle.Bold, Ink);
-            PlaceRow(label.rectTransform, inset, inset, y, size * 1.15f);
+            PlaceRow(label.rectTransform, left, inset, y, size * 1.15f);
             var height = Mathf.Max(size * 1.12f, MapTextFit.Words(label, label.text, size, size - 3) + 1f);
-            PlaceRow(label.rectTransform, inset, inset, y, height);
+            PlaceRow(label.rectTransform, left, inset, y, height);
+            PlaceSquare(mark.rectTransform, inset, y + (size * 1.2f - icon) * 0.5f, icon, false);
             // Tight: one line advances by its letters' height (digits and capitals reach no lower).
             return y + (_tight && height <= size * 1.3f + 1f ? size * 1.08f : height);
         }
@@ -1557,6 +1718,14 @@ namespace LogistiCore.Map
                 textWidth = MapTextFit.Width(label, label.text);
             }
 
+            if (textWidth > textRoom)
+            {
+                pad = SlimBadgePad * u;
+                gap = SlimBadgeGap * u;
+                icon = Mathf.Clamp(room - pad * 2f - gap - textWidth - 1f, SlimBadgeIconLeast * u, SlimBadgeIcon * u);
+                textRoom = Mathf.Max(1f, room - pad * 2f - icon - gap);
+            }
+
             var oneLine = textWidth <= textRoom;
             var width = oneLine ? pad + icon + gap + Mathf.Ceil(textWidth) + 1f + pad : room;
             var root = badge.Root;
@@ -1703,7 +1872,7 @@ namespace LogistiCore.Map
             _unit = MapJobsLayout.CanvasPerPoint(touch);
             var y = top;
             if (CrewVisible)
-                y = LayoutCrew(y + 8f, valueSize, tabSize, touch);
+                y = LayoutPicked(LayoutCrew(y + 8f, valueSize, supportSize, tabSize, touch), valueSize);
             if (_depart.gameObject.activeSelf && !DepartDocked)
             {
                 PlaceButton(_depart, y + 8f, touch);
@@ -1711,22 +1880,8 @@ namespace LogistiCore.Map
                 y += 8f + touch;
             }
 
-            var arrivalTop = y + 6f;
-            y = Stack(_arrival, valueSize, FontStyle.Bold, Ink, arrivalTop, 1.5f, 0f, valueSize * 1.2f + 6f);
-            PlaceIcon(_arrivalIcon, arrivalTop, valueSize);
-            y = Stack(_arrivalLater, supportSize, FontStyle.Bold, MapDispatchCopy.EventColor, y + 2f, 1.4f, 0f);
-            y = Stack(_delays, supportSize, FontStyle.Normal, MapDispatchCopy.EventColor, y + 2f, 4.8f, 0f);
-            var aheadTop = y + 4f;
-            y = Stack(_ahead, supportSize, FontStyle.Normal, Ink, aheadTop, 2.6f, 0f, supportSize * 1.2f + 6f);
-            PlaceIcon(_aheadIcon, aheadTop, supportSize);
-            y = Stack(_passed, supportSize, FontStyle.Normal, InkMuted, y + 2f, 1.4f, 0f);
-            y = Stack(_used, supportSize, FontStyle.Normal, InkMuted, y + 2f, 1.4f, 0f);
-            if (_change.gameObject.activeSelf)
-            {
-                PlaceButton(_change, y + 6f, touch);
-                Dress(_changeDress, _change, _changeLabel, tabSize);
-                y += 6f + touch;
-            }
+            if (_mode == CardMode.Delivery)
+                y = LayoutDelivery(y, valueSize, supportSize, tabSize, touch);
 
             y = Stack(_rerouteHeader, valueSize, FontStyle.Bold, Ink, y + 6f, 1.5f, 0f);
             for (var i = 0; i < MaxOptions; i++)
@@ -1749,18 +1904,209 @@ namespace LogistiCore.Map
             return y + 4f;
         }
 
+        // Points: the arrival card's least height, its words' margin, the line at its foot; an event's picture.
+        const float RoadHeight = 72f;
+        const float RoadPad = 11f;
+        const float RoadLine = 4f;
+        const float RoadPictureShare = 0.66f;
+        const float DelayPicture = 20f;
+
         /// <summary>
-        /// The truck &amp; driver summary on one line, "Change" at its right a full touch target. The button is as wide
-        /// as its word; only the names may end with "…".
+        /// A delivery on the road from <paramref name="top"/>: the arrival card, each delay after its event's picture, what
+        /// is ahead, then the used route changes with "Change route" at their right. Returns its bottom.
         /// </summary>
-        float LayoutCrew(float y, int valueSize, int tabSize, float touch)
+        float LayoutDelivery(float top, int valueSize, int supportSize, int tabSize, float touch)
+        {
+            var u = _unit;
+            var y = LayoutRoad(top + 4f, supportSize) + 7f * u;
+            if (_delayCount > 0)
+            {
+                var from = y;
+                _delays.lineSpacing = 1.3f;
+                y = Stack(_delays, supportSize, FontStyle.Normal, MapDispatchCopy.EventColor, from, 7.2f, 0f, (DelayPicture + 6f) * u);
+                y = Mathf.Max(y, from + DelayPicture * u);
+                PlaceDelayPictures(from);
+                y += 2f * u;
+            }
+            else
+            {
+                _delays.gameObject.SetActive(false);
+            }
+
+            var aheadTop = y + 2f * u;
+            var ahead = Stack(_ahead, supportSize, FontStyle.Normal, Ink, aheadTop, 2.6f, 0f, (DelayPicture + 6f) * u);
+            PlaceIcon(_aheadIcon, aheadTop, supportSize, (DelayPicture * u - supportSize * 1.2f) * 0.5f);
+            y = _ahead.gameObject.activeSelf ? ahead + 2f * u : y;
+
+            if (!_change.gameObject.activeSelf)
+                return Stack(_used, supportSize, FontStyle.Normal, InkMuted, y + 2f, 1.4f, 0f);
+
+            // The count and the button share a row; a card too narrow for both keeps them one under the other.
+            var width = ((RectTransform)transform).rect.width - Side * 2f;
+            _changeLabel.fontSize = tabSize;
+            var button = Mathf.Max(touch * 2f, _changeDress != null ? _changeDress.Need(u, tabSize) : 0f);
+            Text(_used, supportSize, FontStyle.Normal, InkMuted);
+            var used = MapTextFit.Width(_used, _used.text) + 2f;
+            if (used + 10f * u + button <= width)
+            {
+                y += 2f * u;
+                _used.gameObject.SetActive(_used.text.Length > 0);
+                PlaceRow(_used.rectTransform, Side, Side + button + 8f * u, y, touch);
+                _used.alignment = TextAnchor.MiddleLeft;
+                PlaceButton(_change, y, touch);
+                var rect = (RectTransform)_change.transform;
+                rect.anchorMin = Vector2.one;
+                rect.pivot = Vector2.one;
+                rect.anchoredPosition = new Vector2(-Side, -y);
+                rect.sizeDelta = new Vector2(button, touch);
+            }
+            else
+            {
+                y = Stack(_used, supportSize, FontStyle.Normal, InkMuted, y + 2f, 1.4f, 0f) + 6f;
+                PlaceButton(_change, y, touch);
+            }
+
+            Dress(_changeDress, _change, _changeLabel, tabSize);
+            return y + touch;
+        }
+
+        /// <summary>
+        /// The arrival card: "Varışa 12 dk (17:42)" large on the driving truck's picture, that it moved later and the last
+        /// place passed under it, and the share of the way done as a line at its foot (the backend's start and arrival).
+        /// </summary>
+        float LayoutRoad(float top, int supportSize)
+        {
+            var u = _unit;
+            var show = _arrival.text.Length > 0;
+            _road.gameObject.SetActive(show);
+            if (!show)
+            {
+                _arrival.gameObject.SetActive(false);
+                return Stack(_passed, supportSize, FontStyle.Normal, InkMuted, top, 1.4f, 0f);
+            }
+
+            var width = ((RectTransform)transform).rect.width - Side * 2f;
+            var pad = RoadPad * u;
+            var mark = _bigSize * 1.2f;
+            var inset = pad + mark + 6f * u;
+            // The words may run a little onto the picture's melted side, never over the truck.
+            var reserve = width * 0.26f;
+            var y = top + pad;
+            PlaceIcon(_arrivalIcon, y, _bigSize, pad);
+            y = Stack(_arrival, _bigSize, FontStyle.Bold, Ink, y, 2.6f, reserve, inset);
+            y = Stack(_arrivalLater, supportSize, FontStyle.Bold, MapDispatchCopy.EventColor, y + 1f * u, 2.6f, reserve, inset);
+            y = Stack(_passed, supportSize, FontStyle.Normal, InkSecondary, y + 1f * u, 2.6f, reserve, inset);
+            var height = Mathf.Max(RoadHeight * u, y - top + pad);
+            PlaceRow(_road, Side, Side, top, height);
+            UiShapes.Round(_road.GetComponent<Image>(), UiShapes.Fill(), UiMetrics.RadiusCard * u);
+            var picture = _roadPicture.rectTransform;
+            picture.anchorMin = new Vector2(1f - RoadPictureShare, 0f);
+            picture.anchorMax = Vector2.one;
+            picture.offsetMin = Vector2.zero;
+            picture.offsetMax = Vector2.zero;
+            var name = _roadArrived ? FleetPictures.Dock : FleetPictures.Road;
+            if (_roadPicture.texture == null || _roadPicture.texture.name != name)
+                _roadPicture.texture = FleetPictures.Get(name);
+            _roadPicture.enabled = _roadPicture.texture != null;
+            var tall = Mathf.Min(1f, 2f * height / Mathf.Max(1f, width * RoadPictureShare));
+            _roadPicture.uvRect = new Rect(0f, Mathf.Clamp(0.42f - tall * 0.5f, 0f, 1f - tall), 1f, tall);
+            _roadTrack.gameObject.SetActive(_hasRoad || _roadArrived);
+            _roadTrack.sizeDelta = new Vector2(0f, RoadLine * u);
+            ShowRoad();
+            return top + height;
+        }
+
+        void ShowRoad()
+        {
+            if (_roadDone == null || !_roadTrack.gameObject.activeSelf)
+                return;
+            var share = _roadArrived ? 1f : MapRouteLayer.ScheduleShare(ClientServerClock.UtcNow.Ticks, _roadStart.Ticks, _roadEnd.Ticks, null, null, 0);
+            _roadDone.anchorMax = new Vector2(share, 1f);
+        }
+
+        /// <summary>A picture before each delay's line; delays that wrapped keep the first one only.</summary>
+        void PlaceDelayPictures(float top)
+        {
+            var size = DelayPicture * _unit;
+            var height = _delays.rectTransform.rect.height;
+            var line = height / _delayCount;
+            var whole = line <= _delays.fontSize * 2.1f;
+            for (var i = 0; i < MaxDelayIcons; i++)
+            {
+                var show = i < _delayCount && (whole || i == 0);
+                _delayIcon[i].gameObject.SetActive(show);
+                if (show)
+                    PlaceSquare(_delayIcon[i].rectTransform, Side, top + line * i + (Mathf.Min(line, _delays.fontSize * 1.2f) - size) * 0.5f, size, false);
+            }
+        }
+
+        // Points: the summary card's height, its picture and the picked route's line under it.
+        const float CrewHeight = 60f;
+        const float CrewInset = 5f;
+        const float CrewPicture = 88f;
+        const float CrewPictureFrom = 300f;
+        const float PickedHeight = 34f;
+
+        /// <summary>The picked route under the summary: its kind, km and duration left, its net right. Returns its bottom.</summary>
+        float LayoutPicked(float y, int valueSize)
+        {
+            if (!_picked.gameObject.activeSelf)
+                return y;
+            var u = _unit;
+            y += 6f * u;
+            var height = PickedHeight * u;
+            PlaceRow(_picked.rectTransform, Side, Side, y, height);
+            UiShapes.Round(_picked, UiShapes.Fill(), UiMetrics.RadiusCard * u);
+            var icon = KindIcon * u;
+            var pad = 11f * u;
+            PlaceSquare(_pickedKind.rectTransform, pad, (height - icon) * 0.5f, icon, false);
+            var width = ((RectTransform)transform).rect.width - Side * 2f;
+            Text(_pickedNet, valueSize, FontStyle.Bold, Ink);
+            _pickedNet.alignment = TextAnchor.MiddleRight;
+            var net = Mathf.Min(width * 0.45f, Mathf.Ceil(MapTextFit.Width(_pickedNet, _pickedNet.text)) + 1f);
+            _pickedNet.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _pickedNet.verticalOverflow = VerticalWrapMode.Overflow;
+            PlaceRow(_pickedNet.rectTransform, width - pad - net, pad, 0f, height);
+            PlaceSquare(_pickedWallet.rectTransform, width - pad - net - 5f * u - icon, (height - icon) * 0.5f, icon, false);
+            var right = net > 1f ? pad + net + icon + 13f * u : pad;
+            Text(_pickedRoute, valueSize, FontStyle.Normal, InkSecondary);
+            PlaceRow(_pickedRoute.rectTransform, pad + icon + 6f * u, right, 0f, height);
+            _pickedRoute.alignment = TextAnchor.MiddleLeft;
+            MapTextFit.Line(_pickedRoute, _pickedRoute.text, valueSize, valueSize - 3);
+            return y + height;
+        }
+
+        /// <summary>
+        /// The truck &amp; driver summary as a card: the parked truck, the step's name over the plate and the driver, and
+        /// "Change" at its right a full touch target. The button is as wide as its word; only the names may end with "…".
+        /// </summary>
+        float LayoutCrew(float y, int valueSize, int supportSize, int tabSize, float touch)
         {
             var row = _crew;
+            var u = _unit;
+            var height = Mathf.Max(touch, CrewHeight * u);
             row.anchorMin = new Vector2(0f, 1f);
             row.anchorMax = new Vector2(1f, 1f);
             row.pivot = new Vector2(0f, 1f);
-            row.anchoredPosition = new Vector2(10f, -y);
-            row.sizeDelta = new Vector2(-20f, touch);
+            row.anchoredPosition = new Vector2(Side, -y);
+            row.sizeDelta = new Vector2(-Side * 2f, height);
+            UiShapes.Round(_crewGlass, UiShapes.Fill(), UiMetrics.RadiusCard * u);
+            UiShapes.Round(_crewEdge, UiShapes.Line(UiMetrics.RadiusCard, UiMetrics.LineWidth), UiMetrics.RadiusCard * u);
+            var pictured = row.rect.width >= CrewPictureFrom * u;
+            _crewWindow.gameObject.SetActive(pictured);
+            var left = 11f * u;
+            if (pictured)
+            {
+                var pictureH = height / u - CrewInset * 2f;
+                MapPackWidgets.Put(_crewWindow, CrewInset, CrewInset, CrewPicture, pictureH, u);
+                UiShapes.Round(_crewWindow.GetComponent<Image>(), UiShapes.Fill(), (UiMetrics.RadiusCard - CrewInset * 0.5f) * u);
+                if (_crewPicture.texture == null)
+                    _crewPicture.texture = FleetPictures.Get(FleetPictures.Parked);
+                _crewPicture.enabled = _crewPicture.texture != null;
+                _crewPicture.uvRect = FleetPictures.Close(FleetPictures.Parked, CrewPicture / pictureH);
+                left = (CrewInset + CrewPicture + 11f) * u;
+            }
+
             var label = _crewChangeLabel;
             label.fontSize = tabSize;
             MapJobsView.Weight(label, FontStyle.Bold);
@@ -1772,19 +2118,23 @@ namespace LogistiCore.Map
             change.anchorMax = new Vector2(1f, 0.5f);
             change.pivot = new Vector2(1f, 0.5f);
             change.sizeDelta = new Vector2(changeW, touch);
-            change.anchoredPosition = Vector2.zero;
-            var text = _crewText.rectTransform;
-            text.anchorMin = new Vector2(0f, 0f);
-            text.anchorMax = new Vector2(1f, 1f);
-            text.pivot = new Vector2(0f, 0.5f);
-            text.offsetMin = new Vector2(0f, 0f);
-            text.offsetMax = new Vector2(-(changeW + 8f), 0f);
+            var changeRight = CrewInset * u;
+            change.anchoredPosition = new Vector2(-changeRight, 0f);
+            // Two lines round the card's middle: what the row is, then the plate and the driver.
+            var captionH = supportSize * 1.25f;
+            var nameH = _bigSize * 1.25f;
+            var first = (height - captionH - nameH) * 0.5f;
+            var reserve = changeRight + changeW + 8f;
+            Text(_crewCaption, supportSize, FontStyle.Normal, InkMuted);
+            _crewCaption.horizontalOverflow = HorizontalWrapMode.Overflow;
+            PlaceRow(_crewCaption.rectTransform, left, reserve, first, captionH);
+            PlaceRow(_crewText.rectTransform, left, reserve, first + captionH, nameH);
             MapJobsView.Weight(_crewText, FontStyle.Bold);
             _crewText.color = Ink;
             _crewText.alignment = TextAnchor.MiddleLeft;
-            MapTextFit.Line(_crewText, _crewLine, valueSize, valueSize - 3);
+            MapTextFit.Line(_crewText, _crewLine, _bigSize, valueSize - 3);
             Dress(_crewChangeDress, _crewChange, label, tabSize);
-            return y + touch;
+            return y + height;
         }
 
         /// <summary>Lines of a facts text (the İ6 speed premium has its own line).</summary>
@@ -1815,8 +2165,8 @@ namespace LogistiCore.Map
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(ColumnSide, -y);
-            rect.sizeDelta = new Vector2(-ColumnSide * 2f, rect.sizeDelta.y);
+            rect.anchoredPosition = new Vector2(Side, -y);
+            rect.sizeDelta = new Vector2(-Side * 2f, rect.sizeDelta.y);
             UiShapes.Round(_reroute[index].GetComponent<Image>(), UiShapes.Fill(), UiMetrics.RadiusCard * u);
             UiShapes.Round(_rerouteEdge[index], UiShapes.Line(UiMetrics.RadiusCard, UiMetrics.LineWidth), UiMetrics.RadiusCard * u);
 
@@ -1841,7 +2191,7 @@ namespace LogistiCore.Map
             PlaceRow(facts.rectTransform, left, inset, pad + titleH, factsH);
             facts.gameObject.SetActive(factsH > 0f);
             var height = Mathf.Max(touch, pad + titleH + factsH + pad);
-            rect.sizeDelta = new Vector2(-ColumnSide * 2f, height);
+            rect.sizeDelta = new Vector2(-Side * 2f, height);
             PlaceSquare(_rerouteSwatch[index].rectTransform, inset, pad + (titleH - icon) * 0.5f, icon, false);
             return y + height;
         }
@@ -1949,27 +2299,27 @@ namespace LogistiCore.Map
             dress.Arrange();
         }
 
-        static void PlaceButton(Button button, float y, float touch)
+        void PlaceButton(Button button, float y, float touch)
         {
             var rect = (RectTransform)button.transform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(10f, -y);
-            rect.sizeDelta = new Vector2(-20f, touch);
+            rect.anchoredPosition = new Vector2(Side, -y);
+            rect.sizeDelta = new Vector2(-Side * 2f, touch);
         }
 
-        static void PlaceIcon(Image icon, float y, int size)
+        void PlaceIcon(Image icon, float y, int size, float inset = 0f)
         {
             var rect = icon.rectTransform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.sizeDelta = new Vector2(size * 1.2f, size * 1.2f);
-            rect.anchoredPosition = new Vector2(10f, -y);
+            rect.anchoredPosition = new Vector2(Side + inset, -y);
         }
 
-        static float Stack(Text label, int size, FontStyle style, Color color, float y, float lines, float rightReserve, float leftInset = 0f)
+        float Stack(Text label, int size, FontStyle style, Color color, float y, float lines, float rightReserve, float leftInset = 0f)
         {
             var show = !string.IsNullOrEmpty(label.text);
             label.gameObject.SetActive(show);
@@ -1977,19 +2327,19 @@ namespace LogistiCore.Map
                 return y;
             Text(label, size, style, color);
             // fb12 1: the width first, then the measure (preferredHeight wraps at the label's current width).
-            PlaceTop(label.rectTransform, 10f + leftInset, y, size * 1.2f, rightReserve);
+            PlaceTop(label.rectTransform, Side + leftInset, y, size * 1.2f, rightReserve);
             var height = Mathf.Max(size * 1.2f, Mathf.Min(label.preferredHeight + 2f, size * lines));
-            PlaceTop(label.rectTransform, 10f + leftInset, y, height, rightReserve);
+            PlaceTop(label.rectTransform, Side + leftInset, y, height, rightReserve);
             return y + height;
         }
 
-        static void PlaceTop(RectTransform rect, float pad, float y, float height, float rightReserve)
+        void PlaceTop(RectTransform rect, float pad, float y, float height, float rightReserve)
         {
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(pad, -y);
-            rect.sizeDelta = new Vector2(-(pad + 10f + rightReserve), height);
+            rect.sizeDelta = new Vector2(-(pad + Side + rightReserve), height);
         }
 
         void Build()
@@ -2048,6 +2398,9 @@ namespace LogistiCore.Map
                 _option[i] = Option(root, "ManagementJobsRouteOption" + i, out _optionEdge[i], out _optionSwatch[i], out _optionTitle[i], out _optionFacts[i]);
                 _optionDuration[i] = Label(_option[i].transform, "Duration");
                 _optionNet[i] = Label(_option[i].transform, "Net");
+                _optionClock[i] = Icon(_option[i].transform, "DurationIcon", UiIcons.Duration, InkSecondary);
+                _optionWallet[i] = Icon(_option[i].transform, "NetIcon", UiIcons.Wallet, InkSecondary);
+                _optionRule[i] = Plate(_option[i].transform, "Rule", MapHudPalette.LineQuiet);
                 _optionPicked[i] = Icon(_option[i].transform, "Picked", UiIcons.Picked, MapDispatchCopy.SelectedOptionColor);
                 for (var k = 0; k < MaxFacts; k++)
                     _optionFactIcon[i, k] = Icon(_option[i].transform, "FactIcon" + k, FactIcons[k], InkMuted);
@@ -2059,17 +2412,46 @@ namespace LogistiCore.Map
             crew.hideFlags = HideFlags.DontSave;
             crew.transform.SetParent(root, false);
             _crew = (RectTransform)crew.transform;
+            _crewGlass = Plate(_crew, "Glass", Row);
+            Stretch(_crewGlass.rectTransform);
+            _crewPicture = Pictured(_crew, "Truck", MapPackWidgets.Base, out _crewWindow);
+            _crewEdge = Plate(_crew, "Line", MapHudPalette.LineQuiet);
+            Stretch(_crewEdge.rectTransform);
+            _crewCaption = Label(_crew, "Caption");
             _crewText = Label(_crew, "Summary");
             _crewChange = Action(_crew, "ManagementJobsRouteCrewChange", out _crewChangeLabel);
             _crewChange.onClick.AddListener(() => TapChangeCrew());
             _crewChangeLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _crewChangeDress = UiButtonDress.Secondary(_crewChange, _crewChangeLabel);
             crew.SetActive(false);
+            _picked = Plate(root, "ManagementJobsRoutePicked", Row);
+            _pickedKind = Icon(_picked.transform, "Kind", UiIcons.RouteKind, MapDispatchCopy.SelectedOptionColor);
+            _pickedKind.gameObject.SetActive(true);
+            _pickedRoute = Label(_picked.transform, "Route");
+            _pickedWallet = Icon(_picked.transform, "NetIcon", UiIcons.Wallet, InkSecondary);
+            _pickedNet = Label(_picked.transform, "Net");
+            _picked.gameObject.SetActive(false);
             // The card's one primary button: amber, as "Accept" is on the offer.
             _depart = Action(root, "ManagementJobsRouteDepart", out _departLabel);
             _depart.onClick.AddListener(() => TapDepart());
             _departDress = UiButtonDress.Primary(_depart, _departLabel);
-            _arrivalIcon = Icon(root, "ArrivalIcon", UiIcons.Duration, Ink);
+            // Behind the arrival's words: the truck on the road, melting into the card where the words stand.
+            _roadPicture = Pictured(root, "ManagementJobsRoad", MapPackWidgets.Base, out _road);
+            _roadPicture.gameObject.AddComponent<UiPictureMelt>().Set(0.60f, 0f, 0f, 0f);
+            _roadTrack = Plate(_road, "Track", MapHudPalette.Well).rectTransform;
+            _roadTrack.anchorMin = Vector2.zero;
+            _roadTrack.anchorMax = new Vector2(1f, 0f);
+            _roadTrack.pivot = Vector2.zero;
+            _roadTrack.anchoredPosition = Vector2.zero;
+            _roadDone = Plate(_roadTrack, "Done", MapHudPalette.Cyan).rectTransform;
+            _roadDone.anchorMin = Vector2.zero;
+            _roadDone.anchorMax = new Vector2(0f, 1f);
+            _roadDone.offsetMin = Vector2.zero;
+            _roadDone.offsetMax = Vector2.zero;
+            _road.gameObject.SetActive(false);
+            for (var i = 0; i < MaxDelayIcons; i++)
+                _delayIcon[i] = Icon(root, "DelayIcon" + i, UiIcons.RoadEvent, MapDispatchCopy.EventColor);
+            _arrivalIcon = Icon(root, "ArrivalIcon", UiIcons.Duration, MapHudPalette.Cyan);
             _arrival = Label(root, "Arrival");
             _arrivalLater = Label(root, "ArrivalLater");
             _delays = Label(root, "Delays");
@@ -2194,6 +2576,21 @@ namespace LogistiCore.Map
             image.color = color;
             image.raycastTarget = false;
             return image;
+        }
+
+        /// <summary>A rounded window (its corners cut by a mask) with a picture filling it.</summary>
+        static RawImage Pictured(Transform parent, string name, Color back, out RectTransform window)
+        {
+            var plate = Plate(parent, name, back);
+            plate.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            window = plate.rectTransform;
+            var item = new GameObject("Picture", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(plate.transform, false);
+            var picture = item.GetComponent<RawImage>();
+            picture.raycastTarget = false;
+            Stretch(picture.rectTransform);
+            return picture;
         }
 
         static void Stretch(RectTransform rect)

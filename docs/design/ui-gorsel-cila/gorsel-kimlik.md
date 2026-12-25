@@ -288,7 +288,16 @@ Not (17 Aralık): bu alt bölüm 16 Aralık taslağının kaydıdır. Şehir iş
 
 Görselin netliği: banner dokularında mipmap açık, sıkıştırma yüksek kalite (iOS ASTC 4x4 ya da 5x5, Android yüksek kalite); `tools/copy-city-banners.py` içindeki `.meta` şablonu güncellenir, GUID'ler değişmez. Kaynak boyutu (bugün 768×328) yalnızca ölçüm gerektirirse büyütülür; ölçüm ve uygulama boyutundaki artış şehir paneli adımında yazılır. Taslak ölçüsü `yonler.html` bölüm 16'da.
 
-**İşler, Filo, Şirket, Tesis.** Aynı cam, rozet, kart ve düğme kurallarıyla yeniden çizilecek; şehir paneli ve harita onaylandıktan sonra. Tesis'in 3B sahnesi için önerim, arayüzle uyumlu serin bir alacakaranlık (mavi saat) ve rampalarda sıcak lamba ışığı; bu ayrıca taslakla gösterilecek.
+**İşler ekranı (26 Aralık, sahip onayladı: "daha kompakt, kullanıcı dostu, modern, karmaşık gözükmesin").**
+
+- **Liste:** her satırın solunda işin gittiği şehrin kendi resmi durur (`MapCityBanners`, 40 pt, şehrin tanındığı yere yakın kesilir); soğuk yük işareti resmin köşesindedir. 844×390'da üç iş bütün görünür. Uzun şehir adı sığmazsa önce yazı, sonra ödül birkaç birim küçülür; yük satırı "…" ile bitmez, alt satıra geçer. "Demoyu bitir" başlık satırındadır.
+- **Başlık:** gidilen şehrin resmi sağ üstte, işin adının bittiği yerde başlar ve kartın içine erir (`UiPictureMelt`: doku ya da shader yok, köşe renkleriyle solar). Resmin üstünde yazı durmaz. Geri sayım resmin üstüne geliyorsa ya da iş yoldaysa resim sönükleşir.
+- **Rota kartları:** önce süre ve net kazanç (yer varsa saat ve cüzdan ikonuyla), ince çizgi, sonra küçük bilgiler. Yer daralınca sırayla çizgi, ikonlar ve boşluklar gider; hiçbir bilgi kalkmaz, 12 pt'nin altına inilmez.
+- **Yola çık adımı:** tırın resmi, plaka ve şoför tek kartta; altında seçilen rotanın türü, km'si, süresi ve neti. Kabul edilmiş iş doğrudan bulunduğu adımda açılır.
+- **Yolda:** en üstte giden tırın resmi üzerinde büyük geri sayım ve ayağında yolun ne kadarının bittiğini gösteren çizgi (backend'in çıkış ve varış saatinden); her gecikmenin yanında o olayın resmi. "Rotayı değiştir" ile kullanılan hak aynı satırdadır.
+- Resimler oyunda zaten var olanlardır (şehir banner'ları, `FleetPictures`, `MapEventSheet`); uygulama boyutu büyümez. Liste açılırken yalnız iki satırın resmi okunur, kalanlar her karede bir tane gelir.
+
+**Filo, Şirket, Tesis.** Aynı cam, rozet, kart ve düğme kurallarıyla yeniden çizilecek; şehir paneli ve harita onaylandıktan sonra. Tesis'in 3B sahnesi için önerim, arayüzle uyumlu serin bir alacakaranlık (mavi saat) ve rampalarda sıcak lamba ışığı; bu ayrıca taslakla gösterilecek.
 
 ### Menü ve gezinme (onaylandı 16 Aralık; `yonler.html` bölüm 21, tıklanabilir)
 

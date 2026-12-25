@@ -154,6 +154,18 @@ namespace LogistiCore.Map
         readonly string[] _rowFactsFull = new string[MaxRows];
         // Owner, 21 Dec: the cyan line at the selected row's left.
         readonly Image[] _rowMark = new Image[MaxRows];
+        readonly Image[] _rowLine = new Image[MaxRows];
+        // Owner, 26 Dec: where the job goes, as the city's own picture at the row's left (as Fleet's rows show the truck).
+        readonly Image[] _rowWindow = new Image[MaxRows];
+        readonly RawImage[] _rowPicture = new RawImage[MaxRows];
+        readonly string[] _rowCity = new string[MaxRows];
+        // The cold mark's dark disc: with a picture the snowflake sits on its corner and leaves the title its room.
+        readonly Image[] _rowColdPlate = new Image[MaxRows];
+        int _rowPicturesOpen = RowPicturesAtOnce;
+        // The same city behind the compact head, melting into the card.
+        Image _headWindow;
+        RawImage _headPicture;
+        string _headCity = "";
         UiButtonDress _originDress;
         UiButtonDress _destinationDress;
         UiButtonDress _acceptDress;
@@ -575,6 +587,14 @@ namespace LogistiCore.Map
         {
             return index >= 0 && index < _rowCold.Length && _rowCold[index] != null ? _rowCold[index].rectTransform : null;
         }
+
+        /// <summary>The city's picture at the row's left; null for a row without one.</summary>
+        internal RectTransform RowPictureRect(int index)
+        {
+            return index >= 0 && index < MaxRows && _rowWindow[index] != null && _rowWindow[index].gameObject.activeInHierarchy ? _rowWindow[index].rectTransform : null;
+        }
+
+        internal Texture RowPictureTexture(int index) => RowPictureRect(index) != null ? _rowPicture[index].texture : null;
 
         internal Text RowTitleLabel(int index) => index >= 0 && index < _rowTitle.Length ? _rowTitle[index] : null;
         /// <summary>The 44 pt touch size in canvas units the view was placed with (its point scale).</summary>
@@ -1090,6 +1110,7 @@ namespace LogistiCore.Map
             Present(Jobs);
             Layout();
             PinSteps();
+            FollowAccept();
         }
 
         public void SimulateStaleRuntimeUi()
@@ -1186,7 +1207,7 @@ namespace LogistiCore.Map
                 _status.anchorMax = new Vector2(listFraction, 1f);
                 _status.sizeDelta = new Vector2(-8f, statusH);
                 var detailLeft = _pad + root.rect.width * listFraction + 10f;
-                _bandNameLeft = Mathf.Max(10f, _bandLeft - detailLeft);
+                _bandNameLeft = Mathf.Max(Side, _bandLeft - detailLeft);
                 _bandNameRight = Mathf.Max(10f, _bandRight - _pad);
                 // A name too long for the row on one line keeps the head under it (fb13: whole, one line, never "…").
                 var bandWidth = root.rect.width * (1f - listFraction) - 10f - _bandNameLeft - _bandNameRight;
@@ -1215,20 +1236,24 @@ namespace LogistiCore.Map
                     demoW = Mathf.Min(demoW, listColumn);
                 if (showCats && !sideHead && demoW * 2.5f > root.rect.width)
                     demoW = root.rect.width * 0.4f;
+                // Owner, 26 Dec: it ends the panel's title row over the list, so the list keeps the row it took.
+                var inTitle = DemoInTitle(root.rect.width, split ? listColumn : root.rect.width, canvasPerPoint, type.Tab, out var demoLeft, out var demoFits);
+                if (inTitle)
+                    demoW = demoFits;
                 // fb13: beside a compact detail the list's column is too narrow to share: the button takes its own row.
-                var beside = showCats && !sideHead;
+                var beside = showCats && !sideHead && !inTitle;
                 demoRect.anchorMin = new Vector2(beside ? 1f : 0f, 1f);
                 demoRect.anchorMax = demoRect.anchorMin;
                 demoRect.pivot = new Vector2(beside ? 1f : 0f, 1f);
                 demoRect.sizeDelta = new Vector2(demoW, _touch);
-                demoRect.anchoredPosition = new Vector2(0f, -(statusH + 4f));
+                demoRect.anchoredPosition = inTitle ? new Vector2(demoLeft, _top - _bandTop) : new Vector2(0f, -(statusH + 4f));
                 _demoToggleLabel.fontSize = type.Tab;
                 Dress(_demoDress, _demoToggle, canvasPerPoint);
                 if (_demoToggleLabel.rectTransform.rect.width > 8f)
                     MapManagementLayout.ClipLabel(_demoToggleLabel);
                 if (beside)
                     demoBesideCats = demoW + 8f;
-                else
+                else if (!inTitle)
                     statusH += _touch + 8f;
             }
 
@@ -1328,14 +1353,24 @@ namespace LogistiCore.Map
                 var contentHeight = LayoutDetail(type, _detailClose != null && _detailClose.gameObject.activeSelf ? close + 8f : 0f) + 8f;
                 var selectedId = _shown.SelectedId ?? "";
                 var selectedState = DetailState(selectedId);
-                if (selectedId != _detailLaidOutId || selectedState != _detailLaidOutState)
+                var opened = selectedId != _detailLaidOutId;
+                if (opened || selectedState != _detailLaidOutState)
+                {
                     _scrollHold = -1f;
+                    // Owner, 26 Dec: a job that is already accepted opens on the step it is at, not on its route cards;
+                    // one that just left (or arrived) starts again at the top, with its arrival.
+                    if (opened && string.IsNullOrEmpty(_acceptFollow) && _card != null && _card.CurrentStep > 0)
+                        _acceptFollow = selectedId;
+                    if (!opened && _card != null && _card.OnTheRoad)
+                        _detailContent.anchoredPosition = Vector2.zero;
+                }
+
                 _detailLaidOutState = selectedState;
                 var viewportHeight = FoldDetail(ref contentHeight);
                 _detailNatural = contentHeight;
                 if (_scrollHold >= 0f)
                     contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
-                viewportHeight = FoldHeldStep(viewportHeight);
+                viewportHeight = FoldHeldStep(viewportHeight, ref contentHeight);
                 if (_heldFold)
                     contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
                 _detailContent.anchorMin = new Vector2(0f, 1f);
@@ -1399,7 +1434,7 @@ namespace LogistiCore.Map
                 var rowH = LayoutRow(i, type);
                 row.sizeDelta = new Vector2(0f, rowH);
                 row.anchoredPosition = new Vector2(0f, -cursor);
-                cursor += rowH + 6f;
+                cursor += rowH + RowGapPoints * unit;
             }
 
             _content.sizeDelta = new Vector2(0f, cursor);
@@ -1407,6 +1442,24 @@ namespace LogistiCore.Map
             _scroll.horizontal = false;
             LayoutState(stateShown && !showDetail, topBlock, unit);
             PlaceNotice(type, showDetail ? noticeActions : -1f);
+        }
+
+        /// <summary>
+        /// Where the demo button goes in the panel's title row: its right end at <paramref name="column"/> (the list's
+        /// column, or the panel's), clear of the title and of the expand and close buttons. False when the view stands
+        /// without that row or the whole label does not fit in it.
+        /// </summary>
+        bool DemoInTitle(float width, float column, float canvasPerPoint, int size, out float left, out float buttonWidth)
+        {
+            left = 0f;
+            buttonWidth = 0f;
+            if (_bandLeft < 0f || _bandHeight <= 0f || _top <= _bandTop || _demoDress == null)
+                return false;
+            var from = _bandLeft - _pad;
+            var to = Mathf.Min(column, width - (_bandRight - _pad));
+            buttonWidth = Mathf.Max(_touch, _demoDress.Need(canvasPerPoint, size));
+            left = to - buttonWidth;
+            return left >= from;
         }
 
         /// <summary>The empty list was reported for this opening of the panel.</summary>
@@ -1721,7 +1774,7 @@ namespace LogistiCore.Map
         }
 
         const float ActionInsetPoints = 8f;
-        const float CompactActionInsetPoints = 2f;
+        const float CompactActionInsetPoints = 5f;
         const float CompactActionGapPoints = 4f;
         float ActionRowGap => _compact ? 6f : 8f;
         float _actionInset;
@@ -2022,39 +2075,75 @@ namespace LogistiCore.Map
             UiShapes.Round(_rows[index].GetComponent<Image>(), UiShapes.Fill(), UiMetrics.RadiusCard * unit);
             // The row's text starts clear of the selected row's line and ends as far from the right edge.
             var pad = Mathf.Max(8f, 7f * unit);
-            var left = pad + 4f * unit;
+            var side = pad + 3f * unit;
+            var pictured = _rowPicture[index] != null && !string.IsNullOrEmpty(_rowCity[index]);
+            var left = pictured ? (RowPictureInset + RowPicture + RowPictureGap) * unit : pad + 4f * unit;
             var gap = 5f;
             var titleH = Mathf.Max(type.Route * 1.22f, 18f);
             var metaH = Mathf.Max(type.Support * 1.22f, 16f);
             var cold = _rowCold[index] != null && _rowCold[index].gameObject.activeSelf;
             var coldSize = Mathf.Max(14f, titleH * 0.9f);
+            var coldReserve = cold && !pictured ? coldSize + 4f : 0f;
 
             // Owner (21 Dec, İ1): the right column, never cut: the reward on the title's line, "km · duration" on the
             // meta line, each at its measured width (at most 60% of the card); the title and the meta take the rest
             // of their own line.
-            LayoutRowRight(index, type, pad, left, gap, titleH, metaH, out var rewardW, out var factsW);
-            var rightReserve = rewardW > 0f ? rewardW + 8f : 0f;
-            var factsReserve = factsW > 0f ? factsW + 8f : 0f;
-            var bonusReserve = LayoutRowBonus(index, type, pad, left, titleH, rightReserve + (cold ? coldSize + 4f : 0f));
-            PlaceTop(_rowTitle[index].rectTransform, left, pad, titleH, rightReserve + (cold ? coldSize + 4f : 0f) + bonusReserve);
-            PlaceTop(_rowMeta[index].rectTransform, left, pad + titleH + gap, metaH, factsReserve);
-            // One line each at the panel's sizes: the title may step down 3 points, then both end with "…"
-            // instead of wrapping into the hidden second line (owner feedback on the 2nd İ4 test).
-            MapTextFit.Line(_rowTitle[index], _rowTitleFull[index] ?? _rowTitle[index].text, type.Route, type.Route - 3);
+            // One line each at the panel's sizes: the title may step down 3 points, and where a long pair of cities still
+            // does not fit, the reward steps down with it; only then does the title end with "…".
+            var full = _rowTitleFull[index] ?? _rowTitle[index].text;
+            var title = _rowTitle[index];
+            var rewardSize = type.Route;
+            var rightReserve = 0f;
+            var factsReserve = 0f;
+            for (var pass = 0; pass < 2; pass++)
+            {
+                LayoutRowRight(index, type, rewardSize, pad, left, side, gap, titleH, metaH, out var rewardW, out var factsW);
+                rightReserve = rewardW > 0f ? rewardW + 8f : 0f;
+                factsReserve = factsW > 0f ? factsW + 8f : 0f;
+                var bonusReserve = LayoutRowBonus(index, type, pad, side, titleH, rightReserve + coldReserve);
+                PlaceRow(title.rectTransform, left, side + rightReserve + coldReserve + bonusReserve, pad, titleH);
+                MapTextFit.Line(title, full, type.Route, type.Route - 3);
+                if (pass > 0 || title.text == full || rewardW <= 0f)
+                    break;
+                // How much the smallest title misses, against what a smaller reward gives back; too much of it and both
+                // stay as they are.
+                var missing = MapTextFit.Width(title, full) - title.rectTransform.rect.width;
+                var step = Mathf.CeilToInt((missing + 1f) / Mathf.Max(1f, rewardW) * type.Route);
+                if (step > RewardSteps)
+                    break;
+                rewardSize -= step;
+            }
+
+            PlaceRow(_rowMeta[index].rectTransform, left, side + factsReserve, pad + titleH + gap, metaH);
             var meta = _rowMeta[index];
             var metaFull = _rowMetaFull[index] ?? meta.text;
             MapTextFit.Line(meta, metaFull, type.Support, type.Support);
             if (meta.text != metaFull)
             {
-                // Beside "km · duration" a long cargo line does not fit whole: it takes a second line, never "…".
+                // Beside "km · duration" a long cargo line does not fit whole: it takes a second line (a third on the
+                // narrowest list in the longest language), never "…".
                 var clipped = meta.text;
                 meta.horizontalOverflow = HorizontalWrapMode.Wrap;
                 meta.text = metaFull;
                 var wrapped = Mathf.Ceil(meta.preferredHeight) + 2f;
-                if (wrapped <= metaH * 2f + 2f && MapTextFit.WordsFit(meta))
+                // Two lines a size smaller (still readable) before a third line for one word.
+                var smallest = Mathf.Min(type.Support, Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * unit));
+                for (var size = type.Support - 1; wrapped > metaH * 2f + 2f && size >= smallest; size--)
+                {
+                    meta.fontSize = size;
+                    wrapped = Mathf.Ceil(meta.preferredHeight) + 2f;
+                }
+
+                if (wrapped > metaH * 2f + 2f)
+                {
+                    meta.fontSize = type.Support;
+                    wrapped = Mathf.Ceil(meta.preferredHeight) + 2f;
+                }
+
+                if (wrapped <= metaH * 3f + 2f && MapTextFit.WordsFit(meta))
                 {
                     metaH = Mathf.Max(metaH, wrapped);
-                    PlaceTop(meta.rectTransform, left, pad + titleH + gap, metaH, factsReserve);
+                    PlaceRow(meta.rectTransform, left, side + factsReserve, pad + titleH + gap, metaH);
                 }
                 else
                 {
@@ -2070,7 +2159,7 @@ namespace LogistiCore.Map
                 icon.anchorMax = new Vector2(1f, 1f);
                 icon.pivot = new Vector2(1f, 1f);
                 icon.sizeDelta = new Vector2(coldSize, coldSize);
-                icon.anchoredPosition = new Vector2(-(left + rightReserve), -(pad + (titleH - coldSize) * 0.5f));
+                icon.anchoredPosition = new Vector2(-(side + rightReserve), -(pad + (titleH - coldSize) * 0.5f));
             }
 
             if (_rowMark[index] != null)
@@ -2085,7 +2174,81 @@ namespace LogistiCore.Map
             }
 
             var rowHeight = Mathf.Max(_touch, pad + titleH + gap + metaH + pad);
-            return rowHeight + LayoutRowClaim(index, type, rowHeight, left, pad, unit);
+            LayoutRowPicture(index, pictured, rowHeight, unit);
+            LayoutRowColdPlate(index, cold && pictured, rowHeight, unit);
+            return rowHeight + LayoutRowClaim(index, type, rowHeight, pictured ? RowPictureInset * unit + pad : left, pad, unit);
+        }
+
+        // Points: the row's picture as Fleet's rows have it (a rounded picture just inside the card), narrower here
+        // because the row's words are longer; and the air between two rows.
+        const float RowPictureInset = 5f;
+        const float RowPicture = 40f;
+        const float RowPictureGap = 7f;
+        const float RowColdPlate = 17f;
+        // How far (canvas units) the reward may step down for a long pair of cities.
+        const int RewardSteps = 4;
+        const float RowColdIcon = 13f;
+        const float RowGapPoints = 4f;
+
+        /// <summary>Pictures read in the frame the list opens in; the rows below the fold get theirs one a frame.</summary>
+        const int RowPicturesAtOnce = 2;
+
+        /// <summary>The city's picture at the row's left, closed in on what the city is known by, as tall as the row's two lines.</summary>
+        void LayoutRowPicture(int index, bool show, float rowHeight, float unit)
+        {
+            var window = _rowWindow[index];
+            if (window == null)
+                return;
+            if (window.gameObject.activeSelf != show)
+                window.gameObject.SetActive(show);
+            if (!show)
+                return;
+            UiShapes.Round(window, UiShapes.Fill(), (UiMetrics.RadiusCard - RowPictureInset * 0.5f) * unit);
+            var height = rowHeight / unit - RowPictureInset * 2f;
+            MapPackWidgets.Put(window.rectTransform, RowPictureInset, RowPictureInset, RowPicture, height, unit);
+            FillRowPicture(index);
+        }
+
+        /// <summary>The snowflake on the picture's lower right corner, on a dark disc so any picture leaves it readable.</summary>
+        void LayoutRowColdPlate(int index, bool show, float rowHeight, float unit)
+        {
+            var plate = _rowColdPlate[index];
+            if (plate.gameObject.activeSelf != show)
+                plate.gameObject.SetActive(show);
+            if (!show)
+                return;
+            UiShapes.Round(plate, UiShapes.Fill(), RowColdPlate * 0.5f * unit);
+            var x = RowPictureInset + RowPicture - RowColdPlate - 2f;
+            var y = rowHeight / unit - RowPictureInset - RowColdPlate - 2f;
+            MapPackWidgets.Put(plate.rectTransform, x, y, RowColdPlate, RowColdPlate, unit);
+            var inner = (RowColdPlate - RowColdIcon) * 0.5f;
+            var icon = _rowCold[index].rectTransform;
+            icon.anchorMin = new Vector2(0f, 1f);
+            icon.anchorMax = new Vector2(0f, 1f);
+            icon.pivot = new Vector2(0f, 1f);
+            MapPackWidgets.Put(icon, x + inner, y + inner, RowColdIcon, RowColdIcon, unit);
+        }
+
+        void FillRowPicture(int index)
+        {
+            var picture = _rowPicture[index];
+            var texture = index < _rowPicturesOpen || !Application.isPlaying ? MapCityBanners.Get(_rowCity[index]) : null;
+            picture.texture = texture;
+            picture.enabled = texture != null;
+            if (texture == null)
+                return;
+            var box = _rowWindow[index].rectTransform.sizeDelta;
+            picture.uvRect = MapPackWidgets.CityPart(_rowCity[index], texture, box.y / Mathf.Max(1f, box.x));
+        }
+
+        /// <summary>The rows below the fold get their pictures one a frame, so opening the list reads only a few files.</summary>
+        void OpenNextRowPicture()
+        {
+            if (_rowPicturesOpen >= MaxRows)
+                return;
+            var index = _rowPicturesOpen++;
+            if (_rowWindow[index] != null && _rowWindow[index].gameObject.activeInHierarchy)
+                FillRowPicture(index);
         }
 
         /// <summary>
@@ -2116,7 +2279,7 @@ namespace LogistiCore.Map
         /// to the smallest readable size before it would pass 60% of the card; only then ends with "…".
         /// Gives each line's width, 0 for a line the job has no value for.
         /// </summary>
-        void LayoutRowRight(int index, JobsType type, float pad, float side, float gap, float titleH, float metaH, out float rewardW, out float factsW)
+        void LayoutRowRight(int index, JobsType type, int rewardSize, float pad, float left, float side, float gap, float titleH, float metaH, out float rewardW, out float factsW)
         {
             rewardW = 0f;
             factsW = 0f;
@@ -2132,10 +2295,10 @@ namespace LogistiCore.Map
                 return;
 
             var row = (RectTransform)_rows[index].transform;
-            var inner = Mathf.Max(1f, row.rect.width - pad * 2f);
+            var inner = Mathf.Max(1f, row.rect.width - left - side);
             var cap = inner * 0.6f;
             var floor = Mathf.Max(1, Mathf.RoundToInt(MapJobsLayout.MinReadablePoints * MapJobsLayout.CanvasPerPoint(_touch)));
-            rewardW = Mathf.Min(cap, FitRight(reward, rewardText, type.Route, Mathf.Min(type.Route, floor), cap));
+            rewardW = Mathf.Min(cap, FitRight(reward, rewardText, rewardSize, Mathf.Min(rewardSize, floor), cap));
             factsW = Mathf.Min(cap, FitRight(facts, factsText, type.Support, Mathf.Min(type.Support, floor), cap));
             PlaceRight(reward.rectTransform, side, pad, rewardW, titleH);
             PlaceRight(facts.rectTransform, side, pad + titleH + gap, factsW, metaH);
@@ -2202,7 +2365,7 @@ namespace LogistiCore.Map
             // buttons; the tabs follow under the row.
             var lineBottom = _inBand
                 ? Mathf.Max(_bandHeight, LayoutHeadLine(type, Mathf.Max(0f, (_bandHeight - type.Route * 1.2f) * 0.5f), _bandNameRight - 10f, _bandNameLeft))
-                : LayoutHeadLine(type, HeadLineTop, closeReserve);
+                : LayoutHeadLine(type, HeadLineTop, closeReserve, Side);
             var stepsTop = lineBottom + (_inBand ? 2f : 4f);
             var stepsInset = _detailClose != null && _detailClose.gameObject.activeSelf && stepsTop < _touch + 4f ? _touch + 6f : 0f;
             FitOfferOnSteps(type, stepsInset);
@@ -2254,7 +2417,49 @@ namespace LogistiCore.Map
                 headHeight = Mathf.Max(headHeight, _touch + 4f);
             head.sizeDelta = new Vector2(0f, headHeight);
             _detailScroll.offsetMax = new Vector2(0f, -headHeight);
+            LayoutHeadPicture(headHeight);
             return y;
+        }
+
+        // The head's picture: the least and the most share of the detail's width it takes from the right, how far it
+        // reaches under the end of the job's name and under the head (points), and how much of it shows through (less
+        // where the offer's countdown stands on it, or the road's own picture follows right under it).
+        const float HeadPictureLeast = 0.30f;
+        const float HeadPictureMost = 0.62f;
+        const float HeadPictureLap = 10f;
+        const float HeadPictureUnder = 10f;
+        const float HeadPictureAlpha = 0.85f;
+        const float HeadPictureQuiet = 0.40f;
+        static readonly Color ColdPlate = new Color(0.03f, 0.07f, 0.13f, 0.86f);
+
+        /// <summary>
+        /// Owner, 26 Dec: the city the job goes to, painted, in the head's right end. It starts where the job's name and
+        /// reward end, so no words stand on it, and melts into the card on its left and under the step tabs.
+        /// </summary>
+        void LayoutHeadPicture(float headHeight)
+        {
+            var texture = MapCityBanners.Get(_headCity);
+            var show = _compact && texture != null;
+            if (_headWindow.gameObject.activeSelf != show)
+                _headWindow.gameObject.SetActive(show);
+            if (!show)
+                return;
+            var unit = MapJobsLayout.CanvasPerPoint(_touch);
+            var full = _detail.rect.width;
+            var last = _detailHeadTail.gameObject.activeSelf ? _detailHeadTail.rectTransform : _detailName.rectTransform;
+            var wordsEnd = last.anchoredPosition.x + last.rect.width;
+            var width = Mathf.Clamp(full - wordsEnd + HeadPictureLap * unit, full * HeadPictureLeast, full * HeadPictureMost);
+            var quiet = _offerOnSteps || (_card != null && _card.OnTheRoad);
+            _headPicture.color = new Color(1f, 1f, 1f, quiet ? HeadPictureQuiet : HeadPictureAlpha);
+            var height = headHeight + HeadPictureUnder * unit;
+            var rect = _headPicture.rectTransform;
+            rect.anchorMin = Vector2.one;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = Vector2.one;
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(width, height);
+            _headPicture.texture = texture;
+            _headPicture.uvRect = MapCityBanners.Crop(texture.width, texture.height, width, height);
         }
 
         /// <summary>
@@ -2453,6 +2658,9 @@ namespace LogistiCore.Map
             rect.sizeDelta = new Vector2(width, height);
         }
 
+        /// <summary>The detail's side margin in canvas units: 8 pt in the compact detail, so nothing sits on the card's edge.</summary>
+        float Side => _compact ? MapDispatchCard.CompactSidePoints * MapJobsLayout.CanvasPerPoint(_touch) : 10f;
+
         /// <summary>The job's facts from <paramref name="y"/>: status, cargo, cold, reward and the facts line.</summary>
         float LayoutFacts(JobsType type, float y)
         {
@@ -2480,8 +2688,8 @@ namespace LogistiCore.Map
                     icon.anchorMax = new Vector2(0f, 1f);
                     icon.pivot = new Vector2(0f, 1f);
                     icon.sizeDelta = new Vector2(size, size);
-                    icon.anchoredPosition = new Vector2(10f, -(coldTop + Mathf.Max(0f, (y - coldTop - size) * 0.5f)));
-                    PlaceTop(_detailCold.rectTransform, 10f + size + 6f, coldTop, y - coldTop);
+                    icon.anchoredPosition = new Vector2(Side, -(coldTop + Mathf.Max(0f, (y - coldTop - size) * 0.5f)));
+                    PlaceTop(_detailCold.rectTransform, Side + size + 6f, coldTop, y - coldTop);
                 }
             }
             y = StackDetail(_detailRewardLabel, type.Label, FontStyle.Normal, InkMuted, y + 8f, 1.35f, 0f);
@@ -2495,9 +2703,9 @@ namespace LogistiCore.Map
                 _detailBody.horizontalOverflow = HorizontalWrapMode.Wrap;
                 _detailBody.verticalOverflow = VerticalWrapMode.Truncate;
                 // fb12 1: placed (its width) before it is measured, as StackDetail.
-                PlaceTop(_detailBody.rectTransform, 10f, y + 8f, type.Support * 1.2f);
+                PlaceTop(_detailBody.rectTransform, Side, y + 8f, type.Support * 1.2f);
                 var extra = string.IsNullOrEmpty(_detailBody.text) ? 0f : Mathf.Min(_detailBody.preferredHeight + 4f, type.Support * 6f);
-                PlaceTop(_detailBody.rectTransform, 10f, y + 8f, Mathf.Max(extra, 0f));
+                PlaceTop(_detailBody.rectTransform, Side, y + 8f, Mathf.Max(extra, 0f));
                 _detailBody.gameObject.SetActive(extra > 0f);
                 if (extra > 0f)
                     y += 8f + extra;
@@ -2596,9 +2804,11 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// On a phone a step tab can stop where the viewport's bottom edge cuts a row (the summary's "Change" under the
-        /// action buttons): the viewport ends above that row until the player scrolls on (<see cref="PinSteps"/>).
+        /// action buttons): that row and what follows it start below the edge, as <see cref="FoldDetail"/> does at scroll
+        /// 0; where a block spans the edge the viewport ends above the row until the player scrolls on
+        /// (<see cref="PinSteps"/>).
         /// </summary>
-        float FoldHeldStep(float viewportHeight)
+        float FoldHeldStep(float viewportHeight, ref float contentHeight)
         {
             _heldFold = false;
             if (!_compact || _scrollHold <= 0f || Mathf.Abs(_detailContent.anchoredPosition.y - _scrollHold) > 1f)
@@ -2612,7 +2822,14 @@ namespace LogistiCore.Map
             var edge = RowEdgeAtOrAbove(_scrollHold + viewportHeight) - _scrollHold;
             if (edge < viewportHeight * 0.5f || edge >= viewportHeight - 0.5f)
                 return viewportHeight;
-            viewport.offsetMin = new Vector2(0f, viewportHeight - edge);
+            var shift = viewportHeight - edge;
+            if (TryMoveDetailBelow(_scrollHold + edge, shift))
+            {
+                contentHeight += shift;
+                return viewportHeight;
+            }
+
+            viewport.offsetMin = new Vector2(0f, shift);
             return edge;
         }
 
@@ -2868,16 +3085,19 @@ namespace LogistiCore.Map
             host.anchorMax = new Vector2(1f, 1f);
             host.pivot = new Vector2(0.5f, 1f);
             host.anchoredPosition = new Vector2(0f, -y);
+            // As wide as the detail before it is measured: a new rect's own 100 units once made two columns of the
+            // first layout and one of the next, and "Depart" was then looked for in the wrong place.
+            host.sizeDelta = new Vector2(0f, host.sizeDelta.y);
             var unit = MapJobsLayout.CanvasPerPoint(_touch);
             // Canvas units: the rows' side margin, as the route cards'. Points: a row's inner margins and its icon.
-            const float side = 10f;
-            var inset = 8f * unit;
+            var side = Side;
+            var inset = 7f * unit;
             var pad = 5f * unit;
-            var icon = 18f * unit;
-            var textLeft = inset + icon + 8f * unit;
+            var icon = 17f * unit;
+            var textLeft = inset + icon + 6f * unit;
             // Trucks (and trailers) on the left, drivers on the right; one list under the other where half the width
             // could not hold a name beside its button.
-            var columns = host.rect.width - side >= EquipmentColumnPoints * 2f * unit;
+            var columns = host.rect.width - 10f >= EquipmentColumnPoints * 2f * unit;
             var cursor = StackDetail(_equipTitle, type.Label, FontStyle.Bold, Ink, 0f, 1.35f, 0f);
             var drivers = false;
             var truckBottom = 0f;
@@ -2899,7 +3119,7 @@ namespace LogistiCore.Map
                 var rowH = Mathf.Max(_touch, pad + nameH + metaH + pad);
                 PlaceRow(row, side, side, cursor + 4f, rowH);
                 if (columns)
-                    HalfRow(row, drivers, side);
+                    HalfRow(row, drivers, side, EquipmentColumnGap * unit);
                 var chosen = _equipChosen[i];
                 UiShapes.Round(_equipGlass[i], UiShapes.Fill(), UiMetrics.RadiusCard * unit);
                 UiShapes.Round(_equipEdge[i], UiShapes.Line(UiMetrics.RadiusCard, chosen ? UiMetrics.LineSelected : UiMetrics.LineWidth), UiMetrics.RadiusCard * unit);
@@ -2955,8 +3175,8 @@ namespace LogistiCore.Map
             _equipDriverTitle.gameObject.SetActive(drivers);
             if (columns)
             {
-                HalfRow(_equipTitle.rectTransform, false, side);
-                HalfRow(_equipDriverTitle.rectTransform, true, side);
+                HalfRow(_equipTitle.rectTransform, false, side, EquipmentColumnGap * unit);
+                HalfRow(_equipDriverTitle.rectTransform, true, side, EquipmentColumnGap * unit);
             }
 
             cursor = Mathf.Max(cursor, truckBottom);
@@ -2966,15 +3186,16 @@ namespace LogistiCore.Map
 
         /// <summary>A picker column's narrowest width in points: icon, a plate or a name, and the "Selected" button.</summary>
         const float EquipmentColumnPoints = 200f;
+        const float EquipmentColumnGap = 5f;
         const float PlatePoints = 68f;
 
         /// <summary>Keeps a full-width row's height and place but gives it the left or the right half.</summary>
-        static void HalfRow(RectTransform rect, bool right, float side)
+        static void HalfRow(RectTransform rect, bool right, float side, float gap)
         {
             rect.anchorMin = new Vector2(right ? 0.5f : 0f, 1f);
             rect.anchorMax = new Vector2(right ? 1f : 0.5f, 1f);
-            rect.anchoredPosition = new Vector2(right ? side * 0.4f : side, rect.anchoredPosition.y);
-            rect.sizeDelta = new Vector2(-side * 1.4f, rect.sizeDelta.y);
+            rect.anchoredPosition = new Vector2(right ? gap * 0.5f : side, rect.anchoredPosition.y);
+            rect.sizeDelta = new Vector2(-(side + gap * 0.5f), rect.sizeDelta.y);
         }
 
         /// <summary>A <see cref="StackDetail"/> line cap that never cuts: the row is as tall as its wrapped text.</summary>
@@ -2997,9 +3218,9 @@ namespace LogistiCore.Map
             // fb12 1: the row gets its width before its text is measured. preferredHeight wraps at the label's current
             // width; on the first open that was the new label's default 100 units, so the title measured 2.6 lines
             // and left a gap above "Status" until a later layout measured it again.
-            PlaceTop(label.rectTransform, 10f, y, size * 1.2f, rightReserve);
+            PlaceTop(label.rectTransform, Side, y, size * 1.2f, rightReserve);
             var height = Mathf.Max(size * 1.2f, Mathf.Min(label.preferredHeight + 2f, size * lines));
-            PlaceTop(label.rectTransform, 10f, y, height, rightReserve);
+            PlaceTop(label.rectTransform, Side, y, height, rightReserve);
             return y + height;
         }
 
@@ -3118,8 +3339,15 @@ namespace LogistiCore.Map
                 _rowMeta[i].alignment = TextAnchor.UpperLeft;
                 _rows[i].onClick.AddListener(() => TapRow(slot));
                 var rowLine = _rows[i].transform.Find("Line");
-                if (rowLine != null)
-                    rowLine.GetComponent<Image>().color = MapHudPalette.LineQuiet;
+                _rowLine[i] = rowLine != null ? rowLine.GetComponent<Image>() : null;
+                if (_rowLine[i] != null)
+                    _rowLine[i].color = MapHudPalette.LineQuiet;
+                _rowPicture[i] = CityWindow(_rows[i].transform, MapPackWidgets.Base, out _rowWindow[i]);
+                _rowColdPlate[i] = OverlayWidgets.Image(_rows[i].transform, "ColdPlate", ColdPlate, false, false);
+                _rowColdPlate[i].gameObject.hideFlags = HideFlags.DontSave;
+                _rowColdPlate[i].gameObject.SetActive(false);
+                if (_rowCold[i] != null)
+                    _rowCold[i].transform.SetAsLastSibling();
                 _rows[i].gameObject.SetActive(false);
             }
 
@@ -3128,6 +3356,12 @@ namespace LogistiCore.Map
             detailImage.color = MapHudPalette.CardGlass;
             detailImage.raycastTarget = true;
             Rounded(detailImage, UiMetrics.RadiusCard);
+            _headPicture = CityWindow(_detail, new Color(1f, 1f, 1f, 1f), out _headWindow);
+            _headWindow.GetComponent<Mask>().showMaskGraphic = false;
+            Rounded(_headWindow, UiMetrics.RadiusCard);
+            Inset(_headWindow.rectTransform, 0f, 0f, 0f, 0f);
+            _headPicture.color = new Color(1f, 1f, 1f, HeadPictureAlpha);
+            _headPicture.gameObject.AddComponent<UiPictureMelt>().Set(0.5f, 0f, 0f, 0.5f);
             _detailLine = Rounded(UiGlass.Outline(_detail, MapHudPalette.LineQuiet, UiMetrics.RadiusCard, UiMetrics.LineWidth, 1f), UiMetrics.RadiusCard);
             // The detail text scrolls above the action buttons on short landscape screens.
             _detailScroll = Host("ManagementJobsDetailScroll", _detail);
@@ -3286,6 +3520,7 @@ namespace LogistiCore.Map
                 _rows[i].gameObject.SetActive(true);
                 _rowIds[i] = item.ContractId;
                 _rowClaimId[i] = MapDeliveryClaim.IsArrived(item.DeliveryId) ? item.DeliveryId : "";
+                _rowCity[i] = item.HasDestinationCity ? item.DestinationCityId : "";
                 _rowTitleFull[i] = RouteCopy(item);
                 _rowMetaFull[i] = RowMeta(item);
                 _rowTitle[i].text = _rowTitleFull[i];
@@ -3304,6 +3539,8 @@ namespace LogistiCore.Map
                 var picked = item.ContractId == snapshot.SelectedId;
                 _rows[i].GetComponent<Image>().color = picked ? RowSelected : MapHudPalette.CardGlass;
                 _rowMark[i].gameObject.SetActive(picked);
+                if (_rowLine[i] != null)
+                    _rowLine[i].color = picked ? MapHudPalette.CyanLine : MapHudPalette.LineQuiet;
             }
 
             MapJobsItem selected;
@@ -3317,6 +3554,7 @@ namespace LogistiCore.Map
                 return;
             }
 
+            _headCity = selected.HasDestinationCity ? selected.DestinationCityId : "";
             _detailName.text = MapRouteDistance.WithDistance(RouteCopy(selected), TitleDistanceKm(selected), LocaleService.CurrentCulture);
             var statusLabel = Line(OpsContent.JobsStatusField);
             var statusValue = ContractCopy(selected);
@@ -3392,6 +3630,22 @@ namespace LogistiCore.Map
             PresentEquipment(selected, snapshot);
             if (_card != null)
                 _card.Present(selected, MapDispatch.Road, demo);
+        }
+
+        /// <summary>A rounded window with a city's picture in it, hidden until a layout places it.</summary>
+        static RawImage CityWindow(Transform parent, Color back, out Image window)
+        {
+            window = OverlayWidgets.Image(parent, "City", back, false, false);
+            window.gameObject.hideFlags = HideFlags.DontSave;
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var item = new GameObject("Picture", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(window.transform, false);
+            var picture = item.GetComponent<RawImage>();
+            picture.raycastTarget = false;
+            Inset(picture.rectTransform, 0f, 0f, 0f, 0f);
+            window.gameObject.SetActive(false);
+            return picture;
         }
 
         /// <summary>One truck, driver or trailer row of the picker. The rows grow with the fleet and are kept.</summary>
@@ -3694,6 +3948,7 @@ namespace LogistiCore.Map
         /// </summary>
         void Update()
         {
+            OpenNextRowPicture();
             if (_noticeUntil >= 0f)
                 TickNotice(Time.unscaledTime);
             if (!_hasOfferUtc && !_hasArrivalUtc && !MapJobsContractsRead.NextOffersUtc.HasValue)
@@ -4033,7 +4288,7 @@ namespace LogistiCore.Map
                 || !Alive(_notice) || !Alive(_noticeText)
                 || !Alive(_equip) || !Alive(_equipTitle) || !Alive(_equipDriverTitle) || !Alive(_card) || !Alive(_demoToggle) || !Alive(_demoToggleLabel)
                 || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent) || !Alive(_detailSteps)
-                || !Alive(_detailHead) || !Alive(_detailHeadTail) || !Alive(_detailOffer)
+                || !Alive(_detailHead) || !Alive(_detailHeadTail) || !Alive(_detailOffer) || !Alive(_headPicture)
                 || !Alive(_scroll))
                 return false;
             for (var i = 0; i < _equipKind.Length; i++)
@@ -4050,7 +4305,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < _rows.Length; i++)
             {
                 if (!Alive(_rows[i]) || !Alive(_rowTitle[i]) || !Alive(_rowMeta[i]) || !Alive(_rowCold[i])
-                    || !Alive(_rowReward[i]) || !Alive(_rowFacts[i]) || !Alive(_rowBonus[i]) || !Alive(_rowMark[i]))
+                    || !Alive(_rowReward[i]) || !Alive(_rowFacts[i]) || !Alive(_rowBonus[i]) || !Alive(_rowMark[i]) || !Alive(_rowPicture[i]))
                     return false;
             }
 
