@@ -210,6 +210,25 @@ namespace LogistiCore.Map
             return button;
         }
 
+        /// <summary>"Yours" where the price was: a pack is bought once.</summary>
+        public static void OwnedPlate(Transform parent, float x, float y, float w, float h, float unit)
+        {
+            var plate = OverlayWidgets.Image(parent, "PackOwned", MapHudPalette.CyanFill, false, false);
+            UiShapes.Round(plate, UiShapes.Fill(), UiMetrics.RadiusCard * unit);
+            Put(plate.rectTransform, x, y, w, h, unit);
+            var label = UiGlass.Label(plate.transform, "Label", UiType.CardTitleStrong, unit);
+            label.color = MapHudPalette.Cyan;
+            label.text = MapPackCopy.Line(LogistiCore.Localization.OpsContent.StoreOwned);
+            const float icon = UiMetrics.IconRow;
+            Put(label.rectTransform, 0f, 0f, w - icon - 18f, h, unit);
+            FitLine(label, UiType.MinPoints, unit);
+            var text = MapTextFit.Width(label, label.text) / unit + 1f;
+            var from = (w - icon - 5f - text) * 0.5f;
+            var check = UiGlass.Icon(plate.transform, "Icon", UiIcons.Check, icon, MapHudPalette.Cyan, unit);
+            Put(check.rectTransform, from, (h - icon) * 0.5f, icon, icon, unit);
+            Put(label.rectTransform, from + icon + 5f, 0f, text, h, unit);
+        }
+
         /// <summary>Makes a whole card take a tap, with the soft press the job cards have.</summary>
         public static Button Tappable(RectTransform card, Image face, Action onTap)
         {

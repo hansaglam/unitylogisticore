@@ -65,7 +65,7 @@ namespace LogistiCore.UI
             if (_founder.Present)
                 return;
             _demo = true;
-            _founder = new ClientFounder("2026-12-31T09:00:00.000Z", "1500000", "LGC", 2);
+            _founder = new ClientFounder("2026-12-31T09:00:00.000Z", "1500000", "LGC", 2, 50);
         }
 
         internal static void ResetForTests()

@@ -445,6 +445,129 @@ namespace LogistiCore.Tests
 
         // ----- Measures -----
 
+        [Test]
+        public void EveryState_FitsInThreeLanguages_AndOnlyAnOfferCanBeBought()
+        {
+            foreach (var code in Locales)
+            {
+                Select(code);
+                foreach (var state in new[] { "owned", "restored", "refunded", "deducted", "verifying", "pending", "noprice", "nothing", "covers", "refund", "goldrefund" })
+                {
+                    var snapshot = MapPackShopFixtures.State(state);
+                    MapPackShopStore.Override(snapshot);
+                    for (var screen = 0; screen < 2; screen++)
+                    {
+                        var where = code + " " + state + " " + Screens[screen];
+                        var shell = Shell(screen);
+                        var shop = Shop(shell);
+                        AssertClean(shop.ShopScroll.content, where);
+                        foreach (var pack in snapshot.Packs)
+                        {
+                            shop.OpenPack(pack.PackId);
+                            var detail = shop.PackWindow;
+                            AssertClean(detail.Window, where + " " + pack.PackId, detail.Scroll.content);
+                            for (var i = 0; i < detail.Scroll.content.childCount; i++)
+                                AssertClean((RectTransform)detail.Scroll.content.GetChild(i), where + " row " + i);
+                            Assert.AreEqual(!pack.Owned, detail.Buy != null, where);
+                            if (detail.Buy != null)
+                                Assert.AreEqual(snapshot.CanBuy(pack), detail.Buy.interactable, where + " " + pack.PackId);
+                        }
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TheStoreOutOfReach_SaysSo_AndTheTrucksStay()
+        {
+            MapPackShopStore.Override(MapPackShopFixtures.State("error"));
+            var asked = 0;
+            MapPackShopStore.Retried += () => asked++;
+            var shop = Shop(Shell(0)).ShopScroll.content;
+            Assert.AreEqual(MapPackCopy.Line(OpsContent.StoreError), Shown(Find(shop, "FleetState"), "Title"));
+            Find(shop, "FleetState").GetComponentInChildren<Button>().onClick.Invoke();
+            Assert.AreEqual(1, asked);
+            Assert.IsNotNull(Find(shop, "ShopFleetTitle"));
+        }
+
+        [Test]
+        public void TheCelebration_ShowsTheGrant_Fits_AndEndsInUnderTwoSeconds()
+        {
+            MapPackCelebration.Quality = () => LogistiCore.Facility.FacilityEffectsQuality.High;
+            try
+            {
+                foreach (var code in Locales)
+                {
+                    Select(code);
+                    foreach (var name in new[] { "sea", "land", "gold" })
+                    {
+                        for (var screen = 0; screen < Screens.Length; screen++)
+                        {
+                            var shell = Shell(screen);
+                            var shown = 0;
+                            var party = MapPackCelebration.Open(shell.transform, MapPackShopFixtures.Grant(name), MapPackShopFixtures.Sample(), Screens[screen].x, Screens[screen].y, () => shown++);
+                            Assert.AreEqual(name == "gold" ? 1 : 3, party.TileCount);
+                            Assert.IsTrue(party.Moving);
+                            for (var i = 0; i < 40; i++)
+                                party.Step(0.05f);
+                            Assert.IsFalse(party.Moving, "under two seconds");
+                            AssertClean(party.Window, code + " " + name + " " + Screens[screen]);
+                            if (party.MapButton != null)
+                                party.MapButton.onClick.Invoke();
+                            else
+                                party.Close();
+                            Assert.AreEqual(name == "gold" ? 0 : 1, shown);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                MapPackCelebration.Quality = null;
+            }
+        }
+
+        [Test]
+        public void TheGuest_IsWarnedBeforePaying_AndClosingBuysNothing()
+        {
+            foreach (var code in Locales)
+            {
+                Select(code);
+                for (var screen = 0; screen < Screens.Length; screen++)
+                {
+                    var linked = 0;
+                    var bought = 0;
+                    var shell = Shell(screen);
+                    var dialog = MapPackGuestDialog.Open(shell.transform, true, Screens[screen].x, Screens[screen].y, () => linked++, () => bought++);
+                    AssertClean(dialog.Card, code + " guest " + Screens[screen]);
+                    dialog.CloseButton.onClick.Invoke();
+                    Assert.AreEqual(0, linked + bought);
+                    dialog = MapPackGuestDialog.Open(shell.transform, false, Screens[screen].x, Screens[screen].y, () => linked++, () => bought++);
+                    Assert.IsNull(Find(dialog.Card, "Gold"), "a purchase without Gold has no Gold line");
+                    dialog.Link.onClick.Invoke();
+                    Assert.AreEqual(1, linked);
+                    Assert.AreEqual(0, bought);
+                }
+            }
+        }
+
+        [Test]
+        public void TheGoldPrice_AsksFirst_AndSendsOnlyWithACommand()
+        {
+            LockRize(9);
+            MapPackShopStore.Override(MapPackShopFixtures.Sample());
+            var shell = Shell(0);
+            var dialog = MapCityUnlockDialog.Open(shell.transform, Rize, true);
+            Assert.IsNotNull(dialog, "the level is the LGC price's alone");
+            string sent = null;
+            dialog.SendGold = (city, done) => sent = city;
+            var lgc = 0;
+            dialog.Send = (city, done) => lgc++;
+            dialog.Confirm();
+            Assert.AreEqual(Rize, sent);
+            Assert.AreEqual(0, lgc);
+        }
+
         static float Touch(int screen)
         {
             var width = Screens[screen].x;

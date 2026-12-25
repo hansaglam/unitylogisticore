@@ -42,6 +42,8 @@ namespace LogistiCore.UI
             public Text Amount;
             public Image Check;
             public Image Special;
+            public RawImage GoldSign;
+            public Text Gold;
             public bool Today;
             public bool Claimed;
         }
@@ -504,6 +506,12 @@ namespace LogistiCore.UI
                 // The last day of the cycle is the big one: its medal stays until it is collected.
                 var last = day == DailyLayout.Days;
                 SetActive(tile.Special.gameObject, !tile.Claimed && (last || tile.Today));
+                // A day with Gold shows it where the medal was.
+                var gold = !tile.Claimed && i < login.Rewards.Length ? login.Rewards[i].Gold : 0;
+                tile.Gold.text = gold > 0 ? "+" + gold.ToString("N0", culture) : string.Empty;
+                SetActive(tile.GoldSign.gameObject, gold > 0);
+                if (gold > 0)
+                    SetActive(tile.Special.gameObject, false);
                 tile.Special.sprite = UiIcons.Get(last ? UiIcons.SpeedPremium : UiIcons.Daily);
                 var open = tile.Today && !tile.Claimed;
                 tile.Face.color = open ? MapHudPalette.CyanFill : tile.Claimed ? QuietPlate : MapHudPalette.CardGlass;
@@ -514,7 +522,7 @@ namespace LogistiCore.UI
 
             _canClaimLogin = login.ClaimableToday;
             _claimLabel.text = _canClaimLogin
-                ? Format(Lookup(OpsContent.DailyLoginClaim), Money(login.TodayRewardMinor, state, culture))
+                ? Format(Lookup(OpsContent.DailyLoginClaim), Money(login.TodayRewardMinor, state, culture) + (login.TodayGold > 0 ? " + " + MapPackCopy.Gold(login.TodayGold) : string.Empty))
                 : Lookup(OpsContent.DailyLoginClaimed);
             var claimFace = _claim.GetComponent<UiButtonFace>();
             if (_canClaimLogin && !_pending)
@@ -720,6 +728,13 @@ namespace LogistiCore.UI
                 var check = Mathf.Min(local.width * 0.5f, local.height - local.height * 0.08f - line * 2f, m.Canvas(18f));
                 Foot(tile.Check.rectTransform, check, local.height * 0.1f);
                 Foot(tile.Special.rectTransform, check, local.height * 0.1f);
+                tile.Gold.fontSize = m.CanvasFont(DailyLayout.ButtonPoints);
+                var goldText = tile.Gold.text.Length > 0 ? tile.Gold.preferredWidth + 1f : 1f;
+                Foot(tile.GoldSign.rectTransform, check, local.height * 0.1f);
+                Foot(tile.Gold.rectTransform, check, local.height * 0.1f);
+                tile.Gold.rectTransform.sizeDelta = new Vector2(goldText, Mathf.Max(1f, check));
+                tile.GoldSign.rectTransform.anchoredPosition += new Vector2(-(goldText + 3f) * 0.5f, 0f);
+                tile.Gold.rectTransform.anchoredPosition += new Vector2((check + 3f) * 0.5f, 0f);
             }
 
             PlaceLocal((RectTransform)_claim.transform, Local(m.Claim));
@@ -923,6 +938,10 @@ namespace LogistiCore.UI
             tile.Check.gameObject.SetActive(false);
             tile.Special = Icon(tile.Rect, "Special", UiIcons.Daily, MapHudPalette.Cyan);
             tile.Special.gameObject.SetActive(false);
+            tile.GoldSign = MapPackWidgets.Gold(tile.Rect, "GoldSign", 0f, 0f, 18f, 1f);
+            tile.GoldSign.gameObject.SetActive(false);
+            tile.Gold = Line(tile.Rect, "Gold", FontStyle.Bold, MapHudPalette.Amber);
+            tile.Gold.verticalOverflow = VerticalWrapMode.Overflow;
             tile.Rect.gameObject.SetActive(false);
             return tile;
         }

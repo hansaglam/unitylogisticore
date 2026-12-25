@@ -8,8 +8,9 @@ namespace LogistiCore.Backend
     /// </summary>
     public readonly struct ClientClaimReward
     {
-        public ClientClaimReward(string rewardMinor, string currency, int scale, int rewardXp, int xp, int level)
+        public ClientClaimReward(string rewardMinor, string currency, int scale, int rewardXp, int xp, int level, int gold = 0)
         {
+            Gold = gold < 0 ? 0 : gold;
             RewardMinor = rewardMinor ?? "";
             Currency = currency ?? "";
             Scale = scale;
@@ -30,6 +31,9 @@ namespace LogistiCore.Backend
 
         /// <summary>The company's level after the claim; -1 when absent.</summary>
         public int Level { get; }
+
+        /// <summary>The claim's <c>altin</c>; 0 when the result carries none.</summary>
+        public int Gold { get; }
 
         public bool HasMoney => RewardMinor.Length > 0 && ClientMoney.TryValidate(RewardMinor, Currency, Scale);
     }
@@ -67,7 +71,8 @@ namespace LogistiCore.Backend
                 scale,
                 NonNegative(ClientValue.Get(map, "rewardXp")),
                 NonNegative(ClientValue.Get(map, "xp")),
-                Positive(ClientValue.Get(map, "level")));
+                Positive(ClientValue.Get(map, "level")),
+                NonNegative(ClientValue.Get(map, "altin")));
             return true;
         }
 

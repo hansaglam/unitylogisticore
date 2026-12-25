@@ -16,7 +16,8 @@ namespace LogistiCore.Map
         Level = 1,
         Funds = 2,
         Offline = 3,
-        Failed = 4
+        Failed = 4,
+        Gold = 5
     }
 
     public static class MapCityUnlockCopy
@@ -32,6 +33,8 @@ namespace LogistiCore.Map
                     return MapCityUnlockRefusal.Level;
                 case "INSUFFICIENT_FUNDS":
                     return MapCityUnlockRefusal.Funds;
+                case "INSUFFICIENT_GOLD":
+                    return MapCityUnlockRefusal.Gold;
             }
 
             return outcome.LiveHold || outcome.Fault == ClientCallableFault.NetworkUnavailable
@@ -121,6 +124,12 @@ namespace LogistiCore.Map
         /// <summary>Test seam: the command. The game sends <see cref="MapCityCommands.UnlockCity"/>.</summary>
         internal Action<string, Action<MapCityCommandOutcome>> Send = MapCityCommands.UnlockCity;
 
+        /// <summary>
+        /// Opening with Gold (unlockCity <c>payWith:"gold"</c>). Not wired yet (sales plan, step 4): without it Confirm sends
+        /// nothing, and without a store read the dialog never opens for Gold.
+        /// </summary>
+        internal Action<string, Action<MapCityCommandOutcome>> SendGold;
+
         /// <summary>Test seam: the Effects quality the celebration reads (the game: Settings → Effects).</summary>
         internal Func<FacilityEffectsQuality> Quality;
 
@@ -138,6 +147,7 @@ namespace LogistiCore.Map
         Phase _phase;
         string _cityId = string.Empty;
         ClientCityTerms _terms;
+        bool _byGold;
         string _currency = "LGC";
         int _scale = 2;
         string _statusLine = string.Empty;
@@ -160,17 +170,19 @@ namespace LogistiCore.Map
         internal UiCelebration Celebration => _celebration;
 
         /// <summary>Opens the confirmation for a locked city of the backend's city state; false when it is not locked.</summary>
-        public static MapCityUnlockDialog Open(Transform anchor, string cityId)
+        public static MapCityUnlockDialog Open(Transform anchor, string cityId, bool byGold = false)
         {
             var cities = MapCityStore.Current;
             if (!MapCityUnlockCopy.IsLocked(cities, cityId, out var terms) || !terms.HasPrice)
                 return null;
-            if (MapCityUnlockCopy.BelowLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level, terms.RequiredLevel))
+            // The level is the LGC price's alone (CITY_UNLOCK_CONTRACT).
+            if (byGold ? !MapPackShopStore.Current.Ready : MapCityUnlockCopy.BelowLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level, terms.RequiredLevel))
                 return null;
             var dialog = AccountOverlay.FindOrCreate<MapCityUnlockDialog>(anchor, ObjectName);
             if (dialog == null)
                 return null;
             dialog._cityId = cityId;
+            dialog._byGold = byGold;
             dialog._terms = terms;
             dialog._currency = cities.State != null ? cities.State.Currency : "LGC";
             dialog._scale = cities.State != null ? cities.State.Scale : 2;
@@ -213,14 +225,15 @@ namespace LogistiCore.Map
                 return;
             }
 
-            if (_phase != Phase.Confirming || Send == null)
+            var send = _byGold ? SendGold : Send;
+            if (_phase != Phase.Confirming || send == null)
                 return;
             _phase = Phase.Sending;
             _statusLine = string.Empty;
             Paint();
             var cityId = _cityId;
             var terms = _terms;
-            Send(cityId, outcome => OnSent(cityId, terms, outcome));
+            send(cityId, outcome => OnSent(cityId, terms, outcome));
         }
 
         void OnSent(string cityId, ClientCityTerms terms, MapCityCommandOutcome outcome)
@@ -232,7 +245,7 @@ namespace LogistiCore.Map
                 _phase = Phase.Done;
                 _statusLine = string.Empty;
                 // MapCityCommands has asked for the city state and the balance again.
-                var price = outcome.Unlock != null && outcome.Unlock.PriceMinor.Length > 0 ? outcome.Unlock.PriceMinor : terms.PriceMinor;
+                var price = _byGold ? "0" : outcome.Unlock != null && outcome.Unlock.PriceMinor.Length > 0 ? outcome.Unlock.PriceMinor : terms.PriceMinor;
                 AppAnalytics.Events.CityUnlocked(cityId, terms.Ring, price, false);
                 Paint();
                 Celebrate();
@@ -255,6 +268,9 @@ namespace LogistiCore.Map
                     break;
                 case MapCityUnlockRefusal.Funds:
                     _statusLine = Lookup(OpsContent.CityUnlockFunds);
+                    break;
+                case MapCityUnlockRefusal.Gold:
+                    _statusLine = Lookup(OpsContent.CityUnlockGoldShort);
                     break;
                 case MapCityUnlockRefusal.Offline:
                     _statusLine = Lookup(OpsContent.HqOffline);
@@ -323,7 +339,10 @@ namespace LogistiCore.Map
 
             _title.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockTitle), name);
             _title.color = UiType.PanelTitle.Color;
-            var body = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBody), Money(_terms.PriceMinor));
+            var shop = MapPackShopStore.Current;
+            var body = _byGold
+                ? OverlayWidgets.Format(Lookup(OpsContent.CityGoldBody), MapPackCopy.Gold(shop.CityGoldPrice), MapPackCopy.Gold(shop.GoldBalance))
+                : OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBody), Money(_terms.PriceMinor));
             if (_terms.HasFirstDeliveryBonus)
                 body += " " + OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBonus), Money(_terms.FirstDeliveryBonusMinor));
             _body.text = body;

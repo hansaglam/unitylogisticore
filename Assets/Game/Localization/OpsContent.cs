@@ -701,6 +701,40 @@ namespace LogistiCore.Localization
         public const string StoreBadge = "ops.store.badge";
         public const string StoreForYou = "ops.store.for_you";
         public const string StoreOnce = "ops.store.once";
+        public const string StoreOwned = "ops.store.owned";
+        public const string StoreOwnedLine = "ops.store.owned.line";
+        public const string StoreRestoredLine = "ops.store.restored.line";
+        public const string StoreRefundedLine = "ops.store.refunded.line";
+        public const string StoreVerifying = "ops.store.verifying";
+        public const string StoreVerifyingLine = "ops.store.verifying.line";
+        public const string StorePending = "ops.store.pending";
+        public const string StorePendingLine = "ops.store.pending.line";
+        public const string StoreNoPrice = "ops.store.no_price";
+        public const string StoreNoPriceLine = "ops.store.no_price.line";
+        public const string StoreDeducted = "ops.store.deducted";
+        public const string StoreCityOpened = "ops.store.city.opened";
+        public const string StoreCityPaid = "ops.store.city.paid";
+        public const string StoreGoldNothing = "ops.store.gold.nothing";
+        public const string StoreGoldCovers = "ops.store.gold.covers";
+        public const string StoreError = "ops.store.error";
+        public const string StoreRefundPack = "ops.store.refund.pack";
+        public const string StoreRefundGold = "ops.store.refund.gold";
+        public const string StoreRefundCity = "ops.store.refund.city";
+        public const string StoreRefundCities = "ops.store.refund.cities";
+        public const string StoreRefundOwed = "ops.store.refund.owed";
+        public const string StoreDonePack = "ops.store.done.pack";
+        public const string StoreDoneGold = "ops.store.done.gold";
+        public const string StoreDoneCity = "ops.store.done.city";
+        public const string StoreDoneCities = "ops.store.done.cities";
+        public const string StoreDoneMap = "ops.store.done.map";
+        public const string StoreGuestTitle = "ops.store.guest.title";
+        public const string StoreGuestBody = "ops.store.guest.body";
+        public const string StoreGuestGold = "ops.store.guest.gold";
+        public const string StoreGuestLink = "ops.store.guest.link";
+        public const string StoreGuestBuy = "ops.store.guest.buy";
+        public const string StoreDeleteWarning = "ops.store.delete_warning";
+        public const string CityGoldBody = "ops.city.gold_body";
+        public const string CityUnlockGoldShort = "ops.city.unlock.gold_short";
         public const string StoreCityOpens = "ops.store.city.opens";
         public const string StoreCityIsOpen = "ops.store.city.is_open";
         public const string StoreCityByGold = "ops.store.city.by_gold";
@@ -1391,6 +1425,40 @@ namespace LogistiCore.Localization
             StoreBadge,
             StoreForYou,
             StoreOnce,
+            StoreOwned,
+            StoreOwnedLine,
+            StoreRestoredLine,
+            StoreRefundedLine,
+            StoreVerifying,
+            StoreVerifyingLine,
+            StorePending,
+            StorePendingLine,
+            StoreNoPrice,
+            StoreNoPriceLine,
+            StoreDeducted,
+            StoreCityOpened,
+            StoreCityPaid,
+            StoreGoldNothing,
+            StoreGoldCovers,
+            StoreError,
+            StoreRefundPack,
+            StoreRefundGold,
+            StoreRefundCity,
+            StoreRefundCities,
+            StoreRefundOwed,
+            StoreDonePack,
+            StoreDoneGold,
+            StoreDoneCity,
+            StoreDoneCities,
+            StoreDoneMap,
+            StoreGuestTitle,
+            StoreGuestBody,
+            StoreGuestGold,
+            StoreGuestLink,
+            StoreGuestBuy,
+            StoreDeleteWarning,
+            CityGoldBody,
+            CityUnlockGoldShort,
             StoreCityOpens,
             StoreCityIsOpen,
             StoreCityByGold,
@@ -2074,6 +2142,40 @@ namespace LogistiCore.Localization
             new Line(StoreGoldAmount, "{0} Gold", "{0} Altın", "{0} Gold"),
             new Line(StoreGoldUse, "{0} Gold opens any locked city", "{0} Altın bir kilitli şehri açar", "{0} Gold öffnen eine gesperrte Stadt"),
             new Line(StoreBadge, "Badge", "Rozet", "Abzeichen"),
+            new Line(StoreOwned, "Yours", "Senin", "Gekauft"),
+            new Line(StoreOwnedLine, "This pack is yours", "Bu paket senin", "Dieses Paket gehört dir"),
+            new Line(StoreRestoredLine, "Restored · LGC and Gold are not given again", "Geri yüklendi · LGC ve Altın yeniden verilmez", "Wiederhergestellt · LGC und Gold gibt es nicht erneut"),
+            new Line(StoreRefundedLine, "Refunded · you can buy it again", "İade edildi · yeniden alabilirsin", "Erstattet · du kannst es erneut kaufen"),
+            new Line(StoreVerifying, "Checking", "Doğrulanıyor", "Wird geprüft"),
+            new Line(StoreVerifyingLine, "Your payment is being checked, it takes a few seconds", "Ödemen doğrulanıyor, birkaç saniye sürer", "Deine Zahlung wird geprüft, das dauert einige Sekunden"),
+            new Line(StorePending, "Pending", "Onay bekliyor", "Ausstehend"),
+            new Line(StorePendingLine, "It arrives by itself once the payment is approved", "Ödemen onaylanınca kendiliğinden gelir", "Kommt von selbst, sobald die Zahlung freigegeben ist"),
+            new Line(StoreNoPrice, "No price", "Fiyat yok", "Kein Preis"),
+            new Line(StoreNoPriceLine, "The store gave no price, try again a little later", "Mağazadan fiyat gelmedi, biraz sonra yeniden dene", "Der Store nennt keinen Preis, versuch es später erneut"),
+            new Line(StoreDeducted, "Total · {0} off for a refund", "Toplam · iadeden {0} düşüldü", "Gesamt · {0} Abzug (Erstattung)"),
+            new Line(StoreCityOpened, "Opened", "Açıldı", "Geöffnet"),
+            new Line(StoreCityPaid, "Paid out", "Karşılığı verildi", "Gutgeschrieben"),
+            new Line(StoreGoldNothing, "Every city is open, you need no more Gold", "Bütün şehirler açık, Altına gerek kalmadı", "Alle Städte sind offen, du brauchst kein Gold mehr"),
+            new Line(StoreGoldCovers, "Your Gold is enough for every city left", "Altının kalan bütün şehirlere yetiyor", "Dein Gold reicht für alle übrigen Städte"),
+            new Line(StoreError, "The packs could not be loaded", "Paketler yüklenemedi", "Pakete konnten nicht geladen werden"),
+            new Line(StoreRefundPack, "{0} was refunded.", "{0} iade edildi.", "Die {0} wurde erstattet."),
+            new Line(StoreRefundGold, "A Gold purchase was refunded.", "Bir Altın alımın iade edildi.", "Ein Goldkauf wurde erstattet."),
+            new Line(StoreRefundCity, "{0} city is locked again.", "{0} şehir yeniden kilitlendi.", "{0} Stadt ist wieder gesperrt."),
+            new Line(StoreRefundCities, "{0} cities are locked again.", "{0} şehir yeniden kilitlendi.", "{0} Städte sind wieder gesperrt."),
+            new Line(StoreRefundOwed, "{0} comes off your next purchase.", "{0} sonraki alımından düşülecek.", "{0} werden beim nächsten Kauf abgezogen."),
+            new Line(StoreDonePack, "The {0} is yours!", "{0} senin!", "Die {0} gehört dir!"),
+            new Line(StoreDoneGold, "Your Gold is here!", "Altının geldi!", "Dein Gold ist da!"),
+            new Line(StoreDoneCity, "{0} new city", "{0} yeni şehir", "{0} neue Stadt"),
+            new Line(StoreDoneCities, "{0} new cities", "{0} yeni şehir", "{0} neue Städte"),
+            new Line(StoreDoneMap, "See on the map", "Haritada gör", "Auf der Karte zeigen"),
+            new Line(StoreGuestTitle, "You are playing as a guest", "Misafir oynuyorsun", "Du spielst als Gast"),
+            new Line(StoreGuestBody, "If you change phones, your company stays behind. Link your account and it comes with you.", "Telefonun değişirse şirketin gelmez. Hesabını bağlarsan seninle gelir.", "Bei einem neuen Handy bleibt deine Firma zurück. Verbinde dein Konto, dann kommt sie mit."),
+            new Line(StoreGuestGold, "Gold cannot be restored.", "Altın geri yüklenmez.", "Gold lässt sich nicht wiederherstellen."),
+            new Line(StoreGuestLink, "Link my account first", "Önce hesabımı bağla", "Erst Konto verbinden"),
+            new Line(StoreGuestBuy, "Buy as guest", "Misafir olarak al", "Als Gast kaufen"),
+            new Line(StoreDeleteWarning, "Your Gold and your purchases are deleted too, without a refund.", "Altının ve satın aldıkların da silinir, para iadesi yapılmaz.", "Auch dein Gold und deine Käufe werden gelöscht, ohne Erstattung."),
+            new Line(CityGoldBody, "Opens now for {0}, at any level. You have {1}.", "{0} ile hemen açılır, seviye şartı yok. Cüzdanında {1} var.", "Öffnet sofort für {0}, ohne Stufe. Du hast {1}."),
+            new Line(CityUnlockGoldShort, "You do not have enough Gold.", "Altının yetmiyor.", "Dein Gold reicht nicht."),
             new Line(StoreOnce, "Bought once · jobs from the new cities come one by one", "Bir kez alınır · Yeni şehirlerin işleri sırayla gelir", "Einmaliger Kauf · Aufträge aus neuen Städten folgen nach und nach"),
             new Line(StoreForYou, "With this pack", "Bu paketle", "Mit diesem Paket"),
             new Line(StoreCityOpens, "Opens", "Açılacak", "Wird geöffnet"),

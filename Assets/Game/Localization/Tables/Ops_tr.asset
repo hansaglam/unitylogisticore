@@ -2725,6 +2725,145 @@ MonoBehaviour:
     m_Localized: Kilitli
     m_Metadata:
       m_Items: []
+  - m_Id: 18161103692271616
+    m_Localized: Senin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826048
+    m_Localized: Bu paket senin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826049
+    m_Localized: "Geri y\xFCklendi \xB7 LGC ve Alt\u0131n yeniden verilmez"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826050
+    m_Localized: "\u0130ade edildi \xB7 yeniden alabilirsin"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826051
+    m_Localized: "Do\u011Frulan\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826052
+    m_Localized: "\xD6demen do\u011Frulan\u0131yor, birka\xE7 saniye s\xFCrer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826053
+    m_Localized: Onay bekliyor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826054
+    m_Localized: "\xD6demen onaylan\u0131nca kendili\u011Finden gelir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826055
+    m_Localized: Fiyat yok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826056
+    m_Localized: "Ma\u011Fazadan fiyat gelmedi, biraz sonra yeniden dene"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826057
+    m_Localized: "Toplam \xB7 iadeden {0} d\xFC\u015F\xFCld\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826058
+    m_Localized: "A\xE7\u0131ld\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826059
+    m_Localized: "Kar\u015F\u0131l\u0131\u011F\u0131 verildi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826060
+    m_Localized: "B\xFCt\xFCn \u015Fehirler a\xE7\u0131k, Alt\u0131na gerek kalmad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826061
+    m_Localized: "Alt\u0131n\u0131n kalan b\xFCt\xFCn \u015Fehirlere yetiyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826062
+    m_Localized: "Paketler y\xFCklenemedi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826063
+    m_Localized: '{0} iade edildi.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826064
+    m_Localized: "Bir Alt\u0131n al\u0131m\u0131n iade edildi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020352
+    m_Localized: "{0} \u015Fehir yeniden kilitlendi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020353
+    m_Localized: "{0} \u015Fehir yeniden kilitlendi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020354
+    m_Localized: "{0} sonraki al\u0131m\u0131ndan d\xFC\u015F\xFClecek."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020355
+    m_Localized: '{0} senin!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020356
+    m_Localized: "Alt\u0131n\u0131n geldi!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020357
+    m_Localized: "{0} yeni \u015Fehir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020358
+    m_Localized: "{0} yeni \u015Fehir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020359
+    m_Localized: "Haritada g\xF6r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020360
+    m_Localized: Misafir oynuyorsun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020361
+    m_Localized: "Telefonun de\u011Fi\u015Firse \u015Firketin gelmez. Hesab\u0131n\u0131
+      ba\u011Flarsan seninle gelir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020362
+    m_Localized: "Alt\u0131n geri y\xFCklenmez."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020363
+    m_Localized: "\xD6nce hesab\u0131m\u0131 ba\u011Fla"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020364
+    m_Localized: Misafir olarak al
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020365
+    m_Localized: "Alt\u0131n\u0131n ve sat\u0131n ald\u0131klar\u0131n da silinir,
+      para iadesi yap\u0131lmaz."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020366
+    m_Localized: "{0} ile hemen a\xE7\u0131l\u0131r, seviye \u015Fart\u0131 yok.
+      C\xFCzdan\u0131nda {1} var."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020367
+    m_Localized: "Alt\u0131n\u0131n yetmiyor."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

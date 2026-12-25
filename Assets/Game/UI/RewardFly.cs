@@ -109,7 +109,7 @@ namespace LogistiCore.UI
         /// the level badge when <paramref name="xp"/> (each only if its slot is on screen). Returns the pieces sent;
         /// 0 on Effects quality Low, where the slots simply show the new values.
         /// </summary>
-        public int Launch(RectTransform source, bool money, bool xp)
+        public int Launch(RectTransform source, bool money, bool xp, bool gold = false)
         {
             Build();
             var quality = UiFeel.Read(ref _effects);
@@ -120,7 +120,10 @@ namespace LogistiCore.UI
             var xpTarget = Target(levelSlot, "LevelBadge");
             var coins = moneyTarget != null ? UiFeel.Coins(quality) : 0;
             var marks = xpTarget != null ? UiFeel.XpPieces(quality) : 0;
-            if (source == null || coins + marks == 0)
+            // Gold bars fly in the XP marks' share of the pool: a purchase brings no XP.
+            var goldTarget = gold && marks == 0 ? Target(FindSlot(root, MapTopHud.GoldRootName), null) : null;
+            var bars = goldTarget != null ? UiFeel.XpPieces(quality) : 0;
+            if (source == null || coins + marks + bars == 0)
             {
                 if (money)
                     UiSoundPlayer.Play(this, UiSoundCue.CoinsLand);
@@ -137,6 +140,8 @@ namespace LogistiCore.UI
                 AddPieces(from, moneyTarget, coins, true);
             if (marks > 0)
                 AddPieces(from, xpTarget, marks, false);
+            if (bars > 0)
+                AddPieces(from, goldTarget, bars, false, true);
 
             var seconds = FlightSeconds + StaggerSeconds * _count + 0.15f;
             if (_moneyMotion != null)
@@ -253,12 +258,12 @@ namespace LogistiCore.UI
             }
         }
 
-        void AddPieces(Vector2 from, RectTransform target, int count, bool money)
+        void AddPieces(Vector2 from, RectTransform target, int count, bool money, bool gold = false)
         {
             var end = LocalCenter(target);
             var size = PieceSize(target);
-            var sprite = UiIcons.Get(money ? UiIcons.Gold : UiIcons.Score);
-            var ink = money ? CoinInk : ShellPalette.Accent;
+            var sprite = gold ? GoldBar : UiIcons.Get(money ? UiIcons.Gold : UiIcons.Score);
+            var ink = gold ? Color.white : money ? CoinInk : ShellPalette.Accent;
             for (var n = 0; n < count && _count < MaxPieces; n++)
             {
                 var i = _count++;
@@ -275,6 +280,24 @@ namespace LogistiCore.UI
                 _images[i].sprite = sprite;
                 _images[i].color = ink;
                 piece.gameObject.SetActive(true);
+            }
+        }
+
+        static Sprite _goldBar;
+
+        /// <summary>The one Gold sign as a piece.</summary>
+        static Sprite GoldBar
+        {
+            get
+            {
+                var texture = MapPackPictures.Gold;
+                if (_goldBar == null && texture != null)
+                {
+                    _goldBar = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                    _goldBar.hideFlags = HideFlags.HideAndDontSave;
+                }
+
+                return _goldBar;
             }
         }
 

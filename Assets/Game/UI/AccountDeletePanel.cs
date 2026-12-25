@@ -149,6 +149,9 @@ namespace LogistiCore.UI
             _painted = LocaleService.CurrentCode;
             _title.text = Text(ShellContent.DeleteTitle);
             _body.text = Text(ShellContent.DeleteBody);
+            // Gold and store purchases go with the account, and the store gives no money back for it (STORE_PURCHASE_CONTRACT §8).
+            if (MapPackShopStore.Current.HasPurchases)
+                _body.text += " " + FacilityHud.Lookup(OpsContent.Table, OpsContent.StoreDeleteWarning);
             _guest.text = Text(ShellContent.DeleteGuest);
             _prompt.text = OverlayWidgets.Format(Text(ShellContent.DeletePrompt), Word);
             _confirmLabel.text = Text(ShellContent.DeleteConfirm);

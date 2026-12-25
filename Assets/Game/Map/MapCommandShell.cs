@@ -663,6 +663,15 @@ namespace LogistiCore.Map
             _management.Fleet.OpenPack(packId);
         }
 
+        /// <summary>The city panel's Gold price with too little Gold in the wallet: the Shop at its Gold.</summary>
+        public void OpenGold()
+        {
+            OpenManagement(MapModule.Fleet);
+            SetManagementExpanded(true);
+            if (_management != null && _management.Fleet != null)
+                _management.Fleet.OpenShop(MapFleetView.GoldPart);
+        }
+
         public void OpenJobsFromStrip()
         {
             if (!MapOperationStrip.Current.CanOpenJobs)
@@ -1492,7 +1501,7 @@ namespace LogistiCore.Map
             section.verticalOverflow = VerticalWrapMode.Overflow;
             _prompt = Line(_context, "Prompt", UiFonts.Regular, FontStyle.Normal, UiType.Secondary.Color);
             _cityName = Line(_context, "CityName", UiFonts.SemiBold, FontStyle.Normal, UiType.CityName.Color);
-            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer, () => OpenManagement(MapModule.Jobs), OpenPack);
+            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer, () => OpenManagement(MapModule.Jobs), OpenPack, OpenGold);
             _section = section;
             _close = ActionButton(_context, "Close", font, out var closeLabel);
             HideHomeLabel(closeLabel);

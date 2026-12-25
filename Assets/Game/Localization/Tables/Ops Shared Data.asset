@@ -2695,6 +2695,142 @@ MonoBehaviour:
     m_Key: ops.city.locked_plain
     m_Metadata:
       m_Items: []
+  - m_Id: 18161103692271616
+    m_Key: ops.store.owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826048
+    m_Key: ops.store.owned.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826049
+    m_Key: ops.store.restored.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826050
+    m_Key: ops.store.refunded.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826051
+    m_Key: ops.store.verifying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826052
+    m_Key: ops.store.verifying.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826053
+    m_Key: ops.store.pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826054
+    m_Key: ops.store.pending.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826055
+    m_Key: ops.store.no_price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826056
+    m_Key: ops.store.no_price.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826057
+    m_Key: ops.store.deducted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826058
+    m_Key: ops.store.city.opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826059
+    m_Key: ops.store.city.paid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826060
+    m_Key: ops.store.gold.nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826061
+    m_Key: ops.store.gold.covers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826062
+    m_Key: ops.store.error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826063
+    m_Key: ops.store.refund.pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826064
+    m_Key: ops.store.refund.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020352
+    m_Key: ops.store.refund.city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020353
+    m_Key: ops.store.refund.cities
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020354
+    m_Key: ops.store.refund.owed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020355
+    m_Key: ops.store.done.pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020356
+    m_Key: ops.store.done.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020357
+    m_Key: ops.store.done.city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020358
+    m_Key: ops.store.done.cities
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020359
+    m_Key: ops.store.done.map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020360
+    m_Key: ops.store.guest.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020361
+    m_Key: ops.store.guest.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020362
+    m_Key: ops.store.guest.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020363
+    m_Key: ops.store.guest.link
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020364
+    m_Key: ops.store.guest.buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020365
+    m_Key: ops.store.delete_warning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020366
+    m_Key: ops.city.gold_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020367
+    m_Key: ops.city.unlock.gold_short
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

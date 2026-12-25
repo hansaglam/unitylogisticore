@@ -91,6 +91,71 @@ namespace LogistiCore.EditorTools
             };
         }
 
+        /// <summary>The sample in another state: "owned", "restored", "refunded", "deducted", "verifying", "pending", "noprice", "nothing", "covers", "refund", "goldrefund", "error"; anything else is <see cref="Sample"/>.</summary>
+        public static MapPackShopSnapshot State(string name)
+        {
+            var shop = Sample();
+            var sea = shop.Packs[1];
+            var land = shop.Packs[2];
+            switch (name)
+            {
+                case "owned":
+                    sea.State = land.State = MapPackState.Owned;
+                    break;
+                case "restored":
+                    land.State = MapPackState.Owned;
+                    land.Restored = true;
+                    break;
+                case "refunded":
+                    sea.State = MapPackState.Refunded;
+                    break;
+                case "deducted":
+                    sea.State = MapPackState.Refunded;
+                    sea.DeductionMinor = "1200000";
+                    sea.DeductionGold = 10;
+                    sea.TotalMinor = "1920000";
+                    sea.TotalGold = 20;
+                    break;
+                case "verifying":
+                case "pending":
+                    shop.PurchaseProductId = sea.ProductId;
+                    shop.Purchase = name == "pending" ? MapPurchasePhase.Pending : MapPurchasePhase.Verifying;
+                    break;
+                case "noprice":
+                    foreach (var pack in shop.Packs)
+                        pack.Price = "";
+                    foreach (var product in shop.Products)
+                        product.Price = "";
+                    break;
+                case "nothing":
+                case "covers":
+                    foreach (var product in shop.Products)
+                        product.Sale = name == "covers" ? MapGoldSale.CoversAll : MapGoldSale.NothingToOpen;
+                    break;
+                case "refund":
+                    shop.Refund = new MapStoreRefund { PackId = sea.PackId, ClosedCities = 4, OwedMinor = "1200000", OwedGold = 10 };
+                    break;
+                case "goldrefund":
+                    shop.Refund = new MapStoreRefund { ClosedCities = 2 };
+                    break;
+                case "error":
+                    return new MapPackShopSnapshot { Status = MapPackShopStatus.Error };
+            }
+
+            return shop;
+        }
+
+        /// <summary>What the celebration shows after "sea", "land" or a Gold purchase.</summary>
+        public static MapPackGrant Grant(string name)
+        {
+            switch (name)
+            {
+                case "sea": return new MapPackGrant { PackId = "karadeniz_hatti_v1", OpenedCities = 4, LgcMinor = "3120000", Gold = 30 };
+                case "land": return new MapPackGrant { PackId = "anadolu_hatti_v1", OpenedCities = 10, LgcMinor = "3000000", HasBadge = true };
+                default: return new MapPackGrant { Gold = 50 };
+            }
+        }
+
         static MapPackCity[] Opens(params string[] cityIds)
         {
             var cities = new MapPackCity[cityIds.Length];

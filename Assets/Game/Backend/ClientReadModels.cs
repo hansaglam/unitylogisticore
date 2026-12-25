@@ -27,7 +27,8 @@ namespace LogistiCore.Backend
             bool economyReady,
             ClientCompanyScore companyScore = default,
             string foundedAt = "",
-            ClientFounder founder = default)
+            ClientFounder founder = default,
+            string packBadgeId = "")
         {
             HasCompany = hasCompany;
             CompanyId = companyId ?? "";
@@ -37,6 +38,7 @@ namespace LogistiCore.Backend
             CompanyScore = companyScore;
             FoundedAt = foundedAt ?? "";
             Founder = founder;
+            PackBadgeId = packBadgeId ?? "";
         }
 
         public bool HasCompany { get; }
@@ -57,6 +59,9 @@ namespace LogistiCore.Backend
         /// <summary>getMyCompanyState <c>founder</c>; <c>Present</c> only for a player of the first game who got the reward.</summary>
         public ClientFounder Founder { get; }
 
+        /// <summary>getMyCompanyState <c>packBadge.badgeId</c>; empty without an active pack that has a badge.</summary>
+        public string PackBadgeId { get; }
+
         /// <summary>The founding instant in UTC; false when <see cref="FoundedAt"/> is empty.</summary>
         public bool TryGetFoundedUtc(out System.DateTime utc)
         {
@@ -67,8 +72,9 @@ namespace LogistiCore.Backend
     /// <summary>The Founder reward as the backend paid it (COMPANY_CONTRACT <c>founder</c>). Display only.</summary>
     public readonly struct ClientFounder
     {
-        public ClientFounder(string grantedAt, string amountMinor, string currency, int scale)
+        public ClientFounder(string grantedAt, string amountMinor, string currency, int scale, int gold = 0)
         {
+            Gold = gold;
             GrantedAt = grantedAt;
             AmountMinor = amountMinor;
             Currency = currency;
@@ -76,6 +82,9 @@ namespace LogistiCore.Backend
         }
 
         public bool Present => !string.IsNullOrEmpty(GrantedAt);
+
+        /// <summary>The reward's Gold; 0 when the backend sent none.</summary>
+        public int Gold { get; }
         public string GrantedAt { get; }
         public string AmountMinor { get; }
         public string Currency { get; }
@@ -874,7 +883,10 @@ namespace LogistiCore.Backend
             if (!TryUtcInstant(founded, out _))
                 founded = "";
             TryFounder(ClientValue.Get(map, "founder"), out var founder);
-            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded, founder);
+            var badge = "";
+            if (ClientValue.TryMap(ClientValue.Get(map, "packBadge"), out var badgeMap))
+                ClientValue.TryString(ClientValue.Get(badgeMap, "badgeId"), out badge);
+            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded, founder, badge);
             return true;
         }
 
@@ -889,7 +901,9 @@ namespace LogistiCore.Backend
                 || !ClientValue.TryString(ClientValue.Get(map, "currency"), out var currency) || currency.Length == 0
                 || !ClientValue.TryInt(ClientValue.Get(map, "scale"), out var scale) || scale < 0)
                 return false;
-            founder = new ClientFounder(grantedAt, amount, currency, scale);
+            if (!ClientValue.TryInt(ClientValue.Get(map, "gold"), out var gold) || gold < 0)
+                gold = 0;
+            founder = new ClientFounder(grantedAt, amount, currency, scale, gold);
             return true;
         }
 

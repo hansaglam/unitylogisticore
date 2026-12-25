@@ -2715,6 +2715,143 @@ MonoBehaviour:
     m_Localized: Gesperrt
     m_Metadata:
       m_Items: []
+  - m_Id: 18161103692271616
+    m_Localized: Gekauft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826048
+    m_Localized: "Dieses Paket geh\xF6rt dir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826049
+    m_Localized: "Wiederhergestellt \xB7 LGC und Gold gibt es nicht erneut"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826050
+    m_Localized: "Erstattet \xB7 du kannst es erneut kaufen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826051
+    m_Localized: "Wird gepr\xFCft"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826052
+    m_Localized: "Deine Zahlung wird gepr\xFCft, das dauert einige Sekunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826053
+    m_Localized: Ausstehend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826054
+    m_Localized: Kommt von selbst, sobald die Zahlung freigegeben ist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826055
+    m_Localized: Kein Preis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826056
+    m_Localized: "Der Store nennt keinen Preis, versuch es sp\xE4ter erneut"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826057
+    m_Localized: "Gesamt \xB7 {0} Abzug (Erstattung)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826058
+    m_Localized: "Ge\xF6ffnet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826059
+    m_Localized: Gutgeschrieben
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826060
+    m_Localized: "Alle St\xE4dte sind offen, du brauchst kein Gold mehr"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826061
+    m_Localized: "Dein Gold reicht f\xFCr alle \xFCbrigen St\xE4dte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826062
+    m_Localized: Pakete konnten nicht geladen werden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826063
+    m_Localized: Die {0} wurde erstattet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826064
+    m_Localized: Ein Goldkauf wurde erstattet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020352
+    m_Localized: '{0} Stadt ist wieder gesperrt.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020353
+    m_Localized: "{0} St\xE4dte sind wieder gesperrt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020354
+    m_Localized: "{0} werden beim n\xE4chsten Kauf abgezogen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020355
+    m_Localized: "Die {0} geh\xF6rt dir!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020356
+    m_Localized: Dein Gold ist da!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020357
+    m_Localized: '{0} neue Stadt'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020358
+    m_Localized: "{0} neue St\xE4dte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020359
+    m_Localized: Auf der Karte zeigen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020360
+    m_Localized: Du spielst als Gast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020361
+    m_Localized: "Bei einem neuen Handy bleibt deine Firma zur\xFCck. Verbinde dein
+      Konto, dann kommt sie mit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020362
+    m_Localized: "Gold l\xE4sst sich nicht wiederherstellen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020363
+    m_Localized: Erst Konto verbinden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020364
+    m_Localized: Als Gast kaufen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020365
+    m_Localized: "Auch dein Gold und deine K\xE4ufe werden gel\xF6scht, ohne Erstattung."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020366
+    m_Localized: "\xD6ffnet sofort f\xFCr {0}, ohne Stufe. Du hast {1}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020367
+    m_Localized: Dein Gold reicht nicht.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

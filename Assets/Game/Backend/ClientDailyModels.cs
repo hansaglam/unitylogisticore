@@ -136,14 +136,18 @@ namespace LogistiCore.Backend
     /// <summary>One day of the 7-day login table (§5 <c>login.rewards[]</c>).</summary>
     public readonly struct ClientLoginReward
     {
-        public ClientLoginReward(int day, string rewardMinor)
+        public ClientLoginReward(int day, string rewardMinor, int gold = 0)
         {
+            Gold = gold < 0 ? 0 : gold;
             Day = day;
             RewardMinor = rewardMinor ?? "";
         }
 
         public int Day { get; }
         public string RewardMinor { get; }
+
+        /// <summary>The day's <c>altin</c>; 0 on a day without Gold.</summary>
+        public int Gold { get; }
     }
 
     /// <summary>
@@ -176,6 +180,9 @@ namespace LogistiCore.Backend
         public int TodayDay { get; }
         public string TodayRewardMinor { get; }
         public ClientLoginReward[] Rewards { get; }
+
+        /// <summary>The Gold today's reward brings, from the backend's own table.</summary>
+        public int TodayGold => Rewards != null && TodayDay >= 1 && TodayDay <= Rewards.Length ? Rewards[TodayDay - 1].Gold : 0;
 
         /// <summary>
         /// True when the backend's state marks streak day <paramref name="day"/> (1..7) as collected in the
@@ -352,7 +359,8 @@ namespace LogistiCore.Backend
                 var minor = ClientValue.Get(row, "rewardMinor") as string ?? "";
                 if (!ClientMoney.TryValidate(minor, currency, scale))
                     return false;
-                rewards[i] = new ClientLoginReward(day, minor);
+                ClientValue.TryInt(ClientValue.Get(row, "altin"), out var gold);
+                rewards[i] = new ClientLoginReward(day, minor, gold);
             }
 
             login = new ClientDailyLogin(streak, claimedToday, claimable && !claimedToday, today, todayReward, rewards);

@@ -31,6 +31,8 @@ namespace LogistiCore.UI
         RectTransform _demoPlate;
         Text _demo;
         Text _amount;
+        RawImage _goldSign;
+        Text _gold;
         Text _body;
         Button _start;
         float _unit;
@@ -44,6 +46,7 @@ namespace LogistiCore.UI
         public string TitleText => _title.text;
         public string AmountText => _amount.text;
         public string BodyText => _body.text;
+        public string GoldText => _gold.text;
         internal RectTransform CardRect => _card;
         internal Text Body => _body;
         internal Text[] Texts => GetComponentsInChildren<Text>(false);
@@ -134,7 +137,10 @@ namespace LogistiCore.UI
             _demo.text = FounderWelcome.Demo ? Line(OpsContent.FacilityDemo) : "";
             _demoPlate.gameObject.SetActive(_demo.text.Length > 0);
             _amount.text = money;
-            _body.text = OverlayWidgets.Format(Line(OpsContent.FounderBody), money);
+            // The Gold is the server's too; without it the card says what it said before.
+            _gold.text = founder.Gold > 0 ? MapPackCopy.Gold(founder.Gold) : "";
+            _goldSign.gameObject.SetActive(_gold.text.Length > 0);
+            _body.text = OverlayWidgets.Format(Line(OpsContent.FounderBody), _gold.text.Length > 0 ? money + ", " + _gold.text : money);
             var start = _start.GetComponent<UiButtonFace>();
             start.Enable();
             start.Label.text = Line(OpsContent.FounderStart);
@@ -158,7 +164,22 @@ namespace LogistiCore.UI
             Set(_demoPlate, Width - Pad - badge, Pad + (TitleHeight - UiMetrics.BadgeHeight) * 0.5f, badge, UiMetrics.BadgeHeight);
             Set(_title.rectTransform, titleX, Pad, Width - Pad - badge - titleX - (badge > 0f ? UiMetrics.Edge : 0f), TitleHeight);
             var y = Pad + TitleHeight + 6f;
-            Set(_amount.rectTransform, Pad, y, inner, AmountHeight);
+            if (_gold.text.Length > 0)
+            {
+                // "15.000 LGC  [bar] 50 Altın" on one line.
+                const float sign = 30f;
+                var moneyWidth = Mathf.Ceil(_amount.preferredWidth / _unit) + 1f;
+                Set(_amount.rectTransform, Pad, y, moneyWidth, AmountHeight);
+                var x = Pad + moneyWidth + 16f;
+                Set(_goldSign.rectTransform, x, y + (AmountHeight - sign) * 0.5f, sign, sign);
+                x += sign + 6f;
+                Set(_gold.rectTransform, x, y, Width - Pad - x, AmountHeight);
+            }
+            else
+            {
+                Set(_amount.rectTransform, Pad, y, inner, AmountHeight);
+            }
+
             y += AmountHeight + 4f;
             Set(_body.rectTransform, Pad, y, inner, 17f);
             var bodyHeight = Mathf.Ceil(_body.preferredHeight / _unit) + 2f;
@@ -210,6 +231,9 @@ namespace LogistiCore.UI
             OverlayWidgets.Stretch(_demo.rectTransform);
             _amount = UiGlass.Label(_card, "Amount", AmountStyle, u);
             _amount.alignment = TextAnchor.MiddleLeft;
+            _goldSign = MapPackWidgets.Gold(_card, "GoldSign", 0f, 0f, 30f, u);
+            _gold = UiGlass.Label(_card, "Gold", AmountStyle, u);
+            _gold.alignment = TextAnchor.MiddleLeft;
             _body = UiGlass.Label(_card, "Body", UiType.Body, u);
             _body.alignment = TextAnchor.UpperLeft;
             _body.horizontalOverflow = HorizontalWrapMode.Wrap;

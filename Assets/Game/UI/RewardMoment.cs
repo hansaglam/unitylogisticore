@@ -53,6 +53,9 @@ namespace LogistiCore.UI
         /// <summary>XP gained; -1 when unknown, 0 when none.</summary>
         public readonly int Xp;
 
+        /// <summary>Gold the claim brought; 0 when none.</summary>
+        public readonly int Gold;
+
         /// <summary>The new level of a level-up; -1 for a reward.</summary>
         public readonly int Level;
 
@@ -70,8 +73,10 @@ namespace LogistiCore.UI
             int xp,
             int level,
             RewardUnlock[] unlocks,
-            bool demo)
+            bool demo,
+            int gold = 0)
         {
+            Gold = gold;
             Kind = kind;
             Source = source;
             RewardMinor = rewardMinor ?? string.Empty;
@@ -83,10 +88,10 @@ namespace LogistiCore.UI
             IsDemo = demo;
         }
 
-        public static RewardMoment Reward(RewardSource source, string rewardMinor, string currency, int scale, int xp, bool demo = false)
+        public static RewardMoment Reward(RewardSource source, string rewardMinor, string currency, int scale, int xp, bool demo = false, int gold = 0)
         {
             var money = ClientMoney.TryValidate(rewardMinor, currency, scale) ? rewardMinor : string.Empty;
-            return new RewardMoment(RewardMomentKind.Reward, source, money, currency, scale, xp, -1, NoUnlocks, demo);
+            return new RewardMoment(RewardMomentKind.Reward, source, money, currency, scale, xp, -1, NoUnlocks, demo, gold);
         }
 
         public static RewardMoment LevelUp(int level, RewardUnlock[] unlocks, bool demo = false)
@@ -96,9 +101,10 @@ namespace LogistiCore.UI
 
         public bool HasMoney => RewardMinor.Length > 0;
         public bool HasXp => Xp > 0;
+        public bool HasGold => Gold > 0;
 
         /// <summary>A reward with neither money nor XP, or a level-up without a level: nothing to show.</summary>
-        public bool IsEmpty => Kind == RewardMomentKind.Reward ? !HasMoney && !HasXp && Source != RewardSource.Construction : Level <= 0;
+        public bool IsEmpty => Kind == RewardMomentKind.Reward ? !HasMoney && !HasXp && !HasGold && Source != RewardSource.Construction : Level <= 0;
 
         /// <summary>The Ops key of the popup's title.</summary>
         public string TitleKey
@@ -189,7 +195,8 @@ namespace LogistiCore.UI
                 reward.RewardMinor,
                 reward.Currency,
                 reward.Scale,
-                reward.RewardXp);
+                reward.RewardXp,
+                gold: reward.Gold);
             if (!moment.IsEmpty)
             {
                 into.Add(moment);

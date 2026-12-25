@@ -30,6 +30,7 @@ namespace LogistiCore.Map
         public readonly List<Text> Labels = new List<Text>(32);
 
         float _unit;
+        bool _owned;
         MapPackShopSnapshot _shop;
 
         /// <summary>
@@ -38,7 +39,7 @@ namespace LogistiCore.Map
         /// </summary>
         public static MapPackDetail Build(RectTransform overlay, float top, float unit, MapPackShopSnapshot shop, MapPack pack, Action onClose)
         {
-            var detail = new MapPackDetail { _unit = unit, _shop = shop };
+            var detail = new MapPackDetail { _unit = unit, _shop = shop, _owned = pack.Owned };
             var safe = OverlayWidgets.Node(overlay, "Safe");
             OverlayWidgets.Stretch(safe);
             safe.gameObject.AddComponent<SafeAreaRect>();
@@ -100,7 +101,8 @@ namespace LogistiCore.Map
             var title = Text(Window, "ForYou", UiType.PanelTitle, MapPackCopy.Line(OpsContent.StoreForYou), x, 9f, inner - UiMetrics.IconButtonBox - 8f, 24f);
             MapPackWidgets.FitLine(title, UiType.MinPoints, _unit);
             // The two things to know before buying: it is bought once, and the new cities' jobs do not all come at once.
-            var once = Text(Window, "Once", UiType.Secondary, MapPackCopy.Line(OpsContent.StoreOnce), x, 34f, inner - UiMetrics.IconButtonBox - 8f, 18f);
+            var once = Text(Window, "Once", UiType.Secondary, Say(pack, out var ink), x, 34f, inner - UiMetrics.IconButtonBox - 8f, 18f);
+            once.color = ink;
             MapPackWidgets.FitLine(once, UiType.MinPoints, _unit);
 
             const float listTop = 58f;
@@ -130,6 +132,28 @@ namespace LogistiCore.Map
             Foot(pack, x, h - footH, inner, footH);
         }
 
+        /// <summary>The line under the title: what to know before buying, or where the pack or its payment is.</summary>
+        string Say(MapPack pack, out Color ink)
+        {
+            ink = MapHudPalette.Cyan;
+            if (pack.Owned)
+                return MapPackCopy.Line(pack.Restored ? OpsContent.StoreRestoredLine : OpsContent.StoreOwnedLine);
+            switch (_shop.PhaseOf(pack.ProductId))
+            {
+                case MapPurchasePhase.Verifying: return MapPackCopy.Line(OpsContent.StoreVerifyingLine);
+                case MapPurchasePhase.Pending: return MapPackCopy.Line(OpsContent.StorePendingLine);
+            }
+
+            if (pack.Price.Length == 0)
+            {
+                ink = MapHudPalette.Warn;
+                return MapPackCopy.Line(OpsContent.StoreNoPriceLine);
+            }
+
+            ink = UiType.Secondary.Color;
+            return MapPackCopy.Line(pack.State == MapPackState.Refunded ? OpsContent.StoreRefundedLine : OpsContent.StoreOnce);
+        }
+
         /// <summary>One city: its banner, its name and what the pack does for it.</summary>
         void City(RectTransform rows, MapPackCity city, float y, float w, float h)
         {
@@ -147,6 +171,12 @@ namespace LogistiCore.Map
 
             const float pad = 10f;
             var right = w - pad;
+            if (_owned)
+            {
+                Right(row, "Outcome", MapPackCopy.Line(city.Outcome == MapPackCityOutcome.Open ? OpsContent.StoreCityOpened : OpsContent.StoreCityPaid), UiType.Section, MapHudPalette.InkSecondary, right, h);
+                return;
+            }
+
             if (city.Outcome == MapPackCityOutcome.Open)
             {
                 Right(row, "Outcome", MapPackCopy.Line(OpsContent.StoreCityOpens), UiType.Section, MapHudPalette.Cyan, right, h);
@@ -181,7 +211,8 @@ namespace LogistiCore.Map
         {
             var buttonW = Mathf.Clamp(w * 0.36f, 120f, 156f);
             var room = w - buttonW - 20f;
-            var label = Text(Window, "TotalLabel", UiType.Secondary, MapPackCopy.Line(OpsContent.StoreTotal), x, y + 8f, room, 18f);
+            var deducted = _owned ? "" : MapPackCopy.Amounts(pack.DeductionMinor, pack.DeductionGold, _shop);
+            var label = Text(Window, "TotalLabel", UiType.Secondary, deducted.Length > 0 ? MapPackCopy.Fill(OpsContent.StoreDeducted, deducted) : MapPackCopy.Line(OpsContent.StoreTotal), x, y + 8f, room, 18f);
             Total = label;
             var style = new UiTextStyle(15f, 18f, true, MapHudPalette.Ink);
             var probe = Text(Window, "Probe", style, "", 0f, 0f, 1f, 1f);
@@ -202,7 +233,25 @@ namespace LogistiCore.Map
                 style = new UiTextStyle(style.Size - 1f, style.Line, true, MapHudPalette.Ink);
             // At the smallest size the button gives way, down to a width that still holds a price.
             buttonW = Mathf.Clamp(w - 20f - Need(style), 112f, buttonW);
-            Buy = MapPackWidgets.Price(Window, "PackBuy", pack.Price, true, x + w - buttonW, y + h - 12f - UiMetrics.PrimaryHeight, buttonW, UiMetrics.PrimaryHeight, _unit, null);
+            if (deducted.Length > 0)
+            {
+                // "Total, 12.000 LGC taken off": the line has the room the button leaves.
+                MapPackWidgets.Put(label.rectTransform, x, y + 8f, w - buttonW - 16f, 18f, _unit);
+                MapPackWidgets.FitLine(label, UiType.MinPoints, _unit);
+            }
+
+            var top = y + h - 12f - UiMetrics.PrimaryHeight;
+            if (_owned)
+            {
+                MapPackWidgets.OwnedPlate(Window, x + w - buttonW, top + 4f, buttonW, UiMetrics.SecondaryHeight, _unit);
+            }
+            else
+            {
+                Buy = MapPackWidgets.Price(Window, "PackBuy", MapPackCopy.Button(_shop, pack.ProductId, pack.Price), true, x + w - buttonW, top, buttonW, UiMetrics.PrimaryHeight, _unit, null);
+                if (!_shop.CanBuy(pack))
+                    Buy.GetComponent<UiButtonFace>().Disable(string.Empty);
+            }
+
             var at = x;
             var lineY = y + 28f;
             at = MapPackWidgets.Stat(Window, "TotalCities", UiIcons.City, cities, style, at, lineY, 22f, _unit) + between;

@@ -27,6 +27,7 @@ namespace LogistiCore.UI
         string _name = "";
         string _foundedAt = "";
         ClientFounder _founder;
+        string _packBadge = "";
         ClientEconomyState _economy;
         bool _hasEconomy;
 
@@ -83,6 +84,16 @@ namespace LogistiCore.UI
             founder = _founder;
             return _founder.Present;
         }
+
+        /// <summary>The badge pack the company has; false without one and for a badge this version does not know.</summary>
+        public bool TryGetPackBadge(out string packId)
+        {
+            packId = _packBadge == AnatolianBadge ? AnatolianPack : "";
+            return packId.Length > 0;
+        }
+
+        internal const string AnatolianBadge = "anatolian_line";
+        internal const string AnatolianPack = "anadolu_hatti_v1";
 
         /// <summary>getMyEconomyState as read (level and XP); false while none was read or the economy is not ready.</summary>
         public bool TryGetEconomy(out ClientEconomyState economy)
@@ -174,6 +185,7 @@ namespace LogistiCore.UI
             _name = company.HasCompany ? company.Name ?? "" : "";
             _foundedAt = company.HasCompany ? company.FoundedAt : "";
             _founder = company.Founder;
+            _packBadge = company.PackBadgeId;
             _has = true;
             return true;
         }

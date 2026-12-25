@@ -220,6 +220,30 @@ namespace LogistiCore.Tests
                     label.rectTransform.anchoredPosition.x - label.rectTransform.pivot.x * label.rectTransform.rect.width + label.preferredWidth, code + " never over the name");
             }
 
+            foreach (var name in new[] { "Yıldız", "WWWWWWWWWWWWWWWWWWWW" })
+            {
+                var both = Company("1500000");
+                both["name"] = name;
+                both["packBadge"] = new Dictionary<string, object> { { "badgeId", "anatolian_line" }, { "grantedAt", GrantedAt } };
+                Assert.IsTrue(source.ApplyResult(both));
+                shell.PresentScore();
+                Assert.IsTrue(shell.FounderVisible && shell.PackBadgeVisible, code + " side by side");
+                Assert.AreEqual(MapPackCopy.Name("anadolu_hatti_v1"), shell.PackBadgeText);
+                var label = shell.NameLabel.rectTransform;
+                var nameEnd = label.anchoredPosition.x - label.pivot.x * label.rect.width + shell.NameLabel.preferredWidth;
+                var first = shell.FounderPlate;
+                var second = shell.PackPlate;
+                var firstStart = first.anchoredPosition.x - first.pivot.x * first.rect.width;
+                Assert.GreaterOrEqual(firstStart, nameEnd, code + " " + name + " never over the name");
+                Assert.GreaterOrEqual(second.anchoredPosition.x - second.pivot.x * second.rect.width, firstStart + first.rect.width, code + " " + name + " never over each other");
+            }
+
+            var unknown = Company("1500000");
+            unknown["packBadge"] = new Dictionary<string, object> { { "badgeId", "moon_line" }, { "grantedAt", GrantedAt } };
+            Assert.IsTrue(source.ApplyResult(unknown));
+            shell.PresentScore();
+            Assert.IsFalse(shell.PackBadgeVisible, "a badge this version does not know");
+
             Assert.IsTrue(source.ApplyResult(CompanyScoreParserTests.Company()));
             shell.PresentScore();
             Assert.IsFalse(shell.FounderVisible, "the field is gone: so is the badge");

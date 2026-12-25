@@ -151,7 +151,7 @@ namespace LogistiCore.UI
         {
             var rewards = new ClientLoginReward[ClientDailyLogin.Days];
             for (var i = 0; i < rewards.Length; i++)
-                rewards[i] = new ClientLoginReward(i + 1, Rewards[i]);
+                rewards[i] = new ClientLoginReward(i + 1, Rewards[i], i == rewards.Length - 1 ? 5 : 0);
             var login = new ClientDailyLogin(3, false, true, 4, Rewards[3], rewards);
             var quests = new[]
             {

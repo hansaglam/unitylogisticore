@@ -338,6 +338,7 @@ namespace LogistiCore.Map
         string _packFull = "";
         string _packId = "";
         Action<string> _openPack;
+        Action _openGold;
         bool _demoShown;
         // Ş10: the backend's city state says this city is not open; the primary button is "Unlock · price".
         bool _locked;
@@ -518,7 +519,7 @@ namespace LogistiCore.Map
         internal Text OfferDurationLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowDuration[index] : null;
         internal Text BonusLabel => _bonus;
 
-        public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer, Action openJobs = null, Action<string> openPack = null)
+        public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer, Action openJobs = null, Action<string> openPack = null, Action openGold = null)
         {
             var item = new GameObject("CityPanel", typeof(RectTransform));
             item.hideFlags = HideFlags.DontSave;
@@ -527,6 +528,7 @@ namespace LogistiCore.Map
             panel._openOffer = openOffer;
             panel._openJobs = openJobs;
             panel._openPack = openPack;
+            panel._openGold = openGold;
             panel.Build();
             item.SetActive(false);
             return panel;
@@ -830,6 +832,23 @@ namespace LogistiCore.Map
         internal Button GoldButton => _goGold;
         internal Button PackButton => _packRow;
         internal Text OpenTitleLabel => _openTitle;
+
+        /// <summary>
+        /// The Gold price: the confirmation, or, where the wallet does not reach, the Shop at its Gold. Nothing opens by
+        /// itself: only this tap leads there.
+        /// </summary>
+        public bool TapGold()
+        {
+            if (!_goldOffered)
+                return false;
+            var shop = MapPackShopStore.Current;
+            if (shop.GoldBalance >= shop.CityGoldPrice)
+                return MapCityUnlockDialog.Open(transform, _cityId, true) != null;
+            if (_openGold == null)
+                return false;
+            _openGold.Invoke();
+            return true;
+        }
 
         /// <summary>The pack row: the Shop with the pack's window.</summary>
         public bool TapPack()
@@ -2127,8 +2146,8 @@ namespace LogistiCore.Map
             _allJobs.gameObject.SetActive(false);
             // Under the cards in the hierarchy, so a card wins where the link's 44 pt touch area reaches over it.
             _allJobs.transform.SetAsFirstSibling();
-            // The design round wires no command to the Gold price; the pack row only opens the Shop.
             _goGold = UiButtons.Secondary(root, "CityGoGold", u);
+            _goGold.onClick.AddListener(() => TapGold());
             _goGoldLabel = _goGold.GetComponent<UiButtonFace>().Label;
             _goGoldSign = MapPackWidgets.Gold(_goGold.GetComponent<UiButtonFace>().Face, "GoldSign", 0f, 0f, 22f, u);
             _goGold.gameObject.SetActive(false);

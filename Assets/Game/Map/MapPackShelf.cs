@@ -32,6 +32,7 @@ namespace LogistiCore.Map
         RectTransform _rows;
         MapPackShopSnapshot _shop;
         float _unit;
+        float _top;
         Text _probe;
         Action<string> _onPack;
         Action<string> _onGold;
@@ -50,6 +51,7 @@ namespace LogistiCore.Map
             var shelf = new MapPackShelf { _rows = rows, _shop = shop, _unit = unit, _onPack = onPack, _onGold = onGold };
             shelf._probe = UiGlass.Label(rows, "Probe", UiType.Secondary, unit);
             shelf._probe.text = "";
+            shelf.Notice(w);
             if (w < NarrowPoints)
                 shelf.Stack(w);
             else
@@ -59,9 +61,34 @@ namespace LogistiCore.Map
 
         // ---------------------------------------------------------------- one large, two beside it
 
+        /// <summary>A refund said once, over the packs: what closed and what comes off the next purchase. In the shop only, never a window.</summary>
+        void Notice(float w)
+        {
+            _top = 0f;
+            var text = MapPackCopy.Refund(_shop);
+            if (text.Length == 0)
+                return;
+            var strip = OverlayWidgets.Image(_rows, "RefundNotice", MapPackWidgets.Base, false, false);
+            UiShapes.Round(strip, UiShapes.Fill(), UiMetrics.RadiusCard * _unit);
+            var icon = UiGlass.Icon(strip.transform, "Icon", UiIcons.Notifications, UiMetrics.IconRow, MapHudPalette.Warn, _unit);
+            MapPackWidgets.Put(icon.rectTransform, Pad, 8f, UiMetrics.IconRow, UiMetrics.IconRow, _unit);
+            var label = UiGlass.Label(strip.transform, "Text", UiType.Secondary, _unit);
+            label.color = MapHudPalette.Ink;
+            label.alignment = TextAnchor.UpperLeft;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.text = text;
+            var x = Pad + UiMetrics.IconRow + 8f;
+            MapPackWidgets.Put(label.rectTransform, x, 7f, w - x - Pad, 18f, _unit);
+            var h = Mathf.Ceil(label.preferredHeight / _unit) + 1f;
+            MapPackWidgets.Put(label.rectTransform, x, 7f, w - x - Pad, h, _unit);
+            MapPackWidgets.Put(strip.rectTransform, 0f, 0f, w, h + 14f, _unit);
+            _top = h + 14f + Gap;
+        }
+
         void Showcase(float w, float visible)
         {
-            var h = Mathf.Clamp(visible - Peek - Gap, 176f, 216f);
+            var h = Mathf.Clamp(visible - _top - Peek - Gap, 176f, 216f);
             var featured = 0;
             for (var i = 0; i < _shop.Packs.Length; i++)
             {
@@ -72,7 +99,7 @@ namespace LogistiCore.Map
             var others = _shop.Packs.Length - 1;
             var heroW = others > 0 ? w * 0.43f : w;
             if (_shop.Packs.Length > 0)
-                Hero(_shop.Packs[featured], 0f, 0f, heroW, h);
+                Hero(_shop.Packs[featured], 0f, _top, heroW, h);
             var x = heroW + Gap;
             var cardW = others > 0 ? (w - heroW - Gap * others) / others : 0f;
             _statLines = 1;
@@ -86,11 +113,11 @@ namespace LogistiCore.Map
             {
                 if (i == featured)
                     continue;
-                Tall(_shop.Packs[i], x, 0f, cardW, h);
+                Tall(_shop.Packs[i], x, _top, cardW, h);
                 x += cardW + Gap;
             }
 
-            GoldTop = h + Gap;
+            GoldTop = _top + h + Gap;
             GoldTitle(w);
             var y = GoldTop + TitleRow + 4f;
             var count = Mathf.Max(1, _shop.Products.Length);
@@ -111,7 +138,7 @@ namespace LogistiCore.Map
             var card = Card(pack, x, y, w, h, h - foot - NameAir, 0.46f, true);
             Named(card, pack, Pad, h - foot, w - Pad * 2f, UiType.PanelTitle);
             Stats(card, pack, Pad, h - foot + 22f, room, 18f, UiType.Section);
-            PackButtons.Add(MapPackWidgets.Price(card, "PackPrice", pack.Price, true, w - Pad - buttonW, h - Pad - buttonH, buttonW, buttonH, _unit, () => _onPack?.Invoke(pack.PackId)));
+            Buy(card, pack, true, w - Pad - buttonW, h - Pad - buttonH, buttonW, buttonH);
         }
 
         /// <summary>A pack beside the recommended one: picture on top, then name, values and the price across.</summary>
@@ -121,7 +148,7 @@ namespace LogistiCore.Map
             var card = Card(pack, x, y, w, h, h - foot - NameAir + 3f, 0.52f, false);
             Named(card, pack, Pad, h - foot + 3f, w - Pad * 2f, UiType.CardTitleStrong);
             Stats(card, pack, Pad, h - foot + 23f, w - Pad * 2f, 18f, UiType.Section);
-            PackButtons.Add(MapPackWidgets.Price(card, "PackPrice", pack.Price, false, Pad, h - 8f - UiMetrics.SecondaryHeight, w - Pad * 2f, UiMetrics.SecondaryHeight, _unit, () => _onPack?.Invoke(pack.PackId)));
+            Buy(card, pack, false, Pad, h - 8f - UiMetrics.SecondaryHeight, w - Pad * 2f, UiMetrics.SecondaryHeight);
         }
 
         /// <summary>An Altın product: its pile, the amount and the price.</summary>
@@ -136,7 +163,7 @@ namespace LogistiCore.Map
             name.text = MapPackCopy.Gold(product.Gold);
             MapPackWidgets.Put(name.rectTransform, Pad, h - foot, w - Pad * 2f - buttonW - 6f, UiMetrics.SecondaryHeight, _unit);
             MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
-            GoldButtons.Add(MapPackWidgets.Price(card, "GoldPrice", product.Price, false, w - 8f - buttonW, h - foot, buttonW, UiMetrics.SecondaryHeight, _unit, () => _onGold?.Invoke(product.ProductId)));
+            BuyGold(card, product, w - 8f - buttonW, h - foot, buttonW);
         }
 
         // ---------------------------------------------------------------- the panel at its small size
@@ -150,7 +177,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < _shop.Packs.Length; i++)
                 _statLines = Mathf.Max(_statLines, StatLines(_shop.Packs[i], w - Pad * 2f, UiType.Section));
             const float h = 156f;
-            var y = 0f;
+            var y = _top;
             for (var pass = 0; pass < 2; pass++)
             {
                 for (var i = 0; i < _shop.Packs.Length; i++)
@@ -186,7 +213,7 @@ namespace LogistiCore.Map
             var top = h - foot;
             Named(card, pack, Pad, top + 10f, w - Pad - 8f - buttonW - 6f, UiType.CardTitleStrong);
             var buttonH = pack.Featured ? UiMetrics.PrimaryHeight : UiMetrics.SecondaryHeight;
-            PackButtons.Add(MapPackWidgets.Price(card, "PackPrice", pack.Price, pack.Featured, w - 8f - buttonW, top + (pack.Featured ? 0f : 2f), buttonW, buttonH, _unit, () => _onPack?.Invoke(pack.PackId)));
+            Buy(card, pack, pack.Featured, w - 8f - buttonW, top + (pack.Featured ? 0f : 2f), buttonW, buttonH);
             Stats(card, pack, Pad, top + row + 3f, w - Pad * 2f, line, UiType.Section);
         }
 
@@ -201,10 +228,36 @@ namespace LogistiCore.Map
             name.text = MapPackCopy.Gold(product.Gold);
             MapPackWidgets.Put(name.rectTransform, pileW + 4f, 0f, w - pileW - 4f - buttonW - 14f, h, _unit);
             MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
-            GoldButtons.Add(MapPackWidgets.Price(card, "GoldPrice", product.Price, false, w - 8f - buttonW, (h - UiMetrics.SecondaryHeight) * 0.5f, buttonW, UiMetrics.SecondaryHeight, _unit, () => _onGold?.Invoke(product.ProductId)));
+            BuyGold(card, product, w - 8f - buttonW, (h - UiMetrics.SecondaryHeight) * 0.5f, buttonW);
         }
 
         // ---------------------------------------------------------------- pieces
+
+        /// <summary>
+        /// A pack's button: it opens the pack's window, whatever it says. Amber stays with an offer that can be bought; a
+        /// pack the company has shows "Yours" in its place.
+        /// </summary>
+        void Buy(RectTransform card, MapPack pack, bool main, float x, float y, float w, float h)
+        {
+            if (pack.Owned)
+            {
+                var plate = Mathf.Min(h, UiMetrics.SecondaryHeight);
+                MapPackWidgets.OwnedPlate(card, x, y + (h - plate) * 0.5f, w, plate, _unit);
+                return;
+            }
+
+            main &= _shop.CanBuy(pack);
+            var tall = main ? h : Mathf.Min(h, UiMetrics.SecondaryHeight);
+            PackButtons.Add(MapPackWidgets.Price(card, "PackPrice", MapPackCopy.Button(_shop, pack.ProductId, pack.Price), main, x, y + (h - tall) * 0.5f, w, tall, _unit, () => _onPack?.Invoke(pack.PackId)));
+        }
+
+        void BuyGold(RectTransform card, MapGoldProduct product, float x, float y, float w)
+        {
+            var button = MapPackWidgets.Price(card, "GoldPrice", MapPackCopy.Button(_shop, product.ProductId, product.Price), false, x, y, w, UiMetrics.SecondaryHeight, _unit, () => _onGold?.Invoke(product.ProductId));
+            if (!_shop.CanBuy(product))
+                button.GetComponent<UiButtonFace>().Disable(string.Empty);
+            GoldButtons.Add(button);
+        }
 
         /// <summary>A pack's card: the picture on top fades into the dark foot; the whole card opens the window.</summary>
         RectTransform Card(MapPack pack, float x, float y, float w, float h, float pictureH, float focusX, bool main)
@@ -314,7 +367,11 @@ namespace LogistiCore.Map
         void GoldUse(float x, float y, float w)
         {
             var use = UiGlass.Label(_rows, "GoldUse", UiType.Secondary, _unit);
-            use.text = MapPackCopy.Fill(OpsContent.StoreGoldUse, MapPackCopy.Number(_shop.CityGoldPrice));
+            // Closed for sale, the line says why instead of what Altın does.
+            var sale = _shop.Products.Length > 0 ? _shop.Products[0].Sale : MapGoldSale.Available;
+            use.text = sale == MapGoldSale.NothingToOpen ? MapPackCopy.Line(OpsContent.StoreGoldNothing)
+                : sale == MapGoldSale.CoversAll ? MapPackCopy.Line(OpsContent.StoreGoldCovers)
+                : MapPackCopy.Fill(OpsContent.StoreGoldUse, MapPackCopy.Number(_shop.CityGoldPrice));
             MapPackWidgets.Put(use.rectTransform, x, y, w, TitleRow, _unit);
             MapPackWidgets.FitLine(use, UiType.MinPoints, _unit);
         }

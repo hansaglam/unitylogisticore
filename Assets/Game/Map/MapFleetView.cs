@@ -1240,7 +1240,7 @@ namespace LogistiCore.Map
             var bodyH = h - bodyTop;
             var shop = CurrentShop();
             var packs = MapPackShopStore.Current;
-            if (packs.Ready)
+            if (packs.Ready || packs.Status == MapPackShopStatus.Error)
             {
                 BuildPackShop(w, bodyTop, bodyH, new Rect(titleX + titleW + 16f, headTop, headRight - titleX - titleW - 24f, headH), packs, shop);
                 return;
@@ -1282,11 +1282,24 @@ namespace LogistiCore.Map
         void BuildPackShop(float w, float bodyTop, float bodyH, Rect head, MapPackShopSnapshot packs, MapShopSnapshot shop)
         {
             _shopScroll = ShopList(w, bodyTop, bodyH, out var rows);
-            _shelf = MapPackShelf.Build(rows, w, bodyH, _unit, packs, OpenPack, null);
             _shopParts[0] = 0f;
-            _shopParts[1] = _shelf.GoldTop;
-            _shopParts[2] = _shelf.Bottom;
-            var y = _shelf.Bottom;
+            float y;
+            if (packs.Ready)
+            {
+                _shelf = MapPackShelf.Build(rows, w, bodyH, _unit, packs, OpenPack, null);
+                _shopParts[1] = _shelf.GoldTop;
+                y = _shelf.Bottom;
+            }
+            else
+            {
+                // The store is out of reach: its part says so with a way to ask again; the trucks and drivers stay.
+                const float lost = 122f;
+                StateBlock(0f, 0f, w, lost, UiIcons.Offline, MapHudPalette.Warn, Line(OpsContent.StoreError), Line(OpsContent.FleetRetry), true, MapPackShopStore.Retry, rows);
+                _shopParts[1] = lost * 0.9f;
+                y = lost + CardGap * 2f;
+            }
+
+            _shopParts[2] = y;
             var title = UiGlass.Label(rows, "ShopFleetTitle", UiType.Section, _unit);
             title.color = MapHudPalette.Ink;
             title.text = Line(OpsContent.StoreTabFleet);

@@ -2705,6 +2705,143 @@ MonoBehaviour:
     m_Localized: Locked
     m_Metadata:
       m_Items: []
+  - m_Id: 18161103692271616
+    m_Localized: Yours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826048
+    m_Localized: This pack is yours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826049
+    m_Localized: "Restored \xB7 LGC and Gold are not given again"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826050
+    m_Localized: "Refunded \xB7 you can buy it again"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826051
+    m_Localized: Checking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826052
+    m_Localized: Your payment is being checked, it takes a few seconds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826053
+    m_Localized: Pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826054
+    m_Localized: It arrives by itself once the payment is approved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826055
+    m_Localized: No price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826056
+    m_Localized: The store gave no price, try again a little later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826057
+    m_Localized: "Total \xB7 {0} off for a refund"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826058
+    m_Localized: Opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826059
+    m_Localized: Paid out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826060
+    m_Localized: Every city is open, you need no more Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826061
+    m_Localized: Your Gold is enough for every city left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826062
+    m_Localized: The packs could not be loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826063
+    m_Localized: '{0} was refunded.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103725826064
+    m_Localized: A Gold purchase was refunded.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020352
+    m_Localized: '{0} city is locked again.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020353
+    m_Localized: '{0} cities are locked again.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020354
+    m_Localized: '{0} comes off your next purchase.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020355
+    m_Localized: The {0} is yours!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020356
+    m_Localized: Your Gold is here!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020357
+    m_Localized: '{0} new city'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020358
+    m_Localized: '{0} new cities'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020359
+    m_Localized: See on the map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020360
+    m_Localized: You are playing as a guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020361
+    m_Localized: If you change phones, your company stays behind. Link your account
+      and it comes with you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020362
+    m_Localized: Gold cannot be restored.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020363
+    m_Localized: Link my account first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020364
+    m_Localized: Buy as guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020365
+    m_Localized: Your Gold and your purchases are deleted too, without a refund.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020366
+    m_Localized: Opens now for {0}, at any level. You have {1}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18161103730020367
+    m_Localized: You do not have enough Gold.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

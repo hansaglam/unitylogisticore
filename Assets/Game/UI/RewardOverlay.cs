@@ -394,12 +394,12 @@ namespace LogistiCore.UI
         void CollectCurrent()
         {
             var moment = _current;
-            if (moment.Kind != RewardMomentKind.Reward || (!moment.HasMoney && !moment.HasXp) || _headline == null)
+            if (moment.Kind != RewardMomentKind.Reward || (!moment.HasMoney && !moment.HasXp && !moment.HasGold) || _headline == null)
                 return;
             UiSoundPlayer.Pulse(this, UiHapticMoment.RewardCollect);
             var fly = RewardFly.For(this);
             if (fly != null)
-                fly.Launch(_headline.rectTransform, moment.HasMoney, moment.HasXp);
+                fly.Launch(_headline.rectTransform, moment.HasMoney, moment.HasXp, moment.HasGold);
         }
 
         /// <summary>
@@ -602,6 +602,8 @@ namespace LogistiCore.UI
                 var xp = moment.HasXp
                     ? OverlayWidgets.Format(Copy(OpsContent.DailyRewardXp, ref pending), Number(moment.Xp, culture))
                     : string.Empty;
+                if (moment.HasGold)
+                    xp = "+" + MapPackCopy.Gold(moment.Gold) + (xp.Length > 0 ? " \u00B7 " + xp : string.Empty);
                 if (moment.HasMoney)
                 {
                     _headline.text = "+" + WholeMoney(moment, culture);
