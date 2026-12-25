@@ -2892,6 +2892,10 @@ MonoBehaviour:
     m_Localized: "D\xFC\u011F\xFCn konvoyu"
     m_Metadata:
       m_Items: []
+  - m_Id: 18207947826827264
+    m_Localized: "Yar\u0131n {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

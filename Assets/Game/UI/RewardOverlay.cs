@@ -67,6 +67,7 @@ namespace LogistiCore.UI
         Image _backdrop;
         RectTransform _card;
         Image _icon;
+        Image _light;
         Text _title;
         Text _headline;
         Text _sub;
@@ -273,7 +274,7 @@ namespace LogistiCore.UI
         {
             Build();
             // Only a level-up lists unlocks; a reward's card ends under its amounts.
-            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea, _current.Kind == RewardMomentKind.LevelUp ? RewardOverlayLayout.UnlockRows : 0);
+            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea, _current.Kind == RewardMomentKind.LevelUp ? RewardOverlayLayout.UnlockRows : 0, _current.Picture >= 0 ? RewardOverlayLayout.PicturePoints : RewardOverlayLayout.IconPoints);
             _screen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
             _safe = safeArea;
             _placed = true;
@@ -284,6 +285,12 @@ namespace LogistiCore.UI
             var unit = m.Point / scale;
             UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, unit);
             OverlayWidgets.PlaceIn(_icon.rectTransform, card, m.Icon, scale);
+            // It grows about its middle.
+            _icon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            _icon.rectTransform.anchoredPosition += m.Icon.size * (0.5f / scale);
+            // The light reaches the card's width but stays inside its height.
+            var pool = new Vector2(Mathf.Min(m.Icon.width * 2.6f, card.width), (card.yMax - m.Icon.center.y) * 2f);
+            OverlayWidgets.PlaceIn(_light.rectTransform, card, new Rect(m.Icon.center - pool * 0.5f, pool), scale);
             OverlayWidgets.PlaceIn(_title.rectTransform, card, m.Title, scale);
             OverlayWidgets.PlaceIn(_headline.rectTransform, card, m.Headline, scale);
             OverlayWidgets.PlaceIn(_sub.rectTransform, card, m.Sub, scale);
@@ -364,7 +371,7 @@ namespace LogistiCore.UI
             _animating = true;
             ApplyAnimation();
             if (_icon != null)
-                _icon.sprite = UiIcons.Get(moment.Icon);
+                ShowPicture(moment);
             PresentCopy();
             if (moment.Kind == RewardMomentKind.LevelUp)
                 StartCelebration(UiFeel.Read(ref _effects));
@@ -372,6 +379,15 @@ namespace LogistiCore.UI
                 StopCelebration();
             Sound(moment);
             ReportView(moment);
+        }
+
+        /// <summary>A daily reward stands there itself, in its own light; the other moments keep their icon.</summary>
+        void ShowPicture(RewardMoment moment)
+        {
+            var picture = DailyPictures.Get(moment.Picture);
+            _icon.sprite = picture != null ? picture : UiIcons.Get(moment.Icon);
+            _icon.color = picture != null ? Color.white : MapHudPalette.Cyan;
+            _light.gameObject.SetActive(picture != null);
         }
 
         /// <summary>
@@ -562,6 +578,12 @@ namespace LogistiCore.UI
                 var eased = 1f + 1.7f * Mathf.Pow(t - 1f, 3f) + 0.7f * Mathf.Pow(t - 1f, 2f);
                 var s = Mathf.LerpUnclamped(StartScale, 1f, eased);
                 _card.localScale = new Vector3(s, s, 1f);
+                // The reward itself lands a little harder than its card.
+                if (_light != null && _light.gameObject.activeSelf)
+                {
+                    var p = Mathf.LerpUnclamped(0.55f, 1f, UiFeel.EaseOutBack(t));
+                    _icon.rectTransform.localScale = new Vector3(p, p, 1f);
+                }
             }
         }
 
@@ -667,6 +689,9 @@ namespace LogistiCore.UI
             fill.color = OverlayWidgets.OpaqueCard;
             fill.raycastTarget = false;
             MapPanelCover.Mark(_card);
+            _light = OverlayWidgets.Image(_card, "RewardLight", new Color(MapHudPalette.Amber.r, MapHudPalette.Amber.g, MapHudPalette.Amber.b, 0.30f), false, false);
+            _light.sprite = UiShapes.Light();
+            _light.gameObject.SetActive(false);
             _icon = OverlayWidgets.Icon(_card, "RewardIcon", UiIcons.Wallet, MapHudPalette.Cyan);
             _title = Label(_card, "RewardTitle", true, MapHudPalette.Ink, TextAnchor.MiddleCenter);
             _headline = Label(_card, "RewardHeadline", true, MapHudPalette.Amber, TextAnchor.MiddleCenter);

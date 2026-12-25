@@ -19,6 +19,9 @@ namespace LogistiCore.UI
         public const float PadPoints = 14f;
         public const float GapPoints = 4f;
         public const float IconPoints = 48f;
+
+        /// <summary>A daily reward shows its picture where the icon was.</summary>
+        public const float PicturePoints = 118f;
         public const float TitlePoints = 26f;
         public const float HeadlinePoints = 40f;
         public const float SubPoints = 24f;
@@ -87,12 +90,12 @@ namespace LogistiCore.UI
         public static float NaturalHeightPoints => HeightPoints(UnlockRows);
 
         /// <summary>The same for a card with <paramref name="rows"/> unlock rows (a reward has none and is that much shorter).</summary>
-        public static float HeightPoints(int rows)
+        public static float HeightPoints(int rows, float iconPoints = IconPoints)
         {
-            return PadPoints * 2f + IconPoints + TitlePoints + HeadlinePoints + SubPoints + RowPoints * rows + HintPoints + GapPoints * 6f;
+            return PadPoints * 2f + iconPoints + TitlePoints + HeadlinePoints + SubPoints + RowPoints * rows + HintPoints + GapPoints * 6f;
         }
 
-        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, int unlockRows = UnlockRows)
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, int unlockRows = UnlockRows, float iconPoints = IconPoints)
         {
             var safe = Normalize(screenWidth, screenHeight, safeArea);
             var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
@@ -104,7 +107,7 @@ namespace LogistiCore.UI
             var room = Rect.MinMaxRect(safe.xMin + margin, safe.yMin + margin, safe.xMax - margin, safe.yMax - margin);
             if (room.width < 1f || room.height < 1f)
                 room = safe;
-            var natural = HeightPoints(unlockRows) * point;
+            var natural = HeightPoints(unlockRows, iconPoints) * point;
             var fit = Mathf.Min(1f, room.height / natural);
             var width = Mathf.Min(room.width, MaxWidthPoints * point);
             var height = natural * fit;
@@ -115,7 +118,7 @@ namespace LogistiCore.UI
             var gap = GapPoints * unit;
             var inner = Rect.MinMaxRect(card.xMin + pad, card.yMin + pad, card.xMax - pad, card.yMax - pad);
             var y = inner.yMax;
-            var iconSize = IconPoints * unit;
+            var iconSize = iconPoints * unit;
             var icon = new Rect(inner.center.x - iconSize * 0.5f, y - iconSize, iconSize, iconSize);
             y = icon.yMin - gap;
             var title = Band(inner, ref y, TitlePoints * unit, gap);

@@ -40,6 +40,7 @@ namespace LogistiCore.UI
         }
 
         static Sprite _fill;
+        static Sprite _light;
         static readonly Dictionary<int, Sprite> Lines = new Dictionary<int, Sprite>();
         static readonly Dictionary<int, Sprite> TopEdges = new Dictionary<int, Sprite>();
         static readonly Dictionary<int, Sprite> Shadows = new Dictionary<int, Sprite>();
@@ -48,6 +49,7 @@ namespace LogistiCore.UI
         static void Reset()
         {
             _fill = null;
+            _light = null;
             Lines.Clear();
             TopEdges.Clear();
             Shadows.Clear();
@@ -59,6 +61,27 @@ namespace LogistiCore.UI
             if (_fill == null)
                 _fill = Make("UiShapeFill", Kind.Fill, 0f);
             return _fill;
+        }
+
+        /// <summary>A round pool of light, full in the middle and gone at its rim: what a lit picture stands in.</summary>
+        public static Sprite Light()
+        {
+            if (_light != null)
+                return _light;
+            const int size = 64;
+            var pixels = new Color32[size * size];
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var from = new Vector2(x - (size - 1) * 0.5f, y - (size - 1) * 0.5f).magnitude / (size * 0.5f - 1f);
+                    var t = Mathf.Clamp01(1f - from);
+                    pixels[y * size + x] = White(t * t * (3f - 2f * t));
+                }
+            }
+
+            _light = Create("UiShapeLight", pixels, size, size, Vector4.zero);
+            return _light;
         }
 
         /// <summary>

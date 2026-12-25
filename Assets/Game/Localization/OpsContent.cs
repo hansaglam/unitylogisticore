@@ -176,6 +176,7 @@ namespace LogistiCore.Localization
         public const string DailyLoginStreakNone = "ops.daily.login.streak_none";
         public const string DailyLoginClaim = "ops.daily.login.claim";
         public const string DailyLoginClaimed = "ops.daily.login.claimed";
+        public const string DailyLoginTomorrow = "ops.daily.login.tomorrow";
         public const string DailyQuestsTitle = "ops.daily.quests.title";
         public const string DailyReset = "ops.daily.reset";
         public const string DailyProgress = "ops.daily.progress";
@@ -1197,6 +1198,7 @@ namespace LogistiCore.Localization
             DailyLoginStreakNone,
             DailyLoginClaim,
             DailyLoginClaimed,
+            DailyLoginTomorrow,
             DailyQuestsTitle,
             DailyReset,
             DailyProgress,
@@ -1836,6 +1838,7 @@ namespace LogistiCore.Localization
             new Line(DailyLoginStreakNone, "Claim today to start a streak", "Seriyi başlatmak için bugün al", "Hol sie heute ab, um eine Serie zu starten"),
             new Line(DailyLoginClaim, "Claim {0}", "{0} al", "{0} abholen"),
             new Line(DailyLoginClaimed, "Claimed today. Come back tomorrow.", "Bugün alındı. Yarın tekrar gel.", "Heute abgeholt. Komm morgen wieder."),
+            new Line(DailyLoginTomorrow, "Tomorrow {0}", "Yarın {0}", "Morgen {0}"),
             new Line(DailyQuestsTitle, "Daily quests", "Günlük görevler", "Tägliche Aufgaben"),
             new Line(DailyReset, "New day in {0}", "Yeni gün {0} sonra", "Neuer Tag in {0}"),
             new Line(DailyProgress, "{0}/{1}", "{0}/{1}", "{0}/{1}"),

@@ -61,23 +61,32 @@ namespace LogistiCore.Tests
                 Assert.IsFalse(m.Login.Overlaps(m.QuestColumn), label + " columns");
                 Assert.IsFalse(m.Login.Overlaps(m.Header), label + " login under header");
                 Assert.IsFalse(m.QuestColumn.Overlaps(m.Header), label + " quests under header");
-                Assert.IsFalse(m.Login.Overlaps(m.Note), label + " login over note");
-                Assert.IsFalse(m.QuestColumn.Overlaps(m.Note), label + " quests over note");
+                Assert.IsFalse(m.Login.Overlaps(m.Note), label + " login under the note");
+                Assert.IsFalse(m.QuestColumn.Overlaps(m.Note), label + " quests under the note");
+                Assert.IsTrue(ShellFrameLayout.Contains(m.Header, m.Note), label + " the note is in the header");
+                Assert.IsFalse(m.Note.Overlaps(m.Close), label + " the note ends before the close button");
 
-                // Login column: title, streak, tiles, claim, top to bottom and inside.
+                // Login column: the title with the streak beside it, the week, today's reward with the claim button.
                 Assert.IsTrue(ShellFrameLayout.Contains(m.Login, m.LoginTitle), label);
                 Assert.IsTrue(ShellFrameLayout.Contains(m.Login, m.Streak), label);
                 Assert.IsTrue(ShellFrameLayout.Contains(m.Login, m.Claim), label);
-                Assert.GreaterOrEqual(m.LoginTitle.yMin, m.Streak.yMax - 0.01f, label);
+                Assert.IsFalse(m.LoginTitle.Overlaps(m.Streak), label + " the streak is beside the title");
+                Assert.IsTrue(ShellFrameLayout.Contains(m.Login, m.Today), label);
+                Assert.IsTrue(ShellFrameLayout.Contains(m.Today, m.Claim), label);
+                Assert.IsTrue(ShellFrameLayout.Contains(m.Today, m.TodayPicture), label);
+                Assert.IsFalse(m.TodayPicture.Overlaps(m.Claim), label + " the picture is beside the button");
+                Assert.GreaterOrEqual(m.TodayNext.yMin, m.Claim.yMax - 0.01f, label);
+                Assert.GreaterOrEqual(m.TodayTitle.yMin, m.TodayNext.yMax - 0.01f, label);
+                Assert.GreaterOrEqual(m.TodayNext.height, DailyLayout.CaptionPoints * m.Point, label + " a line fits over the button");
                 for (var i = 0; i < DailyLayout.Days; i++)
                 {
                     var tile = m.Tile(i);
                     Assert.IsTrue(ShellFrameLayout.Contains(m.Login, tile), label + " tile " + i);
                     Assert.GreaterOrEqual(m.Streak.yMin, tile.yMax - 0.01f, label + " tile under streak " + i);
-                    Assert.GreaterOrEqual(tile.yMin, m.Claim.yMax - 0.01f, label + " tile over claim " + i);
+                    Assert.GreaterOrEqual(tile.yMin, m.Today.yMax - 0.01f, label + " tile over today's reward " + i);
                     if (i > 0)
                         Assert.IsFalse(tile.Overlaps(m.Tile(i - 1)), label + " tiles " + i);
-                    // A day tile carries "Tag 7" and "10,000" one under the other, plus a mark.
+                    // A day tile carries "Tag 7", its picture and "10,000" one under the other.
                     var canvasW = tile.width / m.CanvasScale;
                     // The amount's real width in the panel's bold font: the character estimate is a fifth too wide for digits.
                     Assert.LessOrEqual(BoldWidth("10,000", m.CanvasFont(DailyLayout.CaptionPoints)), canvasW - 4f, label + " amount fits " + i);
@@ -104,10 +113,11 @@ namespace LogistiCore.Tests
                         Assert.IsFalse(row.Overlaps(m.Row(i - 1)), label + " rows " + i);
                     // Two text lines at body and caption size beside the button.
                     Assert.GreaterOrEqual(row.height, (DailyLayout.BodyPoints + DailyLayout.CaptionPoints * 2f) * m.Point, label + " row tall enough " + i);
-                    var textW = (button.xMin - row.xMin) / m.CanvasScale;
-                    Assert.IsTrue(
-                        ShellFrameLayout.LabelFits("Lieferungen ab 450 km abschließen", m.CanvasFont(DailyLayout.BodyPoints), textW),
-                        label + " longest quest title fits " + i);
+                    // The words stand between the picture and the button (DailyPictureTests reads the drawn ones).
+                    var picture = m.RowPicture(i);
+                    Assert.IsTrue(ShellFrameLayout.Contains(row, picture), label + " picture in row " + i);
+                    Assert.Greater(picture.width, 40f * m.Point, label + " picture is seen " + i);
+                    Assert.Greater(button.xMin - picture.xMax, 140f * m.Point, label + " room for the words " + i);
                 }
 
                 // Readable type: every font is at least the minimum readable size in screen points.

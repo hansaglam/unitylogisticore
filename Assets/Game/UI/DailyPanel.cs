@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
@@ -13,9 +14,11 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// The Daily screen (günlük ödüller), opened from the Company screen's Daily rewards button over the frame
-    /// between the shared top bar and the tab bar. Left: the 7-day login reward strip (today highlighted,
-    /// collected days checked, the streak line and the claim button). Right: today's three quests with
-    /// progress, reward and a claim button, and the time to the next UTC+3 day. It reads an
+    /// between the shared top bar and the tab bar. Left: the week's seven login rewards as pictures that grow from
+    /// one bundle to a full container (<see cref="DailyPictures"/>; today lit, collected days stepped back and
+    /// checked), and under them today's reward large with the claim button; once it is collected, tomorrow's stands
+    /// there. Right: today's three quests, each with its picture, progress, reward and a claim button, and the time to
+    /// the next UTC+3 day. It reads an
     /// <see cref="IDailySource"/>; every number is the source's. A claim sends one intent and is never retried;
     /// while live commands are off it answers LIVE_HOLD and the note says so. There is no ad button (rewarded
     /// ads are hidden in v2.0). Texts are rewritten only when the state, the locale, the layout or the
@@ -33,15 +36,26 @@ namespace LogistiCore.UI
         static readonly Color QuietPlate = new Color(MapHudPalette.CardGlass.r, MapHudPalette.CardGlass.g, MapHudPalette.CardGlass.b, 0.35f);
         static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
 
+        /// <summary>The pool of light a picture stands in: warm behind a reward, cool behind today's day and tomorrow's reward.</summary>
+        static readonly Color AmberLight = new Color(MapHudPalette.Amber.r, MapHudPalette.Amber.g, MapHudPalette.Amber.b, 0.34f);
+        static readonly Color CyanLight = new Color(MapHudPalette.Cyan.r, MapHudPalette.Cyan.g, MapHudPalette.Cyan.b, 0.22f);
+
+        /// <summary>A picture that is behind us (collected), and one still to come.</summary>
+        static readonly Color Behind = new Color(0.62f, 0.72f, 0.80f, 0.42f);
+        static readonly Color Waiting = new Color(0.86f, 0.92f, 0.98f, 0.80f);
+        static readonly Color GoldBack = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 0.88f);
+
         sealed class Tile
         {
             public RectTransform Rect;
             public Image Face;
             public Image Edge;
+            public Image Light;
+            public Image Picture;
             public Text Day;
             public Text Amount;
             public Image Check;
-            public Image Special;
+            public Image GoldPlate;
             public RawImage GoldSign;
             public Text Gold;
             public bool Today;
@@ -53,7 +67,10 @@ namespace LogistiCore.UI
             public RectTransform Rect;
             public Image Face;
             public Image Edge;
-            public Image Icon;
+            public Image Picture;
+            public RectTransform CityWindow;
+            public RawImage City;
+            public string CityId = string.Empty;
             public Image Go;
             public Button Open;
             public AppTab Tab = AppTab.None;
@@ -69,9 +86,6 @@ namespace LogistiCore.UI
             public Text ActionLabel;
             public bool CanClaim;
             public string Slot = string.Empty;
-            public string Difficulty = string.Empty;
-            public string Name = string.Empty;
-            public string RewardLine = string.Empty;
         }
 
         IDailySource _source;
@@ -89,6 +103,14 @@ namespace LogistiCore.UI
         Text _streak;
         Button _claim;
         Text _claimLabel;
+        Image _today;
+        Image _todayEdge;
+        RectTransform _todayWindow;
+        Image _todayLight;
+        Image _todayPicture;
+        Text _todayTitle;
+        Text _todayNext;
+        FacilityEffectsSettings _effects;
         Text _questTitle;
         Text _reset;
         Text _note;
@@ -110,6 +132,7 @@ namespace LogistiCore.UI
         ClientDailyState _shown;
         int _claimLevel;
         bool _claimLogin;
+        int _claimPicture;
         int _shownPhase = -1;
 
         public IDailySource Source => _source;
@@ -146,7 +169,16 @@ namespace LogistiCore.UI
         public bool RowInteractable(int i) => i >= 0 && i < _rows.Length && Visible(_rows[i].Rect) && _rows[i].Action.interactable;
         public Button RowButton(int i) => i >= 0 && i < _rows.Length ? _rows[i].Action : null;
         internal Text RowTitleLabel(int i) => i >= 0 && i < _rows.Length ? _rows[i].Title : null;
-        public string RowIconName(int i) => i >= 0 && i < _rows.Length && _rows[i].Icon.sprite != null ? _rows[i].Icon.sprite.name : string.Empty;
+        internal Text RowRewardLabel(int i) => i >= 0 && i < _rows.Length ? _rows[i].Reward : null;
+
+        /// <summary>A quest shows its picture: a drawn one, or its city's banner.</summary>
+        internal bool RowPictured(int i) => i >= 0 && i < _rows.Length && (_rows[i].CityWindow.gameObject.activeSelf ? _rows[i].City.texture != null : _rows[i].Picture.sprite != null);
+
+        /// <summary>The large picture and its two lines: today's reward, or tomorrow's once today's is collected.</summary>
+        internal Sprite TodayPicture => _todayPicture != null && _todayPicture.gameObject.activeInHierarchy ? _todayPicture.sprite : null;
+        internal string TodayTitleText => Shown(_todayTitle);
+        internal string TodayNextText => Shown(_todayNext);
+        internal Text ClaimLabel => _claimLabel;
 
         /// <summary>The row's own button while a tap on the quest leads somewhere (road: the map, facility: the Facility); else null.</summary>
         internal Button RowOpenButton(int i) => i >= 0 && i < _rows.Length && _rows[i].Open != null && _rows[i].Open.enabled ? _rows[i].Open : null;
@@ -301,6 +333,7 @@ namespace LogistiCore.UI
             // claim result's level is above it.
             _claimLevel = _shown != null ? _shown.Level : 0;
             _claimLogin = login;
+            _claimPicture = login && _shown != null ? Mathf.Clamp(_shown.Login.TodayDay, 1, DailyLayout.Days) - 1 : DailyPictures.QuestReward;
             _pending = true;
             _messageKey = OpsContent.DailyBusy;
             _messageIsError = false;
@@ -335,7 +368,7 @@ namespace LogistiCore.UI
         void ShowReward(ClientClaimReward reward)
         {
             var moments = new List<RewardMoment>(2);
-            if (RewardMoments.FromDailyClaim(reward, _claimLogin, _claimLevel, moments) == 0)
+            if (RewardMoments.FromDailyClaim(reward, _claimLogin, _claimLevel, moments, _claimPicture) == 0)
                 return;
 
             var overlay = RewardOverlay.Attach(transform.parent as RectTransform);
@@ -381,6 +414,19 @@ namespace LogistiCore.UI
                 return;
 
             Refresh();
+            Breathe();
+        }
+
+        /// <summary>
+        /// The light behind a reward that waits swells and sinks slowly. Only the renderer's alpha moves, so nothing is
+        /// laid out or drawn again; Effects quality Low keeps it still.
+        /// </summary>
+        void Breathe()
+        {
+            if (!_open || _todayLight == null || !_todayLight.gameObject.activeInHierarchy)
+                return;
+            var still = !_canClaimLogin || !UiFeel.Celebration(UiFeel.Read(ref _effects));
+            _todayLight.canvasRenderer.SetAlpha(still ? 1f : 0.80f + 0.20f * Mathf.Sin(Time.unscaledTime * 2.2f));
         }
 
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
@@ -460,6 +506,9 @@ namespace LogistiCore.UI
             var ready = state != null && state.DailyReady;
             SetActive(_streak.gameObject, ready);
             SetActive(_claim.gameObject, ready);
+            SetActive(_today.gameObject, ready);
+            SetActive(_todayTitle.gameObject, ready);
+            SetActive(_todayNext.gameObject, ready);
             for (var i = 0; i < _tiles.Length; i++)
                 SetActive(_tiles[i].Rect.gameObject, ready);
             for (var i = 0; i < _rows.Length; i++)
@@ -503,17 +552,15 @@ namespace LogistiCore.UI
                 tile.Day.text = tile.Today && today.Length > 0 ? today : Format(dayTemplate, day.ToString("N0", culture));
                 tile.Amount.text = DailyCopy.WholeAmount(reward, state.Scale, culture);
                 SetActive(tile.Check.gameObject, tile.Claimed);
-                // The last day of the cycle is the big one: its medal stays until it is collected.
                 var last = day == DailyLayout.Days;
-                SetActive(tile.Special.gameObject, !tile.Claimed && (last || tile.Today));
-                // A day with Gold shows it where the medal was.
+                // A day with Gold says how much on its picture.
                 var gold = !tile.Claimed && i < login.Rewards.Length ? login.Rewards[i].Gold : 0;
                 tile.Gold.text = gold > 0 ? "+" + gold.ToString("N0", culture) : string.Empty;
-                SetActive(tile.GoldSign.gameObject, gold > 0);
-                if (gold > 0)
-                    SetActive(tile.Special.gameObject, false);
-                tile.Special.sprite = UiIcons.Get(last ? UiIcons.SpeedPremium : UiIcons.Daily);
+                SetActive(tile.GoldPlate.gameObject, gold > 0);
                 var open = tile.Today && !tile.Claimed;
+                SetActive(tile.Light.gameObject, open || last && !tile.Claimed);
+                tile.Light.color = open ? CyanLight : AmberLight;
+                tile.Picture.color = tile.Claimed ? Behind : Color.white;
                 tile.Face.color = open ? MapHudPalette.CyanFill : tile.Claimed ? QuietPlate : MapHudPalette.CardGlass;
                 tile.Edge.color = open ? MapHudPalette.Cyan : tile.Claimed ? Clear : last ? MapHudPalette.CyanLine : MapHudPalette.LineQuiet;
                 tile.Day.color = open ? MapHudPalette.Ink : tile.Claimed ? Quiet : MapHudPalette.InkSecondary;
@@ -524,6 +571,7 @@ namespace LogistiCore.UI
             _claimLabel.text = _canClaimLogin
                 ? Format(Lookup(OpsContent.DailyLoginClaim), Money(login.TodayRewardMinor, state, culture) + (login.TodayGold > 0 ? " + " + MapPackCopy.Gold(login.TodayGold) : string.Empty))
                 : Lookup(OpsContent.DailyLoginClaimed);
+            PresentToday(state, culture);
             var claimFace = _claim.GetComponent<UiButtonFace>();
             if (_canClaimLogin && !_pending)
                 claimFace.Enable();
@@ -547,22 +595,20 @@ namespace LogistiCore.UI
                 var quest = state.Quests[i];
                 SetActive(row.Rect.gameObject, true);
                 row.Slot = quest.Slot;
-                row.Icon.sprite = UiIcons.Get(DailyCopy.QuestIcon(quest));
+                PresentPicture(row, quest);
                 SetTab(i, DailyCopy.QuestTab(quest));
-                row.Difficulty = Lookup(DailyCopy.DifficultyKey(quest.Slot));
-                row.Name = QuestTitle(quest, culture);
-                row.Title.text = Join(row.Difficulty, row.Name);
+                row.Title.text = Join(Lookup(DailyCopy.DifficultyKey(quest.Slot)), QuestTitle(quest, culture));
                 row.Progress.text = Format(progressTemplate, quest.Progress.ToString("N0", culture), quest.Target.ToString("N0", culture));
                 var xp = quest.RewardXp > 0 ? Format(xpTemplate, quest.RewardXp.ToString("N0", culture)) : string.Empty;
-                row.RewardLine = JoinWide(Money(quest.RewardMinor, state, culture), xp);
-                row.Reward.text = row.RewardLine;
+                row.Reward.text = JoinWide(Money(quest.RewardMinor, state, culture), xp);
                 row.Fill.anchorMax = new Vector2(DailyCopy.Fill(quest), 1f);
                 // A reward that waits stands out; one that was taken steps back.
                 var waits = quest.Claimable;
                 row.Face.color = quest.Claimed ? QuietPlate : MapHudPalette.CardGlass;
                 row.Edge.color = waits ? MapHudPalette.CyanLine : quest.Claimed ? Clear : MapHudPalette.LineQuiet;
                 row.Fill.GetComponent<Image>().color = quest.Claimed ? Quiet : MapHudPalette.Cyan;
-                row.Icon.color = quest.Claimed ? Quiet : MapHudPalette.Cyan;
+                row.Picture.color = quest.Claimed ? Behind : Color.white;
+                row.City.color = row.Picture.color;
                 row.Title.color = quest.Claimed ? MapHudPalette.InkMuted : MapHudPalette.Ink;
                 row.Progress.color = quest.Claimed ? Quiet : waits ? MapHudPalette.Cyan : MapHudPalette.InkSecondary;
                 row.Reward.color = quest.Claimed ? Quiet : MapHudPalette.Amber;
@@ -591,6 +637,42 @@ namespace LogistiCore.UI
             return title.Length > 0 && _streak.text.Length > 0 && claim.Length > 0 && !_copyMissing;
         }
 
+        /// <summary>The large card: today's reward until it is collected, then what tomorrow brings.</summary>
+        void PresentToday(ClientDailyState state, CultureInfo culture)
+        {
+            var login = state.Login;
+            var rewards = login.Rewards;
+            // The day after the last is the first again (DAILY_QUESTS_CONTRACT: the cycle starts over).
+            var next = rewards != null && rewards.Length > 0 && login.TodayDay > 0 ? login.TodayDay % rewards.Length : -1;
+            var tomorrow = next >= 0
+                ? Format(Lookup(OpsContent.DailyLoginTomorrow), Money(rewards[next].RewardMinor, state, culture) + (rewards[next].Gold > 0 ? " + " + MapPackCopy.Gold(rewards[next].Gold) : string.Empty))
+                : string.Empty;
+            _todayPicture.sprite = DailyPictures.Day(_canClaimLogin || next < 0 ? login.TodayDay : next + 1);
+            _todayPicture.enabled = _todayPicture.sprite != null;
+            _todayPicture.color = _canClaimLogin ? Color.white : Waiting;
+            _todayLight.color = _canClaimLogin ? AmberLight : CyanLight;
+            _todayEdge.color = _canClaimLogin ? MapHudPalette.CyanLine : MapHudPalette.LineQuiet;
+            _todayTitle.text = _canClaimLogin ? Format(Lookup(OpsContent.DailyLoginDay), login.TodayDay.ToString("N0", culture)) : tomorrow;
+            _todayNext.text = _canClaimLogin ? tomorrow : string.Empty;
+        }
+
+        /// <summary>A city quest shows that city; the others what they ask for.</summary>
+        void PresentPicture(Row row, ClientDailyQuest quest)
+        {
+            var banner = quest.Type == ClientDailyQuestTypes.City ? MapCityBanners.Get(quest.CityId) : null;
+            SetActive(row.CityWindow.gameObject, banner != null);
+            SetActive(row.Picture.gameObject, banner == null);
+            if (banner != null)
+            {
+                row.City.texture = banner;
+                row.City.uvRect = MapPackWidgets.CityPart(quest.CityId, banner, 1f);
+                return;
+            }
+
+            row.Picture.sprite = DailyPictures.Quest(quest);
+            row.Picture.enabled = row.Picture.sprite != null;
+        }
+
         void PresentReset(long second)
         {
             _shownSecond = second;
@@ -615,7 +697,8 @@ namespace LogistiCore.UI
             var key = DailyCopy.QuestTitleKey(quest);
             var template = Lookup(key);
             if (key == OpsContent.DailyQuestDeliveryLong)
-                return Format(template, quest.MinDistanceKm.ToString("N0", culture));
+                // The number and its unit stay on one line.
+                return Format(template.Replace("{0} km", "{0}\u00A0km"), quest.MinDistanceKm.ToString("N0", culture));
             if (key == OpsContent.DailyQuestCity)
             {
                 var cityKey = Facility.FacilityHudAdapter.CityKey(quest.CityId);
@@ -675,6 +758,7 @@ namespace LogistiCore.UI
             var bodyFont = m.CanvasFont(DailyLayout.BodyPoints);
             var captionFont = m.CanvasFont(DailyLayout.CaptionPoints);
             var buttonFont = m.CanvasFont(DailyLayout.ButtonPoints);
+            var smallFont = m.CanvasFont(DailyLayout.MinReadablePoints);
             var pad = m.Canvas(DailyLayout.PadPoints);
 
             // Header.
@@ -697,7 +781,11 @@ namespace LogistiCore.UI
 
             var demoW = m.Canvas(48f);
             var titleX = header.x + pad + headerIcon + pad * 0.6f;
-            PlaceLocal(_title.rectTransform, new Rect(titleX, header.y, Mathf.Max(1f, close.x - demoW - pad - titleX), header.height));
+            var note = Local(m.Note);
+            PlaceLocal(_title.rectTransform, new Rect(titleX, header.y, Mathf.Max(1f, (_note.text.Length > 0 ? note.x : close.x - demoW) - pad - titleX), header.height));
+            PlaceLocal(_note.rectTransform, note);
+            MapTextFit.Words(_note, _note.text, captionFont, smallFont);
+            _note.verticalOverflow = VerticalWrapMode.Overflow;
             var badgeH = m.Canvas(UiMetrics.BadgeHeight);
             var badge = new Rect(close.x - demoW - pad * 0.5f, header.y + (header.height - badgeH) * 0.5f, demoW, badgeH);
             PlaceLocal(_demoPlate.rectTransform, badge);
@@ -718,31 +806,59 @@ namespace LogistiCore.UI
                 var tile = _tiles[i];
                 var local = Local(m.Tile(i));
                 PlaceLocal(tile.Rect, local);
-                var line = Mathf.Min(local.height / 3f, m.Canvas(DailyLayout.CaptionPoints * 1.6f));
-                PlaceTop(tile.Day.rectTransform, 2f, local.height * 0.08f, line);
-                PlaceTop(tile.Amount.rectTransform, 2f, local.height * 0.08f + line, line);
+                var edge = m.Canvas(3f);
+                var line = m.Canvas(DailyLayout.CaptionPoints * 1.2f);
+                PlaceTop(tile.Day.rectTransform, 2f, edge, line);
+                PlaceTop(tile.Amount.rectTransform, 2f, local.height - edge - line, line);
                 tile.Day.fontSize = captionFont;
                 Clip(tile.Day);
-                MapTextFit.Line(tile.Amount, tile.Amount.text, m.CanvasFont(DailyLayout.ButtonPoints), captionFont);
+                MapTextFit.Line(tile.Amount, tile.Amount.text, m.CanvasFont(i == DailyLayout.Days - 1 ? DailyLayout.ButtonPoints : DailyLayout.BodyPoints), captionFont);
                 tile.Amount.verticalOverflow = VerticalWrapMode.Overflow;
-                var check = Mathf.Min(local.width * 0.5f, local.height - local.height * 0.08f - line * 2f, m.Canvas(18f));
-                Foot(tile.Check.rectTransform, check, local.height * 0.1f);
-                Foot(tile.Special.rectTransform, check, local.height * 0.1f);
-                tile.Gold.fontSize = m.CanvasFont(DailyLayout.ButtonPoints);
+                // The picture takes all the room between the two lines.
+                var room = local.height - (edge + line) * 2f;
+                var size = Mathf.Min(room + edge, local.width);
+                Foot(tile.Picture.rectTransform, size, edge + line + (room - size) * 0.5f);
+                var light = Mathf.Min(local.width, local.height);
+                Foot(tile.Light.rectTransform, light, (local.height - light) * 0.5f);
+                var check = Mathf.Min(m.Canvas(18f), size * 0.6f);
+                Foot(tile.Check.rectTransform, check, edge + line + (room - check) * 0.5f);
+                tile.Gold.fontSize = captionFont;
+                var sign = m.Canvas(12f);
                 var goldText = tile.Gold.text.Length > 0 ? tile.Gold.preferredWidth + 1f : 1f;
-                Foot(tile.GoldSign.rectTransform, check, local.height * 0.1f);
-                Foot(tile.Gold.rectTransform, check, local.height * 0.1f);
-                tile.Gold.rectTransform.sizeDelta = new Vector2(goldText, Mathf.Max(1f, check));
-                tile.GoldSign.rectTransform.anchoredPosition += new Vector2(-(goldText + 3f) * 0.5f, 0f);
-                tile.Gold.rectTransform.anchoredPosition += new Vector2((check + 3f) * 0.5f, 0f);
+                var goldH = m.Canvas(14f);
+                Foot(tile.GoldPlate.rectTransform, goldH, edge + line - m.Canvas(1f));
+                tile.GoldPlate.rectTransform.sizeDelta = new Vector2(goldText + sign + m.Canvas(8f), goldH);
+                PlaceLocal(tile.GoldSign.rectTransform, new Rect(m.Canvas(3f), (goldH - sign) * 0.5f, sign, sign));
+                PlaceLocal(tile.Gold.rectTransform, new Rect(m.Canvas(5f) + sign, 0f, goldText, goldH));
             }
+
+            // Today's reward, large.
+            var today = Local(m.Today);
+            var picture = Local(m.TodayPicture);
+            PlaceLocal(_today.rectTransform, today);
+            PlaceLocal(_todayWindow, new Rect(0f, 0f, today.width, today.height));
+            var pool = today.height * 2.3f;
+            PlaceLocal(_todayLight.rectTransform, new Rect(picture.center.x - today.x - pool * 0.5f, (today.height - pool) * 0.5f, pool, pool));
+            PlaceLocal(_todayPicture.rectTransform, new Rect(picture.x - today.x, picture.y - today.y, picture.width, picture.height));
+            var words = Local(m.TodayTitle);
+            var under = Local(m.TodayNext);
+            // Alone, the line takes both places.
+            PlaceLocal(_todayTitle.rectTransform, _todayNext.text.Length > 0 ? words : new Rect(under.x, under.y, words.width, words.yMax - under.y));
+            PlaceLocal(_todayNext.rectTransform, under);
+            MapTextFit.Line(_todayTitle, _todayTitle.text, titleFont, smallFont);
+            MapTextFit.Line(_todayNext, _todayNext.text, captionFont, smallFont);
+            _todayTitle.verticalOverflow = VerticalWrapMode.Overflow;
+            _todayNext.verticalOverflow = VerticalWrapMode.Overflow;
 
             PlaceLocal((RectTransform)_claim.transform, Local(m.Claim));
             UiButtons.FillHeight(_claim);
-            _claimLabel.fontSize = buttonFont;
-            Clip(_claimLabel);
+            // The words keep clear of the button's ends: a long line steps down a little.
+            Inset(_claimLabel.rectTransform, m.Canvas(6f), m.Canvas(6f), _claimLabel.rectTransform.offsetMin.y, _claimLabel.rectTransform.offsetMax.y);
+            MapTextFit.Line(_claimLabel, _claimLabel.text, buttonFont, smallFont);
+            _claimLabel.verticalOverflow = VerticalWrapMode.Overflow;
 
             // Quests.
+            _streak.alignment = TextAnchor.MiddleRight;
             var questTitle = Local(m.QuestTitle);
             PlaceLocal(_questTitle.rectTransform, new Rect(questTitle.x, questTitle.y, questTitle.width * 0.5f, questTitle.height));
             PlaceLocal(_reset.rectTransform, new Rect(questTitle.x + questTitle.width * 0.5f, questTitle.y, questTitle.width * 0.5f, questTitle.height));
@@ -751,14 +867,10 @@ namespace LogistiCore.UI
             Clip(_questTitle);
             Clip(_reset);
             for (var i = 0; i < _rows.Length; i++)
-                LayoutRow(_rows[i], Local(m.Row(i)), Local(m.RowButton(i)), pad, bodyFont, captionFont);
-
-            PlaceLocal(_note.rectTransform, Local(m.Note));
-            _note.fontSize = captionFont;
-            Clip(_note);
+                LayoutRow(_rows[i], Local(m.Row(i)), Local(m.RowButton(i)), Local(m.RowPicture(i)), pad, bodyFont, captionFont);
         }
 
-        void LayoutRow(Row row, Rect local, Rect button, float pad, int bodyFont, int captionFont)
+        void LayoutRow(Row row, Rect local, Rect button, Rect picture, float pad, int bodyFont, int captionFont)
         {
             PlaceLocal(row.Rect, local);
             var buttonRect = (RectTransform)row.Action.transform;
@@ -774,40 +886,41 @@ namespace LogistiCore.UI
             if (!twoLines)
                 MapTextFit.Line(row.ActionLabel, row.ActionLabel.text, row.ActionLabel.fontSize, _metrics.CanvasFont(11f));
 
-            var right = local.width - (button.x - local.x) + pad * 0.5f;
-            // Three lines close together in the middle of the row, whatever its height: words, bar, reward.
-            var line = Mathf.Min((local.height - pad * 0.5f) / 3f, _metrics.Canvas(17f));
-            var first = (local.height - line * 3f) * 0.5f;
-            var icon = _metrics.Canvas(DailyLayout.QuestIconPoints);
-            PlaceLocal((RectTransform)row.Icon.transform, new Rect(pad, (local.height - icon) * 0.5f, icon, icon));
-            var left = pad + icon + pad * 0.8f;
-            var go = _metrics.Canvas(DailyLayout.QuestGoPoints);
-            // The arrow ends the middle line, beside the count.
-            PlaceLocal((RectTransform)row.Go.transform, new Rect(local.width - right - go, (local.height - go) * 0.5f, go, go));
-            PlaceLine(row.Title.rectTransform, left, right, first, line);
-            // The icon takes from the title's line: a long one steps down a little before it is cut.
-            // Still too long (a 16:9 phone): the difficulty moves to the reward's line, so nothing is cut.
-            var least = Mathf.Max(Mathf.FloorToInt(bodyFont * 0.85f), _metrics.CanvasFont(DailyLayout.MinReadablePoints) - 2);
-            var whole = Join(row.Difficulty, row.Name);
-            MapTextFit.Line(row.Title, whole, bodyFont, least);
-            var moved = row.Title.text != whole && !string.IsNullOrEmpty(row.Difficulty);
-            if (moved)
-                MapTextFit.Line(row.Title, row.Name, bodyFont, least);
-            row.Reward.text = moved ? JoinWide(row.Difficulty, row.RewardLine) : row.RewardLine ?? string.Empty;
-            // The line is lower than the font's own height: truncating would drop the whole title.
-            row.Title.verticalOverflow = VerticalWrapMode.Overflow;
+            PlaceLocal(row.Picture.rectTransform, new Rect(picture.x - local.x, picture.y - local.y, picture.width, picture.height));
+            var window = _metrics.Canvas(3f);
+            PlaceLocal(row.CityWindow, new Rect(picture.x - local.x + window, picture.y - local.y + window, picture.width - window * 2f, picture.height - window * 2f));
 
-            // Progress bar with the count at its right, in the middle line.
-            var countW = _metrics.Canvas(44f);
-            var countRight = right + go + pad * 0.3f;
-            var barH = Mathf.Max(2f, _metrics.Canvas(6f));
-            var barTop = first + line + (line - barH) * 0.5f;
-            PlaceLine(row.Bar, left, countRight + countW + pad * 0.5f, barTop, barH);
-            PlaceLine(row.Progress.rectTransform, Mathf.Max(left, local.width - countRight - countW), countRight, first + line, line);
+            var left = picture.xMax - local.x + pad * 0.6f;
+            var right = local.width - (button.x - local.x) + pad * 0.4f;
+            var width = Mathf.Max(1f, local.width - left - right);
+            // The words (one line or two), the bar and the reward stand together in the middle of the row.
+            var barH = _metrics.Canvas(5f);
+            var barRoom = _metrics.Canvas(9f);
+            var rewardH = _metrics.Canvas(DailyLayout.CaptionPoints * 1.2f);
+            var titleRoom = local.height - barRoom - rewardH;
+            PlaceLine(row.Title.rectTransform, left, right, 0f, titleRoom);
+            var least = _metrics.CanvasFont(DailyLayout.MinReadablePoints);
+            var words = row.Title.text;
+            var titleH = MapTextFit.Words(row.Title, words, bodyFont, least);
+            if (titleH > titleRoom && least < bodyFont)
+                titleH = MapTextFit.Words(row.Title, words, least, least);
+            // The line's own height counts air above and below the letters; two lines may stand a little closer.
+            titleH = Mathf.Min(titleH, titleRoom);
+            row.Title.verticalOverflow = VerticalWrapMode.Overflow;
+            var first = (local.height - titleH - barRoom - rewardH) * 0.5f;
+            PlaceLine(row.Title.rectTransform, left, right, first, titleH);
+            PlaceLine(row.Bar, left, right, first + titleH + (barRoom - barH) * 0.5f, barH);
+
+            // Under the bar: the reward, and at the right the count (with the arrow of a quest that leads somewhere).
+            var bottom = first + titleH + barRoom;
+            var go = row.Go.gameObject.activeSelf ? _metrics.Canvas(DailyLayout.QuestGoPoints) : 0f;
+            PlaceLocal(row.Go.rectTransform, new Rect(local.width - right - go, local.height - bottom - rewardH + (rewardH - go) * 0.5f, go, go));
             row.Progress.fontSize = captionFont;
-            PlaceLine(row.Reward.rectTransform, left, right, first + line * 2f, line);
-            row.Reward.fontSize = captionFont;
-            Clip(row.Reward);
+            var count = Mathf.Min(row.Progress.preferredWidth + 1f, width * 0.4f);
+            PlaceLine(row.Progress.rectTransform, local.width - right - go - count, right + go, bottom, rewardH);
+            PlaceLine(row.Reward.rectTransform, left, right + go + count + pad * 0.3f, bottom, rewardH);
+            MapTextFit.Line(row.Reward, row.Reward.text, captionFont, least);
+            row.Reward.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         // ---- Build ----
@@ -837,10 +950,22 @@ namespace LogistiCore.UI
             Icon(_close.transform, "Icon", UiIcons.Close, MapHudPalette.Ink);
             _close.onClick.AddListener(() => Close());
 
+            _note = Line(_panel, "Note", FontStyle.Normal, MapHudPalette.InkMuted);
+            _note.alignment = TextAnchor.MiddleRight;
             _loginTitle = Line(_panel, "LoginTitle", FontStyle.Bold, MapHudPalette.InkSecondary);
             _streak = Line(_panel, "Streak", FontStyle.Normal, MapHudPalette.InkSecondary);
             for (var i = 0; i < _tiles.Length; i++)
-                _tiles[i] = MakeTile(_panel, "Day" + (i + 1));
+                _tiles[i] = MakeTile(_panel, i + 1);
+            _today = Round(_panel, "Today", MapHudPalette.CardGlass, UiMetrics.RadiusCard, false);
+            // The light stops at the card's round corners.
+            var window = Round(_today.transform, "Window", Color.white, UiMetrics.RadiusCard, false);
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            _todayWindow = window.rectTransform;
+            _todayLight = Lit(_todayWindow, AmberLight);
+            _todayEdge = Edge(_today, MapHudPalette.CyanLine, UiMetrics.RadiusCard);
+            _todayPicture = Picture(_today.transform);
+            _todayTitle = Line(_panel, "TodayTitle", FontStyle.Bold, MapHudPalette.Ink);
+            _todayNext = Line(_panel, "TodayNext", FontStyle.Normal, MapHudPalette.InkSecondary);
             MakeClaim();
 
             _questTitle = Line(_panel, "QuestTitle", FontStyle.Bold, MapHudPalette.InkSecondary);
@@ -853,7 +978,6 @@ namespace LogistiCore.UI
                 _rows[i].Action.onClick.AddListener(() => ClaimQuest(slot));
             }
 
-            _note = Line(_panel, "Note", FontStyle.Normal, MapHudPalette.InkMuted);
             // Opening fades the screen in (Effects quality Low: at once).
             UiPanelFade.Attach(_panel.gameObject);
             _panel.gameObject.SetActive(false);
@@ -924,23 +1048,40 @@ namespace LogistiCore.UI
             rect.anchoredPosition = new Vector2(0f, y);
         }
 
-        Tile MakeTile(Transform parent, string name)
+        static Image Lit(Transform parent, Color color)
+        {
+            var image = Fill(parent, "Light", color, false);
+            image.sprite = UiShapes.Light();
+            return image;
+        }
+
+        static Image Picture(Transform parent)
+        {
+            var image = Fill(parent, "Picture", Color.white, false);
+            image.preserveAspect = true;
+            return image;
+        }
+
+        Tile MakeTile(Transform parent, int day)
         {
             var tile = new Tile();
-            tile.Face = Round(parent, name, MapHudPalette.CardGlass, UiMetrics.RadiusBadge, false);
+            tile.Face = Round(parent, "Day" + day, MapHudPalette.CardGlass, UiMetrics.RadiusBadge, false);
             tile.Rect = tile.Face.rectTransform;
+            tile.Light = Lit(tile.Rect, CyanLight);
             tile.Edge = Edge(tile.Face, MapHudPalette.LineQuiet, UiMetrics.RadiusBadge);
+            tile.Picture = Picture(tile.Rect);
+            tile.Picture.sprite = DailyPictures.Day(day);
+            tile.Picture.enabled = tile.Picture.sprite != null;
             tile.Day = Line(tile.Rect, "Day", FontStyle.Normal, MapHudPalette.InkSecondary);
             tile.Day.alignment = TextAnchor.MiddleCenter;
             tile.Amount = Line(tile.Rect, "Amount", FontStyle.Bold, MapHudPalette.Ink);
             tile.Amount.alignment = TextAnchor.MiddleCenter;
-            tile.Check = Icon(tile.Rect, "Claimed", UiIcons.Picked, Quiet);
+            tile.Check = Icon(tile.Rect, "Claimed", UiIcons.Picked, MapHudPalette.Cyan);
             tile.Check.gameObject.SetActive(false);
-            tile.Special = Icon(tile.Rect, "Special", UiIcons.Daily, MapHudPalette.Cyan);
-            tile.Special.gameObject.SetActive(false);
-            tile.GoldSign = MapPackWidgets.Gold(tile.Rect, "GoldSign", 0f, 0f, 18f, 1f);
-            tile.GoldSign.gameObject.SetActive(false);
-            tile.Gold = Line(tile.Rect, "Gold", FontStyle.Bold, MapHudPalette.Amber);
+            tile.GoldPlate = Round(tile.Rect, "GoldPlate", GoldBack, UiMetrics.RadiusBadge, false);
+            tile.GoldPlate.gameObject.SetActive(false);
+            tile.GoldSign = MapPackWidgets.Gold(tile.GoldPlate.transform, "GoldSign", 0f, 0f, 12f, 1f);
+            tile.Gold = Line(tile.GoldPlate.transform, "Gold", FontStyle.Bold, MapHudPalette.Amber);
             tile.Gold.verticalOverflow = VerticalWrapMode.Overflow;
             tile.Rect.gameObject.SetActive(false);
             return tile;
@@ -952,7 +1093,14 @@ namespace LogistiCore.UI
             row.Face = Round(parent, name, MapHudPalette.CardGlass, UiMetrics.RadiusCard, false);
             row.Rect = row.Face.rectTransform;
             row.Edge = Edge(row.Face, MapHudPalette.LineQuiet, UiMetrics.RadiusCard);
-            row.Icon = Icon(row.Rect, "Icon", UiIcons.Daily, MapHudPalette.Cyan);
+            row.Picture = Picture(row.Rect);
+            var window = Round(row.Rect, "City", MapPackWidgets.Base, UiMetrics.RadiusIconButton, false);
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            row.CityWindow = window.rectTransform;
+            row.City = MapPackWidgets.Picture(row.CityWindow, "Banner", null, 0f, 0f, 0f, 0f, 0.5f, 0.5f, 1f);
+            row.City.enabled = true;
+            OverlayWidgets.Stretch(row.City.rectTransform);
+            row.CityWindow.gameObject.SetActive(false);
             row.Go = Icon(row.Rect, "Go", UiIcons.StepNext, MapHudPalette.InkMuted);
             row.Title = Line(row.Rect, "Title", FontStyle.Bold, MapHudPalette.Ink);
             row.Bar = Round(row.Rect, "Bar", MapHudPalette.Well, 3f, false).rectTransform;
@@ -1125,12 +1273,12 @@ namespace LogistiCore.UI
             rect.sizeDelta = new Vector2(local.width, local.height);
         }
 
-        static void Inset(RectTransform rect, float left, float right)
+        static void Inset(RectTransform rect, float left, float right, float bottom = 0f, float top = 0f)
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, 0f);
-            rect.offsetMax = new Vector2(-right, 0f);
+            rect.offsetMin = new Vector2(left, bottom);
+            rect.offsetMax = new Vector2(-right, top);
         }
 
         /// <summary>A full-width child placed from the top of its parent.</summary>

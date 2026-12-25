@@ -467,4 +467,6 @@ Tek cümle: **gün batmış, gökyüzü hâlâ sıcak, ışıklar yeni yanmış;
 
 **Haritanın küçük resimleri:** tır ve on yol olayı da aynı atölyede çizilir (`EveningTokens`, menü `LogistiCore/Map/Draw Evening Road Events`); oyuna yalnız iki resim sayfası girer (`Resources/MapRoad`, birlikte yaklaşık 1,3 MB). Bunlar ikon değil resimdir, Material Symbols kuralının dışındadır; düğme ve menü ikonları kurala uymaya devam eder.
 
+**Günlük ödüllerin resimleri** (`DailyPictures`, menü `LogistiCore/UI/Draw Daily Pictures`, tek sayfa, yaklaşık 1 MB): yedi günün LGC'si gözle büyür (bir deste, üç deste, koli, taşan koli, açık çanta, kayışlı palet, kapıları açık konteyner ve önünde üç külçe) ve her görev türünün kendi resmi vardır; şehir görevi o şehrin kendi resmini gösterir. Para banknot rengindedir (camgöbeği yeşili): sarı para Altın sanılır. Sıcak ışık yalnız alınmayı bekleyen ödülün arkasındadır, alınınca yarının ödülü serin ışıkta durur.
+
 **Nerede nasıl:** oyunda yalnız bitmiş resim görünen yerde (paketler) ayrıntıdan kaçınılmaz, çizim editörde yapılır (`Assets/Game/Editor/EveningStudio`), oyuna yalnız resim girer. Canlı sahnede (Tesis) önce akıcılık gelir: kamera dönmediği için ağaç, çalı ve çiçek aynı atölyede çizilmiş kesme resimlerdir, üçgen harcamaz.

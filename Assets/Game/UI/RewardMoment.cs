@@ -56,6 +56,9 @@ namespace LogistiCore.UI
         /// <summary>Gold the claim brought; 0 when none.</summary>
         public readonly int Gold;
 
+        /// <summary>The daily picture the popup shows instead of an icon (<see cref="DailyPictures"/>); -1 for none.</summary>
+        public readonly int Picture;
+
         /// <summary>The new level of a level-up; -1 for a reward.</summary>
         public readonly int Level;
 
@@ -74,8 +77,10 @@ namespace LogistiCore.UI
             int level,
             RewardUnlock[] unlocks,
             bool demo,
-            int gold = 0)
+            int gold = 0,
+            int picture = -1)
         {
+            Picture = picture;
             Gold = gold;
             Kind = kind;
             Source = source;
@@ -88,10 +93,10 @@ namespace LogistiCore.UI
             IsDemo = demo;
         }
 
-        public static RewardMoment Reward(RewardSource source, string rewardMinor, string currency, int scale, int xp, bool demo = false, int gold = 0)
+        public static RewardMoment Reward(RewardSource source, string rewardMinor, string currency, int scale, int xp, bool demo = false, int gold = 0, int picture = -1)
         {
             var money = ClientMoney.TryValidate(rewardMinor, currency, scale) ? rewardMinor : string.Empty;
-            return new RewardMoment(RewardMomentKind.Reward, source, money, currency, scale, xp, -1, NoUnlocks, demo, gold);
+            return new RewardMoment(RewardMomentKind.Reward, source, money, currency, scale, xp, -1, NoUnlocks, demo, gold, picture);
         }
 
         public static RewardMoment LevelUp(int level, RewardUnlock[] unlocks, bool demo = false)
@@ -183,8 +188,9 @@ namespace LogistiCore.UI
         /// <summary>
         /// A daily claim's popups: the reward, then a level-up when the result's level is above
         /// <paramref name="levelBefore"/> (the level getMyDailyState reported before the claim).
+        /// <paramref name="picture"/> is the claimed reward's own picture.
         /// </summary>
-        public static int FromDailyClaim(ClientClaimReward reward, bool login, int levelBefore, List<RewardMoment> into)
+        public static int FromDailyClaim(ClientClaimReward reward, bool login, int levelBefore, List<RewardMoment> into, int picture = -1)
         {
             if (into == null)
                 return 0;
@@ -196,7 +202,8 @@ namespace LogistiCore.UI
                 reward.Currency,
                 reward.Scale,
                 reward.RewardXp,
-                gold: reward.Gold);
+                gold: reward.Gold,
+                picture: picture);
             if (!moment.IsEmpty)
             {
                 into.Add(moment);

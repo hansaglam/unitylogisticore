@@ -67,17 +67,23 @@ namespace LogistiCore.Map
             var image = Picture(parent, name, texture, x, y, w, h, 0.5f, 0.5f, unit);
             if (texture == null || w <= 0f || h <= 0f)
                 return image;
+            image.uvRect = CityPart(cityId, texture, h / w);
+            return image;
+        }
+
+        /// <summary>The part of a city's banner that fills a box <paramref name="shape"/> times as high as wide, closed in on its landmark.</summary>
+        public static Rect CityPart(string cityId, Texture2D texture, float shape)
+        {
             var mark = MapPackPictures.Landmark(cityId);
             var wide = mark.z;
-            var tall = wide * texture.width / texture.height * h / w;
+            var tall = wide * texture.width / texture.height * shape;
             if (tall > 1f)
             {
                 wide /= tall;
                 tall = 1f;
             }
 
-            image.uvRect = new Rect(Mathf.Clamp(mark.x - wide * 0.5f, 0f, 1f - wide), Mathf.Clamp(1f - mark.y - tall * 0.5f, 0f, 1f - tall), wide, tall);
-            return image;
+            return new Rect(Mathf.Clamp(mark.x - wide * 0.5f, 0f, 1f - wide), Mathf.Clamp(1f - mark.y - tall * 0.5f, 0f, 1f - tall), wide, tall);
         }
 
         /// <summary>A strip that goes from clear at its top to <paramref name="color"/> at its bottom.</summary>

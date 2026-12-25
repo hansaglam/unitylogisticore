@@ -320,39 +320,6 @@ namespace LogistiCore.UI
             }
         }
 
-        /// <summary>The quest's icon; the Daily icon for a quest this client does not know.</summary>
-        public static string QuestIcon(ClientDailyQuest quest)
-        {
-            switch (quest.Type)
-            {
-                case ClientDailyQuestTypes.Delivery:
-                case ClientDailyQuestTypes.Fleet:
-                    return UiIcons.Truck;
-                case ClientDailyQuestTypes.City:
-                    return UiIcons.City;
-                case ClientDailyQuestTypes.Build:
-                    return UiIcons.EventRoadWorks;
-                case ClientDailyQuestTypes.Staff:
-                    return UiIcons.Staff;
-                case ClientDailyQuestTypes.Facility:
-                    return UiIcons.Warehouse;
-                case ClientDailyQuestTypes.Road:
-                    switch (quest.Kind)
-                    {
-                        case ClientDailyRoadKinds.AvoidEvent:
-                            return UiIcons.Road;
-                        case ClientDailyRoadKinds.RerouteEvent:
-                            return UiIcons.Reroute;
-                        case ClientDailyRoadKinds.WinterPass:
-                            return UiIcons.MountainPass;
-                    }
-
-                    break;
-            }
-
-            return UiIcons.Daily;
-        }
-
         /// <summary>
         /// Where a tap on the quest leads: a road quest to the world map, a facility quest to the Facility; None for the
         /// others and for a quest this client does not know.

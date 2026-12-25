@@ -10,22 +10,21 @@ using UnityEngine.TestTools;
 
 namespace LogistiCore.Tests
 {
-    /// <summary>The road and facility quests (Görev 11): their title, icon and where a tap leads; an unknown one stays generic.</summary>
+    /// <summary>The road and facility quests (Görev 11): their title, picture and where a tap leads; an unknown one stays generic.</summary>
     public sealed class DailyQuestRoadFacilityTests
     {
-        [TestCase("road", "avoid_event", OpsContent.DailyQuestRoadAvoid, UiIcons.Road, AppTab.WorldMap)]
-        [TestCase("road", "reroute_event", OpsContent.DailyQuestRoadReroute, UiIcons.Reroute, AppTab.WorldMap)]
-        [TestCase("road", "winter_pass", OpsContent.DailyQuestRoadWinter, UiIcons.MountainPass, AppTab.WorldMap)]
-        [TestCase("facility", "", OpsContent.DailyQuestFacility, UiIcons.Warehouse, AppTab.Facility)]
-        [TestCase("road", "moon", OpsContent.DailyQuestOther, UiIcons.Daily, AppTab.None)]
-        [TestCase("weekly_chain", "", OpsContent.DailyQuestOther, UiIcons.Daily, AppTab.None)]
-        [TestCase("delivery", "", OpsContent.DailyQuestDelivery, UiIcons.Truck, AppTab.None)]
-        public void Quest_HasItsTitleIconAndPlace(string type, string kind, string title, string icon, AppTab tab)
+        [TestCase("road", "avoid_event", OpsContent.DailyQuestRoadAvoid, AppTab.WorldMap)]
+        [TestCase("road", "reroute_event", OpsContent.DailyQuestRoadReroute, AppTab.WorldMap)]
+        [TestCase("road", "winter_pass", OpsContent.DailyQuestRoadWinter, AppTab.WorldMap)]
+        [TestCase("facility", "", OpsContent.DailyQuestFacility, AppTab.Facility)]
+        [TestCase("road", "moon", OpsContent.DailyQuestOther, AppTab.None)]
+        [TestCase("weekly_chain", "", OpsContent.DailyQuestOther, AppTab.None)]
+        [TestCase("delivery", "", OpsContent.DailyQuestDelivery, AppTab.None)]
+        public void Quest_HasItsTitleAndPlace(string type, string kind, string title, AppTab tab)
         {
             var quest = Quest(type, kind);
             Assert.AreEqual(title, DailyCopy.QuestTitleKey(quest));
-            Assert.AreEqual(icon, DailyCopy.QuestIcon(quest));
-            Assert.IsNotNull(UiIcons.Get(icon));
+            Assert.IsNotNull(DailyPictures.Quest(quest));
             Assert.AreEqual(tab, DailyCopy.QuestTab(quest));
         }
 
