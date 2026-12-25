@@ -378,7 +378,7 @@ Dosya: `gemini/rozet-bronz-1.png`.
 
 ### Gelen dört resim (25 Aralık akşamı): `gemini/gunluk-2.png`, `gemini/gunluk-3.png`, `gemini/gunluk-4.png`, `gemini/rozet-bronz-1.png`
 
-Dördü de ilk denemede oturdu, revize istenmedi. İki şey elle düzeltildi: 5.-7. günün banknotları yeşile kaymıştı, 1.-4. günün turkuazına çekildi (küçük karede solmasın diye yedi günün parası biraz canlandırıldı); bronz rozetteki iki tır başka bir tırdı, yerine `gunluk-3.png`'deki kendi tırımız kondu. `rozet-bronz-1.png` bu düzeltilmiş hâlidir, gümüş ve altın onu örnek alır. Asılları `LogistiCore-banner-kaynak` klasöründe. Kalan iki kare: Rozet 2 ve Rozet 3.
+Dördü de ilk denemede oturdu, revize istenmedi. İki şey elle düzeltildi: 5.-7. günün banknotları yeşile kaymıştı, 1.-4. günün turkuazına çekildi (küçük karede solmasın diye yedi günün parası biraz canlandırıldı); bronz rozetteki iki tır başka bir tırdı, yerine `gunluk-3.png`'deki kendi tırımız kondu. `rozet-bronz-1.png` bu düzeltilmiş hâlidir, gümüş ve altın onu örnek alır. Asılları `LogistiCore-banner-kaynak` klasöründe.
 
 ### Rozet 2: gümüş. Yeni sohbet, görseller `gemini/rozet-bronz-1.png`, `gemini/filo-tir-park-1.jpg`
 
@@ -401,6 +401,10 @@ No text, no letters, no numbers, no logos, no currency symbols, no people.
 ```
 
 Dosya: `gemini/rozet-altin-1.png`.
+
+### Gelen iki resim (25 Aralık gecesi): `gemini/rozet-gumus-1.png`, `gemini/rozet-altin-1.png`
+
+İkisi de ilk denemede oturdu, revize istenmedi. Gümüş karede dört yerine iki tır vardı ve bizim tırımız değildi; yerine bronzdaki kendi tırımızdan iki sıra hâlinde dört tane kondu. Takvimin "30"u ve depo tabelasının "5"i oyunun kendi yazı tipiyle eklendi. On iki rozetin dış çizgisi aynı kalıptan kesildi (altının zemine taşan ışığı böyle gitti). Kayıtlı iki dosya bu düzeltilmiş hâlidir; asılları `LogistiCore-banner-kaynak` klasöründe. Listede bekleyen resim kalmadı.
 
 Haritadaki tır ve yol olayı resimleri bu listede yok; sahip isterse ayrıca yazılır.
 
