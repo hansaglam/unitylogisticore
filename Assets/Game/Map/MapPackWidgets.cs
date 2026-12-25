@@ -176,8 +176,8 @@ namespace LogistiCore.Map
             return width;
         }
 
-        /// <summary>"Badge" with its sign on dark glass, for the corner of a picture.</summary>
-        public static float BadgeTag(Transform parent, string text, float x, float y, float unit)
+        /// <summary>"Badge" with its sign on dark glass, for the corner of a picture; it ends at <paramref name="right"/>.</summary>
+        public static float BadgeTag(Transform parent, string text, float right, float y, float unit)
         {
             var plate = OverlayWidgets.Image(parent, "PackBadge", new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 0.92f), false, false);
             UiShapes.Round(plate, UiShapes.Fill(), UiMetrics.RadiusBadge * unit);
@@ -188,7 +188,7 @@ namespace LogistiCore.Map
             var textW = MapTextFit.Width(label, text) / unit + 1f;
             Put(label.rectTransform, 6f + UiMetrics.IconInline + 4f, 0f, textW, 20f, unit);
             var width = 6f + UiMetrics.IconInline + 4f + textW + 7f;
-            Put(plate.rectTransform, x, y, width, 20f, unit);
+            Put(plate.rectTransform, right - width, y, width, 20f, unit);
             return width;
         }
 

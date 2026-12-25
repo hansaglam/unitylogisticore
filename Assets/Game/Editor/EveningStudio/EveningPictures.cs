@@ -6,8 +6,9 @@ using UnityEngine;
 namespace LogistiCore.EditorTools
 {
     /// <summary>
-    /// What the evening studio draws (<see cref="EveningStudio"/>): the Black Sea pack's picture and our truck on its own,
-    /// the reference for a painted version. Menu: <c>LogistiCore → Store</c>.
+    /// What the evening studio draws (<see cref="EveningStudio"/>): the three packs' scenes and our truck on its own.
+    /// The store shows painted pictures since 25 Dec; these drawings go to the design folder as references and never over
+    /// the store's pictures. Menu: <c>LogistiCore → Store</c>.
     /// </summary>
     public static class EveningPictures
     {
@@ -15,29 +16,27 @@ namespace LogistiCore.EditorTools
         const int Width = 1280;
         const int Height = 800;
 
-        const string AegeanPath = StorePictureStudio.Folder + MapPackPictures.Aegean + ".jpg";
-        const string AnatoliaPath = StorePictureStudio.Folder + MapPackPictures.Anatolia + ".jpg";
-        const string BlackSeaPath = StorePictureStudio.Folder + MapPackPictures.BlackSea + ".jpg";
+        const string Folder = "docs/design/aksam-seferi/";
+        const string AegeanPath = Folder + MapPackPictures.Aegean + ".jpg";
+        const string AnatoliaPath = Folder + MapPackPictures.Anatolia + ".jpg";
+        const string BlackSeaPath = Folder + MapPackPictures.BlackSea + ".jpg";
 
-        [MenuItem("LogistiCore/Store/Draw Black Sea Picture (Evening)")]
+        [MenuItem("LogistiCore/Store/Draw Black Sea Reference (Evening)")]
         static void DrawBlackSea()
         {
             Save(BlackSea(2, 48), BlackSeaPath, 90);
-            AssetDatabase.ImportAsset(BlackSeaPath, ImportAssetOptions.ForceSynchronousImport);
         }
 
-        [MenuItem("LogistiCore/Store/Draw Aegean Picture (Evening)")]
+        [MenuItem("LogistiCore/Store/Draw Aegean Reference (Evening)")]
         static void DrawAegean()
         {
             Save(Aegean(2, 48), AegeanPath, 90);
-            AssetDatabase.ImportAsset(AegeanPath, ImportAssetOptions.ForceSynchronousImport);
         }
 
-        [MenuItem("LogistiCore/Store/Draw Anatolia Picture (Evening)")]
+        [MenuItem("LogistiCore/Store/Draw Anatolia Reference (Evening)")]
         static void DrawAnatolia()
         {
             Save(Anatolia(2, 48), AnatoliaPath, 90);
-            AssetDatabase.ImportAsset(AnatoliaPath, ImportAssetOptions.ForceSynchronousImport);
         }
 
         /// <summary>

@@ -291,9 +291,10 @@ namespace LogistiCore.Map
             MapPackWidgets.Tappable(card, plate, () => _onPack?.Invoke(pack.PackId));
             if (pack.Featured)
                 MapPackWidgets.Tag(card, MapPackCopy.Line(OpsContent.StoreFeatured), 8f, 8f, _unit);
-            // The badge is the one thing a pack brings that is not an amount: it is pinned to the picture.
+            // The badge is the one thing a pack brings that is not an amount: it is pinned to the
+            // picture, at the right: the mountain's peak is at the left.
             if (pack.HasBadge)
-                MapPackWidgets.BadgeTag(card, MapPackCopy.Line(OpsContent.StoreBadge), 8f, 8f, _unit);
+                MapPackWidgets.BadgeTag(card, MapPackCopy.Line(OpsContent.StoreBadge), w - 8f, 8f, _unit);
             Cards.Add(card);
             return card;
         }

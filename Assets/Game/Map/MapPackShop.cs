@@ -355,8 +355,9 @@ namespace LogistiCore.Map
     }
 
     /// <summary>
-    /// The store's pictures: a landscape per pack, the Altın sign and its piles. The landscapes are
-    /// painted in the editor in our own evening line (<c>EveningPictures</c>), the Altın from <c>StorePictureStudio</c>; the one exception to "icons come only from Material Symbols" (owner, 25 Dec).
+    /// The store's pictures: a landscape per pack, the Altın sign and its piles. The landscapes are painted like the city
+    /// banners (docs/design/aksam-seferi/gemini-prompt.md), the Altın comes from <c>StorePictureStudio</c>; the one
+    /// exception to "icons come only from Material Symbols" (owner, 25 Dec).
     /// Loaded once and kept, a missing one included.
     /// </summary>
     public static class MapPackPictures
@@ -368,7 +369,7 @@ namespace LogistiCore.Map
         const string Sign = "gold";
 
         /// <summary>Where the truck's wheels are in every landscape, from its top.</summary>
-        public const float WheelLine = 0.71f;
+        public const float WheelLine = 0.82f;
 
         static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
 
