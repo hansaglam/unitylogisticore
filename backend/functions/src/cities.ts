@@ -14,13 +14,18 @@ import { ServerClock, serverClock } from "./contractModel";
 import { ensureContractOffers } from "./offerRefresh";
 import { CITY_ACCESS_RULES_V3, CityAccess } from "./roadContractModel";
 import { typicalCargoIds } from "./cityCargo";
+import { planGoldMutation, readGold } from "./gold";
+import { STORE_CATALOG_V1 } from "./storeModel";
+import { readHoldings } from "./storeState";
 
 export const CITY_UNLOCK_REASON = "city_unlock";
 export const CITY_BONUS_REASON = "city_first_delivery_bonus";
 const bonusSource = (cityId: string) => `city_bonus_${cityId}`;
 const CITY_ID = /^tr-\d{2}-[a-z]{2,32}$/;
 
-export type CityState = { headquartersCityId: string; freeNeighbourCityIds: string[]; unlockedCityIds: string[] };
+/** goldCityIds: opened with Altın; packCityIds: what the active sales packs keep open (STORE_PURCHASE_CONTRACT §2, §5b). Both
+ * are read from their own documents and never stored here. */
+export type CityState = { headquartersCityId: string; freeNeighbourCityIds: string[]; unlockedCityIds: string[]; goldCityIds?: string[]; packCityIds?: string[] };
 
 /** Strict §6 schema, re-proven on every read: free neighbours are recomputed, unlocked cities must be purchasable. */
 export function validateCityState(data: DocumentData | undefined, network: RoadNetwork = trRoadNetwork()): CityState {
@@ -46,40 +51,61 @@ export function cityStateRef(state: CompanyState) {
 /** The company's city state, or null when no headquarters was selected (every player before Ş3). */
 export async function readCityState(tx: Transaction, state: CompanyState): Promise<CityState | null> {
   const doc = await tx.get(cityStateRef(state));
-  return doc.exists ? validateCityState(doc.data()) : null;
+  if (!doc.exists) return null;
+  const cities = validateCityState(doc.data()), { gold, packs } = await readHoldings(tx, state);
+  const own = new Set([cities.headquartersCityId, ...cities.freeNeighbourCityIds, ...cities.unlockedCityIds]), goldCityIds = gold.openedCities.map(c => c.cityId);
+  // A city is opened once: Altın spent on one that is open anyway is a broken book, not a gift.
+  if (goldCityIds.some(id => own.has(id))) invalid();
+  return { ...cities, goldCityIds, packCityIds: packs.flatMap(p => p.entry.openedCityIds).filter(id => !own.has(id) && !goldCityIds.includes(id)) };
 }
 
-/** §6: start cities ∪ HQ ∪ free neighbours ∪ unlocked; only the start cities without an HQ. */
+/** §6: start cities ∪ HQ ∪ free neighbours ∪ unlocked (LGC, Altın) ∪ the active sales packs'; only the start cities without an HQ. */
 export function openCityIds(cities: CityState | null, network: RoadNetwork = trRoadNetwork()): Set<string> {
   const open = new Set(startCityIds(network));
-  if (cities) for (const id of [cities.headquartersCityId, ...cities.freeNeighbourCityIds, ...cities.unlockedCityIds]) open.add(id);
+  if (cities) for (const id of [cities.headquartersCityId, ...earnedCityIds(cities)]) open.add(id);
   return open;
 }
 
-export function validateUnlockCityPayload(payload: unknown): { cityId: string } {
-  if (typeof payload !== "object" || payload === null || Array.isArray(payload) || Object.keys(payload).join(",") !== "cityId" ||
-      typeof (payload as { cityId: unknown }).cityId !== "string" || !CITY_ID.test((payload as { cityId: string }).cityId)) {
-    throw new CommandError("INVALID_ARGUMENT");
-  }
-  return { cityId: (payload as { cityId: string }).cityId };
+/** The opened cities a first delivery can earn a bonus in (§8a, §9): free neighbours, bought ones, those opened with Altın, the packs'; in that order. */
+function earnedCityIds(cities: CityState): string[] {
+  return [...cities.freeNeighbourCityIds, ...cities.unlockedCityIds, ...(cities.goldCityIds ?? []), ...(cities.packCityIds ?? [])];
+}
+
+/** {cityId} with, for unlockCity only, the money to pay with. A request without payWith stays as it was sent, so the receipts
+ * of older requests still match. */
+function cityPayload(payload: unknown, keys: readonly string[]): { cityId: string; payWith?: "lgc" | "gold" } {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload) || !keys.includes(Object.keys(payload).sort().join(","))) throw new CommandError("INVALID_ARGUMENT");
+  const { cityId, payWith } = payload as { cityId: unknown; payWith?: unknown };
+  if (typeof cityId !== "string" || !CITY_ID.test(cityId)) throw new CommandError("INVALID_ARGUMENT");
+  if (!("payWith" in payload)) return { cityId };
+  if (payWith !== "lgc" && payWith !== "gold") throw new CommandError("INVALID_ARGUMENT");
+  return { cityId, payWith };
+}
+export function validateUnlockCityPayload(payload: unknown) {
+  return cityPayload(payload, ["cityId", "cityId,payWith"]);
 }
 
 type UnlockCode = "CITY_NOT_FOUND" | "CITY_ALREADY_OPEN" | "HEADQUARTERS_REQUIRED" | "LEVEL_TOO_LOW" | "INSUFFICIENT_FUNDS";
-/** §6b checks in contract order; null when the city may be bought now. Pure. */
-export function unlockBlocker(cityId: string, cities: CityState | null, level: number, balance: number,
-  network: RoadNetwork = trRoadNetwork()): UnlockCode | null {
+/** §6b checks that hold for both kinds of money, in contract order; null when the city is locked and may be opened. Pure. */
+function cityBlocker(cityId: string, cities: CityState | null, network: RoadNetwork): UnlockCode | null {
   const terms = cityTermsTable(network).get(cityId);
   if (!terms) return "CITY_NOT_FOUND";
   if (terms.start) return "CITY_ALREADY_OPEN";
   if (!cities) return "HEADQUARTERS_REQUIRED";
-  if (openCityIds(cities, network).has(cityId)) return "CITY_ALREADY_OPEN";
+  return openCityIds(cities, network).has(cityId) ? "CITY_ALREADY_OPEN" : null;
+}
+/** §6b checks for LGC in contract order; null when the city may be bought now. Pure. */
+export function unlockBlocker(cityId: string, cities: CityState | null, level: number, balance: number,
+  network: RoadNetwork = trRoadNetwork()): UnlockCode | null {
+  const blocker = cityBlocker(cityId, cities, network), terms = cityTermsTable(network).get(cityId);
+  if (blocker || !terms || terms.start) return blocker;
   if (!levelAllowsUnlock(level, terms)) return "LEVEL_TOO_LOW";
   if (balance < terms.priceMinor) return "INSUFFICIENT_FUNDS";
   return null;
 }
 
 export function validateSelectHeadquartersPayload(payload: unknown): { cityId: string } {
-  return validateUnlockCityPayload(payload);
+  return cityPayload(payload, ["cityId"]);
 }
 
 /** selectHeadquarters (§6a): once per player, any of the 81 cities, free. The facility moves with it logically
@@ -115,6 +141,20 @@ export async function selectHeadquartersCommand(db: Firestore, auth: { uid: stri
   return out;
 }
 
+/** §6b "Altınla açma": any locked city for the catalogue's Altın price, no level needed. No LGC moves and state/cities stays as it is. */
+async function openWithGold(tx: Transaction, state: CompanyState, cities: CityState | null, cityId: string) {
+  const blocker = cityBlocker(cityId, cities, trRoadNetwork()), goldPrice = STORE_CATALOG_V1.cityGoldPrice;
+  if (blocker || !cities) throw new CommandError(blocker ?? "HEADQUARTERS_REQUIRED");
+  const gold = await readGold(tx, state);
+  if (gold.balance < goldPrice) throw new CommandError("INSUFFICIENT_GOLD");
+  const wallet = planGoldMutation(tx, state, gold);
+  wallet.openCity(cityId, goldPrice);
+  // Write phase: no further reads.
+  const { operationId } = wallet.apply()!;
+  return { cityId, payWith: "gold", goldPrice, goldBalance: wallet.state.balance, operationId,
+    openCityCount: openCityIds({ ...cities, goldCityIds: [...(cities.goldCityIds ?? []), cityId] }).size };
+}
+
 /** unlockCity (§6b). Financial: BACKEND-03 receipt idempotency, never retried by the client. */
 export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
   const attempts = new WeakMap<Transaction, { state: CompanyState; cities: CityState | null }>();
@@ -129,6 +169,7 @@ export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefin
     },
     async apply(tx, _uid, payload) {
       const { state, cities } = attempts.get(tx)!;
+      if (payload.payWith === "gold") return openWithGold(tx, state, cities, payload.cityId);
       const economy = state.economy!;
       const blocker = unlockBlocker(payload.cityId, cities, economy.level, economy.balance);
       if (blocker) throw new CommandError(blocker);
@@ -160,9 +201,9 @@ export function bonusCityWindow(pending: readonly string[], epoch: number): stri
 }
 
 /** §8a (owner option B, 22 Dec; v3 since the variety-slot move): the cityAccess pin for a new pool. Pending cities are free neighbours (stored order)
- * then bought cities (unlock order) whose first-delivery bonus claim does not exist yet. */
+ * then bought cities (unlock order), those opened with Altın, then the sales packs', whose first-delivery bonus claim does not exist yet. */
 export async function offerCityAccess(tx: Transaction, state: CompanyState, cities: CityState, epoch: number): Promise<CityAccess> {
-  const candidates = [...cities.freeNeighbourCityIds, ...cities.unlockedCityIds];
+  const candidates = earnedCityIds(cities);
   const claims = candidates.length ? await tx.getAll(...candidates.map(id => state.companyRef.collection("claims").doc(bonusSource(id)))) : [];
   const pending = candidates.filter((_, i) => !claims[i]!.exists);
   return { rulesVersion: CITY_ACCESS_RULES_V3, openCityIds: [...openCityIds(cities)].sort(), headquartersCityId: cities.headquartersCityId,
@@ -170,8 +211,8 @@ export async function offerCityAccess(tx: Transaction, state: CompanyState, citi
 }
 
 /** §9 (Ş7) read phase of claimDeliveryReward: the first-delivery bonus due for this contract's destination city.
- * Only offers made under the new rules (pinned cityAccess; decision 4). A city qualifies when it is a free neighbour or a
- * bought city now and was open at offer time; never the HQ or a start city (decision 2). Each city is paid once. */
+ * Only offers made under the new rules (pinned cityAccess; decision 4). A city qualifies when it is a free neighbour, a
+ * city opened with LGC, Altın or an active sales pack now and was open at offer time; never the HQ or a start city (decision 2). Each city is paid once. */
 export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: CompanyState,
   terms: { route: { originCityId: string; destinationCityId: string }; cityAccess?: CityAccess }) {
   const access = terms.cityAccess;
@@ -181,7 +222,7 @@ export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: Comp
   const network = trRoadNetwork();
   // Owner decision a (§9): only the destination earns the bonus; a newly opened origin does not.
   const candidates = [canonicalCityId(terms.route.destinationCityId)]
-    .filter(id => access.openCityIds.includes(id) && (cities.freeNeighbourCityIds.includes(id) || cities.unlockedCityIds.includes(id)));
+    .filter(id => access.openCityIds.includes(id) && earnedCityIds(cities).includes(id));
   const due: { cityId: string; amount: number }[] = [];
   for (const cityId of candidates) {
     const source = bonusSource(cityId);
@@ -244,7 +285,7 @@ export async function readMyCityState(db: Firestore, auth: { uid: string } | und
     }));
     return { protocolVersion: 1, serverTime, result: { hasCompany: true, economyReady: true, rulesVersion: CITY_UNLOCK_RULES_V1.version,
       headquartersCityId: cities?.headquartersCityId ?? null, currency: state.economy.config.currency, scale: state.economy.config.scale,
-      openCityCount: open.size, cities: rows, ...(cities ? {} : { headquartersOptions: headquartersOptions(network) }) } };
+      openCityCount: open.size, cityGoldPrice: STORE_CATALOG_V1.cityGoldPrice, cities: rows, ...(cities ? {} : { headquartersOptions: headquartersOptions(network) }) } };
   } catch (error) {
     if (error instanceof CommandError) throw error;
     throw unexpectedReadError(error, "getMyCityState");

@@ -34,7 +34,7 @@ const MIN = 60000, H = 3600000, DAY = 86400000, EPOCH = DEV_CONTRACT_V4_POOL.epo
 const world = devWorldDocuments(), byPath = Object.fromEntries(world.map(d => [d.path, d.data]));
 const economy = validateConfig(byPath['v2WorldConfig/lc_dev_economy_v1'], 'lc_dev_economy_v1');
 const network = trRoadNetwork(), edgeOf = id => network.edges.find(e => e.id === id);
-const V3 = 'lc_dev_daily_quests_v3', V3_PATH = `v2DailyQuestRules/${V3}`;
+const V3 = 'lc_dev_daily_quests_v3', V3_PATH = `v2DailyQuestRules/${V3}`, V4 = 'lc_dev_daily_quests_v4', V4_PATH = `v2DailyQuestRules/${V4}`;
 const code = c => e => { assert.equal(e?.details?.code, c, `${e?.details?.code ?? e} !== ${c}`); return true; };
 const rulesOf = (doc, version) => M.validateDailyQuestRules(structuredClone(doc), version, economy);
 const POLICY = 'road_events_v3';
@@ -175,9 +175,9 @@ test('facts: winter_pass = the final route has a mountain pass and the delivery 
 
 // ---- Commands on the in-memory Firestore ------------------------------------------------------------------------------------
 
-/** Synthetic v3 rules: one quest per slot, so the selection is fixed (all days used are winter days). */
+/** Synthetic v4 rules (the active version): one quest per slot, so the selection is fixed (all days used are winter days). */
 function syntheticRules(easy, medium, hard) {
-  const base = devDailyQuestRulesDocument(economy, V3), find = id => structuredClone(base.quests.find(q => q.questId === id));
+  const base = devDailyQuestRulesDocument(economy, V4), find = id => structuredClone(base.quests.find(q => q.questId === id));
   return { ...base, quests: [easy, medium, hard].map(x => (typeof x === 'string' ? find(x) : x)) };
 }
 const REROUTE_2 = { questId: 'dq_hard_road_reroute_2', type: 'road', difficulty: 'hard', requiredLevel: 1, target: 2, rewardMinor: 300000, rewardXp: 40,
@@ -194,7 +194,7 @@ const req = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, p
 
 /** A fresh company under the given rules (the rules are swapped only before a company opens its first day). */
 async function company(rules) {
-  db.seed(V3_PATH, rules);
+  db.seed(V4_PATH, rules);
   const uid = `roadq_${++companies}`, auth = { uid };
   await initializeIdentity(db, auth, { protocolVersion: 1 });
   await createCompanyCommand(db, auth, req('company', { name: `Road Quest Company ${companies}` }));

@@ -39,6 +39,12 @@ const errors = {
   QUEST_EXPIRED: "failed-precondition", LOGIN_REWARD_CLAIMED: "failed-precondition",
   COMMAND_RATE_LIMITED: "resource-exhausted", READ_RATE_LIMITED: "resource-exhausted",
   ROUTE_NOT_AVAILABLE: "failed-precondition", REROUTE_LIMIT_REACHED: "resource-exhausted",
+  // STORE_PURCHASE_CONTRACT §4 (25 Dec), claimStorePurchase only.
+  STORE_UNAVAILABLE: "unavailable", STORE_EVIDENCE_INVALID: "invalid-argument", STORE_PURCHASE_PENDING: "failed-precondition",
+  STORE_PURCHASE_REFUNDED: "failed-precondition", STORE_PACK_ALREADY_OWNED: "already-exists", STORE_RESTORE_LIMIT: "resource-exhausted",
+  STORE_PURCHASE_USED: "already-exists",
+  // CITY_UNLOCK_CONTRACT §6b (25 Dec), unlockCity with payWith "gold" only.
+  INSUFFICIENT_GOLD: "failed-precondition",
   MOMENT_NOT_ACTIVE: "failed-precondition", MOMENT_ALREADY_RESOLVED: "already-exists", MOMENT_DAILY_LIMIT: "resource-exhausted",
 } as const satisfies Record<string, FunctionsErrorCode>;
 export type CommandErrorCode = keyof typeof errors;

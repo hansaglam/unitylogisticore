@@ -18,7 +18,7 @@ export type QuestType = typeof QUEST_TYPES[number];
 export const ROAD_QUEST_KINDS = ["avoid_event", "reroute_event", "winter_pass"] as const;
 export type RoadQuestKind = typeof ROAD_QUEST_KINDS[number];
 export const LOGIN_DAYS = 7;
-const MAX_QUESTS = 32, MAX_TARGET = 100, MAX_LEVEL = 100000;
+const MAX_QUESTS = 32, MAX_TARGET = 100, MAX_LEVEL = 100000, MAX_LOGIN_GOLD = 100;
 
 export type QuestDef = { questId: string; type: QuestType; difficulty: QuestSlot; requiredLevel: number; target: number;
   rewardMinor: number; rewardXp: number; params: { minDistanceKm?: number; cityId?: string; kind?: RoadQuestKind } };
@@ -40,7 +40,9 @@ function questParams(type: QuestType, raw: unknown): QuestDef["params"] {
 /** §3: strict rules document, pinned to the company's economy config. */
 export function validateDailyQuestRules(data: DocumentData | undefined, version: string, economy: EconomyConfig) {
   exact(data, "schemaVersion,version,approval,economyVersion,economyHash,dayOffsetMs,streakGraceDays,slots,quests,loginRewards");
-  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+  // §3.3: schema 2 carries Altın on the last login day; schema 1 (v1-v3) has none and keeps its hash.
+  const withGold = data.schemaVersion === 2;
+  if ((!withGold && data.schemaVersion !== 1) || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) ||
       data.dayOffsetMs !== DAY_OFFSET_MS || data.streakGraceDays !== 0 || digest(data.slots) !== digest(QUEST_SLOTS)) invalid();
   if (!Array.isArray(data.quests) || data.quests.length < 1 || data.quests.length > MAX_QUESTS) invalid();
@@ -60,11 +62,11 @@ export function validateDailyQuestRules(data: DocumentData | undefined, version:
   if (!Array.isArray(data.loginRewards) || data.loginRewards.length !== LOGIN_DAYS) invalid();
   const loginRewards: LoginReward[] = data.loginRewards.map((r: DocumentData, i: number) => {
     exact(r, "day,rewardMinor,rewardXp,altin");
-    // v2.0: LGC only, no XP; Altın arrives with a new rules version.
-    if (r.day !== i + 1 || r.rewardXp !== 0 || r.altin !== 0) invalid();
-    return { day: i + 1, rewardMinor: safe(r.rewardMinor, economy.maxBalance), rewardXp: 0, altin: 0 };
+    const lastWithGold = withGold && i === LOGIN_DAYS - 1, altin = safe(r.altin, lastWithGold ? MAX_LOGIN_GOLD : 0);
+    if (r.day !== i + 1 || r.rewardXp !== 0 || (lastWithGold && altin < 1)) invalid();
+    return { day: i + 1, rewardMinor: safe(r.rewardMinor, economy.maxBalance), rewardXp: 0, altin };
   });
-  return { schemaVersion: 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
+  return { schemaVersion: withGold ? 2 : 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
     dayOffsetMs: DAY_OFFSET_MS, streakGraceDays: 0, slots: [...QUEST_SLOTS], quests, loginRewards };
 }
 export type DailyQuestRules = ReturnType<typeof validateDailyQuestRules>;

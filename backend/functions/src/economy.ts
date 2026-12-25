@@ -4,6 +4,8 @@ import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { EconomyConfig } from "./economyModel";
 import { readFoundation } from "./company";
 import { FOUNDER_REASON, FOUNDER_SOURCE, founderCredit } from "./founder";
+import { goldRef, planGoldMutation, readGold } from "./gold";
+import { NO_GOLD } from "./goldModel";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { checkedAdd, configHash, ECONOMY_READY, exact, invalid, levelBand, levelFor, safe, validateConfig, versionId } from "./economyModel";
@@ -54,12 +56,14 @@ export function runEconomyCommand(db: Firestore, auth: { uid: string } | undefin
       let delta: number;
       let xpDelta: number;
       let reason: string;
-      let founder = 0;
+      let founder = { amount: 0, gold: 0 };
       if (kind === "initialize") {
         if (state.economy) invalid();
         config = validateConfig((await tx.get(db.collection("v2WorldConfig").doc(id))).data(), id);
         delta = config.startingBalance; xpDelta = config.initialXp; reason = "initialization";
         founder = await founderCredit(tx, db, uid, config);
+        // An Altın wallet before the economy exists is an orphan; it is never overwritten.
+        if (founder.gold > 0 && (await tx.get(goldRef(state))).exists) invalid();
       } else {
         if (!state.economy) invalid();
         config = state.economy.config;
@@ -73,7 +77,12 @@ export function runEconomyCommand(db: Firestore, auth: { uid: string } | undefin
             (entitlement.reason === "synthetic_debit" ? entitlement.delta >= 0 || entitlement.xpDelta !== 0 : entitlement.delta < 0)) invalid();
         delta = entitlement.delta; xpDelta = entitlement.xpDelta; reason = entitlement.reason;
       }
-      return planEconomyMutation(tx, state, config, source, delta, xpDelta, reason, kind === "initialize", founder).apply();
+      const plan = planEconomyMutation(tx, state, config, source, delta, xpDelta, reason, kind === "initialize", founder.amount), wallet = planGoldMutation(tx, state, NO_GOLD);
+      wallet.income("gold_founder", founder.gold, FOUNDER_SOURCE);
+      // Write phase: the founder's LGC and Altın in the same commit, or neither.
+      const result = plan.apply();
+      wallet.apply();
+      return result;
     },
   });
 }
@@ -82,13 +91,16 @@ export async function readMyEconomyState(db: Firestore, auth: { uid: string } | 
   assertLocalEnvironment(process.env, true);
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
-    const state = await db.runTransaction(tx => readFoundation(tx, db, uid), { readOnly: true });
+    const { state, gold } = await db.runTransaction(async tx => {
+      const state = await readFoundation(tx, db, uid);
+      return { state, gold: state.economy ? (await readGold(tx, state)).balance : 0 };
+    }, { readOnly: true });
     const economy = state.economy;
     return { protocolVersion: 1, serverTime: new Date().toISOString(), result: economy ? {
       hasCompany: true, economyReady: true, companyId: state.companyId, balance: String(economy.balance),
       currency: economy.config.currency, scale: economy.config.scale, xp: economy.xp, level: economy.level,
       ...levelBand(economy.xp, economy.config),
-      configVersion: economy.config.version, rulesVersion: economy.config.rulesVersion,
+      configVersion: economy.config.version, rulesVersion: economy.config.rulesVersion, gold,
     } : { hasCompany: !!state.companyData, economyReady: false } };
   } catch (error) {
     if (error instanceof CommandError) throw error;

@@ -25,6 +25,7 @@ import { unexpectedReadError } from "./commands";
 import { deleteMyAccountCommand } from "./account";
 import { clearMyPushTokenCommand, registerMyPushTokenCommand } from "./pushTokens";
 import { readMyCityState, selectHeadquartersCommand, unlockCityCommand } from "./cities";
+import { checkStore, claimStorePurchaseCommand, readMyStore } from "./store";
 
 // Fail before exporting a function or initializing any SDK outside the local environment.
 assertLocalEnvironment(process.env, true);
@@ -94,6 +95,9 @@ export const clearMyPushToken = command((db, auth, data) => clearMyPushTokenComm
 export const selectHeadquarters = command((db, auth, data) => selectHeadquartersCommand(db, auth, data));
 export const unlockCity = command((db, auth, data) => unlockCityCommand(db, auth, data));
 export const getMyCityState = read("getMyCityState", (db, auth, data) => readMyCityState(db, auth, data));
+// STORE_PURCHASE_CONTRACT (25 Dec): packs and Altın; here only the pretend store of the emulator can answer.
+export const getMyStore = read("getMyStore", (db, auth, data) => readMyStore(db, auth, data));
+export const claimStorePurchase = command((db, auth, data) => claimStorePurchaseCommand(db, auth, data));
 
 export const createCompany = command(createCompanyCommand);
 export const getMyCompanyState = read("getMyCompanyState", (db, auth, data) => readMyCompanyState(db, auth, data));
@@ -129,7 +133,11 @@ export const acceptContract = command((db, auth, data) => acceptContractCommand(
 export const getMyContracts = read("getMyContracts", (db, auth, data) => readMyContracts(db, auth, data));
 
 export const startDelivery = command((db, auth, data) => startDeliveryCommand(db, auth, data));
-export const claimDeliveryReward = command((db, auth, data) => claimDeliveryRewardCommand(db, auth, data));
+// STORE_PURCHASE_CONTRACT §7: a changed client could skip getMyStore, but not the pay, so a due refund check runs here too.
+export const claimDeliveryReward = command(async (db, auth, data) => {
+  await checkStore(db, auth);
+  return claimDeliveryRewardCommand(db, auth, data);
+});
 export const getMyDeliveries = read("getMyDeliveries", (db, auth, data) => readMyDeliveries(db, auth, data));
 export const rerouteDelivery = command((db, auth, data) => rerouteDeliveryCommand(db, auth, data));
 export const getMyRoadEvents = read("getMyRoadEvents", (db, auth, data) => readMyRoadEvents(db, auth, data));

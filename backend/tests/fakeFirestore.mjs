@@ -18,7 +18,10 @@ function clone(value, now) {
 class DocRef {
   constructor(db, path) { this.db = db; this.path = path; this.id = path.split('/').at(-1); }
   collection(name) { return new CollRef(this.db, `${this.path}/${name}`); }
+  get firestore() { return this.db; }
   async get() { return this.db.snapshot(this.path); }
+  async create(data) { await this.db.runTransaction(async tx => tx.create(this, data)); }
+  async update(data) { await this.db.runTransaction(async tx => tx.update(this, data)); }
 }
 class CollRef {
   constructor(db, path) { this.db = db; this.path = path; }

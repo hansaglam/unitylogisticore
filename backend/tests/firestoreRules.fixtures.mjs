@@ -18,6 +18,8 @@ export const COLLECTIONS = Object.freeze({
   v2Players: 'root-uid', v2MigrationRecords: 'root-uid', users: 'root-uid', v2Companies: 'root-company',
   // Root per-device documents (document id = sha256 of an FCM token; PUSH_TOKEN_CONTRACT).
   v2PushTokens: 'root',
+  // Root store purchases (document id = sha256 of the store's number; no player in it) and the emulator's pretend store (STORE_PURCHASE_CONTRACT §5a, §6).
+  v2StorePurchases: 'root', v2FakeStore: 'root',
   // Under v2Players/{uid}.
   commands: 'player', rateLimits: 'player', push: 'player',
   // Under users/{uid} (the old game's record).
@@ -30,6 +32,7 @@ export const COLLECTIONS = Object.freeze({
   entitlements: 'company', facility: 'company', facilityMoments: 'company', ledger: 'company', loanOffers: 'company',
   loans: 'company', offlineSettlements: 'company', provisioning: 'company', scoreLedger: 'company',
   scoreWeeks: 'company', settlementJournals: 'company', staff: 'company', state: 'company', warehouses: 'company',
+  goldClaims: 'company', goldLedger: 'company', storePurchases: 'company',
 });
 
 // Collection-name constants the source uses instead of string literals.
@@ -64,6 +67,7 @@ export const QUERIES = Object.freeze([
   { file: 'deliveries.ts', collection: 'deliveries', shape: 'where(status ==) limit', calls: ['where'], index: 'automatic single-field index on status' },
   { file: 'logisticsReads.ts', collection: 'assets | warehouses', shape: 'orderBy(__name__) startAfter limit', calls: ['orderBy', 'startAfter'], index: 'built-in __name__ (no index entry)' },
   { file: 'fleet.ts', collection: 'assets', shape: 'where(kind ==) limit', calls: ['where'], index: 'automatic single-field index on kind' },
+  { file: 'store.ts', collection: 'storePurchases', shape: 'orderBy(__name__) startAfter limit', calls: ['orderBy', 'startAfter'], index: 'built-in __name__ (no index entry)' },
   { file: 'account.ts', collection: 'v2Companies, users, v2MigrationRecords, v2Players trees', shape: 'recursiveDelete', calls: ['recursiveDelete'], index: 'built-in __name__ (no index entry)' },
 ]);
 

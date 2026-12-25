@@ -4,6 +4,7 @@ import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { invalid } from "./economyModel";
+import { assertGoldSourceUnused, planGoldMutation, readGold } from "./gold";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { assertLocalEnvironment } from "./localEnvironment";
@@ -18,8 +19,12 @@ export const LOCAL_DEV_DAILY_QUEST_RULES_VERSION = "lc_dev_daily_quests_v1";
 export const LOCAL_DEV_DAILY_QUEST_RULES_V2 = "lc_dev_daily_quests_v2";
 /** İ10 ("İ10 eki"): v2 + the road and facility quests. Active when seeded. */
 export const LOCAL_DEV_DAILY_QUEST_RULES_V3 = "lc_dev_daily_quests_v3";
-/** Newest first: the first seeded version is active; a day pinned to any of them keeps its own rules (§3.2). */
+/** §3.3 (owner decision, 25 Dec): v3 + 5 Altın on login day 7. Active when seeded. */
+export const LOCAL_DEV_DAILY_QUEST_RULES_V4 = "lc_dev_daily_quests_v4";
+/** The versions before Altın. */
 export const DEV_DAILY_QUEST_RULES_VERSIONS = [LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_VERSION] as const;
+/** Newest first: the first seeded version is active; a day pinned to any of them keeps its own rules (§3.2). */
+const KNOWN_RULES_VERSIONS: readonly string[] = [LOCAL_DEV_DAILY_QUEST_RULES_V4, ...DEV_DAILY_QUEST_RULES_VERSIONS];
 export const DAILY_QUEST_RULES_COLLECTION = "v2DailyQuestRules";
 
 /** One rules version, or null when not seeded or seeded for another economy version (rules never apply across economies).
@@ -30,10 +35,10 @@ async function readRulesVersion(tx: Transaction, db: Firestore, state: CompanySt
   if (raw === undefined || raw.economyVersion !== state.economy!.config.version) return null;
   return validateDailyQuestRules(raw, version, state.economy!.config);
 }
-/** The active rules (§3.2: v2 when seeded, else v1), or null when not ready. Read phase only. */
+/** The active rules (§3.2: the newest seeded version), or null when not ready. Read phase only. */
 export async function readDailyRules(tx: Transaction, db: Firestore, state: CompanyState): Promise<DailyQuestRules | null> {
   if (!state.economy) return null;
-  for (const version of DEV_DAILY_QUEST_RULES_VERSIONS) {
+  for (const version of KNOWN_RULES_VERSIONS) {
     const rules = await readRulesVersion(tx, db, state, version);
     if (rules) return rules;
   }
@@ -53,7 +58,7 @@ async function readDay(tx: Transaction, db: Firestore, state: CompanyState, acti
   const raw = (await tx.get(dayRef(state, dayKey))).data();
   let rules = active;
   if (raw !== undefined && raw.rulesVersion !== active.version) {
-    if (!(DEV_DAILY_QUEST_RULES_VERSIONS as readonly unknown[]).includes(raw.rulesVersion)) invalid();
+    if (!KNOWN_RULES_VERSIONS.includes(raw.rulesVersion)) invalid();
     rules = await readRulesVersion(tx, db, state, raw.rulesVersion as string) ?? invalid();
   }
   const stored = validateDayDoc(raw, state.companyId, dayKey, rules);
@@ -113,13 +118,17 @@ export function claimLoginRewardCommand(db: Firestore, auth: { uid: string } | u
     await assertSourceUnused(tx, state, source);
     const streakDay = nextStreakDay(login, dayKey), reward = rules.loginRewards[streakDay - 1]!;
     const plan = planEconomyMutation(tx, state, state.economy!.config, source, reward.rewardMinor, reward.rewardXp, "login_reward");
+    // §3.3: day 7 brings Altın beside the LGC, in its own ledger, once, in the same commit.
+    const wallet = reward.altin > 0 ? planGoldMutation(tx, state, await readGold(tx, state)) : null;
+    if (wallet) { await assertGoldSourceUnused(tx, state, source); wallet.income("gold_login", reward.altin, source); }
     // Write phase.
     tx.set(loginRef(state), { schemaVersion: 1, companyId: state.companyId, lastDayKey: dayKey, streakDay, claims: (login?.claims ?? 0) + 1,
       updatedAt: FieldValue.serverTimestamp() });
     const paid = plan.apply();
+    wallet?.apply();
     return { dayKey, status: "claimed", streakDay, rewardMinor: String(reward.rewardMinor), rewardXp: reward.rewardXp,
       currency: paid.currency, scale: paid.scale, balance: paid.balance, xp: paid.xp, level: paid.level, operationId: paid.operationId,
-      adDouble: { status: "deferred" } };
+      adDouble: { status: "deferred" }, ...(wallet ? { altin: reward.altin, goldBalance: wallet.state.balance } : {}) };
   });
 }
 

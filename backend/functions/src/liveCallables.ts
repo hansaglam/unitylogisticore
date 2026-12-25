@@ -37,4 +37,6 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   selectHeadquarters: "Ş3 headquarters (CITY_UNLOCK_CONTRACT §6a): opens in live with the HQ selection screen (Ş9), with the owner.",
   unlockCity: "Ş4 city unlock (CITY_UNLOCK_CONTRACT §6b): opens in live with headquarters selection (Ş3) and the client flow, with the owner.",
   getMyCityState: "Ş4 city state (CITY_UNLOCK_CONTRACT §7): opens in live with headquarters selection (Ş3) and the client flow, with the owner.",
+  getMyStore: "25 Dec packs and Altın (STORE_PURCHASE_CONTRACT): opens in live with the real store checks (plan step 8), with the owner.",
+  claimStorePurchase: "25 Dec packs and Altın (STORE_PURCHASE_CONTRACT): opens in live with the real store checks (plan step 8), with the owner.",
 });

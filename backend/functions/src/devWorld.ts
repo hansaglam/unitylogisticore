@@ -23,7 +23,7 @@ import { validateStaffCatalog } from "./staffModel";
 import { validateOfflineRules } from "./offlineEarningsModel";
 import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION } from "./facility";
 import { devDailyQuestRulesDocument } from "./devDailyQuests";
-import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
+import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_V4, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
 import { devCommerceCatalogDocument, devCommerceCatalogV2Document, LOCAL_DEV_COMMERCE_V2, LOCAL_DEV_COMMERCE_VERSION } from "./devCommerceCatalog";
 import { validateCommerceCatalog } from "./commerceModel";
 import { validateDailyQuestRules } from "./dailyQuestsModel";
@@ -307,6 +307,8 @@ export function devWorldDocuments(): SeedDocument[] {
   validateDailyQuestRules(dailyV2Doc, LOCAL_DEV_DAILY_QUEST_RULES_V2, economy);
   const dailyV3Doc = devDailyQuestRulesDocument(economy, LOCAL_DEV_DAILY_QUEST_RULES_V3);
   validateDailyQuestRules(dailyV3Doc, LOCAL_DEV_DAILY_QUEST_RULES_V3, economy);
+  const dailyV4Doc = devDailyQuestRulesDocument(economy, LOCAL_DEV_DAILY_QUEST_RULES_V4);
+  validateDailyQuestRules(dailyV4Doc, LOCAL_DEV_DAILY_QUEST_RULES_V4, economy);
   return [
     { path: `v2WorldConfig/${LOCAL_DEV_ECONOMY_VERSION}`, data: economyDoc },
     { path: `v2LogisticsCatalog/${LOCAL_DEV_FLEET_VERSION}`, data: fleetV1 },
@@ -345,5 +347,7 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2CommerceCatalog/${LOCAL_DEV_COMMERCE_V2}`, data: commerceV2Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V10}`, data: contractV10Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V10}`, data: rulesV10Doc },
+    // 25 Dec: 5 Altın on login day 7 (DAILY_QUESTS_CONTRACT §3.3); active over v3 once seeded.
+    { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V4}`, data: dailyV4Doc },
   ];
 }

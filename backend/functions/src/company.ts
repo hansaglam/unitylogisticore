@@ -4,7 +4,8 @@ import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { assertIdentityRecord, requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { readCompanyScore } from "./companyScore";
-import { readFounder } from "./founder";
+import { readFounder, readFounderGold } from "./founder";
+import { readHoldings } from "./storeState";
 
 import { ECONOMY_READY, invalid, validateConfig, validateEconomy, versionId } from "./economyModel";
 
@@ -156,10 +157,12 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
   validateIdentityRequest(data);
   try {
     const now = clock();
-    const { state, companyScore, founder } = await db.runTransaction(async tx => {
+    const { state, companyScore, founder, founderGold, badge } = await db.runTransaction(async tx => {
       const state = await readFoundation(tx, db, uid);
       // COMPANY_SCORE_CONTRACT §5.3: own company only; absent until the economy exists.
-      return { state, companyScore: state.economy ? await readCompanyScore(tx, state, now) : null, founder: await readFounder(tx, state) };
+      const founder = await readFounder(tx, state), packs = state.economy ? (await readHoldings(tx, state)).packs : [];
+      return { state, companyScore: state.economy ? await readCompanyScore(tx, state, now) : null, founder,
+        founderGold: founder ? await readFounderGold(tx, state) : null, badge: packs.find(p => p.def.badgeId !== null) };
     }, { readOnly: true });
     const company = state.companyData;
     return { protocolVersion: 1, serverTime: new Date(now).toISOString(), result: company ? {
@@ -169,7 +172,9 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
       schemaVersion: 1, bootstrapStatus: company.bootstrapStatus as string, economyReady: !!state.economy, ...(companyScore ? { companyScore } : {}),
       // COMPANY_CONTRACT founder: only for a company that was given the founder reward.
       ...(founder ? { founder: { grantedAt: founder.grantedAt.toDate().toISOString(), amountMinor: String(founder.amount),
-        currency: founder.currency, scale: founder.scale } } : {}),
+        currency: founder.currency, scale: founder.scale, ...(founderGold === null ? {} : { gold: founderGold }) } } : {}),
+      // COMPANY_CONTRACT packBadge: only while the pack with the badge is active; gone after a refund.
+      ...(badge ? { packBadge: { badgeId: badge.def.badgeId, grantedAt: badge.entry.grantedAt.toDate().toISOString() } } : {}),
     } : { hasCompany: false } };
   } catch (error) {
     if (error instanceof CommandError) throw error;
