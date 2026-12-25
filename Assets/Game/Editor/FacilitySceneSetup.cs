@@ -117,7 +117,7 @@ namespace LogistiCore.EditorTools
         public const string GrassTexturePath = GeneratedFolder + "/FacilityGrass.png";
 
         /// <summary>Metres one grass texture tile covers.</summary>
-        public const float GrassTileMeters = 8f;
+        public const float GrassTileMeters = 16f;
 
         /// <summary>How far the grass reaches past the site on every side, so a zoomed-out view never shows the sky.</summary>
         public const float GroundMargin = 70f;
@@ -163,6 +163,9 @@ namespace LogistiCore.EditorTools
             public Material FoliageDark;
             public Material Paving;
             public Material GrassVerge;
+
+            /// <summary>The painted plants' sheet (<see cref="FacilityPlants"/>); null without it, and the low-poly models stand in.</summary>
+            public Material Plants;
             public Material Flag;
             public Material FlowerPink;
             public Material FlowerLilac;
@@ -414,6 +417,7 @@ namespace LogistiCore.EditorTools
                 FoliageDark = WriteMaterial("FoliageDark", lit, new Color(0.21f, 0.38f, 0.30f)),
                 Paving = WriteMaterial("Paving", lit, new Color(0.67f, 0.65f, 0.62f)),
                 GrassVerge = WriteMaterial("GrassVerge", lit, new Color(0.29f, 0.46f, 0.31f)),
+                Plants = FacilityPlants.EnsureMaterial(),
                 // The sign's own cyan, with its dark blue as the band: the company's flag, no country's.
                 Flag = WriteMaterial("Flag", lit, new Color(0.22f, 0.70f, 0.84f)),
                 FlowerPink = WriteMaterial("FlowerPink", lit, new Color(0.93f, 0.46f, 0.62f)),
@@ -641,7 +645,7 @@ namespace LogistiCore.EditorTools
 
         /// <summary>
         /// The ground outside the plot: URP Simple Lit with the generated tiling grass texture
-        /// (<see cref="FacilityGroundTextures"/>), written to <see cref="GrassTexturePath"/> when missing.
+        /// (<see cref="FacilityGroundTextures"/>), written to <see cref="GrassTexturePath"/> when it changed.
         /// </summary>
         static Material WriteGrassMaterial(Shader lit)
         {
@@ -654,18 +658,20 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>Cools the grass texture's daylight greens to the evening light.</summary>
-        static readonly Color GrassTint = new Color(0.88f, 0.94f, 1f);
+        internal static readonly Color GrassTint = new Color(0.88f, 0.94f, 1f);
 
         static Texture2D EnsureGrassTexture()
         {
-            if (!File.Exists(AbsoluteAsset(GrassTexturePath)))
+            var size = FacilityGroundTextures.GrassSize;
+            var texture = new Texture2D(size, size, TextureFormat.RGB24, false);
+            texture.SetPixels32(FacilityGroundTextures.GrassPixels(size));
+            texture.Apply(false);
+            var drawn = texture.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(texture);
+            var file = AbsoluteAsset(GrassTexturePath);
+            if (!File.Exists(file) || !File.ReadAllBytes(file).AsSpan().SequenceEqual(drawn))
             {
-                var size = FacilityGroundTextures.GrassSize;
-                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-                texture.SetPixels32(FacilityGroundTextures.GrassPixels(size));
-                texture.Apply(false);
-                File.WriteAllBytes(AbsoluteAsset(GrassTexturePath), texture.EncodeToPNG());
-                UnityEngine.Object.DestroyImmediate(texture);
+                File.WriteAllBytes(file, drawn);
                 AssetDatabase.ImportAsset(GrassTexturePath, ImportAssetOptions.ForceSynchronousImport);
             }
 
@@ -861,10 +867,14 @@ namespace LogistiCore.EditorTools
             for (var i = 0; i < GrassVergeCount; i++)
             {
                 GrassVerge(i, out var min, out var max);
-                MarkStatic(Pad("Verge", verges, routes, min.x, min.y, max.x, max.y, 0.016f, palette.GrassVerge));
+                var verge = Pad("Verge", verges, routes, min.x, min.y, max.x, max.y, 0.016f, palette.GrassVerge);
+                if (palette.Plants != null)
+                    GroundGrass(verge, ground.transform, palette.Ground);
+                MarkStatic(verge);
             }
 
             MarkStatic(verges.gameObject);
+            GrassEdges(site, routes, palette);
 
             var lines = new GameObject("GridLines", typeof(MeshFilter), typeof(MeshRenderer));
             lines.transform.SetParent(site, false);
@@ -879,6 +889,122 @@ namespace LogistiCore.EditorTools
         }
 
         public const int GrassVergeCount = 4;
+
+        /// <summary>The site's child that holds the grass growing over the edges of roads, footways and yards.</summary>
+        public const string GrassEdgesName = "GrassEdges";
+
+        /// <summary>
+        /// Turns a flat piece into more of the ground's own grass: its top face with the ground plane's texture coordinates, so
+        /// the drifts run on under the fence.
+        /// </summary>
+        static void GroundGrass(GameObject piece, Transform ground, Material grass)
+        {
+            var bounds = piece.GetComponent<MeshRenderer>().bounds;
+            var corners = new[]
+            {
+                new Vector3(bounds.min.x, bounds.max.y, bounds.min.z), new Vector3(bounds.min.x, bounds.max.y, bounds.max.z),
+                new Vector3(bounds.max.x, bounds.max.y, bounds.max.z), new Vector3(bounds.max.x, bounds.max.y, bounds.min.z)
+            };
+            var uv = new Vector2[4];
+            for (var i = 0; i < 4; i++)
+            {
+                // Unity's plane: 10 x 10 units, its texture turned half round.
+                var at = ground.InverseTransformPoint(corners[i]);
+                uv[i] = new Vector2(0.5f - at.x / 10f, 0.5f - at.z / 10f);
+                corners[i] = piece.transform.InverseTransformPoint(corners[i]);
+            }
+
+            var mesh = new Mesh { name = "VergeGrass", vertices = corners, uv = uv, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            piece.GetComponent<MeshFilter>().sharedMesh = mesh;
+            piece.GetComponent<MeshRenderer>().sharedMaterial = grass;
+        }
+
+        /// <summary>
+        /// Grass growing over every hard edge it meets (25 December): the kerbs of the main road and the gate, the side
+        /// street's footways, the neighbours' yards, the verges inside the fence and the fence's foot. One quad an edge, all
+        /// merged into one renderer.
+        /// </summary>
+        static void GrassEdges(Transform site, FacilityYardRoutes routes, Palette palette)
+        {
+            if (palette.Plants == null)
+                return;
+            var parts = Group("Edges", null);
+            var n = 0;
+            void Edge(float x0, float y0, float x1, float y1, Vector2 over, float height, bool standing = false)
+            {
+                if (Mathf.Abs(x1 - x0) + Mathf.Abs(y1 - y0) < 0.2f)
+                    return;
+                FacilityPlants.GrassEdge(parts, palette.Plants, routes.ToWorld(new Vector2(x0, y0)), routes.ToWorld(new Vector2(x1, y1)),
+                    new Vector3(over.x, 0f, -over.y), height, FacilityPlants.Rnd(n++, 3, 7), standing);
+            }
+
+            // In yard metres: x east, y south.
+            var east = Vector2.right;
+            var west = Vector2.left;
+            var south = Vector2.up;
+            var north = Vector2.down;
+            var c = routes.Layout.CellSize;
+            var roadWest = routes.RoadX - FacilityYardRoutes.RoadHalfWidth - KerbWidth;
+            var roadEast = routes.RoadX + FacilityYardRoutes.RoadHalfWidth + KerbWidth;
+            var farNorth = -FacilityYardRoutes.SpawnNorth - GroundMargin;
+            var farSouth = routes.PlotHeight + FacilityYardRoutes.DespawnSouth + GroundMargin;
+            var farEast = routes.PlotWidth + GroundMargin;
+            var gateNorth = FacilityV3Layout.Gate.Y * c - 4f - KerbWidth;
+            var gateSouth = FacilityV3Layout.Gate.YMax * c + 4f + KerbWidth;
+            var streetNorth = FacilitySurroundings.StreetNorth - FacilitySurroundings.FootwayWidth;
+            var streetSouth = FacilitySurroundings.StreetSouth + FacilitySurroundings.FootwayWidth;
+            const float kerb = KerbHeight + 0.008f;
+            Edge(roadWest, farNorth, roadWest, farSouth, east, kerb);
+            Edge(roadEast, farNorth, roadEast, gateNorth, west, kerb);
+            Edge(roadEast, gateSouth, roadEast, streetNorth, west, kerb);
+            Edge(roadEast, streetSouth, roadEast, farSouth, west, kerb);
+            Edge(roadEast, gateNorth, routes.GateX, gateNorth, south, kerb);
+            Edge(roadEast, gateSouth, routes.GateX, gateSouth, north, kerb);
+            Edge(roadEast, streetNorth, farEast, streetNorth, south, 0.042f);
+            Edge(roadEast, streetSouth, farEast, streetSouth, north, 0.042f);
+
+            for (var i = 0; i < FacilitySurroundings.YardCount; i++)
+            {
+                var yard = FacilitySurroundings.Yard(i);
+                if (yard.y > streetSouth + 0.5f || yard.y < streetNorth)
+                    Edge(yard.x, yard.y, yard.z, yard.y, south, 0.028f);
+                Edge(yard.x, yard.w, yard.z, yard.w, north, 0.028f);
+                Edge(yard.x, yard.y, yard.x, yard.w, east, 0.028f);
+                Edge(yard.z, yard.y, yard.z, yard.w, west, 0.028f);
+            }
+
+            for (var i = 0; i < GrassVergeCount; i++)
+            {
+                // Out onto the paving; the other sides meet the fence.
+                GrassVerge(i, out var min, out var max);
+                if (i < 2)
+                    Edge(min.x, max.y, max.x, max.y, south, 0.024f);
+                else if (i == 2)
+                    Edge(min.x, min.y, min.x, max.y, west, 0.024f);
+                else
+                    Edge(min.x, min.y, max.x, min.y, north, 0.024f);
+            }
+
+            // The two sides of the fence the camera sees from outside.
+            for (var i = 0; i < FacilityYardScenery.Count; i++)
+            {
+                var name = PieceName(i);
+                if (name != "FenceSouth" && name != "FenceWestNorth" && name != "FenceWestSouth")
+                    continue;
+                Bounds(FacilityYardScenery.Box(i, c), out var min, out var max);
+                if (name == "FenceSouth")
+                    Edge(min.x, max.y, max.x, max.y, north, 0.01f, standing: true);
+                else
+                    Edge(min.x, min.y, min.x, max.y, east, 0.01f, standing: true);
+            }
+
+            var edges = Group(GrassEdgesName, site);
+            MergeStatic(parts, edges);
+            UnityEngine.Object.DestroyImmediate(parts.gameObject);
+            MarkStaticTree(edges);
+        }
 
         /// <summary>
         /// Grass verge <paramref name="index"/> inside the fence, in yard metres: along the north fence west of the building
@@ -1669,8 +1795,13 @@ namespace LogistiCore.EditorTools
 
             var trees = new GameObject("Trees").transform;
             trees.SetParent(root, false);
-            for (var i = 0; i < FacilityYardDecor.TreeCount; i++)
-                Tree(trees, routes, FacilityYardDecor.Tree(i), palette);
+            if (palette.Plants != null)
+                PaintedTrees(trees, routes, palette.Plants);
+            else
+            {
+                for (var i = 0; i < FacilityYardDecor.TreeCount; i++)
+                    Tree(trees, routes, FacilityYardDecor.Tree(i), palette);
+            }
 
             var lot = new GameObject("ParkingLot").transform;
             lot.SetParent(root, false);
@@ -1881,6 +2012,12 @@ namespace LogistiCore.EditorTools
                     Scenery("Flag", parts, FacilityModelBlueprints.GrowthFlag(), routes.ToWorld(FacilityGrowthLayout.FlagFoot), Quaternion.identity, materials);
                     return;
                 case FacilityGrowthLayout.Garden:
+                    if (palette.Plants != null)
+                    {
+                        PaintedGarden(parts, routes, palette.Plants);
+                        return;
+                    }
+
                     for (var i = 0; i < FacilityGrowthLayout.Shrubs; i++)
                     {
                         Scenery("Shrub", parts, FacilityModelBlueprints.GrowthShrub(), routes.ToWorld(FacilityGrowthLayout.Shrub(i)), Quaternion.Euler(0f, 23f * i, 0f), materials);
@@ -1917,6 +2054,48 @@ namespace LogistiCore.EditorTools
                         Quaternion.Euler(-Mathf.Atan2(rise, depth) * Mathf.Rad2Deg, 0f, 0f), materials);
                     return;
             }
+        }
+
+        /// <summary>
+        /// The garden as painted pictures: at every shrub's place a small group of two or three of different heights, between
+        /// them loose drifts of flowers in dug earth, none in line with the next. All of it stays inside the garden's strip.
+        /// </summary>
+        static void PaintedGarden(Transform parts, FacilityYardRoutes routes, Material plants)
+        {
+            var standing = new List<(float Near, Action Draw)>();
+            void Plant(FacilityPlants.Cell cell, Vector2 at, float scale, float radius, int seed)
+            {
+                var foot = routes.ToWorld(at);
+                TreeTone(at, (seed & 1) == 1, FacilityPlants.Rnd(seed, 5, 41), out var low, out var high);
+                if (radius > 0f)
+                    FacilityPlants.Shadow(parts, plants, foot, radius, 0.35f * scale, 0.8f);
+                standing.Add((FacilityPlants.Nearness(foot), () => FacilityPlants.Card(parts, plants, cell, foot, scale, low, high)));
+            }
+
+            for (var i = 0; i + 1 < FacilityGrowthLayout.Shrubs; i++)
+            {
+                var bed = FacilityGrowthLayout.Bed(i) + new Vector2((FacilityPlants.Rnd(i, 1, 47) - 0.5f) * 0.9f, (FacilityPlants.Rnd(i, 2, 47) - 0.5f) * 0.34f);
+                FacilityPlants.Earth(parts, plants, routes.ToWorld(bed), new Vector2(3.1f + 0.5f * FacilityPlants.Rnd(i, 3, 47), 1.12f));
+            }
+
+            for (var i = 0; i < FacilityGrowthLayout.Shrubs; i++)
+            {
+                var at = FacilityGrowthLayout.Shrub(i);
+                var size = FacilityPlants.Rnd(i, 1, 53);
+                var side = FacilityPlants.Rnd(i, 2, 53) > 0.5f ? 1f : -1f;
+                Plant(FacilityPlants.Shrub(i % FacilityPlants.ShrubKinds), at + new Vector2(-0.12f * side, -0.18f), 0.92f + 0.24f * size, 0.66f, i * 3);
+                Plant(FacilityPlants.Shrub((i + 1 + i / 4) % FacilityPlants.ShrubKinds), at + new Vector2(0.78f * side, 0.16f + 0.16f * size), 0.58f + 0.16f * size, 0.44f, i * 3 + 1);
+                if (i % 3 != 1)
+                    Plant(FacilityPlants.Shrub((i + 2) % FacilityPlants.ShrubKinds), at + new Vector2(-0.86f * side, 0.30f), 0.46f + 0.14f * (1f - size), 0.36f, i * 3 + 2);
+                if (i + 1 == FacilityGrowthLayout.Shrubs)
+                    break;
+                var bed = FacilityGrowthLayout.Bed(i) + new Vector2((FacilityPlants.Rnd(i, 1, 47) - 0.5f) * 0.9f, (FacilityPlants.Rnd(i, 2, 47) - 0.5f) * 0.34f);
+                Plant(FacilityPlants.Flowers((i * 3 + i / 4) % FacilityPlants.FlowerKinds), bed, 1.0f + 0.16f * FacilityPlants.Rnd(i, 4, 47), 0f, 100 + i);
+            }
+
+            standing.Sort((a, b) => a.Near.CompareTo(b.Near));
+            foreach (var plant in standing)
+                plant.Draw();
         }
 
         /// <summary>The Decor child that holds the merged static scenery.</summary>
@@ -1977,6 +2156,50 @@ namespace LogistiCore.EditorTools
                         UnityEngine.Object.DestroyImmediate(component);
                 }
             }
+        }
+
+        /// <summary>
+        /// The yard's trees as painted pictures (<see cref="FacilityPlants"/>, 25 December), the farthest first: they are
+        /// merged into one see-through mesh and must cover each other in that order. Each has its own height and tone, a navy
+        /// shadow on the grass, and the street lamps' light on its side of the crown where one stands near.
+        /// </summary>
+        static void PaintedTrees(Transform parent, FacilityYardRoutes routes, Material plants)
+        {
+            var order = new List<int>();
+            for (var i = 0; i < FacilityYardDecor.TreeCount; i++)
+                order.Add(i);
+            order.Sort((a, b) => FacilityPlants.Nearness(routes.ToWorld(FacilityYardDecor.Tree(a).Position))
+                .CompareTo(FacilityPlants.Nearness(routes.ToWorld(FacilityYardDecor.Tree(b).Position))));
+            foreach (var i in order)
+            {
+                var data = FacilityYardDecor.Tree(i);
+                var foot = routes.ToWorld(data.Position);
+                var tree = Group("Tree", parent);
+                tree.position = foot;
+                var pick = FacilityPlants.Rnd(i, 1, 23);
+                var scale = data.Scale * (0.90f + 0.20f * pick);
+                var radius = (data.Kind == FacilityTreeKind.Poplar ? 0.9f : 1.45f) * scale;
+                FacilityPlants.Shadow(tree, plants, foot, radius, (data.Kind == FacilityTreeKind.Poplar ? 2.6f : 1.7f) * scale, 0.9f);
+                TreeTone(data.Position, data.Dark, FacilityPlants.Rnd(i, 2, 29), out var low, out var high);
+                FacilityPlants.Card(tree, plants, FacilityPlants.Tree(data.Kind, Mathf.FloorToInt(pick * 97f)), foot, scale, low, high);
+            }
+        }
+
+        /// <summary>How far a street lamp still touches a crown, metres.</summary>
+        const float LampReach = 14f;
+
+        /// <summary>A plant's tone at its foot and at its top: one of two depths, a little warmer or cooler, brighter low down beside a street lamp.</summary>
+        static void TreeTone(Vector2 at, bool dark, float pick, out Color low, out Color high)
+        {
+            var near = 0f;
+            for (var i = 0; i < FacilitySurroundings.LampCount; i++)
+                near = Mathf.Max(near, 1f - Vector2.Distance(at, FacilitySurroundings.Lamp(i).LightCenter) / LampReach);
+            near = Mathf.SmoothStep(0f, 1f, near);
+            var depth = dark ? 0.80f : 0.92f;
+            var tone = new Color(depth * (0.94f + 0.12f * pick), depth, depth * (1.05f - 0.10f * pick));
+            high = Color.Lerp(tone, new Color(1f, 1f, 1f), near * 0.6f);
+            low = Color.Lerp(tone * 0.92f, Color.white, near);
+            low.a = high.a = 1f;
         }
 
         /// <summary>

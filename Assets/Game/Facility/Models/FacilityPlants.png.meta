@@ -1,0 +1,767 @@
+fileFormatVersion: 2
+guid: 705d157adbc786d47abb488cbebb882b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -426406786008473418
+    second: FacilityPlants_0
+  - first:
+      213: -3634248058342200873
+    second: FacilityPlants_1
+  - first:
+      213: -1838493079086819879
+    second: FacilityPlants_2
+  - first:
+      213: -2783402148029008163
+    second: FacilityPlants_3
+  - first:
+      213: 7097788692015748527
+    second: FacilityPlants_4
+  - first:
+      213: 802252371435949298
+    second: FacilityPlants_5
+  - first:
+      213: 1899937231111762494
+    second: FacilityPlants_6
+  - first:
+      213: 3530503293368859309
+    second: FacilityPlants_7
+  - first:
+      213: 3551769419995208266
+    second: FacilityPlants_8
+  - first:
+      213: 6925049015826632796
+    second: FacilityPlants_9
+  - first:
+      213: -1284214533540875316
+    second: FacilityPlants_10
+  - first:
+      213: 2992923553401889029
+    second: FacilityPlants_11
+  - first:
+      213: -4445335418264841643
+    second: FacilityPlants_12
+  - first:
+      213: -5065109722974243325
+    second: FacilityPlants_13
+  - first:
+      213: 2636491455613857133
+    second: FacilityPlants_14
+  - first:
+      213: 9131674667291370016
+    second: FacilityPlants_15
+  - first:
+      213: -8250977631386067129
+    second: FacilityPlants_16
+  - first:
+      213: 5797318684070341908
+    second: FacilityPlants_17
+  - first:
+      213: 1132942557268408196
+    second: FacilityPlants_18
+  - first:
+      213: 3099994184196017733
+    second: FacilityPlants_19
+  - first:
+      213: 6059451544848428788
+    second: FacilityPlants_20
+  - first:
+      213: 697700717145400689
+    second: FacilityPlants_21
+  - first:
+      213: 7496652474018949520
+    second: FacilityPlants_22
+  - first:
+      213: -2721157179308785701
+    second: FacilityPlants_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 0
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: FacilityPlants_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 910
+        width: 151
+        height: 109
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b0262e8949151af0800000000000000
+      internalID: -426406786008473418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_1
+      rect:
+        serializedVersion: 2
+        x: 155
+        y: 911
+        width: 147
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d92cd065ae809dc0800000000000000
+      internalID: -3634248058342200873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_2
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 910
+        width: 152
+        height: 111
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d5140b094c5c76e0800000000000000
+      internalID: -1838493079086819879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_3
+      rect:
+        serializedVersion: 2
+        x: 456
+        y: 912
+        width: 152
+        height: 109
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd6fba35e7e5f59d0800000000000000
+      internalID: -2783402148029008163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_4
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 580
+        width: 153
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa5126ea539608260800000000000000
+      internalID: 7097788692015748527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_5
+      rect:
+        serializedVersion: 2
+        x: 351
+        y: 588
+        width: 132
+        height: 302
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fc87a3084c222b00800000000000000
+      internalID: 802252371435949298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_6
+      rect:
+        serializedVersion: 2
+        x: 683
+        y: 589
+        width: 101
+        height: 307
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e32b4fb68deed5a10800000000000000
+      internalID: 1899937231111762494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_7
+      rect:
+        serializedVersion: 2
+        x: 843
+        y: 868
+        width: 11
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: daaf8973a0edef030800000000000000
+      internalID: 3530503293368859309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_8
+      rect:
+        serializedVersion: 2
+        x: 869
+        y: 869
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4ad8ea287b6a4130800000000000000
+      internalID: 3551769419995208266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_9
+      rect:
+        serializedVersion: 2
+        x: 873
+        y: 871
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c50d380b367ba1060800000000000000
+      internalID: 6925049015826632796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_10
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 576
+        width: 158
+        height: 278
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc3f6e09fad8d2ee0800000000000000
+      internalID: -1284214533540875316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_11
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 577
+        width: 143
+        height: 260
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5016b685d10098920800000000000000
+      internalID: 2992923553401889029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_12
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 581
+        width: 114
+        height: 289
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5529cde4dfefe42c0800000000000000
+      internalID: -4445335418264841643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_13
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 336
+        width: 195
+        height: 221
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3063eb50b8d15b9b0800000000000000
+      internalID: -5065109722974243325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_14
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 333
+        width: 193
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6d67399203b69420800000000000000
+      internalID: 2636491455613857133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_15
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 336
+        width: 173
+        height: 228
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 022e55c6ab93abe70800000000000000
+      internalID: 9131674667291370016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_16
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 333
+        width: 184
+        height: 199
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74f1a8f4f83ae7d80800000000000000
+      internalID: -8250977631386067129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 204
+        width: 125
+        height: 108
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41d6fbda0a6347050800000000000000
+      internalID: 5797318684070341908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_18
+      rect:
+        serializedVersion: 2
+        x: 146
+        y: 194
+        width: 108
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 487f7e4d04509bf00800000000000000
+      internalID: 1132942557268408196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_19
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 198
+        width: 111
+        height: 116
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54ec7ca3944650b20800000000000000
+      internalID: 3099994184196017733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_20
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 201
+        width: 116
+        height: 105
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4fee160631f771450800000000000000
+      internalID: 6059451544848428788
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_21
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 65
+        width: 116
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 175acfc0b1bbea900800000000000000
+      internalID: 697700717145400689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_22
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 66
+        width: 251
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 099e376c4b5790860800000000000000
+      internalID: 7496652474018949520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FacilityPlants_23
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1
+        width: 1024
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bdfbb4576f18c3ad0800000000000000
+      internalID: -2721157179308785701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      FacilityPlants_0: -426406786008473418
+      FacilityPlants_1: -3634248058342200873
+      FacilityPlants_10: -1284214533540875316
+      FacilityPlants_11: 2992923553401889029
+      FacilityPlants_12: -4445335418264841643
+      FacilityPlants_13: -5065109722974243325
+      FacilityPlants_14: 2636491455613857133
+      FacilityPlants_15: 9131674667291370016
+      FacilityPlants_16: -8250977631386067129
+      FacilityPlants_17: 5797318684070341908
+      FacilityPlants_18: 1132942557268408196
+      FacilityPlants_19: 3099994184196017733
+      FacilityPlants_2: -1838493079086819879
+      FacilityPlants_20: 6059451544848428788
+      FacilityPlants_21: 697700717145400689
+      FacilityPlants_22: 7496652474018949520
+      FacilityPlants_23: -2721157179308785701
+      FacilityPlants_3: -2783402148029008163
+      FacilityPlants_4: 7097788692015748527
+      FacilityPlants_5: 802252371435949298
+      FacilityPlants_6: 1899937231111762494
+      FacilityPlants_7: 3530503293368859309
+      FacilityPlants_8: 3551769419995208266
+      FacilityPlants_9: 6925049015826632796
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

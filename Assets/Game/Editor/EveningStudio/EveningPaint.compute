@@ -1,0 +1,130 @@
+// "Akşam Seferi": from traced light to a painting (editor only). Glow round the lamps, film tones, then the brush.
+#pragma use_dxc
+#pragma kernel BlurX
+#pragma kernel BlurY
+#pragma kernel Grade
+#pragma kernel Paint
+
+#include "EveningShapes.hlsl"
+
+RWTexture2D<float4> _Sum;
+Texture2D<float4> _Source;
+Texture2D<float4> _Glow0;
+Texture2D<float4> _Glow1;
+Texture2D<float4> _Glow2;
+
+int4 _Size;
+float _Exposure;
+int _Samples;
+int _Cutout;
+float4 _GradeA;    // saturation, contrast, bloom, warmth
+float _Brush;
+int _Radius;
+float _Sigma;
+
+// ----- The painting -----
+
+float4 Blur(int2 at, int2 way)
+{
+    float4 sum = 0;
+    float all_ = 0;
+    [loop] for (int i = -_Radius; i <= _Radius; i++)
+    {
+        float w = exp(-0.5 * i * i / (_Sigma * _Sigma));
+        sum += w * _Source[clamp(at + way * i, 0, _Size.xy - 1)];
+        all_ += w;
+    }
+
+    return sum / all_;
+}
+
+[numthreads(8, 8, 1)]
+void BlurX(uint3 id : SV_DispatchThreadID) { _Sum[id.xy] = Blur(id.xy, int2(1, 0)); }
+
+[numthreads(8, 8, 1)]
+void BlurY(uint3 id : SV_DispatchThreadID) { _Sum[id.xy] = Blur(id.xy, int2(0, 1)); }
+
+float3 Film(float3 x)
+{
+    // A soft shoulder (Hable), so lamps stay coloured instead of burning out.
+    const float A = 0.22, B = 0.30, C = 0.10, D = 0.20, E = 0.01, F = 0.30;
+    #define HABLE(v) (((v) * (A * (v) + C * B) + D * E) / ((v) * (A * (v) + B) + D * F) - E / F)
+    return HABLE(x) / HABLE(7.5);
+}
+
+float3 ToScreen(float3 c)
+{
+    c = saturate(c);
+    return lerp(12.92 * c, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c));
+}
+
+[numthreads(8, 8, 1)]
+void Grade(uint3 id : SV_DispatchThreadID)
+{
+    float4 s = _Source[id.xy] / _Samples;
+    // A cut-out picture keeps the colour of what is there; its edge fades in the alpha.
+    float3 c = _Cutout > 0 ? s.rgb / max(s.a, 0.004) : s.rgb;
+    float3 bloom = _Glow0[id.xy].rgb * 0.45 + _Glow1[id.xy].rgb * 0.33 + _Glow2[id.xy].rgb * 0.22;
+    bloom /= _Samples;
+    c = lerp(c, bloom, _GradeA.z);
+    c *= _Exposure;
+    c *= float3(1.0 + _GradeA.w, 1.0, 1.0 - _GradeA.w);
+    c = Film(c);
+    // Shadows lean to navy, lights to amber.
+    float l = dot(c, float3(0.3, 0.55, 0.15));
+    c += float3(-0.006, 0.000, 0.016) * smoothstep(0.35, 0.0, l) + float3(0.012, 0.003, -0.012) * smoothstep(0.25, 0.8, l);
+    c = max(lerp(l, c, _GradeA.x), 0.0);
+    float3 v = ToScreen(c);
+    v = saturate(lerp(v, v * v * (3.0 - 2.0 * v), _GradeA.y));
+    _Sum[id.xy] = float4(_Cutout > 0 ? v * s.a : v, s.a);
+}
+
+// Kuwahara's brush: every stroke takes the calmest of eight wedges round it, so tones settle into dabs with clean edges.
+[numthreads(8, 8, 1)]
+void Paint(uint3 id : SV_DispatchThreadID)
+{
+    float4 mean[8];
+    float3 square[8];
+    float weight[8];
+    [loop] for (int k = 0; k < 8; k++) { mean[k] = 0; square[k] = 0; weight[k] = 0; }
+    int r = _Radius;
+    [loop] for (int y = -r; y <= r; y++)
+    [loop] for (int x = -r; x <= r; x++)
+    {
+        float d = sqrt(x * x + y * y);
+        if (d > r + 0.3)
+            continue;
+        float4 c = _Source[clamp(int2(id.xy) + int2(x, y), 0, _Size.xy - 1)];
+        float a = atan2(y, x) / (2.0 * PI) * 8.0 + 8.0;
+        float g = exp(-1.6 * d * d / (r * r));
+        [loop] for (int j = 0; j < 2; j++)
+        {
+            int sector = ((int)floor(a) + j) & 7;
+            float w = (d < 0.5 ? 0.125 : j == 0 ? 1.0 - frac(a) : frac(a)) * g;
+            mean[sector] += c * w;
+            square[sector] += c.rgb * c.rgb * w;
+            weight[sector] += w;
+        }
+    }
+
+    float4 sum = 0;
+    float all_ = 0;
+    [loop] for (int m = 0; m < 8; m++)
+    {
+        float4 c = mean[m] / max(weight[m], 1e-5);
+        float3 v = abs(square[m] / max(weight[m], 1e-5) - c.rgb * c.rgb);
+        float spread = v.x + v.y + v.z;
+        float w = 1.0 / (1.0 + pow(min(spread * 900.0, 200.0), 4.0));
+        sum += c * w;
+        all_ += w;
+    }
+
+    float4 painted = sum / max(all_, 1e-12);
+    float4 own = _Source[id.xy];
+    // The bristles' trace and the canvas: a breath of unevenness, never a pattern.
+    float2 p = float2(id.xy);
+    float grain = (Noise2(p * float2(0.10, 0.42)) - 0.5) * 0.020 + (Noise2(p * 0.55 + 40.0) - 0.5) * 0.016;
+    float3 c = lerp(own.rgb, painted.rgb, _Brush);
+    c = saturate(c + grain * (0.4 + c));
+    _Sum[id.xy] = float4(c, lerp(own.a, painted.a, _Brush * 0.6));
+}

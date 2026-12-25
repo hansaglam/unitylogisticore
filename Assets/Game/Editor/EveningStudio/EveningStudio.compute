@@ -1,0 +1,912 @@
+// "Akşam Seferi": light by light, the evening studio's pictures (editor only; the game ships only the finished pictures).
+// Every pixel sends paths into a scene of distance functions (EveningShapes.hlsl): dusk sky, a low afterglow, headlamps,
+// lit windows and street lamps, with mist between. EveningPaint.compute then paints the picture over.
+#pragma use_dxc
+#pragma kernel Land SCENE_LAND=1
+#pragma kernel Stand SCENE_STAND=1
+#pragma kernel Plant SCENE_PLANT=1
+
+#ifndef SCENE_LAND
+#define SCENE_LAND 0
+#endif
+#ifndef SCENE_STAND
+#define SCENE_STAND 0
+#endif
+#ifndef SCENE_PLANT
+#define SCENE_PLANT 0
+#endif
+
+#include "EveningShapes.hlsl"
+
+RWTexture2D<float4> _Sum;
+
+int4 _Size;      // width, height
+int4 _Corner;    // the tile's corner
+int _Frame;
+float4 _CamPos;
+float4 _CamRight;  // w: half width (tangent, or metres when orthographic)
+float4 _CamUp;     // w: half height
+float4 _CamAhead;  // w: 1 orthographic
+float4 _Lens;      // aperture radius, focus distance
+
+float4 _KeyDir;    // towards the light; w: its softness (radius of the disc of directions)
+float4 _KeyColor;
+float4 _GlowDir;   // where the sun went down (xz)
+float4 _Ambient;   // sky brightness; w unused
+float4 _GroundTint;
+
+#define MAX_LAMPS 14
+int _Lamps;
+float4 _LampPos[MAX_LAMPS];    // w: size
+float4 _LampDir[MAX_LAMPS];    // w: cosine where the cone ends
+float4 _LampColor[MAX_LAMPS];  // w: cosine where it is full
+
+float4 _RoadA;     // a point of the middle line (x, z), its heading, metres until it bends
+float4 _RoadB;     // the bend's radius, its sweep
+float4 _TruckAt;   // x, y, z, heading of its front
+float4 _HouseAt;
+float4 _HouseB;
+int _Posts;
+float4 _Post[6];   // x, y, z, heading of the arm
+
+#define MAX_PLANTS 40
+int _Plants;
+float4 _PlantAt[MAX_PLANTS];    // x, y, z, kind (0 spruce, 1 broadleaf, 2 poplar, 3 shrub, 4 tuft)
+float4 _PlantSize[MAX_PLANTS];  // height, radius, seed, petals or detail
+float4 _PlantTone[MAX_PLANTS];  // leaf colour; w: how far petals lean to the second colour
+float4 _PetalA;
+float4 _PetalB;
+
+
+// ----- Sky -----
+
+float3 Dusk(float3 rd)
+{
+#if SCENE_PLANT
+    float up = rd.y * 0.5 + 0.5;
+    float3 c = lerp(_GroundTint.rgb, _Ambient.rgb * 0.75, smoothstep(0.35, 0.60, up));
+    return lerp(c, _Ambient.rgb, smoothstep(0.55, 1.0, up));
+#else
+    float e = rd.y;
+    float az = dot(normalize(rd.xz + 1e-5), _GlowDir.xz) * 0.5 + 0.5;
+    float w = az * az * az;
+    float near_ = pow(az, 22.0);
+    float3 low = lerp(float3(0.20, 0.15, 0.31), float3(0.98, 0.35, 0.19), w) + near_ * float3(0.62, 0.26, 0.05);
+    float3 mid = lerp(float3(0.11, 0.115, 0.27), float3(0.33, 0.150, 0.285), w) + near_ * float3(0.30, 0.10, 0.02);
+    float3 high = lerp(float3(0.050, 0.075, 0.20), float3(0.085, 0.085, 0.23), w);
+    float3 c = lerp(low, mid, smoothstep(0.0, 0.17, e));
+    c = lerp(c, high, smoothstep(0.12, 0.62, e));
+    c = lerp(c, float3(0.030, 0.035, 0.050), smoothstep(0.0, -0.16, e));
+    return c * _Ambient.x;
+#endif
+}
+
+#if SCENE_LAND || SCENE_STAND
+// Painted clouds: long torn banks, lit from below where the sun went down.
+float4 Clouds(float3 rd)
+{
+    if (rd.y < 0.004)
+        return 0;
+    float2 q = rd.xz / (rd.y + 0.16);
+    q = float2(dot(q, float2(0.86, 0.5)), dot(q, float2(-0.5, 0.86)));
+    float2 warp = float2(Fbm2(q * 0.9 + 4.0, 4), Fbm2(q * 0.9 + 19.0, 4)) - 0.5;
+    float2 s = q * float2(0.95, 2.6) + warp * 2.1;
+    float n = Fbm2(s + 2.6, 6);
+    float below = Fbm2(s + 2.6 + float2(0.05, 0.34), 5);
+    float cover = smoothstep(0.38, 0.53, n);
+    float az = dot(normalize(rd.xz), _GlowDir.xz) * 0.5 + 0.5;
+    float w = pow(az, 3.0);
+    float lit = saturate((n - below) * 7.0 + 0.22) * smoothstep(0.75, 0.05, rd.y);
+    float3 dark = lerp(float3(0.060, 0.058, 0.13), float3(0.080, 0.056, 0.135), w);
+    float3 fire = lerp(float3(0.34, 0.155, 0.27), float3(1.45, 0.42, 0.20), w);
+    float3 c = lerp(dark, fire, lit * lit * (0.35 + 0.65 * w));
+    // Thin edges let the light through.
+    c += fire * 0.55 * w * smoothstep(0.10, 0.45, cover) * smoothstep(0.95, 0.45, cover);
+    cover *= smoothstep(0.004, 0.05, rd.y) * 0.94;
+    return float4(c * _Ambient.x, cover);
+}
+#endif
+
+#if SCENE_LAND
+float Ridge(float az, float base, float amp, float freq, float seed)
+{
+    float2 q = float2(az * freq, seed);
+    return base + amp * (Fbm2(q, 5) - 0.42) + 0.0035 * Noise2(float2(az * 260.0, seed));
+}
+
+// The far mountains: ridge behind ridge, each paler and bluer, mist lying between them.
+void Mountains(float3 rd, inout float3 c)
+{
+    float az = atan2(rd.x, rd.z);
+    float e = rd.y / max(length(rd.xz), 1e-4);
+    float3 haze = Dusk(normalize(float3(rd.x, 0.02, rd.z)));
+    [loop] for (int i = 0; i < 5; i++)
+    {
+        float k = i / 4.0;
+        // Farther ridges reach farther out over the sea.
+        float shore = lerp(-0.66, -0.34, k);
+        float rise = smoothstep(shore, shore + lerp(0.26, 0.30, k), az);
+        float top = Ridge(az, lerp(0.075, 0.130, k), lerp(0.085, 0.15, k), lerp(9.0, 5.0, k), 3.7 + i * 9.1) * rise - 0.002;
+        float inside = smoothstep(0.0, 0.0016, top - e);
+        float3 near_ = float3(0.020, 0.034, 0.048);
+        float3 tone = lerp(haze * 0.30 + float3(0.030, 0.036, 0.125), near_ + haze * 0.12 + float3(0.010, 0.014, 0.050), k * 0.85);
+        float relief = Fbm2(float2(az * 46.0, e * 80.0 + i * 5.0), 4);
+        tone *= 0.72 + 0.56 * relief;
+        // Mist pools at each ridge's foot.
+        float foot = saturate(e / max(top, 0.01));
+        float mist = smoothstep(0.62, 0.0, foot + 0.28 * (Fbm2(float2(az * 16.0, i * 3.0), 4) - 0.5));
+        tone = lerp(tone, haze * 0.62 + float3(0.02, 0.02, 0.05), mist * lerp(0.60, 0.50, k));
+        c = lerp(c, tone, inside);
+    }
+}
+#endif
+
+float3 SkyView(float3 rd)
+{
+    float3 c = Dusk(rd);
+#if SCENE_LAND || SCENE_STAND
+    float4 cloud = Clouds(rd);
+    c = lerp(c, cloud.rgb, cloud.a);
+#endif
+#if SCENE_LAND
+    if (rd.y > -0.02 && rd.y < 0.35)
+        Mountains(rd, c);
+#endif
+    return c;
+}
+
+// ----- The land -----
+
+#if SCENE_LAND
+#define SEA_LEVEL -5.6
+
+// Across the road (right of the way it runs is positive) and along it.
+float2 Road(float2 xz)
+{
+    float2 along = float2(sin(_RoadA.z), cos(_RoadA.z));
+    float2 across = float2(along.y, -along.x);
+    float2 d = xz - _RoadA.xy;
+    float s = dot(d, along);
+    float l = dot(d, across);
+    if (s < _RoadA.w)
+        return float2(l, s);
+    float R = _RoadB.x;
+    float2 c = _RoadA.xy + along * _RoadA.w + across * R;
+    float2 v = xz - c;
+    float turned = atan2(dot(v, along), -dot(v, across));
+    if (turned < _RoadB.y && turned > -0.4)
+        return float2(R - length(v), _RoadA.w + turned * R);
+    float h2 = _RoadA.z + _RoadB.y;
+    float2 along2 = float2(sin(h2), cos(h2));
+    float2 across2 = float2(along2.y, -along2.x);
+    float2 p2 = c - across2 * R;
+    d = xz - p2;
+    return float2(dot(d, across2), _RoadA.w + _RoadB.y * R + dot(d, along2));
+}
+
+float Mound(float2 xz, float2 c, float2 r, float h)
+{
+    float2 d = (xz - c) / r;
+    return h * exp(-dot(d, d));
+}
+
+// Height without plants: shore, road bed, hills. zone.x: hills (0..1), zone.y: metres inland, zone.z: across the road.
+float Bare(float2 xz, out float3 zone)
+{
+    float2 road = Road(xz);
+    float shore = _RoadA.x + tan(_RoadA.z) * (min(xz.y, 34.0) - _RoadA.y) - 9.8 - 0.42 * max(xz.y - 34.0, 0.0);
+    float inland = xz.x - shore + (Noise2(xz * 0.10) - 0.5) * 7.0 + (Noise2(xz * 0.36) - 0.5) * 2.6;
+    float h = lerp(-8.5, 0.0, smoothstep(-3.5, 6.5, inland));
+    float2 warp = xz + (float2(Noise2(xz * 0.030), Noise2(xz * 0.030 + 40.0)) - 0.5) * 22.0;
+    // Behind the road the land climbs in terraces that follow its bend; farther hills stand over them.
+    float behind = max(-road.x - 7.0 + (Noise2(xz * 0.05) - 0.5) * 9.0, 0.0);
+    float hill = 17.0 * (1.0 - exp(-behind / 34.0)) * smoothstep(30.0, 44.0, xz.y + 0.5 * xz.x)
+        + Mound(warp, float2(74, 138), float2(52, 42), 17.0)
+        + Mound(warp, float2(-14, 205), float2(40, 52), 17.0)
+        + Mound(warp, float2(62, 262), float2(90, 60), 40.0);
+    hill *= smoothstep(-2.0, 58.0, inland);
+    float near_ = Mound(xz, float2(27, 18), float2(15, 14), 1.5) + (Fbm2(xz * 0.10, 3) - 0.45) * 1.3;
+    h += hill + near_ * smoothstep(6.0, 10.0, road.x) * smoothstep(60.0, 40.0, xz.y);
+    // A pad for the house.
+    float pad = smoothstep(17.0, 5.5, length(xz - _HouseAt.xz) + (Noise2(xz * 0.22) - 0.5) * 4.0);
+    h = lerp(h, _HouseAt.y, pad);
+    float bed = smoothstep(5.0, 10.5, abs(road.x));
+    h = lerp(-0.02, h, road.x < 0.0 && inland < 12.0 ? smoothstep(5.2, 7.2, abs(road.x)) : bed);
+    zone = float3(saturate(hill / 3.0) * bed * (1.0 - pad), inland, road.x);
+    return h;
+}
+
+// How much of a place is tea garden and how much is forest.
+float2 Planted(float2 xz, float bare, float3 zone)
+{
+    float patches = Fbm2(xz * 0.022 + 7.7, 3);
+    float tea = zone.x * smoothstep(30.0, 24.0, bare + patches * 14.0) * smoothstep(0.24, 0.29, patches) * smoothstep(190.0, 150.0, xz.y);
+    float field = smoothstep(7.4, 8.4, zone.z) * smoothstep(64.0, 54.0, xz.y);
+    tea = max(tea, field);
+    float forest = zone.x * (1.0 - smoothstep(0.0, 0.5, tea));
+    forest *= smoothstep(8.0, 14.0, length(xz - _HouseAt.xz));
+    return float2(tea, forest);
+}
+
+// Rows of tea along the slope: a soft hedge on every step.
+float Tea(float2 xz, float bare, float zoneZ, out float crown)
+{
+    float line_ = zoneZ > 0.0 && xz.y < 60.0
+        ? (zoneZ + (Noise2(xz * 0.09) - 0.5) * 1.6) / 1.42
+        : (bare + (Noise2(xz * 0.045) - 0.5) * 1.2) / 1.05;
+    float f = abs(frac(line_) - 0.5) * 2.0;
+    float bushes = Noise2(xz * 1.15) * 0.24 + Noise2(xz * 3.3) * 0.12;
+    crown = sqrt(saturate(1.0 - pow(f / (0.74 + 0.16 * bushes), 3.0)));
+    return crown * ((zoneZ > 0.0 ? 0.72 : 1.02) + bushes) + smoothstep(0.0, 0.4, crown) * ((Noise2(xz * 7.0) - 0.5) * 0.15 + (Noise2(xz * 17.0) - 0.5) * 0.12);
+}
+
+float Woods(float2 xz)
+{
+    float2 q = xz / 4.6;
+    float2 i = floor(q);
+    float best = 0.0;
+    [loop] for (int y = -1; y <= 1; y++)
+    [loop] for (int x = -1; x <= 1; x++)
+    {
+        float2 c = i + float2(x, y);
+        float a = Hash2(c + 13.0);
+        float2 at = c + 0.5 + (float2(Hash2(c), Hash2(c + 71.0)) - 0.5) * 0.8;
+        float d = length(q - at) * 4.6;
+        float high = 5.0 + 5.5 * a;
+        float wide = 2.0 + 1.1 * a;
+        float spire = high * (1.0 - d / wide);
+        // Tiers of branches: the slope goes down in ragged steps.
+        spire += 0.75 * (0.5 - frac(spire / 1.15 + a * 7.0)) + (Noise2(xz * 2.7) - 0.5) * 1.5;
+        float cone = a > 0.38 ? spire : 0.62 * high * sqrt(saturate(1.0 - d * d / (wide * wide * 1.5)));
+        best = max(best, cone);
+    }
+
+    return best;
+}
+
+float Ground(float2 xz, out float3 zone, out float2 planted, out float crown, float detail)
+{
+    float bare = Bare(xz, zone);
+    planted = Planted(xz, bare, zone);
+    crown = 0.0;
+    float h = bare;
+    if (planted.x > 0.01)
+        h += Tea(xz, bare, zone.z, crown) * planted.x;
+    if (planted.y > 0.01)
+        h += Woods(xz) * planted.y;
+    // Rocks at the water and rough grass by the road.
+    float rock = smoothstep(9.0, 1.0, zone.y) * smoothstep(5.6, 7.0, -zone.z);
+    h += rock * (Noise2(xz * 0.9) * 1.7 + Noise2(xz * 2.6) * 0.6 - 0.8);
+    float verge = smoothstep(5.0, 6.2, abs(zone.z)) * (1.0 - planted.x);
+    h += verge * detail * (Noise2(xz * 5.0) * 0.10 + Noise2(xz * 12.0) * 0.05);
+    return h;
+}
+#endif
+
+float2 PlantOf(int i, float3 p)
+{
+    float3 q = p - _PlantAt[i].xyz;
+    int kind = (int)_PlantAt[i].w;
+    float4 s = _PlantSize[i];
+#if SCENE_LAND
+    // Only the kinds the land uses.
+    return kind == 0 ? Spruce(q, s.x, s.y, s.z, 1) : Broadleaf(q, s.x, s.y, s.z);
+#else
+    [branch] if (kind == 0)
+        return Spruce(q, s.x, s.y, s.z, 1);
+    [branch] if (kind == 1)
+        return Broadleaf(q, s.x, s.y, s.z);
+    [branch] if (kind == 2)
+        return Poplar(q, s.x, s.y, s.z);
+    [branch] if (kind == 3)
+        return Shrub(q, float3(s.y * 2.0, s.x, s.y * 2.0), s.z, s.w);
+    return Tuft(q, s.x, s.y, s.z);
+#endif
+}
+
+static int _plant;
+
+float2 Map(float3 p)
+{
+#if SCENE_PLANT
+    float2 r = float2(1e3, 0);
+    [loop] for (int i = 0; i < _Plants; i++)
+    {
+        float2 q = PlantOf(i, p);
+        if (q.x < r.x) { r = q; _plant = i; }
+    }
+
+    return r;
+#elif SCENE_STAND
+    float3 t = p - _TruckAt.xyz;
+    t.xz = Rot(t.xz, _TruckAt.w);
+    return Nearer(float2(p.y, M_STUDIO), Truck(t));
+#else
+    float3 zone; float2 planted; float crown;
+    float2 r;
+    if (p.y > 105.0)
+        r = float2(p.y - 100.0, M_GROUND);
+    else
+    {
+        float h = Ground(p.xz, zone, planted, crown, 1.0);
+        r = float2((p.y - h) * (p.z < 34.0 ? 0.30 : lerp(0.50, 0.32, saturate(planted.y * 2.0))), M_GROUND);
+        // The guard rail on the sea side.
+        float2 road = Road(p.xz);
+        if (abs(road.x + 5.05) < 1.2 && p.y < 2.0)
+        {
+            float wave = Box(float3(road.x + 4.95 + 0.028 * cos((p.y - 0.62) * 24.0), p.y - 0.62, 0), float3(0.018, 0.155, 1.0), 0.012);
+            float s = abs(frac(road.y / 4.0) - 0.5) * 4.0;
+            float posts = Box(float3(road.x + 5.08, p.y - 0.36, s), float3(0.05, 0.42, 0.06), 0.02);
+            r = Nearer(r, float2(min(wave, posts) * 0.9, M_RAIL));
+        }
+    }
+
+    r = Nearer(r, float2(p.y - SEA_LEVEL, M_SEA));
+
+    float3 t = p - _TruckAt.xyz;
+    t.xz = Rot(t.xz, _TruckAt.w);
+    r = Nearer(r, Truck(t));
+
+    float3 h1 = p - _HouseAt.xyz;
+    h1.xz = Rot(h1.xz, _HouseAt.w);
+    r = Nearer(r, House(h1));
+    float3 h2 = p - _HouseB.xyz;
+    h2.xz = Rot(h2.xz, _HouseB.w);
+    r = Nearer(r, House(h2));
+
+    [loop] for (int k = 0; k < _Posts; k++)
+    {
+        float3 q = p - _Post[k].xyz;
+        float reach = max(length(q.xz) - 2.6, abs(q.y - 3.6) - 4.2);
+        if (reach > 0.6) { r = Nearer(r, float2(reach, M_POLE)); continue; }
+        q.xz = Rot(q.xz, _Post[k].w);
+        float pole = Capsule(q, float3(0, 0, 0), float3(0, 6.4, 0), 0.075 - 0.004 * q.y);
+        pole = min(pole, Capsule(q, float3(0, 6.35, 0), float3(0, 7.05, 0.55), 0.045));
+        pole = min(pole, Capsule(q, float3(0, 7.05, 0.55), float3(0, 7.15, 1.75), 0.045));
+        r = Nearer(r, float2(pole, M_POLE));
+        r = Nearer(r, float2(Box(q - float3(0, 7.13, 1.95), float3(0.13, 0.055, 0.34), 0.04), M_POLE));
+        r = Nearer(r, float2(Box(q - float3(0, 7.065, 1.97), float3(0.09, 0.02, 0.26), 0.015), M_LAMP));
+    }
+
+    [loop] for (int i = 0; i < _Plants; i++)
+    {
+        float2 q = PlantOf(i, p);
+        if (q.x < r.x) { r = q; _plant = i; }
+    }
+
+    return r;
+#endif
+}
+
+// ----- Surfaces -----
+
+struct Surface
+{
+    float3 albedo;
+    float rough;
+    float3 f0;
+    float3 emit;
+    float leaf;
+};
+
+// A brush's uneven colour: long strokes over broad blotches.
+float Stroke(float3 p, float3 stretch)
+{
+    return 0.74 + 0.30 * Noise3(p * stretch) + 0.22 * Noise3(p * 0.9 + 5.0);
+}
+
+Surface SurfaceAt(float3 p, float3 n, int id)
+{
+    Surface s;
+    s.albedo = 0.3;
+    s.rough = 0.8;
+    s.f0 = 0.04;
+    s.emit = 0;
+    s.leaf = 0;
+    float3 t = p - _TruckAt.xyz;
+    t.xz = Rot(t.xz, _TruckAt.w);
+    float3 tn = n;
+    tn.xz = Rot(tn.xz, _TruckAt.w);
+
+    if (id == M_PAINT)
+    {
+        s.albedo = float3(0.40, 0.034, 0.022) * Stroke(t, float3(0.9, 1.6, 0.9));
+        s.albedo = lerp(s.albedo, float3(0.10, 0.045, 0.035), 0.55 * smoothstep(1.0, 0.25, t.y) * Noise3(t * 4.0));
+        s.rough = 0.12;
+        float slope = t.z + max(t.y - 1.98, 0.0) * tan(0.20);
+        float across = Rect(float2(t.x, t.y - 2.47), float2(1.07, 0.42), 0.12);
+        float side = Rect(float2(t.z + 0.93, t.y - 2.42), float2(0.50, 0.36), 0.10);
+        bool front = tn.z > 0.35 && slope > -0.2 && t.z > -0.7;
+        bool door = abs(tn.x) > 0.55 && t.z < -0.2 && t.z > -1.7;
+        if ((front && across < 0.0) || (door && side < 0.0))
+        {
+            float edge = front ? across : side;
+            s.albedo = edge > -0.05 ? 0.012 : 0.018;
+            s.rough = edge > -0.05 ? 0.5 : 0.015;
+            s.f0 = edge > -0.05 ? 0.04 : 0.07;
+            // A faint warm cab behind the glass.
+            if (edge < -0.05)
+                s.emit = float3(0.075, 0.040, 0.016) * smoothstep(0.35, -0.35, t.y - 2.45) * (0.6 + 0.8 * Noise3(t * 3.0));
+        }
+    }
+    else if (id == M_PLASTIC) { s.albedo = 0.022 * Stroke(t, 3.0); s.rough = 0.42; }
+    else if (id == M_CHROME) { s.albedo = 0.05; s.f0 = float3(0.48, 0.50, 0.54); s.rough = 0.26; }
+    else if (id == M_RIM) { s.albedo = 0.08; s.f0 = float3(0.42, 0.43, 0.46); s.rough = 0.34; }
+    else if (id == M_RUBBER) { s.albedo = 0.017 * Stroke(t, 6.0) + 0.012 * smoothstep(0.5, 0.05, t.y); s.rough = 0.75; }
+    else if (id == M_STEEL) { s.albedo = 0.030; s.rough = 0.55; }
+    else if (id == M_CYAN) { s.albedo = float3(0.02, 0.35, 0.50); s.emit = float3(0.02, 0.34, 0.50); }
+    else if (id == M_WALL)
+    {
+        s.albedo = float3(0.62, 0.64, 0.68) * Stroke(t, float3(1.0, 0.35, 3.0));
+        s.rough = 0.38;
+        if (abs(tn.x) > 0.5)
+        {
+            // The company's two slanted bands.
+            float u = t.z + 5.2 + (t.y - 2.6) * 0.34;
+            if (abs(u) < 0.78) s.albedo = float3(0.012, 0.030, 0.070) * Stroke(t, float3(1, 0.4, 3));
+            if (abs(u + 1.42) < 0.30) s.albedo = float3(0.020, 0.27, 0.42) * Stroke(t, float3(1, 0.4, 3));
+        }
+
+        float dirt = smoothstep(1.9, 1.15, t.y + 0.5 * Noise3(t * float3(1, 1, 0.7)));
+        s.albedo = lerp(s.albedo, float3(0.17, 0.15, 0.13), dirt * 0.45);
+        float run = Noise3(float3(t.x * 5.0, t.y * 0.35, t.z * 5.0));
+        s.albedo *= lerp(1.0, 0.84, smoothstep(0.62, 0.9, run));
+    }
+    else if (id == M_HEADLAMP) { s.albedo = 0.6; s.emit = float3(15.0, 12.0, 8.2); s.rough = 0.2; }
+    else if (id == M_AMBER) { s.albedo = 0.4; s.emit = float3(2.6, 1.05, 0.16); }
+    else if (id == M_TAIL) { s.albedo = 0.3; s.emit = float3(1.9, 0.07, 0.03); }
+    else if (id == M_STUDIO)
+    {
+        s.albedo = float3(0.050, 0.055, 0.068) * (0.8 + 0.4 * Fbm2(p.xz * 0.8, 4));
+        s.rough = 0.30 + 0.25 * Noise2(p.xz * 0.6);
+    }
+#if SCENE_LAND
+    else if (id == M_GROUND)
+    {
+        float3 zone; float2 planted; float crown;
+        float h = Ground(p.xz, zone, planted, crown, 1.0);
+        float2 road = Road(p.xz);
+        float broad = Fbm2(p.xz * 0.16, 3);
+        float fine = Noise2(p.xz * 4.0);
+        float3 grass = lerp(float3(0.034, 0.068, 0.030), float3(0.092, 0.125, 0.042), broad) * (0.75 + 0.5 * fine);
+        float3 soil = float3(0.060, 0.045, 0.034) * (0.6 + 0.8 * fine);
+        float3 rock = float3(0.085, 0.080, 0.082) * (0.45 + 1.1 * Fbm2(p.xz * 1.3, 4));
+        s.albedo = lerp(grass, rock, smoothstep(0.78, 0.60, n.y) * smoothstep(14.0, 4.0, zone.y) * step(zone.z, -5.0));
+        if (planted.x > 0.02)
+        {
+            float3 leaf = lerp(float3(0.030, 0.085, 0.022), float3(0.190, 0.330, 0.060), saturate(crown * 1.15 - 0.25) * (0.35 + 0.9 * fine));
+            leaf *= 0.7 + 0.6 * Noise2(p.xz * 11.0);
+            s.albedo = lerp(s.albedo, lerp(soil * 1.1, leaf, smoothstep(0.10, 0.60, crown)), saturate(planted.x * 1.4));
+            s.leaf = 0.5 * crown;
+        }
+
+        if (planted.y > 0.25)
+        {
+            float tone = Hash2(floor(p.xz / 4.6));
+            s.albedo = lerp(float3(0.018, 0.048, 0.030), float3(0.058, 0.090, 0.036), tone) * (0.55 + 0.9 * Noise2(p.xz * 2.2));
+            s.leaf = 0.45;
+        }
+
+        // Lights of the villages along the far shore.
+        if (p.z > 95.0 && zone.y > 1.0 && zone.y < 30.0 && h < 6.0 && n.y > 0.6)
+        {
+            float2 q = p.xz / 3.4;
+            float2 cell = floor(q);
+            float2 at = cell + 0.25 + 0.5 * float2(Hash2(cell + 5.0), Hash2(cell + 9.0));
+            if (Hash2(cell) > 0.62 && length(q - at) < 0.125)
+                s.emit = lerp(float3(7.0, 2.9, 0.7), float3(8.0, 5.0, 2.4), Hash2(cell + 21.0));
+        }
+
+        float a = abs(road.x);
+        if (a < 5.6 && p.y < 0.3)
+        {
+            float gravel = smoothstep(4.05, 4.35, a + 0.25 * (fine - 0.5));
+            float worn = Fbm2(float2(road.x * 0.9, road.y * 0.10), 4);
+            float3 tar = float3(0.058, 0.060, 0.068) * (0.62 + 0.8 * worn) * (0.86 + 0.28 * Noise2(p.xz * 9.0));
+            // Darker where wheels run, patches of old repair.
+            tar *= 1.0 - 0.18 * smoothstep(0.45, 0.0, abs(abs(abs(road.x) - 1.85) - 0.85));
+            float wet = smoothstep(0.50, 0.72, Fbm2(float2(road.x * 0.75, road.y * 0.22) + 3.0, 4));
+            s.rough = lerp(0.50, 0.20, wet);
+            float chips = smoothstep(0.30, 0.42, Fbm2(p.xz * 5.0, 3));
+            float middle = step(a, 0.075) * step(frac(road.y / 7.5), 0.45);
+            float edge = step(abs(a - 3.72), 0.075);
+            tar = lerp(tar, float3(0.44, 0.42, 0.38), max(middle, edge) * chips * 0.92);
+            s.albedo = lerp(tar, lerp(grass, float3(0.075, 0.068, 0.060) * (0.6 + 0.8 * fine), 0.6 * smoothstep(5.6, 4.6, a)), gravel);
+            s.rough = lerp(s.rough, 0.9, gravel);
+            s.leaf = 0;
+        }
+    }
+    else if (id == M_SEA)
+    {
+        s.albedo = float3(0.006, 0.014, 0.022);
+        s.rough = 0.03;
+        s.f0 = 0.025;
+        float3 zone;
+        float bare = Bare(p.xz, zone);
+        float depth = SEA_LEVEL - bare;
+        float lines = Noise2(p.xz * 0.9 + Fbm2(p.xz * 0.4, 3) * 4.0);
+        float foam = smoothstep(1.3, 0.1, depth + lines * 0.9 - 0.2);
+        s.albedo = lerp(s.albedo, float3(0.36, 0.37, 0.42), foam * 0.85);
+        s.rough = lerp(s.rough, 0.7, foam);
+    }
+    else if (id == M_WOOD)
+    {
+        float3 h = p;
+        float board = Hash2(float2(floor(h.y / 0.24), floor(length(h.xz) * 0.3)));
+        s.albedo = lerp(float3(0.115, 0.055, 0.026), float3(0.235, 0.120, 0.055), board) * (0.6 + 0.7 * Noise3(h * float3(1.5, 14.0, 1.5)));
+        s.rough = 0.7;
+    }
+    else if (id == M_FRAME) { s.albedo = float3(0.145, 0.078, 0.040) * (0.7 + 0.6 * Noise3(p * 6.0)); s.rough = 0.65; }
+    else if (id == M_STONE)
+    {
+        float c = Cells3(p * float3(1.7, 2.6, 1.7));
+        s.albedo = float3(0.20, 0.19, 0.185) * (0.35 + 0.9 * c) * (0.7 + 0.6 * Noise3(p * 5.0));
+    }
+    else if (id == M_TILE)
+    {
+        s.albedo = lerp(float3(0.150, 0.050, 0.034), float3(0.265, 0.092, 0.052), Noise3(p * float3(2.6, 7.0, 2.6)));
+        s.albedo = lerp(s.albedo, float3(0.055, 0.062, 0.034), 0.6 * smoothstep(0.55, 0.8, Fbm3(p * 0.7, 3)));
+        s.rough = 0.8;
+    }
+    else if (id == M_WINDOW)
+    {
+        float room = Hash2(floor(p.xz * 0.62) + 3.0);
+        s.albedo = 0.05;
+        s.rough = 0.1;
+        s.emit = lerp(float3(1.7, 0.78, 0.24), float3(3.6, 1.95, 0.72), room) * (0.75 + 0.5 * Noise3(p * 2.0));
+    }
+    else if (id == M_RAIL) { s.albedo = float3(0.16, 0.165, 0.175) * Stroke(p, 2.0); s.f0 = 0.22; s.rough = 0.45; }
+    else if (id == M_POLE) { s.albedo = 0.045; s.f0 = 0.10; s.rough = 0.5; }
+    else if (id == M_LAMP) { s.albedo = 0.5; s.emit = float3(22.0, 12.5, 5.0); }
+#endif
+    else if (id == M_NEEDLE || id == M_LEAF)
+    {
+        float3 tone = _PlantTone[_plant].rgb;
+        float n1 = Noise3(p * (id == M_LEAF ? 2.1 : 3.0) + _PlantSize[_plant].z);
+        float n2 = Noise3(p * 13.0);
+        s.albedo = tone * (0.55 + 0.6 * n1 + 0.55 * n2);
+        s.albedo = lerp(s.albedo, s.albedo * float3(1.35, 1.12, 0.62), 0.45 * smoothstep(0.5, 0.9, n1));
+        s.rough = 0.85;
+        s.leaf = id == M_LEAF ? 0.75 : 0.45;
+    }
+    else if (id == M_BARK)
+    {
+        s.albedo = float3(0.085, 0.060, 0.045) * (0.5 + 0.9 * Noise3(p * float3(9.0, 2.0, 9.0)));
+    }
+    else if (id == M_PETAL)
+    {
+        float pick = Hash3(floor(p * 3.1) + _PlantSize[_plant].z);
+        s.albedo = pick < _PlantTone[_plant].w ? _PetalB.rgb : _PetalA.rgb;
+        s.albedo *= 0.8 + 0.35 * Noise3(p * 19.0);
+        s.leaf = 0.6;
+    }
+
+    return s;
+}
+
+// ----- Paths -----
+
+float2 March(float3 ro, float3 rd, float far, int steps, float eps)
+{
+    float t = 0.0;
+    float2 h = float2(1, 0);
+    [loop] for (int i = 0; i < steps; i++)
+    {
+        h = Map(ro + rd * t);
+        if (h.x < eps * (1.0 + t * 0.12))
+            return float2(t, h.y);
+        t += max(h.x, eps * 0.7);
+        if (t > far)
+            break;
+    }
+
+    return float2(-1.0, 0.0);
+}
+
+float3 NormalAt(float3 p, float e)
+{
+    float3 n = 0;
+    [loop] for (int i = min(_Frame, 0); i < 4; i++)
+    {
+        float3 k = 0.5773 * (2.0 * float3(((i + 3) >> 1) & 1, (i >> 1) & 1, i & 1) - 1.0);
+        n += k * Map(p + k * e).x;
+    }
+
+    return normalize(n + 1e-9);
+}
+
+float3 Around(float3 n, float2 u)
+{
+    // Cosine-weighted about n.
+    float a = 2.0 * PI * u.x;
+    float z = 1.0 - 2.0 * u.y;
+    float r = sqrt(max(1.0 - z * z, 0.0));
+    return normalize(n * 1.0005 + float3(r * cos(a), r * sin(a), z));
+}
+
+float3 Aimed(float3 d, float size, float2 u)
+{
+    float3 a = normalize(cross(abs(d.y) > 0.9 ? float3(1, 0, 0) : float3(0, 1, 0), d));
+    float3 b = cross(d, a);
+    float r = size * sqrt(u.x);
+    return normalize(d + a * r * cos(6.2832 * u.y) + b * r * sin(6.2832 * u.y));
+}
+
+float3 LampAt(int i, float3 p, float grain, out float3 to, out float dist)
+{
+    float3 at = _LampPos[i].xyz;
+    float3 v = at - p;
+    float d2 = dot(v, v);
+    dist = sqrt(d2);
+    to = v / max(dist, 1e-3);
+    float c = dot(-to, _LampDir[i].xyz);
+    float cone = _LampDir[i].w <= -1.0 ? 1.0 : smoothstep(_LampDir[i].w, _LampColor[i].w, c);
+    // A headlamp's beam is thin at the bumper and lands some way ahead.
+    if (_LampColor[i].w > 0.95)
+    {
+        cone *= cone;
+        grain = 14.0;
+    }
+
+    return _LampColor[i].rgb * cone / (d2 + grain);
+}
+
+#if SCENE_LAND
+float Mist(float3 p)
+{
+    float2 q = p.xz * 0.030;
+    float n = Fbm3(float3(q.x, p.y * 0.075, q.y), 3);
+    float low = exp(-max(p.y - SEA_LEVEL, 0.0) * 0.085);
+    float away = smoothstep(22.0, 120.0, p.z);
+    // Thin haze everywhere, banks of mist in the valleys behind the road.
+    float d = 0.0003 + 0.0010 * low * away + 0.075 * away * smoothstep(0.46, 0.66, n) * exp(-pow((p.y - 8.0) / 10.0, 2.0));
+    // Smoke from the house's chimney.
+    float3 s = p - float3(_HouseAt.x + 0.6, _HouseAt.y + 8.2, _HouseAt.z);
+    if (s.y > 0.0 && s.y < 16.0)
+    {
+        float2 c = float2(-0.25 * s.y - 0.012 * s.y * s.y + 0.5 * sin(s.y * 0.6), 0.10 * s.y);
+        float w = 0.28 + 0.13 * s.y;
+        d += 0.55 * exp(-dot(s.xz - c, s.xz - c) / (w * w)) * exp(-s.y * 0.20) * smoothstep(0.25, 0.75, Noise3(p * 1.4 - float3(0, s.y * 0.4, 0)));
+    }
+
+    return d;
+}
+#endif
+
+float3 Trace(float3 ro, float3 rd, out float cover)
+{
+    float3 light = 0;
+    float3 through = 1;
+    bool mirror = true;
+    cover = 0;
+    [loop] for (int bounce = 0; bounce < 4; bounce++)
+    {
+        float far = bounce == 0 ? 420.0 : 130.0;
+        float2 hit = March(ro, rd, far, bounce == 0 ? 460 : 150, bounce == 0 ? 0.0014 : 0.004);
+        float reach = hit.x < 0.0 ? far : hit.x;
+#if SCENE_PLANT
+        // The ground is there for the light only.
+        if (bounce > 0 && rd.y < 0.0 && ro.y > 0.0)
+        {
+            float g = -ro.y / rd.y;
+            if (hit.x < 0.0 || g < hit.x)
+            {
+                light += through * _GroundTint.rgb;
+                break;
+            }
+        }
+#endif
+#if SCENE_LAND
+        if (bounce == 0)
+        {
+            // Mist, with the lamps' light standing in it.
+            const int slices = 22;
+            float3 inside = 0;
+            float clear = 1.0;
+            float jitter = Rand();
+            float3 air = Dusk(normalize(float3(rd.x, 0.06, rd.z))) * 0.46 + float3(0.035, 0.045, 0.105);
+            float end = min(reach, 190.0);
+            [loop] for (int k = 0; k < slices; k++)
+            {
+                float a = (k + jitter) / slices;
+                float at = end * a * a;
+                float len = end * 2.0 * a / slices;
+                float3 p = ro + rd * at;
+                float d = Mist(p);
+                float3 glow = air;
+                [loop] for (int i = 0; i < _Lamps; i++)
+                {
+                    float3 to; float dist;
+                    glow += LampAt(i, p, 0.35, to, dist) * 0.075;
+                }
+
+                float step_ = exp(-d * len);
+                inside += clear * (1.0 - step_) * glow;
+                clear *= step_;
+            }
+
+            light += inside;
+            through *= clear;
+            // A soft halo round every bare lamp in sight.
+            [loop] for (int j = 0; j < _Lamps; j++)
+            {
+                float3 v = _LampPos[j].xyz - ro;
+                float along = dot(v, rd);
+                if (_LampPos[j].w > 0.2)
+                    continue;
+                // The light a thin even haze scatters from the lamp, up to what the eye meets.
+                float apart = sqrt(max(dot(v, v) - along * along, 0.0) + 0.012);
+                float seen = (atan((reach - along) / apart) + atan(along / apart)) / PI;
+                light += _LampColor[j].rgb * (_LampColor[j].w > 0.95 ? 0.000055 : 0.00050) * seen * (1.0 / apart) / (1.0 + 0.30 * apart * apart);
+            }
+        }
+#endif
+        if (hit.x < 0.0)
+        {
+            float3 sky = mirror ? SkyView(rd) : Dusk(rd);
+            light += through * sky;
+            break;
+        }
+
+        if (bounce == 0)
+            cover = 1;
+        float3 p = ro + rd * hit.x;
+        int id = (int)hit.y;
+        Map(p);
+        int plant = _plant;
+        float3 n = NormalAt(p, 0.0012 * (1.0 + hit.x * (bounce == 0 ? 0.20 : 0.6)));
+        _plant = plant;
+        if (dot(n, rd) > 0.0)
+            n = normalize(n - rd * dot(n, rd) * 1.01);
+        Surface s = SurfaceAt(p, n, id);
+#if SCENE_LAND
+        if (id == M_SEA)
+        {
+            float2 w = p.xz;
+            float near_ = 1.0 / (1.0 + hit.x * 0.010);
+            float2 g = float2(Noise2(w * float2(0.35, 1.1) + 3.0) - Noise2(w * float2(0.35, 1.1) + float2(3.35, 3.0)), Noise2(w * float2(0.35, 1.1) + 3.0) - Noise2(w * float2(0.35, 1.1) + float2(3.0, 3.35)));
+            g += 0.45 * float2(Noise2(w * 1.6) - Noise2(w * 1.6 + float2(0.3, 0)), Noise2(w * 1.6) - Noise2(w * 1.6 + float2(0, 0.3)));
+            n = normalize(float3(g.x * 0.42 * near_, 1.0, g.y * 0.55 * near_));
+        }
+#endif
+        if (mirror)
+            light += through * s.emit;
+
+        float3 view = -rd;
+        float facing = saturate(dot(n, view));
+        float3 fres = s.f0 + (max(1.0 - s.rough, s.f0) - s.f0) * pow(1.0 - facing, 5.0);
+        float chance = clamp(max(fres.x, max(fres.y, fres.z)), 0.06, 0.94);
+        float3 start = p + n * (0.004 + 0.0011 * hit.x);
+
+        // The afterglow and one lamp, each with a shadow.
+        float3 lampLight[2];
+        float3 lampTo[2];
+        float lampFar[2];
+        lampTo[0] = Aimed(_KeyDir.xyz, _KeyDir.w, Rand2());
+        lampLight[0] = _KeyColor.rgb;
+        lampFar[0] = 90.0;
+        lampTo[1] = n;
+        lampLight[1] = 0;
+        lampFar[1] = 0.0;
+        float total = 0.0;
+        float pick = Rand();
+        [loop] for (int i = 0; i < _Lamps; i++)
+        {
+            float3 to; float dist;
+            float3 c = LampAt(i, p, 0.05, to, dist);
+            float weight = dot(c, 0.333) * max(dot(n, to) * (1.0 - s.leaf * 0.5) + s.leaf * 0.5, 0.0);
+            if (weight <= 0.0)
+                continue;
+            total += weight;
+            if (pick * total < weight)
+            {
+                pick = saturate(pick * total / weight);
+                lampLight[1] = c / weight;
+                float3 at = _LampPos[i].xyz + (float3(Rand(), Rand(), Rand()) - 0.5) * 2.0 * _LampPos[i].w;
+                float3 v = at - p;
+                lampTo[1] = normalize(v);
+                lampFar[1] = max(length(v) - 0.42, 0.0);
+            }
+            else
+            {
+                pick = saturate((pick * total - weight) / max(total - weight, 1e-6));
+            }
+        }
+
+        lampLight[1] *= total;
+        [loop] for (int k2 = 0; k2 < 2; k2++)
+        {
+            float cosine = dot(n, lampTo[k2]);
+            cosine = max(lerp(cosine, (cosine + 0.45) / 1.45, s.leaf), 0.0);
+            float3 c = lampLight[k2] * cosine;
+            if (max(c.x, max(c.y, c.z)) < 1e-5)
+                continue;
+            float2 blocked = March(start, lampTo[k2], lampFar[k2], 110, 0.004);
+            if (blocked.x >= 0.0)
+            {
+                // Leaves let a little through.
+                if (s.leaf > 0.0 && blocked.x < 0.5)
+                    c *= 0.22 * s.leaf;
+                else
+                    continue;
+            }
+
+            light += through * s.albedo * c / PI * (1.0 - fres);
+            // A soft highlight.
+            float3 half_ = normalize(lampTo[k2] + view);
+            float a = max(s.rough * s.rough, 0.02);
+            float nh = saturate(dot(n, half_));
+            float dd = nh * nh * (a * a - 1.0) + 1.0;
+            float spec = a * a / (PI * dd * dd) * 0.25;
+            light += through * min(spec, 12.0) * c * fres;
+        }
+
+        // On, by a mirror or into the open.
+        if (Rand() < chance)
+        {
+            float3 m = reflect(rd, n);
+            float wide = s.rough * s.rough;
+            m = normalize(m + wide * (Around(m, Rand2()) - m * 0.4));
+            if (dot(m, n) <= 0.0)
+                m = reflect(rd, n);
+            through *= fres / chance;
+            mirror = s.rough < 0.62;
+            rd = m;
+        }
+        else
+        {
+            through *= s.albedo * (1.0 - fres) / (1.0 - chance);
+            mirror = false;
+            rd = Around(n, Rand2());
+        }
+
+        ro = start;
+        if (max(through.x, max(through.y, through.z)) < 0.004)
+            break;
+    }
+
+    return light;
+}
+
+void Shoot(uint3 id)
+{
+    int2 at = int2(id.xy) + _Corner.xy;
+    if (at.x >= _Size.x || at.y >= _Size.y)
+        return;
+    _seed = Pcg(at.x + Pcg(at.y + Pcg(_Frame + 7919u)));
+    _plant = 0;
+    // A soft tent over the pixel and its neighbours.
+    float2 u = Rand2() * 2.0;
+    float2 off = float2(u.x < 1.0 ? sqrt(u.x) - 1.0 : 1.0 - sqrt(2.0 - u.x), u.y < 1.0 ? sqrt(u.y) - 1.0 : 1.0 - sqrt(2.0 - u.y));
+    float2 q = (float2(at) + 0.5 + off * 0.85) / float2(_Size.xy) * 2.0 - 1.0;
+    float3 ro = _CamPos.xyz;
+    float3 rd = _CamAhead.xyz;
+    if (_CamAhead.w > 0.5)
+        ro += _CamRight.xyz * q.x * _CamRight.w + _CamUp.xyz * q.y * _CamUp.w;
+    else
+    {
+        rd = normalize(_CamAhead.xyz + _CamRight.xyz * q.x * _CamRight.w + _CamUp.xyz * q.y * _CamUp.w);
+        float3 focus = ro + rd * _Lens.y / dot(rd, _CamAhead.xyz);
+        float2 l = Rand2();
+        float r = _Lens.x * sqrt(l.x);
+        ro += (_CamRight.xyz * cos(6.2832 * l.y) + _CamUp.xyz * sin(6.2832 * l.y)) * r;
+        rd = normalize(focus - ro);
+    }
+
+    float cover;
+    float3 c = Trace(ro, rd, cover);
+    if (any(isnan(c)) || any(isinf(c)))
+        c = 0;
+    float peak = max(c.x, max(c.y, c.z));
+    c *= min(1.0, 24.0 / max(peak, 1e-4));
+    _Sum[at] += float4(c, cover);
+}
+
+[numthreads(8, 8, 1)]
+void Land(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void Stand(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void Plant(uint3 id : SV_DispatchThreadID) { Shoot(id); }

@@ -4,18 +4,22 @@ namespace LogistiCore.EditorTools
 {
     /// <summary>
     /// The facility's procedural ground texture: a small seamless grass tile made from code (no external asset), written
-    /// once by <see cref="FacilitySceneSetup"/> as a PNG and tiled over the ground plane. Two octaves of periodic value
-    /// noise blend between greens, with a light speckle of blades and dry spots. Deterministic: the same pixels every run.
+    /// by <see cref="FacilitySceneSetup"/> as a PNG and tiled over the ground plane. Calm evening greens (25 December) in broad
+    /// drifts, painted over with short strokes that follow each other. Deterministic: the same pixels every run.
     /// </summary>
     public static class FacilityGroundTextures
     {
-        /// <summary>The tile's side in pixels; small, so it costs little memory on a phone.</summary>
-        public const int GrassSize = 128;
+        /// <summary>The tile's side in pixels: 32 to the metre, about 170 KB compressed.</summary>
+        public const int GrassSize = 512;
 
-        static readonly Color Dark = new Color(0.27f, 0.44f, 0.20f);
-        static readonly Color Light = new Color(0.40f, 0.58f, 0.26f);
-        static readonly Color Dry = new Color(0.52f, 0.58f, 0.30f);
-        static readonly Color Blade = new Color(0.46f, 0.66f, 0.30f);
+        static readonly Color Deep = new Color(0.186f, 0.302f, 0.226f);
+        static readonly Color Dark = new Color(0.212f, 0.344f, 0.238f);
+        static readonly Color Light = new Color(0.280f, 0.418f, 0.260f);
+        static readonly Color Dry = new Color(0.352f, 0.426f, 0.284f);
+
+        /// <summary>Brush strokes over a tile, and a stroke's length in pixels.</summary>
+        const int Strokes = 9000;
+        const int StrokeLength = 11;
 
         /// <summary>The conveyor belt tile's side in pixels.</summary>
         public const int BeltSize = 16;
@@ -95,26 +99,69 @@ namespace LogistiCore.EditorTools
                 size = 8;
 
             var pixels = new Color32[size * size];
+            var painted = new Color[size * size];
             for (var y = 0; y < size; y++)
             {
                 for (var x = 0; x < size; x++)
+                    painted[y * size + x] = GrassTone((float)x / size, (float)y / size);
+            }
+
+            // Short strokes, a tone lighter or darker than the drift they lie in; neighbours lean the same way.
+            var strokes = Strokes * size / 512 * size / 512;
+            for (var i = 0; i < strokes; i++)
+            {
+                var u = Hash(i, 1, 61);
+                var v = Hash(i, 2, 67);
+                var tone = GrassTone(u, v) * (0.84f + 0.36f * Hash(i, 3, 71));
+                var turn = (PeriodicNoise(u, v, 5, 73) - 0.5f) * 3.4f + 1.5f + (Hash(i, 4, 79) - 0.5f) * 0.7f;
+                var dx = Mathf.Cos(turn);
+                var dy = Mathf.Sin(turn);
+                var length = StrokeLength * (0.5f + 0.8f * Hash(i, 5, 83));
+                for (var s = 0f; s < length; s += 0.7f)
                 {
-                    var u = (float)x / size;
-                    var v = (float)y / size;
-                    var broad = PeriodicNoise(u, v, 4, 11);
-                    var fine = PeriodicNoise(u, v, 16, 29);
-                    var t = Mathf.Clamp01(broad * 0.7f + fine * 0.3f);
-                    var color = Color.Lerp(Dark, Light, t);
-                    var speck = Hash(x, y, 53);
-                    if (speck > 0.94f)
-                        color = Color.Lerp(color, Blade, 0.7f);
-                    else if (speck < 0.03f)
-                        color = Color.Lerp(color, Dry, 0.6f);
-                    pixels[y * size + x] = color;
+                    var x = Wrap(Mathf.RoundToInt(u * size + dx * s), size);
+                    var y = Wrap(Mathf.RoundToInt(v * size + dy * s), size);
+                    // Pressed in the middle, lifted at both ends.
+                    var press = 0.42f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((s + 0.7f) / (length + 0.7f)));
+                    painted[y * size + x] = Color.Lerp(painted[y * size + x], tone, press);
+                    var beside = Wrap(x + 1, size) + y * size;
+                    painted[beside] = Color.Lerp(painted[beside], tone, press * 0.55f);
                 }
             }
 
+            for (var i = 0; i < pixels.Length; i++)
+            {
+                painted[i].a = 1f;
+                pixels[i] = painted[i];
+            }
+
             return pixels;
+        }
+
+        /// <summary>The grass's tone at a place of the tile (0..1): drifts of deep, dark and light green, dry here and there.</summary>
+        internal static Color GrassTone(float u, float v)
+        {
+            var broad = PeriodicNoise(u, v, 3, 11) * 0.38f + PeriodicNoise(u, v, 7, 29) * 0.36f + PeriodicNoise(u, v, 19, 41) * 0.26f;
+            var color = broad < 0.5f ? Color.Lerp(Deep, Dark, Mathf.InverseLerp(0.18f, 0.5f, broad)) : Color.Lerp(Dark, Light, Mathf.InverseLerp(0.5f, 0.86f, broad));
+            var dry = PeriodicNoise(u, v, 9, 47) * 0.7f + PeriodicNoise(u, v, 31, 43) * 0.3f;
+            return Color.Lerp(color, Dry, 0.42f * Mathf.InverseLerp(0.62f, 0.90f, dry));
+        }
+
+        /// <summary>One blade's colour at a grass edge.</summary>
+        internal static Color BladeTone(float pick)
+        {
+            return pick < 0.5f ? Color.Lerp(Dark, Light, pick * 2f) : Color.Lerp(Light, Dry, (pick - 0.5f) * 1.3f);
+        }
+
+        /// <summary>The periodic noise, for the plants' sheet (<see cref="FacilityPlants"/>).</summary>
+        internal static float Noise(float u, float v, int period, int seed)
+        {
+            return PeriodicNoise(u, v, period, seed);
+        }
+
+        static int Wrap(int value, int size)
+        {
+            return ((value % size) + size) % size;
         }
 
         /// <summary>Smooth value noise on a <paramref name="period"/> × <paramref name="period"/> lattice that wraps at 0..1.</summary>

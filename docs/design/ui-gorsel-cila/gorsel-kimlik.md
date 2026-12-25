@@ -447,3 +447,21 @@ Karar (16 Aralık, 5. adımda uygulandı): **panelin altından hiçbir harita ya
 | `MapCountryLabelTests.Margin_KeepsSeparatedEuropeanNamesCenteredAndMeasuresRegionalCost` | Kararsız: bellek ölçümü koşu sırasına duyarlı (bir yeşil, bir kırmızı). Şimdilik dokunulmuyor. |
 
 FB13 testinin nedeni (16 Aralık): test paneli 1920×1080 için kurar, ama yazı genişliği editördeki gerçek Game view ölçeğiyle ölçülür (`MapTextFit.Width`, `Text.pixelsPerUnit`). Almanca "12.840 LGC · 11Std 32Min" satırı en küçük yazıda bile sınırda: yaklaşık 363 birimlik yere, ölçeğe göre ya sığıyor ya da birkaç birim taşıyor (örneğin 0,62 ölçekte 372). Aynı kodla ölçek 0,5 / 0,8 / 1,083 iken kart 2 satır (yeşil); 0,398 (844×390) / 0,62 (Free Aspect, küçük pencere) / 1,0 (1920×1080) / 1,195 (2532×1170) / 2,0 (4K) iken süre alt satıra iniyor (kırmızı). Kod `ebc3328` ile aynı; yerelleştirme tablolarındaki yerel fark bu metinleri etkilemiyor. Yeni kartta ödül ve süre ayrı satırlarda olacağı için bu sınır durumu ortadan kalkar; yeni testler ölçüyü Game view'dan bağımsız kuracak.
+
+## 12. "Akşam Seferi": resimlerin ve sahnelerin çizgisi (25 Aralık)
+
+**Durum: 25 Aralık gecesi, sahibin verdiği karar yetkisiyle kabul edildi; sabah birlikte bakılacak.** Serin cam arayüzün çizgisidir; bu bölüm arayüzün arkasındaki dünyayı anlatır: paket resimleri, Tesis'in çevresi, sonra gelecek sahneler. Çıkış noktası oyunda zaten duran iki şeydir: şehir resimleri (`Assets/Game/Map/Resources/CityBanners`, ör. `53.jpg`) ve Tesis'in mavi saati (bölüm 7).
+
+Tek cümle: **gün batmış, gökyüzü hâlâ sıcak, ışıklar yeni yanmış; bizim tırımız yola çıkıyor.**
+
+| | Kural |
+| --- | --- |
+| **Işık** | Alacakaranlık. Gölge siyah değil lacivert; sıcaklık yalnız ufuktan, pencereden, fardan ve sokak lambasından gelir. Her resimde en az bir yanan ışık vardır ve çevresini gerçekten aydınlatır. Işık halesi küçüktür. |
+| **Renk** | Gökyüzü ufukta turuncu, yukarıda mor ve lacivert. Yeşiller koyu ve sakin, gündüz yeşili yok. En doygun şey tırın kırmızısıdır; göz önce onu bulur. Arayüzün kehribarı resimde düğme gibi durmaz. |
+| **Biçim** | Gerçek oranlar, yumuşak kenarlar. Ağacın dalı ve yaprak kümesi, çayın sırası, evin tahtası seçilir. Uzaklık havayla anlatılır: arkadaki her tepe daha soluk ve mavi, vadide sis. |
+| **Doku** | Her yüzeyde fırça izi, ton geçişi ve biraz kir; düz tek renk yüzey yok. Fotoğraf da değil: ayrıntı uzaktan okunur, yakından boyadır. |
+| **Tır** | Tek bir LogistiCore tırı var: kırmızı kabin, camgöbeği ince çizgi, beyaz dorsede lacivert ve camgöbeği iki eğik şerit; ızgara, far, güneşlik, ayna, basamak, tampon, dorse rayları. Gerçek bir markaya benzemez, üstünde yazı ya da plaka yoktur. |
+
+**Yapılmayacaklar:** köşeli bulut, ağaç ve tepe; parlak gündüz yeşili; önü boş oyuncak araç; düz tek renk yüzey; fotoğraf ya da başka bir oyunun tarzı; resmin içinde yazı, logo, plaka; her yere parlama.
+
+**Nerede nasıl:** oyunda yalnız bitmiş resim görünen yerde (paketler) ayrıntıdan kaçınılmaz, çizim editörde yapılır (`Assets/Game/Editor/EveningStudio`), oyuna yalnız resim girer. Canlı sahnede (Tesis) önce akıcılık gelir: kamera dönmediği için ağaç, çalı ve çiçek aynı atölyede çizilmiş kesme resimlerdir, üçgen harcamaz.
