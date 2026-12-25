@@ -24,7 +24,9 @@ namespace LogistiCore.Backend
         Unknown = 0,
         PalletTipped = 1,
         TruckAtGate = 2,
-        StaffBreak = 3
+        StaffBreak = 3,
+        DoorStuck = 4,
+        ForkliftFault = 5
     }
 
     /// <summary>One active moment as getMyFacilityMoments sent it. Money is minor units as a decimal string.</summary>
@@ -119,6 +121,10 @@ namespace LogistiCore.Backend
                     return ClientFacilityMomentType.TruckAtGate;
                 case "staff_break":
                     return ClientFacilityMomentType.StaffBreak;
+                case "door_stuck":
+                    return ClientFacilityMomentType.DoorStuck;
+                case "forklift_fault":
+                    return ClientFacilityMomentType.ForkliftFault;
                 default:
                     return ClientFacilityMomentType.Unknown;
             }

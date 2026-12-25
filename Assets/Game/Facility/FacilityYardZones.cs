@@ -224,11 +224,14 @@ namespace LogistiCore.Facility
                 {
                     for (var c = c0; c <= c1; c++)
                     {
-                        var cell = FacilityYardBox.Rect(new Vector2(grid.Xs[c], grid.Ys[r]), new Vector2(grid.Xs[c + 1], grid.Ys[r + 1]));
-                        if (!box.Overlaps(cell))
-                            continue;
+                        // A claim's samples lie centimetres apart, so most of their zones are marked already.
                         var index = grid.First + r * grid.Columns + c;
-                        bits[index >> 6] |= 1UL << (index & 63);
+                        var bit = 1UL << (index & 63);
+                        if ((bits[index >> 6] & bit) != 0UL)
+                            continue;
+                        var cell = FacilityYardBox.Rect(new Vector2(grid.Xs[c], grid.Ys[r]), new Vector2(grid.Xs[c + 1], grid.Ys[r + 1]));
+                        if (box.Overlaps(cell))
+                            bits[index >> 6] |= bit;
                     }
                 }
             }
@@ -394,8 +397,6 @@ namespace LogistiCore.Facility
                     + Vector2.Distance(cabHeading, previousCab) * FacilityYardBox.CabReach;
                 var trailer = FacilityYardBox.Trailer(root, heading, inflate + move);
                 var cab = FacilityYardBox.Cab(root, heading, cabHeading, inflate + move);
-                zones.Mark(trailer, full);
-                zones.Mark(cab, full);
                 // A sample on a chunk boundary belongs to both chunks.
                 var chunk = ChunkAt(t);
                 zones.Mark(trailer, chunks[chunk]);
@@ -412,6 +413,8 @@ namespace LogistiCore.Facility
                 previousCab = cabHeading;
             }
 
+            for (var k = 0; k < Chunks; k++)
+                FacilityYardZones.Or(full, chunks[k]);
             return new FacilityYardClaim(full, chunks);
         }
     }

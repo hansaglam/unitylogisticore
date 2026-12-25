@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using UnityEngine;
 
 namespace LogistiCore.Facility
@@ -105,6 +106,7 @@ namespace LogistiCore.Facility
             public FacilityForklift Forklift;
         }
 
+        static readonly object RoutesLock = new object();
         static FacilityYardRoutes _sharedRoutes;
 
         readonly FacilityLoopTimings _timings;
@@ -140,16 +142,36 @@ namespace LogistiCore.Facility
             _gateElapsed = timings.ArrivalGapSeconds;
         }
 
-        /// <summary>The routes on the default plot layout for these speeds, built once and shared (they never change).</summary>
-        static FacilityYardRoutes DefaultRoutes(FacilityLoopTimings timings)
+        /// <summary>
+        /// Works the shared routes out behind the map, on a thread of its own, so the first opening of the Facility does not
+        /// stop for it (25 December: it held one frame for 2.2 s in a Windows development build). They are plain arithmetic
+        /// and touch nothing of Unity's scene. A Facility opened sooner waits only for what is left.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void PrepareRoutes()
         {
-            var shared = _sharedRoutes;
-            if (shared != null && shared.ForwardSpeed == timings.ForwardSpeed && shared.ReverseSpeed == timings.ReverseSpeed
-                && shared.Layout.Origin == FacilityPlotLayout.DefaultOrigin && shared.Layout.CellSize == FacilityPlotLayout.DefaultCellSize)
+            var work = new Thread(() => DefaultRoutes(FacilityLoopTimings.Default))
+            {
+                IsBackground = true,
+                Name = "Facility routes",
+                Priority = System.Threading.ThreadPriority.BelowNormal
+            };
+            work.Start();
+        }
+
+        /// <summary>The routes on the default plot layout for these speeds, built once and shared (they never change).</summary>
+        internal static FacilityYardRoutes DefaultRoutes(FacilityLoopTimings timings)
+        {
+            lock (RoutesLock)
+            {
+                var shared = _sharedRoutes;
+                if (shared != null && shared.ForwardSpeed == timings.ForwardSpeed && shared.ReverseSpeed == timings.ReverseSpeed
+                    && shared.Layout.Origin == FacilityPlotLayout.DefaultOrigin && shared.Layout.CellSize == FacilityPlotLayout.DefaultCellSize)
+                    return shared;
+                shared = new FacilityYardRoutes(FacilityPlotLayout.Default, timings.ForwardSpeed, timings.ReverseSpeed);
+                _sharedRoutes = shared;
                 return shared;
-            shared = new FacilityYardRoutes(FacilityPlotLayout.Default, timings.ForwardSpeed, timings.ReverseSpeed);
-            _sharedRoutes = shared;
-            return shared;
+            }
         }
 
         /// <summary>Raised after a ramp's state changes: ramp index and new state.</summary>

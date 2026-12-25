@@ -73,7 +73,7 @@ v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriy
 | 7 | Ekonomi dengesi | Para kazanma ve harcama tablosu; ilk 7 günün ilerleme hızı ayarlanır |
 | 8 | Ölçüm | Firebase Analytics açılır: oturum süresi, 1. ve 7. gün geri dönüş, döngünün hangi adımında bırakıldığı |
 | 9 | Canlı Yollar (20 Aralık kararı) | Türkiye haritasında yer adlı, animasyonlu yol olayları; iyi sürpriz olay ("yol bomboş"); rota seçerken olaylı yolu görme, uzun yolculukta yolda "Devam et / Rotayı değiştir" kararı; ceza yok. Backend `road_events_v3` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §6, ROUTE_CHOICE_CONTRACT "İ10 eki") |
-| 10 | Tesis Anları (20 Aralık kararı) | Tesiste devrilen palet, kapıdaki tır, mola isteyen çalışan; dokunarak (palet el hareketiyle) çözülür, küçük LGC + XP; ekranda en fazla 3, günde 6 ödüllü. Backend `facility_moments_v1` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §7, FACILITY_MOMENTS_CONTRACT). İkisi de günlük görevlere (`road`, `facility`) bağlanır |
+| 10 | Tesis Anları (20 Aralık kararı) | Tesiste devrilen palet, kapıdaki tır, mola isteyen çalışan; 25 Aralık'tan sıkışan rampa kapısı ve bozulan forklift; dokunarak (palet el hareketiyle) çözülür, küçük LGC + XP; ekranda en fazla 3, günde 6 ödüllü. Backend `facility_moments_v2` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §7, FACILITY_MOMENTS_CONTRACT). İkisi de günlük görevlere (`road`, `facility`) bağlanır |
 | 11 | Tesis gelişimi (24 Aralık; bitti, `5425d31`) | Toplam teslimat sayısıyla avluya beş görsel parça eklenir (3, 10, 25, 60, 150 teslimat). Para, bonus ya da puan vermez. v2.0'da Tesis'e başka süs eklenmez |
 | 12 | Şehir karakteri (24 Aralık kararı) | Her şehirden kendine uygun yükler daha sık çıkar (%50); ödeme değişmez. Yeni yük türü "Kuru gıda" ([sehir-karakteri-plani.md](sehir-karakteri-plani.md)) |
 | 13 | Mağaza: üç paket ve Altın (25 Aralık'ta değişti; 24 Aralık'ta Altın'sız tek paketti) | Ege, Karadeniz ve Anadolu Hattı; 20/50/130 Altın; şehir başına 10 Altın; Kurucu'ya 50, 7. gün girişine 5 Altın ("25 Aralık kararları") |
@@ -260,6 +260,13 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 **v2.1 listesine:** reklam izleyip şehri yarı LGC'ye açma; günde en çok bir şehir, sunucu doğrulamalı.
 
 **Aynı gün onaylanan ayrıntılar** (satış planı bölüm 11): Altın iadesinde önce cüzdan, yetmezse en son Altınla açılan şehirler kilitlenir. Apple'ın kısmi iadesinde LGC ve Altın aynı oranda alınır, şehirler ve rozet kalır. Altınla açılmış şehir pakette çıkarsa 10 Altın geri gelir ve şehir pakete geçer.
+
+**Tesiste uğraş ve pürüzsüz açılış.** (Sahip: arıza ve bakım bu sürümde olsun, güzel efektleri olsun, takılmasın; haritadan Tesis'e geçiş bazen yavaş bazen hızlı. 24 Aralık'taki "Tesis gelişimi bitti" kararı oynanış için genişledi, süs eklenmez. Sayılar gece çalışmasında seçildi, sabah raporunda sahibin onayına sunulur.)
+- İki arıza: sıkışan rampa kapısı ve duman çıkaran forklift. Dokununca onarılır, devrilen palet gibi 150 LGC + 5 XP verir. Günlük sınır aynıdır (6 ödül), yani toplam kazanç değişmez. Arıza yüklemeyi durdurmaz, dokunulmazsa hiçbir kayıp olmaz.
+- Aynı anda görünen anlar hep farklı türdendir (FACILITY_MOMENTS_CONTRACT §2.2).
+- Her işaret ait olduğu şeyi ucuyla gösterir; hiçbir işaret şirketin tabelasını kapatmaz.
+- Tabelada şirketin kendi adı yazar; açık rampa kapısından aydınlık depo görünür.
+- Oturumun ilk Tesis açılışı 2,5 saniyeden 0,3 saniyeye indi, sonrakiler hep aynı sürede ([performans-butcesi.md](performans-butcesi.md) "Sekme geçişi ve bellek").
 
 ## Oyuncuyu tutacak sistemler
 

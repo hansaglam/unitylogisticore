@@ -510,7 +510,7 @@ namespace LogistiCore.EditorTools
             var plinth = Mathf.Min(0.12f, margin);
 
             g.Box(new Vector3(-hx - plinth, 0f, -hz - plinth), new Vector3(hx + plinth, 0.5f, hz + plinth), Concrete);
-            g.Box(new Vector3(-hx, 0.5f, -hz), new Vector3(hx, eaves, hz), Wall);
+            Walls(g, hx, hz, eaves, doors);
             // A dark base band, kept below the dock height so it never crosses a door opening.
             g.Box(new Vector3(-hx - 0.03f, 0.5f, -hz - 0.03f), new Vector3(hx + 0.03f, BandTop, hz + 0.03f), Machine);
             g.Box(new Vector3(-bx + 0.15f, eaves - 0.3f, -bz + 0.15f), new Vector3(bx - 0.15f, eaves + 0.1f, bz - 0.15f), Concrete);
@@ -582,6 +582,64 @@ namespace LogistiCore.EditorTools
             g.Box(new Vector3(doorX - 0.85f, 2.85f, -bz), new Vector3(doorX + 0.85f, 2.97f, -hz), Roof);
             var half = new Vector3(SignHalfWidth, SignSize.y * 0.5f + 0.1f, 0f);
             g.Box(new Vector3(signX - half.x, SignCenter.y - half.y, -hz - 0.1f), new Vector3(signX + half.x, SignCenter.y + half.y, -hz), Machine);
+        }
+
+        /// <summary>How deep the hall behind the dock doors is: from the camera's height the floor is in view for 3.9 m through an open door.</summary>
+        public const float HallDepth = 4.4f;
+
+        /// <summary>How far the hall reaches east of its last door: the camera looks north-east through it.</summary>
+        const float HallEast = 4.2f;
+
+        /// <summary>
+        /// The walls with a real opening behind every dock door (25 December: a door that is up used to show a dark board)
+        /// and one hall behind them with its floor at dock height, so the forklift is seen driving in and out. In the hall
+        /// stand yellow lane lines, a loaded pallet beside each lane and a row of goods at the back, all clear of the lanes.
+        /// </summary>
+        static void Walls(FacilityModelGroup g, float hx, float hz, float eaves, float[] doors)
+        {
+            const float Skin = 0.25f;
+            var half = FacilityStructureModels.DoorWidth(RampModuleWidth) * 0.5f;
+            var floor = FacilityStructureModels.DockHeight;
+            var top = FacilityStructureModels.DoorHeight;
+            var back = -hz + HallDepth;
+            var west = doors[0] - half;
+            var east = Mathf.Min(doors[doors.Length - 1] + half + HallEast, hx - Skin);
+
+            g.Box(new Vector3(-hx, 0.5f, -hz), new Vector3(hx, BandTop, hz), Wall);
+            g.Box(new Vector3(-hx, BandTop, -hz), new Vector3(west, eaves, hz), Wall);
+            g.Box(new Vector3(east, BandTop, -hz), new Vector3(hx, eaves, hz), Wall);
+            g.Box(new Vector3(west, BandTop, back), new Vector3(east, eaves, hz), Wall);
+            g.Box(new Vector3(west, top, -hz), new Vector3(east, eaves, back), Wall);
+            g.Box(new Vector3(west, BandTop, -hz), new Vector3(east, floor, back), Machine);
+            for (var i = 0; i < doors.Length; i++)
+            {
+                // The front wall between this door and the next one, or the hall's east end.
+                var from = doors[i] + half;
+                var to = i + 1 < doors.Length ? doors[i + 1] - half : east;
+                g.Box(new Vector3(from, floor, -hz), new Vector3(to, top, -hz + Skin), Wall);
+
+                for (var side = -1; side <= 1; side += 2)
+                {
+                    var line = doors[i] + side * 1.2f;
+                    g.Box(new Vector3(line - 0.06f, floor, -hz + 0.1f), new Vector3(line + 0.06f, floor + 0.015f, back), Safety);
+                }
+
+                Goods(g, doors[i] + 2.15f, -hz + 1.45f, floor, 1.15f);
+            }
+
+            for (var x = west + 1.6f; x < east - 0.7f; x += 1.5f)
+            {
+                // Behind the lanes, past where the forklift stops.
+                Goods(g, x, back - 0.65f, floor, 1.0f);
+            }
+        }
+
+        /// <summary>One loaded pallet on the hall floor: the board and two boxes of different height.</summary>
+        static void Goods(FacilityModelGroup g, float x, float z, float floor, float height)
+        {
+            g.Box(new Vector3(x - 0.6f, floor, z - 0.5f), new Vector3(x + 0.6f, floor + 0.14f, z + 0.5f), Wood);
+            g.Box(new Vector3(x - 0.55f, floor + 0.14f, z - 0.45f), new Vector3(x + 0.05f, floor + 0.14f + height, z + 0.45f), Cargo);
+            g.Box(new Vector3(x + 0.08f, floor + 0.14f, z - 0.45f), new Vector3(x + 0.55f, floor + 0.14f + height * 0.62f, z + 0.45f), Cargo);
         }
 
         /// <summary>Pilasters along a wall from <paramref name="from"/> to <paramref name="to"/> at <paramref name="at"/> (z for a wall along x).</summary>

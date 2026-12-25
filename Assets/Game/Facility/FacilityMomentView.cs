@@ -10,7 +10,8 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// Tesis Anları in the scene (Görev 10, design §7): at most three moments, each a thing in the yard (a pallet on its
-    /// side, a truck beside the gate, a worker who stands and waits) under a round glass mark. A tap on the mark or the
+    /// side, a truck beside the gate, a worker who stands and waits, a jammed dock door, a forklift that smokes) with a round
+    /// glass mark that points at it (<see cref="FacilityMarkPointer"/>). A tap on the mark or the
     /// thing solves it; the pallet may also be lifted with a finger, half way is enough. One tap sends one solve through
     /// <see cref="IFacilityMomentsSource"/>; the reward is drawn only from the server's receipt and then flies to the top
     /// bar (<see cref="RewardFly"/>). Marks keep clear of the bars, the HUD and each other and are away while the build
@@ -27,6 +28,26 @@ namespace LogistiCore.Facility
 
         /// <summary>The scene's truck for the moment at the gate, off; written by FacilitySceneSetup.</summary>
         public const string TruckTemplateName = "MomentTruck";
+
+        /// <summary>The scene's pallet and forklift for the moments, off, like the truck.</summary>
+        public const string PalletTemplateName = "MomentPallet";
+        public const string ForkliftTemplateName = "MomentForklift";
+
+        /// <summary>The part of the forklift template that flashes while it is broken.</summary>
+        public const string BeaconName = "Beacon";
+
+        /// <summary>What the scene gives the moments to show; any may be missing.</summary>
+        public struct Props
+        {
+            public GameObject Truck;
+            public GameObject Pallet;
+            public GameObject Forklift;
+            /// <summary>Knows the dock doors and draws the smoke.</summary>
+            public FacilityEffects Effects;
+            /// <summary>The company's name on the building: no mark covers it.</summary>
+            public FacilityNameSign Sign;
+        }
+
         public const int MaxMarks = ClientFacilityMoments.MaxMoments;
         public const int MaxAvoid = 24;
 
@@ -50,9 +71,21 @@ namespace LogistiCore.Facility
         /// <summary>The tipped pallet is drawn larger than the stacked ones, fallen across the view on its lower edge: at 844×390 a stack lying flat reads as a plain cube.</summary>
         internal const float PalletScale = 1.7f;
         const float PalletYaw = 45f;
+
+        /// <summary>The broken forklift is drawn larger than the working ones for the same reason.</summary>
+        internal const float ForkliftScale = 1.35f;
+        const float SmokePerSecond = 13f;
+        const float ForkliftHalfWidth = 1.1f;
+        const float DoorHalfWidth = 1.2f;
         const float XpFlySeconds = 0.7f;
+        const float WorkerHalfWidth = 0.3f;
+
+        /// <summary>The roof of the waiting truck's cab, from where the truck stands.</summary>
+        static readonly Vector3 CabRoof = FacilityModelKit.CabOffset + FacilityModelKit.CabCenter + Vector3.up * (FacilityModelKit.CabSize.y * 0.5f);
         const float GapPoints = 8f;
         const float BobPoints = 2.5f;
+        const float RingPoints = 1.5f;
+        const int LabelPlaces = 8;
         const float RisePoints = 8f;
 
         enum Phase
@@ -71,12 +104,16 @@ namespace LogistiCore.Facility
             public Vector3 Ground;
             public Transform Thing;
             public Transform Pivot;
+            public Transform Beacon;
+            public FacilityDockDoor Door;
+            public float Smoke;
             public float Lift;
             public float LiftTo;
             public float Left;
             public Action<FacilityMomentResult> Answer;
             public RectTransform Rect;
             public Image Icon;
+            public FacilityMarkPointer Pointer;
             public CanvasGroup Group;
             public bool Shown;
             public bool AtEdge;
@@ -94,7 +131,7 @@ namespace LogistiCore.Facility
         FacilityGestures _gestures;
         FacilityCameraRig _rig;
         FacilityWorkers _workers;
-        GameObject _truckTemplate;
+        Props _props;
         FacilityModelKit _kit;
         Camera _camera;
         Transform _things;
@@ -126,6 +163,8 @@ namespace LogistiCore.Facility
         float _unit;
         bool _covered;
         Rect _card;
+        readonly Vector2[] _sign = new Vector2[4];
+        bool _signShows;
         Mark _dragging;
         Vector2 _dragFrom;
         float _time;
@@ -149,6 +188,25 @@ namespace LogistiCore.Facility
                 return n;
             }
         }
+
+        /// <summary>The ramp (0-based) whose jammed door is marked now, or whose reward is just shown in its place; −1 for none.</summary>
+        internal int JammedRamp
+        {
+            get
+            {
+                for (var i = 0; i < MaxMarks; i++)
+                {
+                    var mark = _marks[i];
+                    if (mark != null && mark.Phase != Phase.Free && mark.Door != null)
+                        return mark.Door.Ramp;
+                }
+
+                return -1;
+            }
+        }
+
+        /// <summary>Where the jammed ramp's label stood, which is away while its door is marked; empty when it had no place.</summary>
+        internal Rect LabelPlace { get; set; }
 
         internal bool TryGetMark(ClientFacilityMomentType type, out Rect screen, out Rect touch, out string icon)
         {
@@ -194,10 +252,10 @@ namespace LogistiCore.Facility
             return item.AddComponent<FacilityMomentView>();
         }
 
-        /// <summary>What the scene gives: its camera (and rig), gestures, walking workers and model slots; any may be null.</summary>
-        public void BindScene(Camera camera, FacilityGestures gestures, FacilityWorkers workers, FacilityModelKit kit, GameObject truck = null)
+        /// <summary>What the scene gives: its camera (and rig), gestures, walking workers, model slots and things to show; any may be null.</summary>
+        public void BindScene(Camera camera, FacilityGestures gestures, FacilityWorkers workers, FacilityModelKit kit, Props props = default)
         {
-            _truckTemplate = truck;
+            _props = props;
             Unhook();
             _camera = camera;
             _rig = camera != null ? camera.GetComponent<FacilityCameraRig>() : null;
@@ -287,6 +345,9 @@ namespace LogistiCore.Facility
                 var mark = _marks[i] ?? (_marks[i] = NewMark());
                 mark.Rect = UiGlass.Chip(_root, "Moment" + i, unit, MarkPoints * 0.5f, out var fill);
                 fill.raycastTarget = false;
+                // A cyan ring and its point set a mark apart from the HUD's own glass and say which thing it is about.
+                UiGlass.Outline(mark.Rect, MapHudPalette.Cyan, MarkPoints * 0.5f, RingPoints, unit).name = "Ring";
+                mark.Pointer = FacilityMarkPointer.Create(mark.Rect, MarkPoints * 0.5f, MapHudPalette.Cyan, unit);
                 Corner(mark.Rect, MarkPoints);
                 mark.Icon = UiGlass.Icon(mark.Rect, "Icon", UiIcons.StaffWorker, 22f, MapHudPalette.Cyan, unit);
                 Centre((RectTransform)mark.Icon.transform);
@@ -344,6 +405,9 @@ namespace LogistiCore.Facility
                     return UiIcons.StaffWorker;
                 case ClientFacilityMomentType.TruckAtGate:
                     return UiIcons.Truck;
+                case ClientFacilityMomentType.DoorStuck:
+                case ClientFacilityMomentType.ForkliftFault:
+                    return UiIcons.Maintenance;
                 default:
                     return UiIcons.StaffBreak;
             }
@@ -459,6 +523,14 @@ namespace LogistiCore.Facility
                     mark.Ground = TruckSpot(before);
                     MakeTruck(mark);
                     break;
+                case ClientFacilityMomentType.DoorStuck:
+                    mark.Ground = World(46f, 19.3f);
+                    FindDoor(mark);
+                    break;
+                case ClientFacilityMomentType.ForkliftFault:
+                    mark.Ground = World(42.2f, 20.6f);
+                    MakeForklift(mark);
+                    break;
                 default:
                     mark.Ground = World(35f, 19.3f);
                     AskAWorker(mark);
@@ -474,6 +546,16 @@ namespace LogistiCore.Facility
             mark.Worker = FreeWorker(mark.Moment.AnchorIndex);
             if (mark.Worker >= 0)
                 _workers.SetWaiting(mark.Worker, true);
+        }
+
+        /// <summary>Jams the ramp's door; none yet while the yard's ramps are still being set up, then it asks again.</summary>
+        void FindDoor(Mark mark)
+        {
+            var door = _props.Effects != null ? _props.Effects.DoorOf(mark.Moment.AnchorIndex) : null;
+            if (door == null)
+                return;
+            mark.Door = door;
+            door.SetStuck(true, UiFeel.Read(ref _effects) != FacilityEffectsQuality.Low);
         }
 
         /// <summary>The employee's walker: the anchor's own when shown, else the next shown one nobody else waits on; -1 with none.</summary>
@@ -496,8 +578,13 @@ namespace LogistiCore.Facility
                 return;
             if (mark.Worker >= 0 && _workers != null)
                 _workers.SetWaiting(mark.Worker, false);
+            if (mark.Door != null)
+                mark.Door.SetStuck(false);
             if (mark.Thing != null)
                 Remove(mark.Thing.gameObject);
+            mark.Door = null;
+            mark.Beacon = null;
+            mark.Smoke = 0f;
             mark.Thing = null;
             mark.Pivot = null;
             mark.Worker = -1;
@@ -522,6 +609,11 @@ namespace LogistiCore.Facility
 
             if (mark.Phase == Phase.Waiting && mark.Worker < 0 && mark.Moment.Type == ClientFacilityMomentType.StaffBreak)
                 AskAWorker(mark);
+            // A ramp's door goes when its ramp is rebuilt; the moment then jams the one that stands there now.
+            if (mark.Phase == Phase.Waiting && mark.Moment.Type == ClientFacilityMomentType.DoorStuck && (mark.Door == null || !mark.Door.isActiveAndEnabled))
+                FindDoor(mark);
+            if (mark.Moment.Type == ClientFacilityMomentType.ForkliftFault && mark.Phase != Phase.Leaving)
+                Smoulder(mark, seconds, still);
 
             if (!ReferenceEquals(_dragging, mark) && mark.Lift != mark.LiftTo)
             {
@@ -539,9 +631,9 @@ namespace LogistiCore.Facility
             }
 
             var t = 1f - mark.Left / LeaveSeconds;
-            if (mark.Moment.Type == ClientFacilityMomentType.TruckAtGate && mark.Thing != null)
+            if (mark.Thing != null && (mark.Moment.Type == ClientFacilityMomentType.TruckAtGate || mark.Moment.Type == ClientFacilityMomentType.ForkliftFault))
             {
-                // It pulls away towards the gate and is gone.
+                // It pulls away towards the gate and is gone; the mended forklift drives off into the yard the same way.
                 mark.Thing.position = mark.Ground + new Vector3(0f, 0f, -7f * t * t);
                 var size = t < 0.7f ? 1f : Mathf.Max(0.01f, 1f - (t - 0.7f) / 0.3f);
                 mark.Thing.localScale = new Vector3(size, size, size);
@@ -563,12 +655,12 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// Before the building beside the dock, the one place no docked or waiting truck hides from the camera: whichever ramp
-        /// the anchor names (the player is told none), a pallet between two ramps lies behind the trailer left of it. The rare
-        /// second one lies nearer to ramp 1, the third west of the first.
+        /// the anchor names (the player is told none), a pallet between two ramps lies behind the trailer left of it. The
+        /// broken forklift stands between it and ramp 1; another pallet, which this policy never sends, lies west of it.
         /// </summary>
         internal static Vector3 PalletSpot(int before)
         {
-            return World(before == 0 ? 38f : before == 1 ? 42.2f : 30f, 20.6f);
+            return World(before == 0 ? 38f : before == 1 ? 30f : 27f, 20.6f);
         }
 
         /// <summary>How far the tipped pallet reaches from its spot to the left of the view, metres: its half width and its height leaning over.</summary>
@@ -605,6 +697,9 @@ namespace LogistiCore.Facility
             mark.Pivot = Node("Tilt", mark.Thing, new Vector3(-half * PalletScale, 0f, 0f));
             mark.Pivot.localScale = new Vector3(PalletScale, PalletScale, PalletScale);
             var model = Node("Model", mark.Pivot, new Vector3(half, 0f, 0f));
+            // The scene's own copy: a pallet made from the kit builds itself a new mesh at every visit.
+            if (Copy(_props.Pallet, model) != null)
+                return;
             FacilityModelSlot.Place(_kit, FacilityModelKit.Pallet, model, FacilityModelKit.PalletCenter, FacilityModelKit.PalletSize);
         }
 
@@ -612,19 +707,50 @@ namespace LogistiCore.Facility
         {
             // A truck's front is local −Z; the gate is south (world −Z).
             mark.Thing = Node("Truck", Things(), mark.Ground);
-            if (_truckTemplate != null)
-            {
-                var truck = Instantiate(_truckTemplate, mark.Thing, false);
-                truck.hideFlags = HideFlags.DontSave;
-                truck.transform.localPosition = Vector3.zero;
-                truck.SetActive(true);
+            if (Copy(_props.Truck, mark.Thing) != null)
                 return;
-            }
-
             var trailer = Node("Trailer", mark.Thing, Vector3.zero);
             FacilityModelSlot.Place(_kit, FacilityModelKit.CurtainTrailer, trailer, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
             var cab = Node("Cab", mark.Thing, FacilityModelKit.CabOffset);
             FacilityModelSlot.Place(_kit, FacilityModelKit.TruckCab, cab, FacilityModelKit.CabCenter, FacilityModelKit.CabSize);
+        }
+
+        void MakeForklift(Mark mark)
+        {
+            // A forklift's forks are local −Z: it faces the yard and drives off that way once it is mended.
+            mark.Thing = Node("Forklift", Things(), mark.Ground);
+            var model = Node("Model", mark.Thing, Vector3.zero);
+            model.localScale = new Vector3(ForkliftScale, ForkliftScale, ForkliftScale);
+            var copy = Copy(_props.Forklift, model);
+            if (copy == null)
+                FacilityModelSlot.Place(_kit, FacilityModelKit.Forklift, model, FacilityModelKit.ForkliftCenter, FacilityModelKit.ForkliftSize);
+            else
+                mark.Beacon = copy.transform.Find(BeaconName);
+        }
+
+        /// <summary>The broken forklift smokes and its beacon flashes; still on Effects Low, where the beacon just shines.</summary>
+        void Smoulder(Mark mark, float seconds, bool still)
+        {
+            if (mark.Beacon != null)
+            {
+                var on = still || Mathf.Repeat(_time * FacilityEffects.WarnFlashesPerSecond, 1f) < 0.55f;
+                if (mark.Beacon.gameObject.activeSelf != on)
+                    mark.Beacon.gameObject.SetActive(on);
+            }
+
+            if (_props.Effects != null)
+                _props.Effects.FaultSmoke(mark.Ground + new Vector3(0f, 1.5f * ForkliftScale, 0.5f * ForkliftScale), SmokePerSecond, ref mark.Smoke, seconds);
+        }
+
+        static GameObject Copy(GameObject template, Transform parent)
+        {
+            if (template == null)
+                return null;
+            var copy = Instantiate(template, parent, false);
+            copy.hideFlags = HideFlags.DontSave;
+            copy.transform.localPosition = Vector3.zero;
+            copy.SetActive(true);
+            return copy;
         }
 
         static Transform Node(string name, Transform parent, Vector3 local)
@@ -659,6 +785,10 @@ namespace LogistiCore.Facility
                     return 2.2f;
                 case ClientFacilityMomentType.TruckAtGate:
                     return 4.2f;
+                case ClientFacilityMomentType.DoorStuck:
+                    return FacilityStructureModels.DoorHeight;
+                case ClientFacilityMomentType.ForkliftFault:
+                    return 2.3f * ForkliftScale;
                 default:
                     return 2.1f;
             }
@@ -667,6 +797,9 @@ namespace LogistiCore.Facility
         void Place(bool still)
         {
             var placed = 0;
+            _signShows = _props.Sign != null && _camera != null && !_covered;
+            if (_signShows)
+                _props.Sign.ScreenCorners(_camera, _width, _height, _sign);
             for (var i = 0; i < MaxMarks; i++)
             {
                 var mark = _marks[i];
@@ -675,6 +808,8 @@ namespace LogistiCore.Facility
                 {
                     if (mark.Worker >= 0 && _workers != null && _workers.TryGetPosition(mark.Worker, out var stands))
                         mark.Ground = stands;
+                    if (mark.Door != null && mark.Door.Door != null)
+                        mark.Ground = DoorFoot(mark.Door);
                     show = PlaceMark(mark, placed);
                     if (show)
                     {
@@ -689,6 +824,7 @@ namespace LogistiCore.Facility
                     var bob = still || mark.Phase == Phase.Sending ? 0f : Mathf.Sin(_time * 3f + i) * BobPoints * _point;
                     mark.Rect.anchoredPosition = new Vector2(mark.Screen.x / _canvas, (mark.Screen.y + bob) / _canvas);
                     mark.Group.alpha = mark.Phase == Phase.Sending ? 0.55f : 1f;
+                    mark.Pointer.Aim((ThingPoint(mark) - mark.Screen.center) / _point);
                 }
 
                 if (mark.Shown != show)
@@ -697,6 +833,46 @@ namespace LogistiCore.Facility
                     mark.Rect.gameObject.SetActive(show);
                 }
             }
+        }
+
+        /// <summary>The ground right under a ramp's door.</summary>
+        static Vector3 DoorFoot(FacilityDockDoor door)
+        {
+            var at = door.Door.position;
+            at.y = door.transform.position.y;
+            return at;
+        }
+
+        /// <summary>
+        /// Where the mark's point goes: the part of its thing nearest to the mark, or the cab of the waiting truck, whose
+        /// trailer the mark sits on.
+        /// </summary>
+        Vector2 ThingPoint(Mark mark)
+        {
+            if (mark.Moment.Type == ClientFacilityMomentType.TruckAtGate)
+                return FacilityHud.Project(_camera, mark.Ground + CabRoof, _width, _height);
+            var pixels = _height / (2f * _camera.orthographicSize);
+            Rect area;
+            if (mark.Moment.Type == ClientFacilityMomentType.PalletTipped)
+            {
+                area = PalletArea(mark);
+                // Its corners are air: the leaning stack fills the middle.
+                area.xMin += area.width * 0.2f;
+            }
+            else
+            {
+                var low = FacilityHud.Project(_camera, mark.Ground, _width, _height);
+                var high = FacilityHud.Project(_camera, mark.Ground + Vector3.up * HeightOf(mark.Moment.Type), _width, _height);
+                var half = pixels * (mark.Moment.Type == ClientFacilityMomentType.DoorStuck ? DoorHalfWidth
+                    : mark.Moment.Type == ClientFacilityMomentType.ForkliftFault ? ForkliftHalfWidth : WorkerHalfWidth);
+                // A door ends on the dock, not on the ground.
+                if (mark.Moment.Type == ClientFacilityMomentType.DoorStuck)
+                    low.y += (high.y - low.y) * (FacilityStructureModels.DockHeight / FacilityStructureModels.DoorHeight);
+                area = Rect.MinMaxRect(low.x - half, low.y, low.x + half, high.y);
+            }
+
+            var from = mark.Screen.center;
+            return new Vector2(Mathf.Clamp(from.x, area.xMin, area.xMax), Mathf.Clamp(from.y, area.yMin, area.yMax));
         }
 
         /// <summary>Whether a mark at <paramref name="rect"/> would cover a tipped pallet other than its own.</summary>
@@ -725,7 +901,8 @@ namespace LogistiCore.Facility
         /// <summary>
         /// Above its thing; when something is in the way beside it, then below it. The pallet's stands on the ground to its
         /// left: above it are the ramp labels, to its right the docked trucks. An employee's goes under their feet next, never
-        /// onto them. No mark covers another one's pallet. A thing off the screen leaves its mark at the frame's edge. False
+        /// onto them. A jammed door's takes its ramp label's place, the broken forklift's stands before it. No mark covers
+        /// another one's pallet or the company's name on the building. A thing off the screen leaves its mark at the frame's edge. False
         /// when no free place is left.
         /// </summary>
         bool PlaceMark(Mark mark, int placed)
@@ -745,10 +922,28 @@ namespace LogistiCore.Facility
             var at = onThing ? new Vector2(thing.x - size * 0.5f, thing.y - size * 0.5f)
                 : beside ? new Vector2(thing.x - PalletReach * _height / (2f * _camera.orthographicSize) - gap - size, ground)
                 : new Vector2(top.x - size * 0.5f, top.y + gap);
+            var inLabel = mark.Moment.Type == ClientFacilityMomentType.DoorStuck && LabelPlace.width > 0f;
+            if (inLabel)
+            {
+                // Beside the next ramp's label, which takes no touch: only the mark itself has to keep clear of it.
+                at = new Vector2(LabelPlace.xMin - 14f * _point, LabelPlace.yMin + 3f * _point);
+                margin = (BobPoints + 0.5f) * _point;
+                area = Rect.MinMaxRect(_frame.xMin + margin, floor + margin, _frame.xMax - margin - size, _frame.yMax - margin - size);
+            }
+            else if (mark.Moment.Type == ClientFacilityMomentType.ForkliftFault)
+                at = new Vector2(top.x - size * 0.5f, ground - gap - size);
             mark.AtEdge = thing.x < 0f || thing.x > _width || thing.y < 0f || thing.y > _height;
             var clamped = new Vector2(Mathf.Clamp(at.x, area.xMin, area.xMax), Mathf.Clamp(at.y, area.yMin, area.yMax));
             var step = size + gap;
             var underfoot = mark.Moment.Type == ClientFacilityMomentType.StaffBreak;
+            // The first free place along the ramp's label, from its left end to its right one.
+            for (var k = 0; inLabel && k <= LabelPlaces; k++)
+            {
+                var x = Mathf.Lerp(at.x, LabelPlace.xMax - size + 8f * _point, k / (float)LabelPlaces);
+                if (Take(mark, new Rect(Mathf.Clamp(x, area.xMin, area.xMax), clamped.y, size, size), margin, placed))
+                    return true;
+            }
+
             for (var k = 0; k < 13; k++)
             {
                 // Its own place, then rings around it: up, down (an employee's down first, from under the feet), left and
@@ -765,22 +960,28 @@ namespace LogistiCore.Facility
                 var p = clamped + shift;
                 if (p.x < area.xMin - 0.01f || p.x > area.xMax + 0.01f || p.y < area.yMin - 0.01f || p.y > area.yMax + 0.01f)
                     continue;
-                var rect = new Rect(p.x, p.y, size, size);
-                if (!Clear(rect, margin, placed) || CoversAPallet(mark, rect))
-                    continue;
-                mark.Screen = rect;
-                var touch = TouchPoints * _point;
-                mark.Touch = new Rect(rect.center.x - touch * 0.5f, rect.center.y - touch * 0.5f, touch, touch);
-                return true;
+                if (Take(mark, new Rect(p.x, p.y, size, size), margin, placed))
+                    return true;
             }
 
             return false;
         }
 
+        /// <summary>Puts the mark at <paramref name="rect"/> when nothing is in the way there.</summary>
+        bool Take(Mark mark, Rect rect, float margin, int placed)
+        {
+            if (!Clear(rect, margin, placed) || CoversAPallet(mark, rect))
+                return false;
+            mark.Screen = rect;
+            var touch = TouchPoints * _point;
+            mark.Touch = new Rect(rect.center.x - touch * 0.5f, rect.center.y - touch * 0.5f, touch, touch);
+            return true;
+        }
+
         bool Clear(Rect rect, float margin, int placed)
         {
             var wide = Rect.MinMaxRect(rect.xMin - margin, rect.yMin - margin, rect.xMax + margin, rect.yMax + margin);
-            if (wide.Overlaps(_tabBar))
+            if (wide.Overlaps(_tabBar) || (_signShows && FacilityNameSign.Covers(_sign, rect.center, rect.width * 0.5f)))
                 return false;
             for (var i = 0; i < _avoidCount; i++)
             {
@@ -900,6 +1101,10 @@ namespace LogistiCore.Facility
                     mark.Left = LeaveSeconds;
                     if (mark.Worker >= 0 && _workers != null)
                         _workers.SetWaiting(mark.Worker, false);
+                    if (mark.Door != null)
+                        mark.Door.SetStuck(false);
+                    if (mark.Beacon != null)
+                        mark.Beacon.gameObject.SetActive(false);
                     UiSoundPlayer.Play(this, UiSoundCue.Select);
                     ShowReward(mark, result.Reward);
                     break;

@@ -80,6 +80,9 @@ namespace LogistiCore.Facility
         public const float GlowSize = 1.6f;
         public const float GlowClosed = 0.35f;
 
+        /// <summary>Flashes per second of a jammed door's lamp.</summary>
+        public const float WarnFlashesPerSecond = 1.2f;
+
         /// <summary>Dust puffs around a structure that appears, at High (Medium halves them).</summary>
         public const int AppearDustCount = 28;
 
@@ -99,6 +102,8 @@ namespace LogistiCore.Facility
         static readonly Color32 SmokeColor = new Color32(92, 92, 96, 150);
         static readonly Color32 DustColor = new Color32(176, 160, 132, 130);
         static readonly Color GlowColor = new Color(1f, 0.72f, 0.25f, 0.55f);
+        static readonly Color WarnColor = new Color(1f, 0.36f, 0.12f, 0.95f);
+        static readonly Color32 FaultSmokeColor = new Color32(34, 37, 45, 235);
         static readonly Color FlashColor = new Color(1f, 0.93f, 0.7f, 0.9f);
         static readonly Color SparkleColor = new Color(1f, 0.86f, 0.45f, 0.95f);
         static readonly Color32 AppearDustColor = new Color32(186, 172, 146, 150);
@@ -190,6 +195,44 @@ namespace LogistiCore.Facility
 
         /// <summary>Glow particles set on the last frame: dock lights plus flash cores and sparkles (tests).</summary>
         internal int GlowParticleCount { get; private set; }
+
+        /// <summary>The dock door of ramp <paramref name="ramp"/> (0-based), or another shown one when that ramp has none here; null without any.</summary>
+        internal FacilityDockDoor DoorOf(int ramp)
+        {
+            FacilityDockDoor any = null;
+            for (var i = 0; i < _doorCount; i++)
+            {
+                var door = _doors[i];
+                if (door == null || !door.isActiveAndEnabled)
+                    continue;
+                if (door.Ramp == ramp)
+                    return door;
+                if (any == null || (door.Ramp >= 0 && door.Ramp < any.Ramp))
+                    any = door;
+            }
+
+            return any;
+        }
+
+        /// <summary>Dark smoke from a broken machine at <paramref name="at"/>, <paramref name="rate"/> puffs a second at full quality; none on Low. Does not allocate.</summary>
+        internal void FaultSmoke(Vector3 at, float rate, ref float carry, float seconds)
+        {
+            if (exhaust == null || !(_scale > 0f) || !(seconds > 0f) || !Visible(ViewCamera(), at))
+                return;
+            var puffs = Accumulate(ref carry, rate * _scale * seconds);
+            if (puffs <= 0)
+                return;
+            var emit = new ParticleSystem.EmitParams
+            {
+                // It billows: each puff leaves from a little beside the last.
+                position = at + new Vector3(Mathf.Sin(_time * 9f) * 0.28f, 0f, Mathf.Cos(_time * 7f) * 0.2f),
+                velocity = new Vector3(0.35f + 0.25f * Mathf.Sin(_time * 5f), 1.25f, 0.1f),
+                startColor = FaultSmokeColor,
+                applyShapeToPosition = false
+            };
+            exhaust.Emit(emit, puffs);
+            _emitted += puffs;
+        }
 
         /// <summary>Particles emitted since enable (tests).</summary>
         internal int EmittedCount => _emitted;
@@ -610,10 +653,17 @@ namespace LogistiCore.Facility
 
                 var strength = GlowStrength(door.Openness, _time + i * 0.7f);
                 var color = GlowColor;
+                if (door.Stuck)
+                {
+                    // A jammed door's lamp turns into a warning light.
+                    color = WarnColor;
+                    strength = Mathf.Repeat(_time * WarnFlashesPerSecond, 1f) < 0.55f ? 1f : 0.12f;
+                }
+
                 color.a *= strength;
                 ref var p = ref _glowParticles[count];
                 p.position = lamp.position;
-                p.startSize = GlowSize * (0.75f + 0.25f * strength);
+                p.startSize = GlowSize * (0.75f + 0.25f * strength) * (door.Stuck ? 1.7f : 1f);
                 p.startColor = color;
                 p.startLifetime = 10f;
                 p.remainingLifetime = 10f;

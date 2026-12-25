@@ -454,8 +454,8 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>
-        /// The building sign's picture: the game's wordmark as in the top bar (Barlow SemiBold, white and cyan on navy). A
-        /// brand, so the same in every language.
+        /// The building sign's picture: a navy board in a lit cyan frame, without words. The company's name is written on it
+        /// in play (<see cref="FacilityNameSign"/>).
         /// </summary>
         public const string SignTexturePath = "Assets/Game/Facility/Models/FacilitySign.png";
 
@@ -793,11 +793,15 @@ namespace LogistiCore.EditorTools
                 // Scene sound (14 December): engines, beeper, brake, forklift, pallets, doors and the warehouse ambience.
                 FacilityAudioSetup.Build(siteObject.transform);
                 CreateMomentTruck(palette);
+                CreateMomentThings(palette);
                 // Last of all, once it is settled what casts a shadow: what the camera can never see goes (24 December).
                 var comesAndGoes = new List<GameObject>(slotMarkings) { nearTurn, farTurn };
                 comesAndGoes.AddRange(places);
                 FacilityUnseenFaces.StripStanding(scene, FacilityUnseenFaces.ToCamera, FacilityUnseenFaces.ToSuns,
                     item => comesAndGoes.Exists(shown => shown != null && item.IsChildOf(shown.transform)));
+                siteObject.AddComponent<FacilityMeshRelease>();
+                BakeModels(scene);
+                StoreMeshes(scene);
 
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new InvalidOperationException("The facility scene could not be saved.");
@@ -812,6 +816,112 @@ namespace LogistiCore.EditorTools
                         EditorSceneManager.CloseScene(scene, true);
                 }
             }
+        }
+
+        /// <summary>
+        /// Turns the scene's placed ProBuilder models into plain meshes: a ProBuilder part makes its mesh again whenever the
+        /// scene loads. The models themselves stay ProBuilder prefabs, to be edited there and placed anew by the setup.
+        /// </summary>
+        static void BakeModels(Scene scene)
+        {
+            var replaced = new HashSet<Mesh>();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var model in root.GetComponentsInChildren<UnityEngine.ProBuilder.ProBuilderMesh>(true))
+                {
+                    var filter = model.GetComponent<MeshFilter>();
+                    var made = filter != null ? filter.sharedMesh : null;
+                    if (made == null)
+                        throw new InvalidOperationException("The model part " + model.name + " has no mesh.");
+                    var plain = UnityEngine.Object.Instantiate(made);
+                    var owner = model.gameObject;
+                    model.preserveMeshAssetOnDestroy = true;
+                    UnityEngine.Object.DestroyImmediate(model);
+                    // ProBuilder hides the filter it looks after.
+                    filter.hideFlags = HideFlags.None;
+                    filter.sharedMesh = plain;
+                    EditorUtility.SetDirty(owner);
+                    replaced.Add(made);
+                }
+            }
+
+            foreach (var made in replaced)
+            {
+                if (!EditorUtility.IsPersistent(made))
+                    UnityEngine.Object.DestroyImmediate(made);
+            }
+        }
+
+        /// <summary>The meshes made for the scene (merged scenery, stripped faces, the building's walls), one file for all of them.</summary>
+        public const string SceneMeshesPath = GeneratedFolder + "/FacilitySceneMeshes.asset";
+
+        /// <summary>
+        /// Moves every mesh that would live in the scene file into <see cref="SceneMeshesPath"/> (25 December). A mesh in the
+        /// scene file is made anew by every visit and stays in memory after it; an asset is loaded once and shared. A mesh keeps
+        /// its place in the file from one setup to the next by its name, which is its object's path in the scene.
+        /// </summary>
+        static void StoreMeshes(Scene scene)
+        {
+            // The file's main object is an empty mesh of its own, so any of the scene's meshes may come and go.
+            var file = AssetDatabase.LoadMainAssetAtPath(SceneMeshesPath) as Mesh;
+            if (file == null || file.vertexCount > 0)
+            {
+                AssetDatabase.DeleteAsset(SceneMeshesPath);
+                file = new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(SceneMeshesPath) };
+                AssetDatabase.CreateAsset(file, SceneMeshesPath);
+            }
+
+            var stored = new Dictionary<string, Mesh>();
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(SceneMeshesPath))
+            {
+                if (item is Mesh old && old != file)
+                    stored[old.name] = old;
+            }
+
+            var moved = new Dictionary<Mesh, Mesh>();
+            var names = new HashSet<string>();
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var made = filter.sharedMesh;
+                    if (made == null || EditorUtility.IsPersistent(made))
+                        continue;
+                    if (!moved.TryGetValue(made, out var kept))
+                    {
+                        var path = AnimationUtility.CalculateTransformPath(filter.transform, root.transform);
+                        var name = path.Length == 0 ? root.name : root.name + "/" + path;
+                        for (var n = 2; !names.Add(name); n++)
+                            name = root.name + "/" + path + " " + n;
+                        made.name = name;
+                        if (stored.TryGetValue(name, out kept))
+                        {
+                            EditorUtility.CopySerialized(made, kept);
+                            stored.Remove(name);
+                        }
+                        else
+                        {
+                            AssetDatabase.AddObjectToAsset(made, SceneMeshesPath);
+                            kept = made;
+                        }
+
+                        moved.Add(made, kept);
+                    }
+
+                    filter.sharedMesh = kept;
+                }
+            }
+
+            foreach (var left in stored.Values)
+                UnityEngine.Object.DestroyImmediate(left, true);
+            foreach (var pair in moved)
+            {
+                if (pair.Key != pair.Value)
+                    UnityEngine.Object.DestroyImmediate(pair.Key);
+            }
+
+            EditorUtility.SetDirty(file);
+            AssetDatabase.SaveAssets();
         }
 
         static Light CreateLight()
@@ -1052,6 +1162,12 @@ namespace LogistiCore.EditorTools
             // The lit sign on the model's board. Unity's quad faces −Z, the dock face's side.
             Block("Sign", PrimitiveType.Quad, root, FacilityModelBlueprints.SignCenter, FacilityModelBlueprints.SignSize, palette.Sign, castShadows: false);
             MarkStaticTree(root);
+
+            // The company's name on it, drawn at play time just before the board.
+            var name = new GameObject(FacilityNameSign.ObjectName).transform;
+            name.SetParent(root, false);
+            name.localPosition = FacilityModelBlueprints.SignCenter + Vector3.back * 0.03f;
+            name.gameObject.AddComponent<FacilityNameSign>().Configure(FacilityModelBlueprints.SignSize);
         }
 
         /// <summary>Records on a placed slot that its model is batched scenery (the play-time swap leaves it to the setup).</summary>
@@ -2004,6 +2120,39 @@ namespace LogistiCore.EditorTools
             root.SetActive(false);
         }
 
+        /// <summary>
+        /// The pallet and the forklift of the facility moments, off, for the marks to copy: one mesh each. The pallet is seen
+        /// from every side as it is lifted; the forklift always faces the yard, so it has only the faces the camera and the sun
+        /// reach, and a beacon of its own that flashes.
+        /// </summary>
+        static void CreateMomentThings(Palette palette)
+        {
+            var pallet = new GameObject(FacilityMomentView.PalletTemplateName);
+            var stack = Group("Parts", null);
+            if (PlaceStatic(palette, FacilityModelKit.Pallet, stack, FacilityModelKit.PalletCenter, FacilityModelKit.PalletSize) == null)
+            {
+                Block("Base", PrimitiveType.Cube, stack, new Vector3(0f, 0.09f, 0f), new Vector3(1.1f, 0.13f, 1.1f), palette.Wood, isStatic: false);
+                Block("Load", PrimitiveType.Cube, stack, new Vector3(0f, 0.53f, 0f), new Vector3(1f, 0.75f, 1f), palette.Cargo, isStatic: false);
+            }
+
+            MergeStatic(stack, pallet.transform);
+            UnityEngine.Object.DestroyImmediate(stack.gameObject);
+            pallet.SetActive(false);
+
+            var forklift = new GameObject(FacilityMomentView.ForkliftTemplateName);
+            var body = Group("Parts", null);
+            if (PlaceStatic(palette, FacilityModelKit.Forklift, body, FacilityModelKit.ForkliftCenter, FacilityModelKit.ForkliftSize) == null)
+                ForkliftBlocks(body, palette);
+            Block("Backrest", PrimitiveType.Cube, body, new Vector3(0f, 0.55f, -0.62f), new Vector3(1f, 0.8f, 0.06f), palette.Rubber, isStatic: false);
+            Block("TineLeft", PrimitiveType.Cube, body, new Vector3(-0.3f, 0.15f, -1.17f), new Vector3(0.14f, 0.05f, 1.1f), palette.Rubber, isStatic: false);
+            Block("TineRight", PrimitiveType.Cube, body, new Vector3(0.3f, 0.15f, -1.17f), new Vector3(0.14f, 0.05f, 1.1f), palette.Rubber, isStatic: false);
+            MergeStatic(body, forklift.transform);
+            UnityEngine.Object.DestroyImmediate(body.gameObject);
+            FacilityUnseenFaces.StripAlone(forklift);
+            Block(FacilityMomentView.BeaconName, PrimitiveType.Cube, forklift.transform, new Vector3(0f, 2.3f, 0.85f), new Vector3(0.3f, 0.26f, 0.3f), palette.DockLight, isStatic: false, castShadows: false);
+            forklift.SetActive(false);
+        }
+
         static void GrowthParts(int stage, Transform parts, FacilityYardRoutes routes, IReadOnlyDictionary<string, Material> materials, Palette palette)
         {
             switch (stage)
@@ -2104,7 +2253,7 @@ namespace LogistiCore.EditorTools
         /// <summary>
         /// Bakes every mesh under <paramref name="group"/>'s items into one mesh per material and shadow mode, parented to
         /// <paramref name="target"/>, then removes the items' parts (models, slots, boxes) and keeps each item as an empty
-        /// marker. The meshes live in the scene file; the scene is regenerated, never hand-edited.
+        /// marker. The meshes go to <see cref="SceneMeshesPath"/>; they are regenerated with the scene, never hand-edited.
         /// </summary>
         static void MergeStatic(Transform group, Transform target)
         {
@@ -2530,9 +2679,14 @@ namespace LogistiCore.EditorTools
                 SeenBox = EnsureMesh("SeenBox", () => FacilityUnseenFaces.Box(casts: false)),
                 ShadowBox = EnsureMesh("ShadowBox", () => FacilityUnseenFaces.Box(casts: true)),
                 Roller = EnsureMesh("Roller", FacilityUnseenFaces.Roller),
-                SeenRound = EnsureMesh("SeenRound", FacilityUnseenFaces.SeenRound)
+                SeenRound = EnsureMesh("SeenRound", FacilityUnseenFaces.SeenRound),
+                LampRing = EnsureMesh("LampRing", () => FacilityStructureModels.LampRingMesh(RampModule, FacilityUnseenFaces.ToCamera)),
+                LampLeaf = EnsureMesh("LampLeaf", () => FacilityStructureModels.LampLeafMesh(RampModule))
             };
         }
+
+        /// <summary>Width of a ramp's module, metres.</summary>
+        static float RampModule => FacilityV3Layout.Ramp(1).W * FacilityPlotLayout.DefaultCellSize;
 
         /// <summary>The generated mesh <paramref name="name"/>, written anew into its file (which keeps its id).</summary>
         static Mesh EnsureMesh(string name, Func<Mesh> build)
@@ -2768,6 +2922,8 @@ namespace LogistiCore.EditorTools
             materials.FindPropertyRelative("ShadowBox").objectReferenceValue = meshes.ShadowBox;
             materials.FindPropertyRelative("Roller").objectReferenceValue = meshes.Roller;
             materials.FindPropertyRelative("SeenRound").objectReferenceValue = meshes.SeenRound;
+            materials.FindPropertyRelative("LampRing").objectReferenceValue = meshes.LampRing;
+            materials.FindPropertyRelative("LampLeaf").objectReferenceValue = meshes.LampLeaf;
             serialized.FindProperty("modelKit").objectReferenceValue = palette.Kit;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return buildMode;

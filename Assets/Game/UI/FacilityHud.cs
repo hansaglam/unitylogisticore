@@ -326,6 +326,20 @@ namespace LogistiCore.UI
             _avoidCount = n;
         }
 
+        /// <summary>
+        /// The ramp (0-based) whose jammed door has a moment mark in its label's place, −1 for none: the ramp card still says
+        /// what the ramp does, and the label is back once the door is mended.
+        /// </summary>
+        internal int JammedRamp { get; set; } = -1;
+
+        /// <summary>Where the label of a ramp stands, or would stand while the ramp is <see cref="JammedRamp"/>.</summary>
+        internal bool TryLabelPlace(int ramp, out Rect screen)
+        {
+            var known = ramp >= 0 && ramp < _gauges.Length && _gauges[ramp] != null && _gaugeShown[ramp];
+            screen = known ? _gauges[ramp].Screen : default;
+            return known;
+        }
+
         /// <summary>Adds the screen rects of what the HUD shows now (summary, shipment, gauges, construction label); returns the new count.</summary>
         internal int CollectLabels(Rect[] into, int count)
         {
@@ -951,7 +965,7 @@ namespace LogistiCore.UI
                     MoveLabel(gauge);
                 }
 
-                SetShown(gauge, show);
+                SetShown(gauge, show && i != JammedRamp);
             }
 
             // LayoutGauges left the fixed rects and then the gauges it placed in _blocked.

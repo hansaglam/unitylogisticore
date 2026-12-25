@@ -364,11 +364,8 @@ namespace LogistiCore.UI
             if (!Application.isPlaying)
                 return;
 
-            // A frame with a tap to act on never starts the scan that follows a return to the map.
             if (_leaving != AppTab.None)
                 StepLeave(Time.frameCount);
-            else
-                AppNavigation.CleanUpBehindMap(Time.frameCount);
             ApplyCurrentScreen();
             if (!_paintedOnce || Active != _painted)
                 Paint();

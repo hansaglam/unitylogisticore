@@ -51,6 +51,22 @@ namespace LogistiCore.Facility
         /// <summary>How high the leaf rebounds after it lands shut, metres.</summary>
         public const float LandingRebound = 0.04f;
 
+        /// <summary>
+        /// A jammed door (facility moment door_stuck, 25 December): the leaf hangs this crooked and moves only between
+        /// <see cref="JamLow"/> and <see cref="JamHigh"/>. High is still above the ramp's forklift, which goes on working.
+        /// </summary>
+        public const float JamDegrees = 11f;
+        public const float JamLow = 0.42f;
+        public const float JamHigh = 0.72f;
+
+        /// <summary>Seconds the leaf takes to hang crooked, or straight again once it is repaired.</summary>
+        public const float JamSeconds = 0.35f;
+
+        /// <summary>The jammed motor tries again this often, seconds, and shakes the leaf that long.</summary>
+        const float TryEverySeconds = 1.9f;
+        const float TryLasts = 0.45f;
+        const float TryDegrees = 1.8f;
+
         [SerializeField] Transform door;
         [SerializeField] Transform[] slats = Array.Empty<Transform>();
 
@@ -62,11 +78,19 @@ namespace LogistiCore.Facility
         float _closeHold;
         float _applied = -1f;
         float[] _slatHeights;
+        bool _jamMoves;
+        float _jam;
+        float _jamClock;
+        float _tilt;
+        Quaternion _upright = Quaternion.identity;
 
         public Transform Door => door;
 
         /// <summary>0 shut, 1 fully rolled up.</summary>
         public float Openness => _openness;
+
+        /// <summary>Whether the door is jammed: it hangs crooked until <see cref="SetStuck"/> frees it.</summary>
+        public bool Stuck { get; private set; }
 
         /// <summary>The ramp (0-based) this door belongs to, or −1 before the truck loop was found.</summary>
         public int Ramp => _ramp;
@@ -79,6 +103,7 @@ namespace LogistiCore.Facility
         {
             door = doorBlock;
             slats = doorSlats ?? Array.Empty<Transform>();
+            _upright = door != null ? door.localRotation : Quaternion.identity;
             _slatHeights = null;
             _applied = -1f;
         }
@@ -151,12 +176,48 @@ namespace LogistiCore.Facility
             var open = HoldOpen(wanted, ref _closeHold, deltaSeconds);
 
             var before = _openness;
-            _openness = Step(_openness, open, deltaSeconds);
+            _openness = Stuck
+                ? Mathf.MoveTowards(_openness, open ? JamHigh : JamLow, deltaSeconds > 0f ? deltaSeconds / RollSeconds : 0f)
+                : Step(_openness, open, deltaSeconds);
             if (before > 0f && _openness <= 0f)
                 _sinceLanded = 0f;
             else if (_sinceLanded < LandingSeconds)
                 _sinceLanded += deltaSeconds > 0f ? deltaSeconds : 0f;
             Apply(DisplayOpenness(_openness) + LandingBounce(_sinceLanded));
+            if (Stuck || _jam > 0f)
+                Hang(deltaSeconds);
+        }
+
+        /// <summary>
+        /// Jams the door, or frees it: freed, it straightens and rolls again as its ramp wants. <paramref name="moves"/> is
+        /// whether the motor shakes the leaf now and then (not on Effects Low).
+        /// </summary>
+        public void SetStuck(bool stuck, bool moves = true)
+        {
+            if (stuck && !Stuck && _jam <= 0f && door != null)
+                _upright = door.localRotation;
+            Stuck = stuck;
+            _jamMoves = moves;
+            _jamClock = 0f;
+        }
+
+        void Hang(float seconds)
+        {
+            seconds = seconds > 0f ? seconds : 0f;
+            _jam = Mathf.MoveTowards(_jam, Stuck ? 1f : 0f, seconds / JamSeconds);
+            _jamClock += seconds;
+            var tilt = JamDegrees * _jam * _jam * (3f - 2f * _jam);
+            if (Stuck && _jamMoves)
+            {
+                var t = Mathf.Repeat(_jamClock, TryEverySeconds);
+                if (t < TryLasts)
+                    tilt += Mathf.Sin(t * 42f) * TryDegrees * (1f - t / TryLasts) * _jam;
+            }
+
+            if (door == null || Mathf.Abs(tilt - _tilt) < 0.01f && _jam > 0f)
+                return;
+            _tilt = tilt;
+            door.localRotation = _upright * Quaternion.Euler(0f, 0f, tilt);
         }
 
         /// <summary>

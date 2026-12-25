@@ -55,6 +55,10 @@ namespace LogistiCore.Facility
         public Mesh Roller;
         public Mesh SeenRound;
 
+        /// <summary>The ramp lamp's light on the wall round the door with the doorway left out, and the part that falls on the leaf (<see cref="FacilityStructureModels.LampRingMesh"/>).</summary>
+        public Mesh LampRing;
+        public Mesh LampLeaf;
+
         static readonly int SurfaceId = Shader.PropertyToID("_Surface");
         static readonly int BlendId = Shader.PropertyToID("_Blend");
         static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
@@ -165,7 +169,8 @@ namespace LogistiCore.Facility
         /// <summary>
         /// A loading dock on the building's south face (FACILITY_CONTRACT §0.3 ramp cells, 4 × 4 m): the dock floor out to
         /// the bay with a leveler and bumpers at its south edge, and in the face behind it (local +Z edge) a coloured
-        /// roll-up door in a dark frame with its drum above, a yellow header, a shallow canopy and a dock light beside the
+        /// roll-up door in a dark frame with its drum above (with the kit's buildings the frame is open and the hall behind it
+        /// shows while the door is up), a yellow header, a shallow canopy and a dock light beside the
         /// door (an unlit lens, no real light). The ramp gauge hangs above the door's top centre
         /// (<see cref="GaugeAnchorHeight"/>, <see cref="GaugeAnchorOut"/>). The starter ramps and the built extra ramps use the same model; an extra
         /// ramp's building wing is <see cref="BuildWing"/>. About twenty boxes.
@@ -194,7 +199,15 @@ namespace LogistiCore.Facility
             var doorWidth = DoorWidth(lx);
             var doorHeight = DoorHeight - DockHeight;
             var doorZ = north - DoorInset;
-            Block(m, "DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
+            // The kit's buildings have a real opening here; the primitive walls are whole, so a dark board stands for it.
+            var openWall = FacilityModelKit.Resolve(kit, FacilityModelKit.WarehouseBase) != null && FacilityModelKit.Resolve(kit, FacilityModelKit.Wing) != null;
+            if (openWall)
+            {
+                for (var side = -1; side <= 1; side += 2)
+                    Block(m, side < 0 ? "DoorFrame" : "DoorFrameEast", parent, new Vector3(side * (doorWidth + 0.25f) * 0.5f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(0.25f, doorHeight + 0.2f, 0.06f), frame, false);
+            }
+            else
+                Block(m, "DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
             GameObject door;
             Transform[] slats;
             var doorCenter = new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ);
@@ -239,7 +252,16 @@ namespace LogistiCore.Facility
             // What the lamp lights: the wall round the door, the dock floor and the ground in front of the dock.
             if (m.LampLight != null)
             {
-                LampLight("LampWall", parent, new Vector3(0f, DockHeight + 1.9f, north - 0.32f), new Vector2(lx + 5f, 8f), false, m.LampLight);
+                var wall = LampLight("LampWall", parent, new Vector3(0f, LampWallHeight, north - LampWallOut), new Vector2(lx + LampWallSpread, LampWallTall), false, m.LampLight);
+                if (openWall && m.LampRing != null && m.LampLeaf != null)
+                {
+                    // Nothing of it hangs in the open doorway: the leaf carries its own part up with it, and the hall is lit from within.
+                    wall.GetComponent<MeshFilter>().sharedMesh = m.LampRing;
+                    var leaf = LampLight("LampLeaf", door.transform, new Vector3(-0.013f, 0.009f, -LampLeafOut), Vector2.one, false, m.LampLight);
+                    leaf.GetComponent<MeshFilter>().sharedMesh = m.LampLeaf;
+                    LampLight("LampHall", parent, new Vector3(1.2f, DockHeight + 0.03f, north + 1.7f), new Vector2(6.4f, 5.2f), true, m.LampLight);
+                }
+
                 LampLight("LampFloor", parent, new Vector3(0f, DockHeight + 0.06f, 0f), new Vector2(lx, lz), true, m.LampLight);
                 LampLight("LampGround", parent, new Vector3(0f, 0.08f, south - 2.2f), new Vector2(lx + 4f, 9f), true, m.LampLight);
             }
@@ -256,7 +278,7 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>One soft patch of lamp light, standing before a wall (facing the yard, −Z) or lying on the ground.</summary>
-        static void LampLight(string name, Transform parent, Vector3 localPosition, Vector2 size, bool flat, Material material)
+        static GameObject LampLight(string name, Transform parent, Vector3 localPosition, Vector2 size, bool flat, Material material)
         {
             var patch = GameObject.CreatePrimitive(PrimitiveType.Quad);
             patch.name = name;
@@ -269,6 +291,94 @@ namespace LogistiCore.Facility
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            return patch;
+        }
+
+        // The lamp's light on the wall: how high its middle is, how far out it hangs, how much wider than the ramp and how tall.
+        const float LampWallHeight = DockHeight + 1.9f;
+        const float LampWallOut = 0.32f;
+        const float LampWallSpread = 5f;
+
+        /// <summary>How far before the leaf's middle its light lies, in leaf thicknesses: just clear of its ribs.</summary>
+        const float LampLeafOut = 0.95f;
+        const float LampWallTall = 8f;
+
+        /// <summary>
+        /// The lamp's light on the wall as a unit sheet (like Unity's quad) with the doorway of a ramp <paramref name="moduleWidth"/>
+        /// wide left out, as the camera sees it through a sheet that hangs a little in front of the wall.
+        /// </summary>
+        public static Mesh LampRingMesh(float moduleWidth, Vector3 toCamera)
+        {
+            // Where a look at the leaf's front crosses the sheet.
+            var perOut = (LampWallOut - DoorInset - DoorThickness * 0.5f) / -toCamera.z;
+            var shift = new Vector2(toCamera.x * perOut, toCamera.y * perOut);
+            var hole = Doorway(moduleWidth, shift);
+            float[] xs = { -0.5f, hole.xMin, hole.xMax, 0.5f };
+            float[] ys = { -0.5f, hole.yMin, hole.yMax, 0.5f };
+            var vertices = new Vector3[16];
+            var uv = new Vector2[16];
+            for (var i = 0; i < 16; i++)
+            {
+                vertices[i] = new Vector3(xs[i % 4], ys[i / 4], 0f);
+                uv[i] = new Vector2(vertices[i].x + 0.5f, vertices[i].y + 0.5f);
+            }
+
+            var triangles = new int[8 * 6];
+            var at = 0;
+            for (var row = 0; row < 3; row++)
+            {
+                for (var column = 0; column < 3; column++)
+                {
+                    if (row == 1 && column == 1)
+                        continue;
+                    var corner = row * 4 + column;
+                    triangles[at++] = corner;
+                    triangles[at++] = corner + 4;
+                    triangles[at++] = corner + 1;
+                    triangles[at++] = corner + 1;
+                    triangles[at++] = corner + 4;
+                    triangles[at++] = corner + 5;
+                }
+            }
+
+            return Sheet("LampRing", vertices, uv, triangles);
+        }
+
+        /// <summary>The lamp's light on the shut door leaf: a unit sheet that shows the middle of the same soft picture.</summary>
+        public static Mesh LampLeafMesh(float moduleWidth)
+        {
+            var part = Doorway(moduleWidth, Vector2.zero);
+            return Sheet(
+                "LampLeaf",
+                new[] { new Vector3(-0.5f, -0.5f, 0f), new Vector3(-0.5f, 0.5f, 0f), new Vector3(0.5f, 0.5f, 0f), new Vector3(0.5f, -0.5f, 0f) },
+                new[]
+                {
+                    new Vector2(part.xMin + 0.5f, part.yMin + 0.5f), new Vector2(part.xMin + 0.5f, part.yMax + 0.5f),
+                    new Vector2(part.xMax + 0.5f, part.yMax + 0.5f), new Vector2(part.xMax + 0.5f, part.yMin + 0.5f)
+                },
+                new[] { 0, 1, 2, 0, 2, 3 });
+        }
+
+        /// <summary>The doorway in the lamp sheet's own unit space, moved by <paramref name="shift"/> metres.</summary>
+        static Rect Doorway(float moduleWidth, Vector2 shift)
+        {
+            var width = moduleWidth + LampWallSpread;
+            var half = DoorWidth(moduleWidth) * 0.5f;
+            return Rect.MinMaxRect(
+                (shift.x - half) / width,
+                (shift.y + DockHeight - LampWallHeight) / LampWallTall,
+                (shift.x + half) / width,
+                (shift.y + DoorHeight - LampWallHeight) / LampWallTall);
+        }
+
+        static Mesh Sheet(string name, Vector3[] vertices, Vector2[] uv, int[] triangles)
+        {
+            var normals = new Vector3[vertices.Length];
+            for (var i = 0; i < normals.Length; i++)
+                normals[i] = Vector3.back;
+            var mesh = new Mesh { name = name, vertices = vertices, uv = uv, normals = normals, triangles = triangles };
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>Name of the conveyor's anchor on a ramp.</summary>

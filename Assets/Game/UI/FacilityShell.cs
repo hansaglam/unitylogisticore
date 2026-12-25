@@ -302,7 +302,7 @@ namespace LogistiCore.UI
                 return;
             _moments.Bind(live
                 ? new LogistiCore.Facility.FacilityMomentsSource()
-                : (LogistiCore.Facility.IFacilityMomentsSource)new LogistiCore.Facility.FacilityMomentsDemo(ClientServerClock.UtcNow));
+                : (LogistiCore.Facility.IFacilityMomentsSource)LogistiCore.Facility.FacilityMomentsDemo.AllKinds(ClientServerClock.UtcNow));
             _moments.Source.Refresh();
         }
 
@@ -320,7 +320,13 @@ namespace LogistiCore.UI
             if (_growthNote != null)
                 count = _growthNote.Collect(_surfaces, count);
             if (_hud != null)
+            {
+                // A jammed door's mark takes the place of its ramp's label.
+                _hud.JammedRamp = covered ? -1 : _moments.JammedRamp;
+                _moments.LabelPlace = _hud.TryLabelPlace(_hud.JammedRamp, out var place) ? place : default;
                 count = _hud.CollectLabels(_surfaces, count);
+            }
+
             _moments.SetSurroundings(_surfaces, count, covered, _info != null ? _info.ScreenRect : default);
         }
 
@@ -538,7 +544,14 @@ namespace LogistiCore.UI
             {
                 var site = FindBuildMode(scene);
                 _moments.BindScene(FindCamera(scene), site != null ? site.Gestures : null, FindWorkers(scene), site != null ? site.ModelKit : null,
-                    FindRoot(scene, LogistiCore.Facility.FacilityMomentView.TruckTemplateName)?.gameObject);
+                    new LogistiCore.Facility.FacilityMomentView.Props
+                    {
+                        Truck = FindRoot(scene, LogistiCore.Facility.FacilityMomentView.TruckTemplateName)?.gameObject,
+                        Pallet = FindRoot(scene, LogistiCore.Facility.FacilityMomentView.PalletTemplateName)?.gameObject,
+                        Forklift = FindRoot(scene, LogistiCore.Facility.FacilityMomentView.ForkliftTemplateName)?.gameObject,
+                        Effects = site != null ? site.Effects : null,
+                        Sign = FindSign(scene)
+                    });
             }
 
             if (_hud == null || _hud.Source != null)
@@ -647,6 +660,22 @@ namespace LogistiCore.UI
                 var driver = roots[i].GetComponentInChildren<TruckLoopDriver>(false);
                 if (driver != null && driver.isActiveAndEnabled)
                     return driver;
+            }
+
+            return null;
+        }
+
+        /// <summary>The company's name on the building; null in a scene without it.</summary>
+        static LogistiCore.Facility.FacilityNameSign FindSign(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var sign = roots[i].GetComponentInChildren<LogistiCore.Facility.FacilityNameSign>(true);
+                if (sign != null)
+                    return sign;
             }
 
             return null;

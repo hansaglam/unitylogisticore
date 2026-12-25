@@ -94,33 +94,26 @@ Tesis (sim): kare başına çalışan kodun hepsi zaten tahsissiz ve değişikli
 
 Dünya haritası ve UI (UI ajanının alanı, değiştirilmedi): asıl maliyet, ülke ve su etiket katmanlarıdır. Bunlar kamera hareket etmese de her karede tüm düzeni baştan hesaplıyor. Kameraya erişirken de `GetRootGameObjects` ile her karede yeni bir dizi ayırıyorlar. Ayrıntılar 9. gün sim raporunda.
 
-## Sekme geçişi ve bellek (17 Aralık)
+## Sekme geçişi ve bellek (17 Aralık, 25 Aralık'ta yenilendi)
 
-Harita, Tesis ve Şirket'in arkasında yüklü kalır (gizli ve duraklatılmış). Tesis ve Şirket haritanın yanına yüklenir, çıkarken boşaltılır. Geçişin kendisinde çöp toplama ya da varlık taraması çalışmaz. `Resources.UnloadUnusedAssets` yalnız iki yerde çalışır:
+Harita, Tesis ve Şirket'in arkasında yüklü kalır (gizli ve duraklatılmış). Tesis ve Şirket haritanın yanına yüklenir, çıkarken boşaltılır. Hiçbir geçişte çöp toplama ya da varlık taraması çalışmaz. `Resources.UnloadUnusedAssets` yalnız **cihaz düşük bellek bildirince** (`Application.lowMemory`) çalışır.
 
-- **Haritaya dönüşten sonra, bir kez:** harita ekrana geldikten ve bırakılan ekran boşaltıldıktan sonraki bir karede (`AppNavigation.CleanUpBehindMap`; haritanın alt menüsü her karede sorar). Dokunulan karede, bir ekran yüklenirken ve Tesis ya da Şirket açıkken çalışmaz. Tarama başlamadan yeni bir ekran istenirse geçiş onu beklemez; tarama haritaya bir sonraki dönüşe kalır.
-- **Cihaz düşük bellek bildirince** (`Application.lowMemory`).
+17 Aralık'ta haritaya her dönüşten sonra bir tarama vardı. Sahneye gömülü mesh'leri temizliyordu, ama Tesis'in kendi malzeme, resim ve seslerini de atıyordu; bu yüzden taramadan sonraki açılış öncekinden yavaştı. 25 Aralık'ta tarama kaldırıldı, sızıntının kendisi kapatıldı:
 
-Windows test derlemesi, 844×390, 12 tur gidiş-dönüş (telefon ölçümü değildir):
+- **Sahnede gömülü mesh yok.** Sahne kurulumu mesh'leri `Facility/Generated/FacilitySceneMeshes.asset` dosyasına yazar. Yerleştirilen ProBuilder modelleri de düz mesh'e çevrilir (`BakeModels`); ProBuilder bileşeni sahne her açıldığında kendi mesh'ini yeniden üretiyordu. Modellerin prefab'ları ProBuilder olarak kalır.
+- **O ziyarette üretilenler ziyaretle gider.** Statik birleştirmenin ve oyun sırasında kurulan rampaların mesh'lerini `FacilityMeshRelease` bırakır.
+- **Kamyon yolları haritanın arkasında hazırlanır.** Oturumun ilk Tesis açılışı 2,5 saniye sürüyordu; 2,2 saniyesi tek karede kamyon yollarının hesaplanmasıydı. Hesap 2.100 ms'den 220 ms'ye indi (işaretli bölge yeniden sınanmıyor, sonuç aynı) ve harita açılınca ayrı bir iş parçacığında yapılıyor (`FacilityTruckYard.PrepareRoutes`).
 
-| Ölçüm | Eski kod (her geçişte tarama) | Harita yüklü, tarama yok | Harita yüklü, dönüşte tarama (bugünkü) |
-|---|---|---|---|
-| Haritada toplam bellek, 12 tur boyunca | 106,8 → 107,3 MB | 111,6 → 117,9 MB | 107,5 → 107,9 MB |
-| Tesis açıkken toplam bellek (1. → 11. tur) | 92,7 MB | 113,5 → 119,1 MB | 112,7 → 113,0 MB |
-| Bellekteki mesh sayısı (haritada, 12 tur) | ölçülmedi | 57 → 345 | 25 → 25 |
-| Harita → Tesis, ilk kare | 74 ms | 88 ms | 106 ms |
-| Tesis → Harita, ilk kare | 116 ms | 39 ms | 41 ms |
-| Harita → Şirket, ilk kare | 61 ms | 73 ms | 72 ms |
-| Şirket → Harita, ilk kare | 118 ms | 39 ms | 40 ms |
-| Dönüşten sonraki 40 karede en uzun kare | ölçülmedi | ölçülmedi | 18–19 ms (olağan kare 16,7 ms) |
+Windows test derlemesi, 844×390, 14 Tesis ve 8 Şirket turu (telefon ölçümü değildir):
 
-Testler: `MapStaysLoadedPlayModeTests` (20 Tesis turunda mesh ve bellek artmıyor, tarama yolda ve ekran açıkken çalışmıyor), `TabSwitchFeedbackTests`.
+| Ölçüm | Önce (dönüşte tarama) | Bugün |
+|---|---|---|
+| Oturumun ilk Harita → Tesis geçişi | 2.517–2.547 ms | 325–331 ms |
+| Sonraki Harita → Tesis geçişleri (ilk kare) | 87–97 ms, ortanca 89 | 75–80 ms, ortanca 77 |
+| Tesis → Harita, ilk kare | 3 ms | 3 ms |
+| Harita → Şirket, ilk kare (ilki hariç) | 59 ms | 55–62 ms |
+| Geçişten sonraki 40 karede en uzun kare | 17 ms | 17 ms (olağan kare 16,7 ms) |
+| Haritada toplam bellek, 14 Tesis turu boyunca | 113,1 → 113,2 MB | 112,9 → 113,4 MB |
+| Bellekteki mesh sayısı (haritada) | sabit | 93, sabit |
 
-### Tesis işi: sahneye gömülü mesh'leri ayrı dosyalara taşı (yapılmadı)
-
-- **Sorun:** `Facility.unity` 40 mesh'i sahne dosyasının içinde tutuyor (ProBuilder `pb_Mesh-*`, `ParkedVehicles_*`, `Trees_*`, `PalletStacks_*`). Unity sahneyi boşaltırken sahneye gömülü nesneleri bellekten atmaz ve sahne her yüklenişte bunların yeni kopyasını oluşturur. Tarama olmadan her Tesis ziyareti oyuncuda 32 mesh, yaklaşık 1,7 MB bırakıyordu (Editor'da 46 mesh, yaklaşık 4,3 MB).
-- **Bugünkü çözümün bedeli:** dönüşteki tarama Tesis'in kendi malzeme ve seslerini de bellekten atar, Tesis'e her girişte yeniden yüklenirler. Harita → Tesis ilk karesi bu yüzden bir kare uzadı (88 → 106 ms). `Application.backgroundLoadingPriority` yükseltmek bunu değiştirmedi (denendi, 105 ms).
-- **Yapılacak:** Tesis sahnesini kuran araç (`LogistiCore → Facility → Setup and Recreate Facility Scene`) bu mesh'leri `.asset` dosyası olarak kaydetsin (`.meta` ile commit edilir), sahne onlara referans versin. Proje varlığı olan mesh bir kez yüklenir, sonraki ziyaretler aynı kopyayı kullanır; ziyaret başına artış kalmaz.
-- **Sonrası:** artış sıfırlanırsa dönüşteki tarama kaldırılır, düşük bellek taraması kalır. Beklenen kazanç: Harita → Tesis ilk karesi 88 ms'ye döner. Beklenen bedel: Tesis'in varlıkları haritadayken de bellekte kalır, yaklaşık 2–4 MB (taramasız ilk ölçüm 111,6 MB, taramalı 107,5 MB; farkın 1,6 MB'ı bir ziyaretin bıraktığı mesh'lerdi).
-- **Ölçülecek risk:** oyuncu derlemesinde statik birleştirmenin (static batching) ürettiği birleşik mesh'ler de sahneye gömülür ve dosyaya taşınamaz. Taşımadan sonra 12 turda mesh sayısı hâlâ artıyorsa dönüşteki tarama kalır.
-- **Kabul ölçütü:** tarama kapalıyken 20 Tesis turunda mesh sayısı ve toplam bellek sabit; Windows test derlemesinde Harita → Tesis ilk karesi 90 ms altında.
+Testler: `MapStaysLoadedPlayModeTests` (20 Tesis turunda mesh ve bellek artmıyor, yolda tarama çalışmıyor), `TabSwitchFeedbackTests`, `FacilityFaultTests` (sahne dosyasında mesh yok, sahnenin hızları önceden hazırlanan yollarla aynı, yollar ayrı iş parçacığında hesaplanabiliyor).
