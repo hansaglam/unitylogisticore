@@ -9,6 +9,8 @@
 #pragma kernel Plant SCENE_PLANT=1
 #pragma kernel Token SCENE_PLANT=1 SCENE_TOKEN=1
 #pragma kernel Yard SCENE_LAND=1 PLACE=3 SCENE_YARD=1
+#pragma kernel CabinRoad SCENE_LAND=1 PLACE=2 SCENE_CABIN=1
+#pragma kernel CabinYard SCENE_LAND=1 PLACE=3 SCENE_YARD=1 SCENE_CABIN=1
 
 #ifndef SCENE_LAND
 #define SCENE_LAND 0
@@ -24,11 +26,15 @@
 #define SCENE_YARD 0
 #endif
 
+#ifndef SCENE_CABIN
+#define SCENE_CABIN 0
+#endif
+
 #ifndef SCENE_TOKEN
 #define SCENE_TOKEN 0
 #endif
 
-// Which land (tokens rev 28): 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe, 3 the company's yard.
+// Which land (tokens rev 34): 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe, 3 the company's yard.
 #ifndef PLACE
 #define PLACE 0
 #endif
@@ -466,6 +472,11 @@ float2 ThingOf(int i, float3 p)
 #include "EveningYard.hlsl"
 #endif
 
+#if SCENE_CABIN
+#include "EveningCabin.hlsl"
+#define Map Outside
+#endif
+
 float2 Map(float3 p)
 {
 #if SCENE_TOKEN
@@ -552,6 +563,11 @@ float2 Map(float3 p)
 #endif
 }
 
+#if SCENE_CABIN
+#undef Map
+float2 Map(float3 p) { return Nearer(Outside(p), Cabin(p)); }
+#endif
+
 // ----- Surfaces -----
 
 struct Surface
@@ -578,6 +594,11 @@ float Stroke(float3 p, float3 stretch)
 #include "EveningYard.hlsl"
 #endif
 
+#if SCENE_CABIN
+#define CABIN_SURFACES
+#include "EveningCabin.hlsl"
+#endif
+
 Surface SurfaceAt(float3 p, float3 n, int id)
 {
     Surface s;
@@ -590,6 +611,10 @@ Surface SurfaceAt(float3 p, float3 n, int id)
     t.xz = Rot(t.xz, _TruckAt.w);
     float3 tn = n;
     tn.xz = Rot(tn.xz, _TruckAt.w);
+#if SCENE_CABIN
+    if (CabinSurface(p, n, id, s))
+        return s;
+#endif
 #if SCENE_TOKEN
     t = TokenSpace(FleetSpace(t));
     if (TokenSurface(p, t, tn, id, s))
@@ -599,6 +624,12 @@ Surface SurfaceAt(float3 p, float3 n, int id)
     t = YardTruck(t);
     if (YardSurface(p, n, id, s))
         return s;
+    if (YardPart() == 4 && CabDown(t).y > 1.12 && t.z > -2.4)
+    {
+        // The cab is tipped: its windows and its dark floor go with it.
+        t = CabDown(t);
+        tn = CabDown(tn + float3(0, 0.95, 0.02)) - float3(0, 0.95, 0.02);
+    }
 #endif
 
     if (id == M_PAINT)
@@ -1196,3 +1227,9 @@ void Token(uint3 id : SV_DispatchThreadID) { Shoot(id); }
 
 [numthreads(8, 8, 1)]
 void Yard(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void CabinRoad(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void CabinYard(uint3 id : SV_DispatchThreadID) { Shoot(id); }

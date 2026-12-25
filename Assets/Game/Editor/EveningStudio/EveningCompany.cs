@@ -86,7 +86,7 @@ namespace LogistiCore.EditorTools
             return shot;
         }
 
-        static void Wall(EveningStudio.Shot shot, float x, float y, float z)
+        internal static void Wall(EveningStudio.Shot shot, float x, float y, float z)
         {
             shot.Lamps.Add(new EveningStudio.Lamp { At = new Vector3(x, y, z - 0.42f), Aim = new Vector3(0f, -1f, 0.10f), Color = new Color(1f, 0.64f, 0.32f), Strength = 34f, Full = 0.80f, End = 0.10f, Size = 0.16f });
         }

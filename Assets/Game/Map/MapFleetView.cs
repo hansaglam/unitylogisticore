@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -37,9 +38,29 @@ namespace LogistiCore.Map
         const float CardHeight = 48f;
         const float CardGap = 6f;
         const float DetailPad = 12f;
-        const float FactRow = 38f;
-        const float WellWidth = 112f;
-        const float WellHeight = 60f;
+        const float FactRow = 21f;
+
+        /// <summary>From the detail's top margin to its first fact: the name and the duty stand above.</summary>
+        const float FactsTop = 60f;
+        const float DetailPlateHeight = 28f;
+        const float RoadLine = 3f;
+
+        /// <summary>The words' share of the detail; its picture shows what matters right of them.</summary>
+        const float WordsShare = 0.60f;
+        const float WordsMin = 200f;
+
+        const float RowInset = 4f;
+        const float RowPicture = 68f;
+        const float RowPlateHeight = 20f;
+
+        /// <summary>A picture lower than this shows only its middle.</summary>
+        const float SmallPicture = 80f;
+
+        const float PlateRadius = 3.5f;
+        static readonly Color PlateFace = new Color(0.90f, 0.92f, 0.94f, 1f);
+        static readonly Color PlateStrip = new Color(0.06f, 0.24f, 0.62f, 1f);
+        static readonly Color PlateInk = new Color(0.05f, 0.07f, 0.11f, 1f);
+
         const float ShopRowHeight = 64f;
         const float ShopButtonWidth = 168f;
         const float NarrowShopRow = 330f;
@@ -55,7 +76,17 @@ namespace LogistiCore.Map
         RectTransform _detailScroll;
         ScrollRect _detailScrollRect;
         Text _detailName;
-        Image _detailIcon;
+        RawImage _scene;
+        Rect _scenePart;
+        string _sceneShown = "";
+        string _sceneOf = "";
+        float _sceneSince = -1f;
+        RectTransform _roadDone;
+        System.DateTime _roadStart;
+        System.DateTime _roadEnd;
+        readonly List<Counted> _counted = new List<Counted>(8);
+        float _nextTick;
+        FacilityEffectsSettings _effects;
         Button _focus;
         Text _focusLabel;
         Button _back;
@@ -101,6 +132,7 @@ namespace LogistiCore.Map
         float _bandLeft = -1f;
         float _bandRight;
         float _listScroll;
+        string _listChosen = "";
         string _statusText = "";
         System.DateTime _demoArrival;
         bool _hasDemoArrival;
@@ -141,7 +173,7 @@ namespace LogistiCore.Map
         public string MaintenanceText => string.Empty;
         public string HoldText => string.Empty;
 
-        public bool DetailIconVisible { get { EnsureBuilt(); return _detailIcon != null && _detailIcon.gameObject.activeInHierarchy && _detailIcon.sprite != null; } }
+        public bool DetailPictureVisible { get { EnsureBuilt(); return _scene != null && _scene.gameObject.activeInHierarchy && _scene.texture != null; } }
         internal RectTransform FollowRect { get { EnsureBuilt(); return _focus != null ? (RectTransform)_focus.transform : null; } }
         internal RectTransform DetailScrollRect { get { EnsureBuilt(); return _detailScroll; } }
         public string StatusText { get { EnsureBuilt(); return _statusText ?? string.Empty; } }
@@ -643,6 +675,11 @@ namespace LogistiCore.Map
         {
             if (_dirty)
                 BuildNow();
+            Settle();
+            if (_counted.Count == 0 || Time.unscaledTime < _nextTick)
+                return;
+            _nextTick = Time.unscaledTime + 1f;
+            Tick();
         }
 
         void EnsureBuilt()
@@ -747,7 +784,9 @@ namespace LogistiCore.Map
             _detailScroll = null;
             _detailScrollRect = null;
             _detailName = null;
-            _detailIcon = null;
+            _scene = null;
+            _roadDone = null;
+            _counted.Clear();
             _focus = null;
             _focusLabel = null;
             _back = null;
@@ -984,18 +1023,25 @@ namespace LogistiCore.Map
 
             var road = CurrentRoad(_demo);
             var top = 0f;
+            var chosen = -1f;
             for (var i = 0; i < fleet.Assets.Length && _rows.Count < MaxRows; i++)
             {
                 var asset = fleet.Assets[i];
                 if (KindForTab(asset.Kind) != kind)
                     continue;
                 AssetCard(top, listW, fleet, road, asset, asset.AssetId == selected);
+                if (asset.AssetId == selected)
+                    chosen = top;
                 top += CardHeight + CardGap;
             }
 
             var height = Mathf.Max(0f, top - CardGap);
             _listContent.sizeDelta = new Vector2(0f, height * _unit);
             var max = Mathf.Max(0f, (height - listH) * _unit);
+            // A newly chosen card (picked on the map, say) comes into view; otherwise the list stays where it was left.
+            if (chosen >= 0f && selected != _listChosen)
+                _listScroll = Mathf.Clamp(_listScroll, (chosen + CardHeight - listH) * _unit, chosen * _unit);
+            _listChosen = selected;
             _listContent.anchoredPosition = new Vector2(0f, Mathf.Clamp(_listScroll, 0f, max));
             scroll.vertical = height > listH + 0.5f;
         }
@@ -1022,21 +1068,52 @@ namespace LogistiCore.Map
             var id = asset.AssetId;
             button.onClick.AddListener(() => Select(id));
 
-            var icon = UiGlass.Icon(card, "Icon", KindIcon(asset.Kind), UiMetrics.IconNav, selected ? MapHudPalette.Cyan : MapHudPalette.InkSecondary, _unit);
-            PutLeft((RectTransform)icon.transform, 10f, (CardHeight - UiMetrics.IconNav) * 0.5f, UiMetrics.IconNav, UiMetrics.IconNav);
-            var name = UiGlass.Label(card, "Name", UiType.CardTitleStrong, _unit);
-            name.text = NameCopy(fleet, asset);
-            PutRow(name.rectTransform, 40f, 6f, 10f, 20f);
-            MapManagementLayout.ClipLabel(name);
+            var duty = MapFleetDuties.Of(fleet, asset, road, out var delivery);
+            Scene(card, FleetPictures.Of(asset.Kind, duty), RowInset, RowInset, RowPicture, CardHeight - RowInset * 2f, UiMetrics.RadiusCard - RowInset * 0.5f);
 
-            var duty = MapFleetDuties.Of(fleet, asset, road);
+            // The plate (or name), and at the row's end who shares the job: the truck's driver, the driver's truck.
+            const float textX = RowInset + RowPicture + 10f;
+            var name = Title(card, HasPlate(asset), NameCopy(fleet, asset), UiType.CardTitleStrong, RowPlateHeight, _unit, out var plate, out var nameW);
+            var partner = PartnerOf(fleet, asset);
+            if (partner.Length > 0)
+            {
+                var with = UiGlass.Label(card, "Partner", UiType.Label, _unit);
+                with.color = MapHudPalette.InkSecondary;
+                with.alignment = TextAnchor.MiddleRight;
+                with.text = partner;
+                var partnerW = MapTextFit.Width(with, partner) / _unit + 1f;
+                if (textX + nameW + 10f + partnerW <= width - 12f)
+                {
+                    with.rectTransform.anchorMin = with.rectTransform.anchorMax = with.rectTransform.pivot = Vector2.one;
+                    with.rectTransform.sizeDelta = new Vector2(partnerW * _unit, 20f * _unit);
+                    with.rectTransform.anchoredPosition = new Vector2(-12f * _unit, -5f * _unit);
+                }
+                else
+                {
+                    Discard(with.gameObject);
+                }
+            }
+
+            if (plate != null)
+            {
+                PutLeft(plate, textX, 5f, nameW, RowPlateHeight);
+            }
+            else
+            {
+                PutRow(name.rectTransform, textX, 5f, 10f, 20f);
+                MapManagementLayout.ClipLabel(name);
+            }
+
             var dot = OverlayWidgets.Image(card, "Dot", DutyColor(duty), false, false);
             UiShapes.Round(dot, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * _unit);
-            PutLeft((RectTransform)dot.transform, 40f, 31f, UiMetrics.StatusDot, UiMetrics.StatusDot);
+            PutLeft((RectTransform)dot.transform, textX, 32f, UiMetrics.StatusDot, UiMetrics.StatusDot);
             var meta = UiGlass.Label(card, "Meta", UiType.Label, _unit);
             meta.color = MapHudPalette.InkSecondary;
-            meta.text = RowMeta(asset, duty);
-            PutRow(meta.rectTransform, 40f + UiMetrics.StatusDot + 5f, 26f, 10f, 16f);
+            PutRow(meta.rectTransform, textX + UiMetrics.StatusDot + 5f, 27f, 10f, 16f);
+            if (duty == MapFleetDuty.OnDelivery && TryArrival(delivery, _demo, out var arrival))
+                Count(meta, arrival, DutyCopy(asset, duty));
+            else
+                meta.text = RowMeta(asset, duty);
             MapManagementLayout.ClipLabel(meta);
 
             _rows.Add(card);
@@ -1053,73 +1130,40 @@ namespace LogistiCore.Map
             Put(_detail, x, y, w, h);
             var duty = MapFleetDuties.Of(fleet, asset, road, out var delivery);
 
-            // One action along the bottom: show it on the map (its reported position, else its city).
-            var actionH = 0f;
-            if (asset.HasGps || asset.HasKnownCity)
+            // What it is doing, as a picture over the whole card; the words stand on its darkened left.
+            var picture = FleetPictures.Of(asset.Kind, duty);
+            var window = Scene(_detail, picture, 0f, 0f, w, h, UiMetrics.RadiusCard);
+            _scene = window.GetComponentInChildren<RawImage>();
+            _scenePart = _scene.uvRect;
+            if (picture != _sceneShown || asset.AssetId != _sceneOf)
+                _sceneSince = Time.unscaledTime;
+            _sceneShown = picture;
+            _sceneOf = asset.AssetId;
+            Stretch(window);
+            var words = Mathf.Max(w * WordsShare, Mathf.Min(w, WordsMin));
+            Shade(window, words, h);
+
+            // How far along the road it is: a thin line along the card's foot, from the backend's start and arrival.
+            var hasDelivery = duty == MapFleetDuty.OnDelivery;
+            var hasArrival = TryArrival(delivery, demo, out var arrival) && hasDelivery;
+            if (hasArrival && TryStart(delivery, demo, arrival, out var started))
             {
-                _focus = UiButtons.Secondary(_detail, "FleetShowOnMap", _unit);
-                var face = _focus.GetComponent<UiButtonFace>();
-                _focusLabel = face.Label;
-                _focusLabel.text = Line(OpsContent.FleetShowOnMap);
-                var bw = Mathf.Min(w - DetailPad * 2f, Mathf.Max(150f, _focusLabel.preferredWidth / _unit + 32f));
-                Put((RectTransform)_focus.transform, w - DetailPad - bw, h - DetailPad - UiMetrics.SecondaryHeight, bw, UiMetrics.SecondaryHeight);
-                _focus.onClick.AddListener(() => TryFocusSelected());
-                actionH = UiMetrics.SecondaryHeight + DetailPad + 4f;
+                var track = OverlayWidgets.Image(window, "RoadTrack", MapHudPalette.Well, false, false);
+                track.rectTransform.anchorMin = Vector2.zero;
+                track.rectTransform.anchorMax = new Vector2(1f, 0f);
+                track.rectTransform.pivot = Vector2.zero;
+                track.rectTransform.sizeDelta = new Vector2(0f, RoadLine * _unit);
+                track.rectTransform.anchoredPosition = Vector2.zero;
+                var done = OverlayWidgets.Image(track.transform, "RoadDone", MapHudPalette.Cyan, false, false);
+                _roadDone = done.rectTransform;
+                _roadDone.anchorMin = Vector2.zero;
+                _roadDone.offsetMin = Vector2.zero;
+                _roadDone.offsetMax = Vector2.zero;
+                _roadStart = started;
+                _roadEnd = arrival;
+                ShowRoad();
             }
 
-            // The rest scrolls above it when a short panel cannot hold it.
-            _detailScroll = Node(_detail, "FleetDetailScroll");
-            _detailScroll.anchorMin = Vector2.zero;
-            _detailScroll.anchorMax = Vector2.one;
-            _detailScroll.offsetMin = new Vector2(0f, actionH * _unit);
-            _detailScroll.offsetMax = Vector2.zero;
-            _detailScroll.gameObject.AddComponent<RectMask2D>();
-            var hit = _detailScroll.gameObject.AddComponent<Image>();
-            hit.color = OverlayWidgets.Clear;
-            var content = Node(_detailScroll, "FleetDetailContent");
-            content.anchorMin = new Vector2(0f, 1f);
-            content.anchorMax = new Vector2(1f, 1f);
-            content.pivot = new Vector2(0.5f, 1f);
-            content.sizeDelta = Vector2.zero;
-            _detailScrollRect = _detailScroll.gameObject.AddComponent<ScrollRect>();
-            _detailScrollRect.viewport = _detailScroll;
-            _detailScrollRect.content = content;
-            _detailScrollRect.horizontal = false;
-            _detailScrollRect.movementType = ScrollRect.MovementType.Clamped;
-            _detailScrollRect.scrollSensitivity = 24f;
-
-            // The picture: the kind's icon large in a well (no rendered truck art exists for the interface yet).
-            var well = UiGlass.Badge(content, "Picture", _unit, out _);
-            Put(well, DetailPad, DetailPad, WellWidth, WellHeight);
-            _detailIcon = UiGlass.Icon(well, "Icon", KindIcon(asset.Kind), UiMetrics.IconReward, MapHudPalette.Ink, _unit);
-            ((RectTransform)_detailIcon.transform).anchoredPosition = Vector2.zero;
-
-            var textX = DetailPad + WellWidth + 12f;
-            _detailName = UiGlass.Label(content, "Name", UiType.PanelTitle, _unit);
-            _detailName.text = NameCopy(fleet, asset);
-            Put(_detailName.rectTransform, textX, DetailPad + 4f, Mathf.Max(8f, w - textX - DetailPad), 24f);
-            MapManagementLayout.ClipLabel(_detailName);
-
-            var pill = UiGlass.Badge(content, "Status", _unit, out _);
-            var status = UiGlass.Label(pill, "Text", UiType.BadgeStrong, _unit);
-            status.text = DutyCopy(asset, duty);
-            status.color = duty == MapFleetDuty.OnDelivery ? MapHudPalette.Cyan : duty == MapFleetDuty.Maintenance ? MapHudPalette.Warn : MapHudPalette.Ink;
-            var pillW = Mathf.Min(w - textX - DetailPad, status.preferredWidth / _unit + 26f);
-            var pillH = UiMetrics.BadgeHeight + 4f;
-            Put(pill, textX, DetailPad + 32f, Mathf.Max(8f, pillW), pillH);
-            var dot = OverlayWidgets.Image(pill, "Dot", DutyColor(duty), false, false);
-            UiShapes.Round(dot, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * _unit);
-            Put((RectTransform)dot.transform, 8f, (pillH - UiMetrics.StatusDot) * 0.5f, UiMetrics.StatusDot, UiMetrics.StatusDot);
-            Put(status.rectTransform, 18f, 0f, Mathf.Max(8f, pillW - 20f), pillH);
-            MapManagementLayout.ClipLabel(status);
-            _facts.Add(status.text);
-
-            // Facts, label over value, two columns (one on a narrow detail).
-            var rowTop = DetailPad + WellHeight + 10f;
-            var inner = w - DetailPad * 2f;
-            var twoColumns = inner >= 300f;
-            var colW = twoColumns ? inner * 0.5f : inner;
-            var hasDelivery = duty == MapFleetDuty.OnDelivery;
             var cells = new List<KeyValuePair<string, string>>(4);
             if (asset.Kind == MapFleetKind.Truck)
             {
@@ -1134,46 +1178,278 @@ namespace LogistiCore.Map
 
             cells.Add(Pair(OpsContent.FleetRoute, hasDelivery ? RouteCopy(delivery) : Line(OpsContent.FleetRouteNone)));
             var arrivalIndex = -1;
-            if (hasDelivery && TryArrival(delivery, demo, out var arrival))
+            if (hasArrival)
             {
                 arrivalIndex = cells.Count;
                 cells.Add(Pair(OpsContent.FleetArrival, MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line)));
             }
 
-            var bottom = rowTop;
-            for (var i = 0; i < cells.Count; i++)
+            // One action: show it on the map (its reported position, else its city). It stands under the words, clear of
+            // the picture; a short card has it in the lower right with the words beside it; where neither has room the
+            // words scroll above it.
+            var contentH = DetailPad + FactsTop + cells.Count * FactRow + 4f;
+            var actionTop = h;
+            var actionX = w;
+            var above = true;
+            if (asset.HasGps || asset.HasKnownCity)
             {
-                var column = twoColumns ? i % 2 : 0;
-                var row = twoColumns ? i / 2 : i;
-                var fy = rowTop + row * FactRow;
-                Fact(content, DetailPad + column * colW, fy, colW, cells[i].Key, cells[i].Value, i == arrivalIndex ? MapHudPalette.Cyan : MapHudPalette.Ink);
-                bottom = Mathf.Max(bottom, fy + FactRow);
+                _focus = UiButtons.Secondary(_detail, "FleetShowOnMap", _unit);
+                var face = _focus.GetComponent<UiButtonFace>();
+                _focusLabel = face.Label;
+                _focusLabel.text = Line(OpsContent.FleetShowOnMap);
+                var bw = Mathf.Min(w - DetailPad * 2f, Mathf.Max(150f, _focusLabel.preferredWidth / _unit + 32f));
+                actionTop = h - DetailPad - UiMetrics.SecondaryHeight;
+                above = contentH <= actionTop;
+                actionX = above ? DetailPad : w - DetailPad - bw;
+                Put((RectTransform)_focus.transform, actionX, actionTop, bw, UiMetrics.SecondaryHeight);
+                _focus.onClick.AddListener(() => TryFocusSelected());
             }
 
-            var contentH = bottom + 4f;
+            var beside = !above && contentH <= h && actionX - 8f >= WordsMin;
+            var column = beside ? Mathf.Min(words, actionX - 8f) : above ? words : Mathf.Max(words, w - DetailPad);
+            var viewH = beside ? h : actionTop - (actionTop < h && !above ? 4f : 0f);
+            _detailScroll = Node(_detail, "FleetDetailScroll");
+            Put(_detailScroll, 0f, 0f, column, viewH);
+            _detailScroll.gameObject.AddComponent<RectMask2D>();
+            var hit = _detailScroll.gameObject.AddComponent<Image>();
+            hit.color = OverlayWidgets.Clear;
+            var content = Node(_detailScroll, "FleetDetailContent");
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
             content.sizeDelta = new Vector2(0f, contentH * _unit);
             content.anchoredPosition = Vector2.zero;
-            var viewH = h - actionH;
+            _detailScrollRect = _detailScroll.gameObject.AddComponent<ScrollRect>();
+            _detailScrollRect.viewport = _detailScroll;
+            _detailScrollRect.content = content;
+            _detailScrollRect.horizontal = false;
+            _detailScrollRect.movementType = ScrollRect.MovementType.Clamped;
+            _detailScrollRect.scrollSensitivity = 24f;
             _detailScrollRect.vertical = contentH > viewH + 0.5f;
+
+            _detailName = Title(content, HasPlate(asset), NameCopy(fleet, asset), UiType.PanelTitle, DetailPlateHeight, _unit, out var plate, out var nameW);
+            if (plate != null)
+            {
+                Put(plate, DetailPad, DetailPad, nameW, DetailPlateHeight);
+            }
+            else
+            {
+                Put(_detailName.rectTransform, DetailPad, DetailPad, column - DetailPad, DetailPlateHeight);
+                MapPackWidgets.FitLine(_detailName, UiType.Body.Size, _unit);
+            }
+
+            var pill = UiGlass.Badge(content, "Status", _unit, out _);
+            var status = UiGlass.Label(pill, "Text", UiType.BadgeStrong, _unit);
+            status.text = DutyCopy(asset, duty);
+            status.color = duty == MapFleetDuty.OnDelivery ? MapHudPalette.Cyan : duty == MapFleetDuty.Maintenance ? MapHudPalette.Warn : MapHudPalette.Ink;
+            var pillW = Mathf.Min(column - DetailPad, status.preferredWidth / _unit + 26f);
+            const float pillH = UiMetrics.BadgeHeight + 2f;
+            Put(pill, DetailPad, DetailPad + DetailPlateHeight + 6f, Mathf.Max(8f, pillW), pillH);
+            var dot = OverlayWidgets.Image(pill, "Dot", DutyColor(duty), false, false);
+            UiShapes.Round(dot, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * _unit);
+            Put((RectTransform)dot.transform, 8f, (pillH - UiMetrics.StatusDot) * 0.5f, UiMetrics.StatusDot, UiMetrics.StatusDot);
+            Put(status.rectTransform, 18f, 0f, Mathf.Max(8f, pillW - 20f), pillH);
+            MapManagementLayout.ClipLabel(status);
+            _facts.Add(status.text);
+
+            // The facts, one line each: what it is, then its value; the values start under one another.
+            var labels = new Text[cells.Count];
+            var labelW = 0f;
+            for (var i = 0; i < cells.Count; i++)
+            {
+                labels[i] = UiGlass.Label(content, "FactLabel", UiType.Secondary, _unit);
+                labels[i].color = MapHudPalette.InkSecondary;
+                labels[i].text = Line(cells[i].Key);
+                labelW = Mathf.Max(labelW, MapTextFit.Width(labels[i], labels[i].text) / _unit + 1f);
+            }
+
+            var valueX = DetailPad + labelW + 10f;
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var fy = DetailPad + FactsTop + i * FactRow;
+                Put(labels[i].rectTransform, DetailPad, fy, labelW, FactRow);
+                var value = UiGlass.Label(content, "FactValue", UiType.Body, _unit);
+                value.color = i == arrivalIndex ? MapHudPalette.Cyan : MapHudPalette.Ink;
+                value.text = cells[i].Value;
+                Put(value.rectTransform, valueX, fy, Mathf.Max(8f, column - valueX), FactRow);
+                MapPackWidgets.FitLine(value, UiType.MinPoints, _unit);
+                if (i == arrivalIndex)
+                    Count(value, arrival, null);
+                _facts.Add(labels[i].text + ": " + cells[i].Value);
+            }
+        }
+
+        /// <summary>
+        /// The picture of what an asset is doing in rounded corners: the whole of it in the detail, its middle in a row. A
+        /// list row's picture is drawn from the texture's small copies.
+        /// </summary>
+        RectTransform Scene(RectTransform parent, string picture, float x, float y, float w, float h, float radius)
+        {
+            var window = MapPackWidgets.Window(parent, "Scene", x, y, w, h, radius, MapPackWidgets.Base, _unit);
+            var line = parent.Find("Line");
+            if (line != null)
+                window.SetSiblingIndex(line.GetSiblingIndex());
+            var image = MapPackWidgets.Picture(window, "Picture", FleetPictures.Get(picture), 0f, 0f, w, h, 0.62f, 0.5f, _unit);
+            if (h < SmallPicture)
+                image.uvRect = FleetPictures.Close(picture, w / Mathf.Max(1f, h));
+            else
+                Stretch(image.rectTransform);
+            return window;
+        }
+
+        /// <summary>
+        /// The dark the words stand on: even under them, then lifting to the picture in steps the eye takes as one slope
+        /// (one straight run of alpha looks like an edge, because light adds up in linear space).
+        /// </summary>
+        void Shade(RectTransform window, float words, float h)
+        {
+            var from = words * 0.52f;
+            var step = words * 0.60f / (ShadeSteps.Length - 1);
+            var tone = MapPackWidgets.Base;
+            tone.a = ShadeSteps[0];
+            var under = OverlayWidgets.Image(window, "WordsShade", tone, false, false);
+            Put(under.rectTransform, 0f, 0f, from, h);
+            for (var i = 1; i < ShadeSteps.Length; i++)
+            {
+                var next = tone;
+                next.a = ShadeSteps[i];
+                var melt = OverlayWidgets.Image(window, "EdgeShade", Color.white, false, false);
+                Put(melt.rectTransform, from + step * (i - 1), 0f, step, h);
+                melt.gameObject.AddComponent<UiVerticalGradient>().SetSideways(tone, next);
+                tone = next;
+            }
+        }
+
+        static readonly float[] ShadeSteps = { 0.93f, 0.88f, 0.76f, 0.58f, 0.35f, 0.14f, 0f };
+
+        /// <summary>
+        /// A truck's plate as a plate (light, with the blue strip), any other name as a line of text. Returns the text;
+        /// <paramref name="plate"/> is null for a plain name and <paramref name="width"/> is what it takes, in points.
+        /// </summary>
+        static Text Title(RectTransform parent, bool asPlate, string text, UiTextStyle style, float height, float unit, out RectTransform plate, out float width)
+        {
+            plate = null;
+            if (!asPlate)
+            {
+                var name = UiGlass.Label(parent, "Name", style, unit);
+                name.text = text;
+                width = MapTextFit.Width(name, text) / unit + 1f;
+                return name;
+            }
+
+            var face = OverlayWidgets.Image(parent, "Plate", PlateFace, false, false);
+            UiShapes.Round(face, UiShapes.Fill(), PlateRadius * unit);
+            plate = face.rectTransform;
+            var strip = OverlayWidgets.Image(plate, "Strip", PlateStrip, false, false);
+            UiShapes.Round(strip, UiShapes.Fill(), PlateRadius * unit * 0.7f);
+            var stripW = height * 0.30f;
+            MapPackWidgets.Put(strip.rectTransform, 1.5f, 1.5f, stripW, height - 3f, unit);
+            var label = UiGlass.Label(plate, "Name", style, unit);
+            label.color = PlateInk;
+            label.text = text;
+            var textW = MapTextFit.Width(label, text) / unit + 1f;
+            var gap = height * 0.24f;
+            width = 1.5f + stripW + gap + textW + gap + 1f;
+            MapPackWidgets.Put(label.rectTransform, 1.5f + stripW + gap, 0f, textW, height, unit);
+            return label;
+        }
+
+        static bool HasPlate(MapFleetAsset asset)
+        {
+            return asset.Kind == MapFleetKind.Truck && !string.IsNullOrEmpty(asset.Plate);
+        }
+
+        /// <summary>The driver of a truck, the truck of a driver or trailer, when they share an assignment.</summary>
+        static string PartnerOf(MapFleetSnapshot fleet, MapFleetAsset asset)
+        {
+            var kind = asset.Kind == MapFleetKind.Truck ? MapFleetKind.Driver : MapFleetKind.Truck;
+            return MapFleetDuties.TryPartner(fleet, asset, kind, out var partner) ? NameCopy(fleet, partner) : "";
+        }
+
+        // ---------------------------------------------------------------- What moves while the screen stands
+
+        struct Counted
+        {
+            public Text Label;
+            public System.DateTime Arrival;
+
+            /// <summary>A row's duty ("On delivery · 12 min"); null: the detail's line with the clock time.</summary>
+            public string Duty;
+            public long Shown;
+        }
+
+        /// <summary>A line that counts down to an arrival: written now and again whenever its minutes change.</summary>
+        void Count(Text label, System.DateTime arrival, string duty)
+        {
+            var counted = new Counted { Label = label, Arrival = arrival, Duty = duty };
+            counted.Shown = MapCountdownCopy.Bucket(ClientServerClock.Until(arrival));
+            if (duty != null)
+                label.text = CountedCopy(counted);
+            _counted.Add(counted);
+        }
+
+        static string CountedCopy(Counted counted)
+        {
+            var culture = LocaleService.CurrentCulture;
+            if (counted.Duty == null)
+                return MapCountdownCopy.ArrivalWithClock(counted.Arrival, culture, Line);
+            var remaining = ClientServerClock.Until(counted.Arrival);
+            var left = MapCountdownCopy.Short(remaining, culture, Line);
+            return counted.Duty + " \u00b7 " + (left.Length > 0 ? left : MapCountdownCopy.Arrival(remaining, culture, Line));
+        }
+
+        /// <summary>Once a second: the countdowns whose minute changed and the road's line. Nothing is written otherwise.</summary>
+        void Tick()
+        {
+            for (var i = 0; i < _counted.Count; i++)
+            {
+                var counted = _counted[i];
+                if (counted.Label == null)
+                    continue;
+                var now = MapCountdownCopy.Bucket(ClientServerClock.Until(counted.Arrival));
+                if (now == counted.Shown)
+                    continue;
+                counted.Shown = now;
+                counted.Label.text = CountedCopy(counted);
+                _counted[i] = counted;
+            }
+
+            ShowRoad();
+        }
+
+        void ShowRoad()
+        {
+            if (_roadDone == null)
+                return;
+            var share = MapRouteLayer.ScheduleShare(ClientServerClock.UtcNow.Ticks, _roadStart.Ticks, _roadEnd.Ticks, null, null, 0);
+            _roadDone.anchorMax = new Vector2(share, 1f);
+        }
+
+        /// <summary>When the drive began, as the backend has it; the demo's delivery is a little past half way.</summary>
+        static bool TryStart(MapRoadDeliveryItem delivery, bool demo, System.DateTime arrival, out System.DateTime start)
+        {
+            if (MapCountdownCopy.TryUtc(delivery.StartedAt, out start) && start < arrival)
+                return true;
+            start = arrival.AddMinutes(-28d);
+            return demo;
+        }
+
+        /// <summary>A newly opened picture settles: it starts a little closer and eases out (still with effects off).</summary>
+        void Settle()
+        {
+            if (_scene == null || _sceneSince < 0f)
+                return;
+            var t = (_effects ??= new FacilityEffectsSettings()).Current == FacilityEffectsQuality.Low ? 1f : Mathf.Clamp01((Time.unscaledTime - _sceneSince) / 0.45f);
+            var closer = 0.06f * (1f - t) * (1f - t) * (1f - t);
+            var part = _scenePart;
+            _scene.uvRect = new Rect(part.x + part.width * closer * 0.62f, part.y + part.height * closer * 0.5f, part.width * (1f - closer), part.height * (1f - closer));
+            if (t >= 1f)
+                _sceneSince = -1f;
         }
 
         static KeyValuePair<string, string> Pair(string key, string value)
         {
             return new KeyValuePair<string, string>(key, value);
-        }
-
-        void Fact(RectTransform parent, float x, float y, float w, string labelKey, string value, Color ink)
-        {
-            var label = UiGlass.Label(parent, "FactLabel", UiType.Label, _unit);
-            label.text = Line(labelKey);
-            Put(label.rectTransform, x, y, Mathf.Max(8f, w - 8f), 15f);
-            MapManagementLayout.ClipLabel(label);
-            var text = UiGlass.Label(parent, "FactValue", UiType.Body, _unit);
-            text.text = value;
-            text.color = ink;
-            Put(text.rectTransform, x, y + 16f, Mathf.Max(8f, w - 8f), 19f);
-            MapManagementLayout.ClipLabel(text);
-            _facts.Add(Line(labelKey) + ": " + value);
         }
 
         bool TryArrival(MapRoadDeliveryItem delivery, bool demo, out System.DateTime utc)
@@ -1472,15 +1748,13 @@ namespace LogistiCore.Map
             var card = UiGlass.Card(rows, "ShopOffer", _unit, out _);
             Put(card, 0f, y, w, h);
             const float pad = 10f;
-            var well = UiGlass.Badge(card, "Picture", _unit, out _);
             // A 16:9 screen's panel is narrow: the picture and the button give their width to the name and the price.
             var narrow = w < NarrowShopRow;
-            var wellW = Mathf.Min(narrow ? 54f : 76f, h * 1.4f);
-            Put(well, pad, pad * 0.8f, wellW, h - pad * 1.6f);
-            OfferIcons(well, offer, h - pad * 1.6f, wellW);
+            var wellW = narrow ? 62f : Mathf.Min(w * 0.2f, h * 1.9f);
+            OfferPicture(card, offer, pad * 0.6f, pad * 0.6f, wellW, h - pad * 1.2f, 0f, UiMetrics.RadiusBadge, default);
 
             var gap = narrow ? 8f : 12f;
-            var textX = pad + wellW + gap;
+            var textX = pad * 0.6f + wellW + gap;
             var actionW = Mathf.Min(ShopButtonWidth, w * (narrow ? 0.32f : 0.36f));
             var textW = Mathf.Max(8f, w - textX - actionW - pad - gap);
             var hasReason = !offer.LevelLocked && ReasonKey(offer).Length > 0;
@@ -1501,24 +1775,46 @@ namespace LogistiCore.Map
             OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW, stacked ? new Rect(textX, top + 38f, textW, 16f) : default);
         }
 
-        void OfferIcons(RectTransform well, MapShopOffer offer, float h, float width)
+        /// <summary>
+        /// What is sold: the truck standing in the yard with its driver's card over it, or either alone. With a
+        /// <paramref name="band"/> the picture is that high and melts into <paramref name="ground"/>, the window's own colour.
+        /// </summary>
+        void OfferPicture(RectTransform parent, MapShopOffer offer, float x, float y, float w, float h, float band, float radius, Color ground)
         {
-            var size = Mathf.Min(UiMetrics.IconReward, h - 14f);
-            if (offer.WithDriver)
-                size = Mathf.Min(size, (width - 4f) / 2.15f);
-            if (offer.WithDriver)
+            var window = Scene(parent, OfferScene(offer), x, y, w, h, radius);
+            var picture = window.GetComponentInChildren<RawImage>();
+            if (offer.LevelLocked)
+                picture.color = new Color(0.42f, 0.46f, 0.52f, 1f);
+            var high = h;
+            if (band > 0f)
             {
-                var truck = UiGlass.Icon(well, "Truck", UiIcons.Truck, size, MapHudPalette.Ink, _unit);
-                ((RectTransform)truck.transform).anchoredPosition = new Vector2(-size * 0.55f * _unit, 0f);
-                var plus = UiGlass.Icon(well, "Plus", UiIcons.Add, UiMetrics.IconInline, MapHudPalette.InkMuted, _unit);
-                ((RectTransform)plus.transform).anchoredPosition = new Vector2(size * 0.1f * _unit, 0f);
-                var driver = UiGlass.Icon(well, "Driver", UiIcons.Staff, size * 0.75f, MapHudPalette.Ink, _unit);
-                ((RectTransform)driver.transform).anchoredPosition = new Vector2(size * 0.7f * _unit, 0f);
-                return;
+                high = band;
+                window.GetComponent<Image>().color = ground;
+                picture.uvRect = BandPart(w / band);
+                Put(picture.rectTransform, 0f, 0f, w, band);
+                MapPackWidgets.Fade(window, ground, 0f, band - 28f, w, 28.5f, _unit);
             }
 
-            var icon = UiGlass.Icon(well, "Icon", KindIcon(offer.Kind), size, offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink, _unit);
-            ((RectTransform)icon.transform).anchoredPosition = Vector2.zero;
+            if (!offer.WithDriver)
+                return;
+            // It hangs into the picture from its upper right.
+            var size = high * 0.66f;
+            var driver = OverlayWidgets.Image(window, "Driver", offer.LevelLocked ? picture.color : Color.white, false, false);
+            driver.sprite = CompanyPictures.Get(CompanyPictures.Driver);
+            driver.preserveAspect = true;
+            Put(driver.rectTransform, w - size * (band > 0f ? 1.1f : 0.92f), -size * 0.05f, size, size);
+        }
+
+        /// <summary>The whole width of a scene, and as much of its height as a band <paramref name="shape"/> times as wide as high shows.</summary>
+        static Rect BandPart(float shape)
+        {
+            var tall = Mathf.Min(1f, FleetPictures.Width / (shape * FleetPictures.Height));
+            return new Rect(0f, Mathf.Clamp01(0.53f - tall * 0.5f), 1f, tall);
+        }
+
+        static string OfferScene(MapShopOffer offer)
+        {
+            return FleetPictures.Of(offer.WithDriver ? MapFleetKind.Truck : offer.Kind, MapFleetDuty.Idle);
         }
 
         /// <summary>
@@ -1606,6 +1902,7 @@ namespace LogistiCore.Map
 
             const float w = 340f;
             const float pad = 16f;
+            const float band = 108f;
             var body = UiGlass.Label(_confirm, "Body", UiType.Body, _unit);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
@@ -1615,19 +1912,21 @@ namespace LogistiCore.Map
                 body.color = MapHudPalette.Warn;
             ((RectTransform)body.transform).sizeDelta = new Vector2((w - pad * 2f) * _unit, 100f * _unit);
             var bodyH = Mathf.Max(UiType.Body.Line, body.preferredHeight / _unit) + 2f;
-            // Title, the sentence, then the buttons close under it (owner, round 2: a tighter gap).
-            var h = pad + 24f + 6f + bodyH + 14f + UiMetrics.PrimaryHeight + pad;
+            // What is bought, the title, the sentence, then the buttons close under it (owner, round 2: a tighter gap).
+            const float titleY = band + 6f;
+            var h = titleY + 24f + 6f + bodyH + 14f + UiMetrics.PrimaryHeight + pad;
             var hostW = host.rect.width / _unit;
             var hostH = host.rect.height / _unit;
             var window = UiGlass.Panel(_confirm, "Window", _unit, out var fill);
             fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
             Put(window, (hostW - w) * 0.5f, (hostH - h) * 0.5f, w, h);
             body.transform.SetParent(window, false);
-            Put(body.rectTransform, pad, pad + 30f, w - pad * 2f, bodyH);
+            Put(body.rectTransform, pad, titleY + 30f, w - pad * 2f, bodyH);
+            OfferPicture(window, offer, 1f, 1f, w - 2f, h - 2f, band, UiMetrics.RadiusPanel - 1f, fill.color);
 
             var title = UiGlass.Label(window, "Title", UiType.PanelTitle, _unit);
             title.text = Line(OpsContent.ShopConfirmTitle);
-            Put(title.rectTransform, pad, pad, w - pad * 2f, 24f);
+            Put(title.rectTransform, pad, titleY, w - pad * 2f, 24f);
 
             var bw = (w - pad * 2f - 10f) * 0.5f;
             var buttonsY = h - pad - UiMetrics.PrimaryHeight;
@@ -1680,30 +1979,37 @@ namespace LogistiCore.Map
             _receipt = Overlay("ShopReceipt", out var host);
             const float w = 340f;
             const float pad = 16f;
-            const float card = 56f;
-            var cards = receipt.WithTruck ? 2 : 1;
-            var h = pad + 44f + 10f + 24f + 12f + cards * (card + 6f) + 8f + UiMetrics.PrimaryHeight + pad;
+            const float gap = 10f;
+            const float card = 142f;
+            const float cardY = pad + 24f + 12f;
+            const float h = cardY + card + 14f + UiMetrics.PrimaryHeight + pad;
             var window = UiGlass.Panel(_receipt, "Window", _unit, out var fill);
             fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
             Put(window, (host.rect.width / _unit - w) * 0.5f, (host.rect.height / _unit - h) * 0.5f, w, h);
 
-            var badge = UiGlass.Badge(window, "Mark", _unit, out _);
-            Put(badge, (w - 44f) * 0.5f, pad, 44f, 44f);
-            var mark = UiGlass.Icon(badge, "Icon", UiIcons.Check, UiMetrics.IconTitle, MapHudPalette.Cyan, _unit);
-            ((RectTransform)mark.transform).anchoredPosition = Vector2.zero;
+            // The check mark and the title as one line in the middle.
             var title = UiGlass.Label(window, "Title", UiType.PanelTitle, _unit);
-            title.alignment = TextAnchor.MiddleCenter;
             title.text = Line(receipt.WithTruck ? OpsContent.ShopBoughtTruck : OpsContent.ShopBoughtDriver);
-            Put(title.rectTransform, pad, pad + 54f, w - pad * 2f, 24f);
+            const float sign = UiMetrics.IconTitle + 8f;
+            var most = w - pad * 2f - sign;
+            Put(title.rectTransform, pad, pad, most, 24f);
+            MapPackWidgets.FitLine(title, UiType.Body.Size, _unit);
+            var titleW = Mathf.Min(most, MapTextFit.Width(title, title.text) / _unit + 1f);
+            var titleX = (w - titleW - sign) * 0.5f;
+            var mark = UiGlass.Icon(window, "Mark", UiIcons.Check, UiMetrics.IconTitle, MapHudPalette.Cyan, _unit);
+            Put((RectTransform)mark.transform, titleX, pad + (24f - UiMetrics.IconTitle) * 0.5f, UiMetrics.IconTitle, UiMetrics.IconTitle);
+            Put(title.rectTransform, titleX + sign, pad, titleW, 24f);
 
-            var y = pad + 90f;
+            // What came: the new truck under its plate, the new driver's seat under the name.
+            var x = pad;
+            var cardW = receipt.WithTruck ? (w - pad * 2f - gap) * 0.5f : w - pad * 2f;
             if (receipt.WithTruck)
             {
-                ReceiptRow(window, y, w - pad * 2f, card, UiIcons.Truck, OpsContent.FleetKindTruck, receipt.Plate);
-                y += card + 6f;
+                ReceiptCard(window, x, cardY, cardW, card, FleetPictures.Parked, OpsContent.FleetKindTruck, receipt.Plate, true);
+                x += cardW + gap;
             }
 
-            ReceiptRow(window, y, w - pad * 2f, card, UiIcons.Staff, OpsContent.FleetKindDriver, receipt.DriverName);
+            ReceiptCard(window, x, cardY, cardW, card, FleetPictures.SeatYard, OpsContent.FleetKindDriver, receipt.DriverName, false);
 
             var bw = (w - pad * 2f - 10f) * 0.5f;
             var buttonsY = h - pad - UiMetrics.PrimaryHeight;
@@ -1717,20 +2023,28 @@ namespace LogistiCore.Map
             Put((RectTransform)job.transform, pad + bw + 10f, buttonsY, bw, UiMetrics.PrimaryHeight);
         }
 
-        void ReceiptRow(RectTransform window, float y, float w, float h, string icon, string labelKey, string value)
+        void ReceiptCard(RectTransform window, float x, float y, float w, float h, string picture, string labelKey, string value, bool truck)
         {
-            var row = UiGlass.Card(window, "Row", _unit, out _);
-            Put(row, 16f, y, w, h);
-            var image = UiGlass.Icon(row, "Icon", icon, UiMetrics.IconTitle, MapHudPalette.InkSecondary, _unit);
-            Put((RectTransform)image.transform, 14f, (h - UiMetrics.IconTitle) * 0.5f, UiMetrics.IconTitle, UiMetrics.IconTitle);
-            var x = 14f + UiMetrics.IconTitle + 12f;
-            var label = UiGlass.Label(row, "Label", UiType.Secondary, _unit);
+            const float inset = 4f;
+            const float pictureH = 78f;
+            var card = UiGlass.Card(window, "Card", _unit, out _);
+            Put(card, x, y, w, h);
+            Scene(card, picture, inset, inset, w - inset * 2f, pictureH, UiMetrics.RadiusCard - inset * 0.5f);
+            var label = UiGlass.Label(card, "Label", UiType.Label, _unit);
+            label.color = MapHudPalette.InkSecondary;
             label.text = Line(labelKey);
-            Put(label.rectTransform, x, h * 0.5f - 20f, w - x - 10f, 18f);
-            var text = UiGlass.Label(row, "Value", UiType.CardTitleStrong, _unit);
+            Put(label.rectTransform, 12f, inset + pictureH + 6f, w - 24f, 16f);
             // A fleet that could not be read leaves the name out; nothing is made up.
-            text.text = value.Length > 0 ? value : "\u2013";
-            Put(text.rectTransform, x, h * 0.5f - 1f, w - x - 10f, 20f);
+            var name = Title(card, truck && value.Length > 0, value.Length > 0 ? value : "\u2013", UiType.CardTitleStrong, RowPlateHeight + 2f, _unit, out var plate, out var nameW);
+            const float nameY = inset + pictureH + 25f;
+            if (plate != null)
+            {
+                Put(plate, 12f, nameY, nameW, RowPlateHeight + 2f);
+                return;
+            }
+
+            Put(name.rectTransform, 12f, nameY, w - 24f, RowPlateHeight + 2f);
+            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
         }
 
         string ConfirmCopy(MapShopOffer offer)

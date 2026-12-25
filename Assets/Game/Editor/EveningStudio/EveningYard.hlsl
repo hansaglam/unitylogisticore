@@ -1,7 +1,8 @@
 // The company's own depot at dusk (the Company screen): a long hall with four docks under a canopy, the board that carries
 // the company's name, an office with its lights on, a wet yard and our trucks backed up to the docks.
 // Depot space: the front stands at z = 0 and looks towards -z, the first dock at x = 0, the yard at y = 0.
-// _HouseAt: where the depot stands; _HouseB: how many trucks are in, the docks' spacing.
+// _HouseAt: where the depot stands, w: which part of the truck stands there (Truck's _half), 10 more with its lamps off;
+// _HouseB: how many trucks are in, the docks' spacing.
 
 // Included twice: first the shapes, then (YARD_SURFACES) what they are made of.
 #ifndef YARD_SURFACES
@@ -20,10 +21,38 @@
 #define M_NAVY 131
 #define M_PLINTH 132
 #define M_LAWN 133
+#define M_CONE 134
+#define M_TOOLS 135
 
 #define DOCKS 4
 
+int YardPart() { return (int)(_HouseAt.w + 0.5) % 10; }
+
 float DockAt(float x) { return x - _HouseB.y * clamp(round(x / _HouseB.y), 0.0, DOCKS - 1.0); }
+
+// A truck in for service (_HouseAt.w 4): cones round it, the red tool chest and a lamp on a stand. Truck space.
+float2 Service(float3 t)
+{
+    float2 r = float2(Box(t - float3(1.0, 1.4, 1.2), float3(3.6, 1.6, 3.4), 0.0), M_CONE);
+    if (r.x > 0.6)
+        return r;
+    r.x = 1e3;
+    [loop] for (int i = 0; i < 3; i++)
+    {
+        float3 c = t - (i == 0 ? float3(-1.9, 0, 3.0) : i == 1 ? float3(1.0, 0, 3.6) : float3(3.4, 0, 2.6));
+        float cone = max((length(c.xz) - 0.175 + 0.225 * c.y) * 0.95, max(c.y - 0.70, -c.y));
+        r = Nearer(r, float2(min(cone, Box(c - float3(0, 0.025, 0), float3(0.23, 0.025, 0.23), 0.02)), M_CONE));
+    }
+
+    float3 b = t - float3(2.35, 0.0, 0.10);
+    b.xz = Rot(b.xz, -0.5);
+    float chest = Box(b - float3(0, 0.56, 0), float3(0.42, 0.42, 0.26), 0.03);
+    chest += 0.010 * smoothstep(0.014, 0.006, abs(frac(b.y / 0.17) - 0.5) * 0.17);
+    r = Nearer(r, float2(chest, M_TOOLS));
+    r = Nearer(r, float2(Box(float3(abs(b.x) - 0.34, b.y - 0.07, abs(b.z) - 0.18), float3(0.03, 0.07, 0.07), 0.02), M_PLASTIC));
+    r = Nearer(r, float2(Capsule(b, float3(-0.16, 1.02, 0.02), float3(0.18, 1.02, -0.06), 0.022), M_CHROME));
+    return r;
+}
 
 // The trucks stand side by side: any point in the space of the truck next to it.
 float3 YardTruck(float3 t)
@@ -136,7 +165,10 @@ float2 YardAt(float3 p)
     {
         float3 t = p - _TruckAt.xyz;
         t.xz = Rot(t.xz, _TruckAt.w);
+        _half = YardPart();
         r = Nearer(r, Truck(YardTruck(t)));
+        if (_half == 4)
+            r = Nearer(r, Service(t));
     }
 
     [loop] for (int k = 0; k < _Posts; k++)
@@ -190,6 +222,24 @@ bool YardSurface(float3 p, float3 n, int id, inout Surface s)
         s.albedo *= lerp(1.0, 0.62, wet);
         return true;
     }
+
+    if (_HouseAt.w > 9.5 && (id == M_HEADLAMP || id == M_AMBER || id == M_TAIL))
+    {
+        s.albedo = id == M_HEADLAMP ? 0.55 : id == M_AMBER ? float3(0.45, 0.17, 0.02) : float3(0.30, 0.02, 0.012);
+        s.rough = 0.12;
+        s.f0 = 0.08;
+        return true;
+    }
+
+    if (id == M_CONE)
+    {
+        float up = p.y;
+        s.albedo = abs(up - 0.40) < 0.075 ? 0.62 : up < 0.05 ? float3(0.030, 0.030, 0.032) : float3(0.62, 0.135, 0.018);
+        s.rough = 0.55;
+        return true;
+    }
+
+    if (id == M_TOOLS) { s.albedo = p.y > 0.95 ? 0.03 : float3(0.36, 0.030, 0.022); s.rough = 0.3; return true; }
 
     if (id == M_LAWN)
     {

@@ -1,0 +1,76 @@
+using UnityEngine;
+
+namespace LogistiCore.Map
+{
+    /// <summary>
+    /// The Fleet screen's pictures, one for each thing a truck, a driver or a trailer can be doing (our own drawings,
+    /// <c>EveningFleet</c>): the truck on the road, at a lit dock, parked, in for service with its cab tipped; the driver's
+    /// own view of the road or of the depot; a trailer on its legs. What matters stands on the right, words go on the left.
+    /// </summary>
+    public static class FleetPictures
+    {
+        public const int Width = 1200;
+        public const int Height = 600;
+        public const string Folder = "FleetPictures/";
+
+        public const string Road = "road";
+        public const string Dock = "dock";
+        public const string Parked = "parked";
+        public const string Service = "service";
+        public const string Trailer = "trailer";
+        public const string SeatRoad = "seat_road";
+        public const string SeatYard = "seat_yard";
+
+        public static readonly string[] All = { Road, Dock, Parked, Service, Trailer, SeatRoad, SeatYard };
+
+        /// <summary>The picture of what the asset is doing.</summary>
+        public static string Of(MapFleetKind kind, MapFleetDuty duty)
+        {
+            var driving = duty == MapFleetDuty.OnDelivery;
+            if (kind == MapFleetKind.Driver)
+                return driving ? SeatRoad : SeatYard;
+            if (driving)
+                return Road;
+            if (kind == MapFleetKind.Trailer)
+                return Trailer;
+            return duty == MapFleetDuty.Active ? Dock : duty == MapFleetDuty.Maintenance ? Service : Parked;
+        }
+
+        public static Texture2D Get(string picture)
+        {
+            return Resources.Load<Texture2D>(Folder + picture);
+        }
+
+        /// <summary>
+        /// The part a small picture shows, 0–1 from the lower left: the cab and the trailer's front, or the wheel with the
+        /// screen beside it. Its shape is <paramref name="shape"/> (width over height).
+        /// </summary>
+        public static Rect Close(string picture, float shape)
+        {
+            var middle = Middle(picture, out var high);
+            var wide = high * shape * Height / Width;
+            return new Rect(Mathf.Clamp(middle.x - wide * 0.5f, 0f, 1f - wide), Mathf.Clamp(middle.y - high * 0.5f, 0f, 1f - high), wide, high);
+        }
+
+        static Vector2 Middle(string picture, out float high)
+        {
+            high = 0.62f;
+            switch (picture)
+            {
+                case Road:
+                    return new Vector2(0.72f, 0.37f);
+                case Dock:
+                    return new Vector2(0.74f, 0.40f);
+                case Parked:
+                    return new Vector2(0.62f, 0.53f);
+                case Service:
+                    return new Vector2(0.62f, 0.48f);
+                case Trailer:
+                    return new Vector2(0.68f, 0.52f);
+                default:
+                    high = 0.74f;
+                    return new Vector2(0.72f, 0.48f);
+            }
+        }
+    }
+}

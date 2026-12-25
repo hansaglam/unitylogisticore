@@ -46,7 +46,13 @@ namespace LogistiCore.EditorTools
             Token,
 
             /// <summary>The company's own depot with its trucks at the docks: the Company screen's picture.</summary>
-            Yard
+            Yard,
+
+            /// <summary>The road over the steppe from the driver's seat.</summary>
+            CabinRoad,
+
+            /// <summary>The depot from the driver's seat of a truck standing in its yard.</summary>
+            CabinYard
         }
 
         public enum PlantKind

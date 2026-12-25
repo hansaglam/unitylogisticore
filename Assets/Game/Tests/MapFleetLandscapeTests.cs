@@ -236,7 +236,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(ids[i], view.SelectedId);
                 Assert.IsTrue(view.DetailVisible, ids[i]);
                 Assert.AreEqual(duties[i], view.SelectedDuty, ids[i]);
-                Assert.IsTrue(view.DetailIconVisible, ids[i]);
+                Assert.IsTrue(view.DetailPictureVisible, ids[i]);
                 Assert.IsFalse(string.IsNullOrEmpty(view.DetailName), ids[i]);
                 Assert.IsFalse(string.IsNullOrEmpty(view.FollowText), ids[i]);
                 Assert.IsFalse(view.AssignVisible, ids[i] + " no held driver assignment button");

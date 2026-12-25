@@ -217,6 +217,15 @@ namespace LogistiCore.EditorTools
             return shot;
         }
 
+        /// <summary>The same road without what the pack is known by: wheat, poplars and Erciyes (the Fleet screen's road).</summary>
+        internal static EveningStudio.Shot Steppe(int scale, int samples)
+        {
+            var shot = Anatolia(scale, samples);
+            shot.Things.Clear();
+            shot.Lamps.RemoveAll(lamp => lamp.Size == LanternSize);
+            return shot;
+        }
+
         /// <summary>What all three roads share: the eye, the lens and the evening's light.</summary>
         static EveningStudio.Shot Coast(EveningStudio.Scene scene, int scale, int samples)
         {
@@ -259,7 +268,7 @@ namespace LogistiCore.EditorTools
             shot.Lamps.Add(new EveningStudio.Lamp { At = new Vector3(10.5f, 7.5f, 15f), Aim = new Vector3(-0.66f, -0.36f, 0.66f), Color = new Color(1f, 0.60f, 0.30f), Strength = 460f, Full = 0.94f, End = 0.80f, Size = 0.35f });
         }
 
-        static void StreetLamps(EveningStudio.Shot shot, params float[] along)
+        internal static void StreetLamps(EveningStudio.Shot shot, params float[] along)
         {
             foreach (var s in along)
             {
@@ -293,9 +302,11 @@ namespace LogistiCore.EditorTools
             shot.Things.Add(new EveningStudio.Thing { Kind = kind, At = at, Size = size });
         }
 
+        const float LanternSize = 0.3f;
+
         static void Lantern(EveningStudio.Shot shot, float x, float z, float up, float strength)
         {
-            shot.Lamps.Add(new EveningStudio.Lamp { At = new Vector3(x, Slope(shot, x, z) + up, z), Aim = Vector3.down, Color = new Color(1f, 0.55f, 0.22f), Strength = strength, Full = 0f, End = -1f, Size = 0.3f });
+            shot.Lamps.Add(new EveningStudio.Lamp { At = new Vector3(x, Slope(shot, x, z) + up, z), Aim = Vector3.down, Color = new Color(1f, 0.55f, 0.22f), Strength = strength, Full = 0f, End = -1f, Size = LanternSize });
         }
 
         static void Bloom(EveningStudio.Shot shot, float x, float y, float z, float height, float radius, float seed, float petals)

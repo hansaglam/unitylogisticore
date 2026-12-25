@@ -217,18 +217,39 @@ float CabPlan(float2 xz, float half_, float back, float front, float r)
     return Rect(xz - c, float2(half_, (front - back) * 0.5), r);
 }
 
-// Which of the truck's two halves is drawn: 0 both, 1 the cab, 2 the trailer with the chassis under it (the map turns
-// the two separately).
+// Which part of the truck is drawn: 0 all of it, 1 the cab, 2 the trailer with the chassis under it (the map turns the two
+// separately), 3 a trailer standing on its own legs, 4 all of it with the cab tipped forward over the engine.
 static int _half = 0;
+
+#define TIP 0.86
+
+// A point where it would be with the cab down again.
+float3 CabDown(float3 p)
+{
+    float s, c;
+    sincos(TIP, s, c);
+    float2 v = p.yz - float2(0.95, 0.02);
+    return float3(p.x, 0.95 + c * v.x + s * v.y, 0.02 - s * v.x + c * v.y);
+}
 
 float2 Truck(float3 p)
 {
-    float bound = Box(p - float3(0, 2.0, TRUCK_REAR * 0.5), float3(1.8, 2.1, 7.5), 0.0);
+    float bound = _half == 4 ? Box(p - float3(0, 2.3, -5.6), float3(1.8, 2.7, 9.3), 0.0) : Box(p - float3(0, 2.0, TRUCK_REAR * 0.5), float3(1.8, 2.1, 7.5), 0.0);
     if (bound > 0.8)
         return float2(bound, M_PAINT);
 
+    float2 r = float2(1e3, M_PAINT);
     float3 q = float3(abs(p.x), p.y, p.z);
-    float side = sign(p.x);
+    if (_half != 3)
+    {
+    // The bumper and the lamps stay with the frame when the cab is tipped.
+    float3 b = p;
+    float3 u = q;
+    if (_half == 4)
+    {
+        p = CabDown(p);
+        q = float3(abs(p.x), p.y, p.z);
+    }
 
     // --- Cab shell: a rounded plan, a raked windscreen, a high roof with a wind deflector. ---
     float shell = Extrude(CabPlan(p.xz, 1.235, -2.34, 0.0, 0.26), p.y - 1.98, 1.42, 0.10);
@@ -239,15 +260,15 @@ float2 Truck(float3 p)
     float cab = Smin(shell, roof, 0.16);
 
     // Below the belt the front stands a little proud: the bumper, with a dark chin.
-    float bumper = Extrude(CabPlan(p.xz, 1.262, -0.86, 0.075, 0.24), p.y - 0.72, 0.36, 0.07);
-    float chin = Extrude(CabPlan(p.xz, 1.22, -0.8, 0.02, 0.24), p.y - 0.36, 0.13, 0.05);
+    float bumper = Extrude(CabPlan(b.xz, 1.262, -0.86, 0.075, 0.24), b.y - 0.72, 0.36, 0.07);
+    float chin = Extrude(CabPlan(b.xz, 1.22, -0.8, 0.02, 0.24), b.y - 0.36, 0.13, 0.05);
 
     // Wheel arch and the steps up to the door.
     float arch = CylinderX(p - float3(0, 0.52, TRUCK_FRONT_AXLE), 0.70, 3.0, 0.02);
     arch = max(arch, 0.62 - q.x);
     cab = Smax(cab, -arch, 0.03);
     cab = Smax(cab, -(p.y - 0.62), 0.05);
-    bumper = Smax(bumper, -arch, 0.03);
+    bumper = Smax(bumper, -max(CylinderX(b - float3(0, 0.52, TRUCK_FRONT_AXLE), 0.70, 3.0, 0.02), 0.62 - u.x), 0.03);
     float step_ = min(Box(q - float3(1.24, 0.62, -0.57), float3(0.16, 0.10, 0.19), 0.03), Box(q - float3(1.24, 0.98, -0.60), float3(0.13, 0.10, 0.20), 0.03));
     bumper = max(bumper, -step_);
     cab = max(cab, -step_);
@@ -257,12 +278,12 @@ float2 Truck(float3 p)
     float field = Rect(p.xy - float2(0, 1.42), float2(0.86, 0.40), 0.09);
     float sunk = max(field, abs(slope) - 0.075);
     cab = Smax(cab, -sunk, 0.015);
-    float lower = max(Rect(p.xy - float2(0, 0.66), float2(0.62, 0.17), 0.06), abs(p.z - 0.05) - 0.07);
+    float lower = max(Rect(b.xy - float2(0, 0.66), float2(0.62, 0.17), 0.06), abs(b.z - 0.05) - 0.07);
     bumper = Smax(bumper, -lower, 0.015);
     float row = (frac((p.y - 1.42) / 0.135 + 0.5) - 0.5) * 0.135;
     float slat = max(Rect(float2(row, p.z + 0.05), float2(0.036, 0.045), 0.02), field + 0.015);
-    float row2 = (frac((p.y - 0.66) / 0.11 + 0.5) - 0.5) * 0.11;
-    slat = min(slat, max(Rect(float2(row2, p.z - 0.02), float2(0.02, 0.03), 0.012), Rect(p.xy - float2(0, 0.66), float2(0.62, 0.17), 0.06) + 0.01));
+    float row2 = (frac((b.y - 0.66) / 0.11 + 0.5) - 0.5) * 0.11;
+    slat = min(slat, max(Rect(float2(row2, b.z - 0.02), float2(0.02, 0.03), 0.012), Rect(b.xy - float2(0, 0.66), float2(0.62, 0.17), 0.06) + 0.01));
     float back = Box(p - float3(0, 1.2, -0.13), float3(0.95, 0.75, 0.05), 0.01);
 
     // Panel gaps: the door, the front flap, the bumper.
@@ -273,7 +294,7 @@ float2 Truck(float3 p)
     gaps = min(gaps, max(abs(flap) - 0.009, -0.35 - p.z));
     cab = max(cab, -max(gaps, -cab - 0.022));
 
-    float2 r = float2(cab, M_PAINT);
+    r = float2(cab, M_PAINT);
     r = Nearer(r, float2(bumper, M_PAINT));
     r = Nearer(r, float2(chin, M_PLASTIC));
     r = Nearer(r, float2(slat, M_PLASTIC));
@@ -282,16 +303,16 @@ float2 Truck(float3 p)
     r = Nearer(r, float2(Box(p - float3(0, 1.865, 0.005), float3(0.80, 0.014, 0.012), 0.008), M_CYAN));
 
     // Headlamps: a dark housing let into the bumper's corner, two lenses and a daylight strip.
-    float3 h = q - float3(0.985, 0.84, 0.0);
+    float3 h = u - float3(0.985, 0.84, 0.0);
     h.xz = Rot(h.xz, -0.32);
     float house = Box(h - float3(0, 0, 0.0), float3(0.235, 0.135, 0.07), 0.05);
     r = Nearer(r, float2(house, M_PLASTIC));
     float lens = min(length(h - float3(-0.10, 0.0, 0.03)) - 0.078, length(h - float3(0.085, 0.0, 0.02)) - 0.072);
     lens = min(lens, Box(h - float3(0.0, -0.105, 0.062), float3(0.19, 0.013, 0.012), 0.008));
     r = Nearer(r, float2(lens, M_HEADLAMP));
-    float fog = CylinderY(float3(q.x - 0.86, p.z - 0.062, p.y - 0.47), 0.05, 0.02, 0.01);
+    float fog = CylinderY(float3(u.x - 0.86, b.z - 0.062, b.y - 0.47), 0.05, 0.02, 0.01);
     r = Nearer(r, float2(fog, M_CHROME));
-    r = Nearer(r, float2(Box(q - float3(1.255, 0.86, -0.12), float3(0.012, 0.045, 0.07), 0.01), M_AMBER));
+    r = Nearer(r, float2(Box(u - float3(1.255, 0.86, -0.12), float3(0.012, 0.045, 0.07), 0.01), M_AMBER));
 
     // The sun visor, the roof's lamps and the wipers.
     float3 v = p - float3(0, 3.02, -0.10);
@@ -326,6 +347,27 @@ float2 Truck(float3 p)
     float fair = Box(q - float3(1.195, 2.22, -2.62), float3(0.03, 1.50, 0.30), 0.03);
     r = Nearer(r, float2(fair, M_PAINT));
 
+    p = b;
+    q = u;
+    if (_half == 4)
+    {
+        // What the cab hides: the engine, its cooler and pipes, the ram that holds the cab up.
+        float block = Box(p - float3(0, 1.28, -1.30), float3(0.34, 0.40, 0.74), 0.05);
+        block = min(block, Box(p - float3(0, 0.95, -1.30), float3(0.24, 0.22, 0.62), 0.05));
+        r = Nearer(r, float2(block, M_STEEL));
+        float head = (frac((p.z + 1.30) / 0.235 + 0.5) - 0.5) * 0.235;
+        float covers = max(Box(float3(p.x, p.y - 1.74, head), float3(0.25, 0.075, 0.098), 0.03), abs(p.z + 1.30) - 0.70);
+        r = Nearer(r, float2(covers, M_CHROME));
+        r = Nearer(r, float2(Box(p - float3(0, 1.30, -0.36), float3(0.66, 0.52, 0.07), 0.04) + 0.008 * smoothstep(0.35, 0.6, abs(frac(p.y / 0.05) - 0.5) * 2.0), M_PLASTIC));
+        float pipe = Capsule(p, float3(0.40, 1.62, -1.62), float3(0.58, 1.86, -0.92), 0.075);
+        pipe = min(pipe, Capsule(p, float3(0.58, 1.86, -0.92), float3(0.52, 1.72, -0.40), 0.075));
+        pipe = min(pipe, CylinderX(p - float3(0.46, 1.34, -1.72), 0.15, 0.12, 0.04));
+        pipe = min(pipe, Capsule(p, float3(-0.42, 1.50, -1.90), float3(-0.52, 1.74, -0.42), 0.055));
+        r = Nearer(r, float2(pipe, M_CHROME));
+        r = Nearer(r, float2(Capsule(q, float3(0.52, 1.02, -2.10), float3(0.52, 1.86, -0.62), 0.035), M_CHROME));
+        r = Nearer(r, float2(Capsule(q, float3(0.52, 1.02, -2.10), float3(0.52, 1.44, -1.36), 0.060), M_STEEL));
+    }
+
     // --- Tractor chassis: rails, tank, rear mudguards. ---
     float rails = Box(q - float3(0.42, 0.92, -3.4), float3(0.07, 0.13, 2.9), 0.02);
     rails = min(rails, Box(p - float3(0, 0.55, TRUCK_FRONT_AXLE), float3(0.9, 0.07, 0.09), 0.03));
@@ -349,6 +391,7 @@ float2 Truck(float3 p)
 
     if (_half == 2)
         r.x = max(r.x, p.z + 2.96);
+    }
 
     // --- Trailer: a tall box with rails, ribs and rounded front corners. ---
     float3 t = p - float3(0, 2.60, (-2.98 + TRUCK_REAR) * 0.5);
@@ -385,6 +428,13 @@ float2 Truck(float3 p)
     r = Nearer(r, float2(cover, M_PLASTIC));
 
     // --- Wheels. ---
+    if (_half == 3)
+    {
+        // On its legs, let down to the ground.
+        r = Nearer(r, float2(Box(q - float3(0.82, 0.36, -6.45), float3(0.045, 0.36, 0.05), 0.01), M_CHROME));
+        r = Nearer(r, float2(Box(q - float3(0.82, 0.03, -6.45), float3(0.16, 0.03, 0.15), 0.02), M_STEEL));
+        return Nearer(r, Wheel(float3(q.x - 1.02, p.y - 0.52, axle), 0.19, false));
+    }
     if (_half == 2)
     {
         r = Nearer(r, Wheel(float3(q.x - 0.93, p.y - 0.52, p.z - TRUCK_REAR_AXLE), 0.29, true));
