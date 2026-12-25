@@ -220,7 +220,9 @@ namespace LogistiCore.Backend
 
             if (exception is InvalidOperationException)
                 return Fail(ClientCallableFault.NetworkUnavailable, "");
-            return Fail(ClientCallableFault.ServerUnavailable, "");
+            // The backend's own refusal keeps its code, so a screen can name the reason; a failure without one never reached it.
+            var code = ClientSetupFunctionsInvoker.DetailsCode(exception);
+            return Fail(code.Length > 0 ? ClientCallableErrors.FromDetailsCode(code) : ClientCallableFault.ServerUnavailable, code);
         }
 
         static ClientCommandOutcome Fail(ClientCallableFault fault, string detailsCode)
