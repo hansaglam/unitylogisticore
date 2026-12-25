@@ -223,11 +223,10 @@ test('flow regression: a road event extends the cold delivery after its start; t
   try {
     const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
     // The failing emulator run (12 Dec): a cold delivery starts with a known arrival, then a road event is applied on an edge entered
-    // after the start, so the backend arrival moves and the seed must wait twice. İ10: the generator issues lc_dev_contract_v9
-    // (road_events_v3, other rolls than v2), so the original Ankara–Kayseri start (00:40) no longer meets an event. This start does:
-    // cold Ankara–Sinop arrives at 00:07:59.900 when started, then an event on a later edge moves it to 00:09:04.700. Road events
-    // depend only on time.
-    const clock = { now: Date.parse('2026-12-12T00:00:00Z') };
+    // after the start, so the backend arrival moves and the seed must wait twice. lc_dev_contract_v11 is pinned to
+    // road_events_v4 (other rolls than v3), so the earlier starts no longer meet an event. This start does: cold Ankara–Kocaeli arrives at
+    // 00:26:51.900 when started, then an event on a later edge moves it to 00:27:15.900. Road events depend only on time.
+    const clock = { now: Date.parse('2026-12-12T00:20:00Z') };
     const db = new FakeFirestore(() => clock.now);
     for (const { path, data } of devWorldDocuments()) db.seed(path, data);
     const lines = [];
@@ -237,8 +236,8 @@ test('flow regression: a road event extends the cold delivery after its start; t
     assert.ok(Object.values(first.statuses).every(s => s === 'run'), JSON.stringify(first.statuses));
     const coldWaits = lines.filter(l => l.startsWith('waiting') && l.includes('cold delivery arrival'));
     assert.equal(coldWaits.length, 2, lines.join('\n'));
-    assert.ok(coldWaits[0].includes('2026-12-12T00:07:59.900Z') && coldWaits[1].includes('2026-12-12T00:09:04.700Z'), coldWaits.join('\n'));
-    assert.ok(lines.some(l => l.startsWith('done') && l.includes('start delivery tr-06-ankara-tr-57-sinop')), lines.join('\n'));
+    assert.ok(coldWaits[0].includes('2026-12-12T00:26:51.900Z') && coldWaits[1].includes('2026-12-12T00:27:15.900Z'), coldWaits.join('\n'));
+    assert.ok(lines.some(l => l.startsWith('done') && l.includes('start delivery tr-06-ankara-tr-41-kocaeli')), lines.join('\n'));
     const root = `v2Companies/${first.companyId}`;
     const cold = db.get(`${root}/contracts/${first.contracts.cold}`);
     assert.equal(cold.status, 'completed');

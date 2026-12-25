@@ -33,7 +33,7 @@ test('v1 and v2 are untouched: rule hashes and a year of events are byte-identic
   assert.notEqual(roadEventPolicyHash('road_events_v3'), roadEventPolicyHash('road_events_v2'));
   assert.equal(requireRoadEventPolicy('road_events_v3', roadEventPolicyHash('road_events_v3')), 'road_events_v3');
   assert.throws(() => requireRoadEventPolicy('road_events_v3', roadEventPolicyHash('road_events_v2')), code('FAILED_PRECONDITION'));
-  assert.equal(ROAD_EVENT_POLICY, 'road_events_v3', 'the world summary moves to v3');
+  assert.equal(ROAD_EVENT_POLICY, 'road_events_v4', 'the world summary moved on to v4');
 });
 
 test('v3 rules: v2 rows first, then clear_road on motorways in every season; the 50% floor is part of the hashed rules', () => {

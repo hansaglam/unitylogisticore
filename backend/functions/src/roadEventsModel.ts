@@ -14,8 +14,11 @@ export const ROAD_EVENT_POLICY_V1 = "road_events_v1";
 export const ROAD_EVENT_POLICY_V2 = "road_events_v2";
 /** İ10: road_events_v2 plus clear_road, a good surprise on motorway edges (ROUTE_CHOICE_CONTRACT "İ10 eki"); lc_dev_contract_v9 pins it. */
 export const ROAD_EVENT_POLICY_V3 = "road_events_v3";
+/** 25 Dec: ten kinds of events (ROUTE_CHOICE_CONTRACT "Olay çeşitleri eki"): fog, storm, flock, traffic and wedding_convoy beside v3's; road
+ * works and accidents rarer, so roads are not slower than under v3. lc_dev_contract_v11 pins it. */
+export const ROAD_EVENT_POLICY_V4 = "road_events_v4";
 /** The policy of new world summaries (getMyRoadEvents). Contracts and deliveries always use the policy they pinned. */
-export const ROAD_EVENT_POLICY = ROAD_EVENT_POLICY_V3;
+export const ROAD_EVENT_POLICY = ROAD_EVENT_POLICY_V4;
 export const ROAD_EVENT_RULES_V1 = {
   policy: ROAD_EVENT_POLICY_V1, bucketMs: 3600000, rollScale: 10000, utcOffsetMinutes: 180, winterMonths: [12, 1, 2, 3],
   types: [
@@ -46,13 +49,29 @@ export const ROAD_EVENT_RULES_V3 = {
     { type: "clear_road", mountainPassOnly: false, motorwayOnly: true, winterOnly: false, chanceBps: 270, durationMinutes: [60, 120], extraMinutes: [-25, -10] },
   ],
 } as const;
+/** v3's rows with rarer accidents and road works, then five smaller events; stateRoadOnly: not on motorways (a flock, a wedding convoy). */
+export const ROAD_EVENT_RULES_V4 = {
+  policy: ROAD_EVENT_POLICY_V4, bucketMs: 3600000, rollScale: 10000, utcOffsetMinutes: 180, winterMonths: [12, 1, 2, 3], minEdgeDurationPct: 50,
+  types: [
+    { type: "pass_closure", mountainPassOnly: true, motorwayOnly: false, stateRoadOnly: false, winterOnly: true, chanceBps: 200, durationMinutes: [60, 150], extraMinutes: [120, 180] },
+    { type: "snow", mountainPassOnly: true, motorwayOnly: false, stateRoadOnly: false, winterOnly: true, chanceBps: 800, durationMinutes: [120, 240], extraMinutes: [45, 90] },
+    { type: "accident", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: false, winterOnly: false, chanceBps: 30, durationMinutes: [20, 45], extraMinutes: [20, 45] },
+    { type: "road_works", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: false, winterOnly: false, chanceBps: 50, durationMinutes: [90, 180], extraMinutes: [30, 60] },
+    { type: "fog", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: false, winterOnly: false, chanceBps: 40, durationMinutes: [60, 150], extraMinutes: [15, 30] },
+    { type: "storm", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: false, winterOnly: false, chanceBps: 35, durationMinutes: [45, 120], extraMinutes: [20, 40] },
+    { type: "flock", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: true, winterOnly: false, chanceBps: 40, durationMinutes: [30, 60], extraMinutes: [10, 20] },
+    { type: "wedding_convoy", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: true, winterOnly: false, chanceBps: 30, durationMinutes: [30, 60], extraMinutes: [10, 20] },
+    { type: "traffic", mountainPassOnly: false, motorwayOnly: true, stateRoadOnly: false, winterOnly: false, chanceBps: 80, durationMinutes: [45, 90], extraMinutes: [15, 35] },
+    { type: "clear_road", mountainPassOnly: false, motorwayOnly: true, stateRoadOnly: false, winterOnly: false, chanceBps: 270, durationMinutes: [60, 120], extraMinutes: [-25, -10] },
+  ],
+} as const;
 /** Kept for callers of İ3: the v1 rule set. */
 export const ROAD_EVENT_RULES = ROAD_EVENT_RULES_V1;
-type Rules = typeof ROAD_EVENT_RULES_V1 | typeof ROAD_EVENT_RULES_V2 | typeof ROAD_EVENT_RULES_V3;
+type Rules = typeof ROAD_EVENT_RULES_V1 | typeof ROAD_EVENT_RULES_V2 | typeof ROAD_EVENT_RULES_V3 | typeof ROAD_EVENT_RULES_V4;
 export type RoadEventPolicy = Rules["policy"];
 const RULES: Record<string, Rules> = { [ROAD_EVENT_POLICY_V1]: ROAD_EVENT_RULES_V1, [ROAD_EVENT_POLICY_V2]: ROAD_EVENT_RULES_V2,
-  [ROAD_EVENT_POLICY_V3]: ROAD_EVENT_RULES_V3 };
-/** v1/v2 read only the id and the pass flag; v3 also needs the road class (clear_road) and the base drive (its clamp). */
+  [ROAD_EVENT_POLICY_V3]: ROAD_EVENT_RULES_V3, [ROAD_EVENT_POLICY_V4]: ROAD_EVENT_RULES_V4 };
+/** v1/v2 read only the id and the pass flag; v3 and v4 also need the road class (clear_road) and the base drive (its clamp). */
 export type EventEdge = Pick<RoadEdge, "id" | "mountainPass"> & Partial<Pick<RoadEdge, "roadClass" | "driveMinutes">>;
 export type RoadEventType = Rules["types"][number]["type"];
 export type RoadEvent = { eventId: string; edgeId: string; type: RoadEventType; extraMinutes: number; startsAt: number; endsAt: number };
@@ -101,7 +120,7 @@ export function eventInBucket(networkVersion: string, edge: EventEdge, bucket: n
   let threshold = 0;
   for (const t of R.types) {
     if ((t.mountainPassOnly && !edge.mountainPass) || ("motorwayOnly" in t && t.motorwayOnly && edge.roadClass !== "motorway") ||
-      (t.winterOnly && !winter)) continue;
+      ("stateRoadOnly" in t && t.stateRoadOnly && edge.roadClass === "motorway") || (t.winterOnly && !winter)) continue;
     threshold += t.chanceBps;
     if (roll >= threshold) continue;
     const startsAt = bucket * R.bucketMs + (word(h, 1) % 60) * 60000;

@@ -10,7 +10,7 @@ import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
 import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_V10, LOCAL_DEV_CONTRACT_V11, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1, DEV_GENERAL_CARGO_V2 } from "./devContractIds";
 import { CITY_CARGO_V1, TYPICAL_CARGO_SHARE_BPS } from "./cityCargo";
-import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, ROAD_EVENT_POLICY_V3, roadEventPolicyHash } from "./roadEventsModel";
+import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, ROAD_EVENT_POLICY_V3, ROAD_EVENT_POLICY_V4, roadEventPolicyHash } from "./roadEventsModel";
 import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3 } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, validateRoadContractConfig } from "./roadContractModel";
@@ -305,9 +305,11 @@ export function devWorldDocuments(): SeedDocument[] {
   assertRoadConfigOnNetwork(configV10, road, costsV3, economy.maxXp);
   const rulesV10Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V10, contractConfigHash: digest(configV10) };
   validateRoutingDeliveryRules(rulesV10Doc, { configVersion: configV10.version, configHash: digest(configV10), logisticsHash: configV10.logisticsHash, economyHash: configV10.economyHash });
-  // Growing pools (25 Dec): v10 with offer_pool_v1 and six more slots; the slots of a tier keep that tier's range, pay and XP.
+  // Growing pools (25 Dec): v10 with offer_pool_v1 and six more slots; the slots of a tier keep that tier's range, pay and XP. Pinned to
+  // road_events_v4 (ten kinds of events).
   const contractV11Doc = { ...contractV10Doc, version: LOCAL_DEV_CONTRACT_V11, maxOffers: DEV_ROAD_JOBS_V11.length, maxAcceptedPerEpoch: DEV_ROAD_JOBS_V11.length,
     offerPool: { ...DEV_OFFER_POOL_V11 },
+    roadNetwork: { ...contractV10Doc.roadNetwork, eventPolicy: ROAD_EVENT_POLICY_V4, eventPolicyHash: roadEventPolicyHash(ROAD_EVENT_POLICY_V4) },
     templates: DEV_ROAD_JOBS_V11.map(j => ({ ...contractV10Doc.templates[j.from]!, ...ROAD_TIERS_V5[j.tier], id: j.id, originCityId: j.originCityId,
       coldChain: j.coldChain, cargoId: j.cargoOptions[0]!.cargoId, cargoOptions: j.cargoOptions })) };
   const configV11 = validateRoadContractConfig(contractV11Doc, LOCAL_DEV_CONTRACT_V11, logistics, economy);

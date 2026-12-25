@@ -8,6 +8,7 @@ import { FakeFirestore } from './fakeFirestore.mjs';
 
 Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, ...LOCAL_ENDPOINTS, FUNCTIONS_EMULATOR: 'true' });
 const { devWorldDocuments, DEV_ROAD_JOBS_V11 } = await import('../functions/lib/devWorld.js');
+const { roadEventPolicyHash } = await import('../functions/lib/roadEventsModel.js');
 const { initializeIdentity } = await import('../functions/lib/identity.js');
 const { companyIdForUid, createCompanyCommand } = await import('../functions/lib/company.js');
 const { initializeCompanyEconomyCommand } = await import('../functions/lib/economy.js');
@@ -59,7 +60,9 @@ test('catalog: v10 documents are byte-identical; slots 0–4 of v11 are the v10 
   assert.deepEqual(v11Doc.templates.slice(0, 5).map(bare), v10Doc.templates.map(bare));
   assert.deepEqual(v11Doc.templates.slice(0, 5).map(t => t.id), v10Doc.templates.map(t => t.id.replace(/_v10$/, '_v11')));
   const rest = d => ({ ...d, version: 0, templates: 0, offerPool: 0, maxOffers: 0, maxAcceptedPerEpoch: 0 });
-  assert.deepEqual(rest(v11Doc), rest(v10Doc)); assert.equal(v11Doc.maxOffers, 11); assert.equal(v11Doc.templates.length, 11);
+  // The one other difference: ten kinds of road events (ROUTE_CHOICE_CONTRACT "Olay çeşitleri eki").
+  const roadNetwork = { ...v10Doc.roadNetwork, eventPolicy: 'road_events_v4', eventPolicyHash: roadEventPolicyHash('road_events_v4') };
+  assert.deepEqual(rest(v11Doc), rest({ ...v10Doc, roadNetwork })); assert.equal(v11Doc.maxOffers, 11); assert.equal(v11Doc.templates.length, 11);
   const pay = t => [t.rewardPerUnitPerKmMilli, t.xpBase, t.xpPer100Km, t.quantity], known = new Set(v10Doc.templates.map(t => pay(t).join()));
   for (const t of v11Doc.templates) assert.ok(known.has(pay(t).join()), t.id);
   // Every size: at least half of the jobs leave the HQ, a quarter to a half are cold.

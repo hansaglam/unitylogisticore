@@ -1,7 +1,7 @@
 // İ10 (ROUTE_CHOICE_CONTRACT "İ10 eki", 20 Dec) against the real Firestore emulator: a v8 contract (road_events_v2) accepted before
 // the switch is delivered and paid as pinned, while the dev generator issues lc_dev_contract_v9 pools pinned to road_events_v3. A v9
 // delivery that enters a motorway edge during a clear road arrives earlier (negative extraMinutes / extraMs in plan.delays[], with
-// the edge's placeKey when it has one) and is paid its pinned settlement; getMyRoadEvents summarises the world under road_events_v3.
+// the edge's placeKey when it has one) and is paid its pinned settlement; getMyRoadEvents summarises the world under the current policy (road_events_v4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -116,12 +116,12 @@ test('İ10 on the emulator: v8 contract paid as pinned beside lc_dev_contract_v9
     assert.deepEqual(delay, { eventId: clear.eventId, edgeId: first.id, type: 'clear_road', extraMinutes: clear.extraMinutes, extraMs: clear.extraMinutes * ms,
       appliedAt: new Date(clock.now).toISOString(), ...(named ? { placeKey: named } : {}) });
 
-    // The world summary is road_events_v3 (clear roads included); events on named edges carry their placeKey.
+    // The world summary is the current policy, not the delivery's; events on named edges carry their placeKey.
     const roadEvents = (await readMyRoadEvents(db, auth, { protocolVersion: 1 }, tick)).result;
-    assert.equal(roadEvents.eventPolicy, 'road_events_v3');
-    const world = activeEvents(network, clock.now, 'road_events_v3');
+    assert.equal(roadEvents.eventPolicy, 'road_events_v4');
+    const world = activeEvents(network, clock.now, 'road_events_v4');
     assert.deepEqual(roadEvents.events.map(e => e.eventId), world.map(e => e.eventId));
-    assert.ok(roadEvents.events.some(e => e.type === 'clear_road'));
+    assert.ok(roadEvents.events.length > 0);
     for (const e of roadEvents.events) assert.equal(e.placeKey, placeKeyForEdge(e.edgeId));
 
     await deliverAndClaim('v9', started.deliveryId, option.settlement);

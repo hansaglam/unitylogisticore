@@ -28,7 +28,7 @@ export const LOCAL_DEV_CONTRACT_V9 = "lc_dev_contract_v9";
 export const LOCAL_DEV_CONTRACT_V10 = "lc_dev_contract_v10";
 /** Growing pools (25 Dec, owner decision "jobs grow with trucks"): lc_dev_contract_v10 with offer_pool_v1: 5 offers for one truck and 2
  * more for each further truck (11 at most), no route twice in a list and the routes of the last 3 lists drawn less often
- * (CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki"). Slots 0–4, pay, XP, costs and durations unchanged; v1–v10 keep working. */
+ * (CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki"), under road_events_v4 (ten kinds of events). Slots 0–4, pay, XP, costs and durations unchanged; v1–v10 keep working. */
 export const LOCAL_DEV_CONTRACT_V11 = "lc_dev_contract_v11";
 /** The catalog new offer pools come from (generateCompanyContractOffers). */
 export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V11;

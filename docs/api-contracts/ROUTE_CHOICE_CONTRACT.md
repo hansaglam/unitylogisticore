@@ -363,6 +363,31 @@ Yeni callable yoktur. `getMyRoadEvents` ve `rerouteDelivery` `LIVE_CLOSED_CALLAB
 
 Yeni kod yoktur. `ROUTE_NOT_AVAILABLE` ve `REROUTE_LIMIT_REACHED` §6 ile aynı. Başka şirketin teslimatı bugünkü gibi o şirketin yolunda bulunmaz ve mevcut teslimat komutları gibi `FAILED_PRECONDITION` verir.
 
+## Olay çeşitleri eki — `road_events_v4` (25 Aralık 2026)
+
+Durum: sahibin 25 Aralık isteği ("daha çeşitli, daha eğlenceli"); sayılar **adaydır**, sahibin onayı bekleniyor. Yalnız emulator.
+
+- `road_events_v1`–`v3` kural nesneleri, hash'leri ve olayları **bayt bayt aynı** kalır; `lc_dev_contract_v1`–`v10` ve onlardan çıkmış teklif, sözleşme ve teslimatlar kendi politikasıyla sürer.
+- `lc_dev_contract_v11`'in (CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki") `roadNetwork.eventPolicy` değeri `"road_events_v4"`tür. Dünya özeti (`getMyRoadEvents.eventPolicy`, `events`) de `road_events_v4`'e geçer.
+- Biçim ve hesap §4 ve "İ10 eki" ile aynıdır; zar özeti `sha256("road_events_v4|<ağ>|<kenar>|<dilim>")`. `minEdgeDurationPct` 50 aynen geçerlidir. Yeni süzgeç `stateRoadOnly`: otoyol kenarında çıkmaz.
+
+| Tür | Kenar | Mevsim | Olasılık (bps/saat) | Süre (dk, gerçek) | Ek sürüş (dk) |
+| --- | --- | --- | --- | --- | --- |
+| `pass_closure` | yalnız `mountainPass` | yalnız kış | 200 | 60–150 | 120–180 |
+| `snow` | yalnız `mountainPass` | yalnız kış | 800 | 120–240 | 45–90 |
+| `accident` | hepsi | her zaman | **30** (v3: 40) | 20–45 | 20–45 |
+| `road_works` | hepsi | her zaman | **50** (v3: 120) | 90–180 | 30–60 |
+| `fog` (yeni) | hepsi | her zaman | 40 | 60–150 | 15–30 |
+| `storm` (yeni) | hepsi | her zaman | 35 | 45–120 | 20–40 |
+| `flock` (yeni) | otoyol dışı | her zaman | 40 | 30–60 | 10–20 |
+| `wedding_convoy` (yeni) | otoyol dışı | her zaman | 30 | 30–60 | 10–20 |
+| `traffic` (yeni) | yalnız otoyol | her zaman | 80 | 45–90 | 15–35 |
+| `clear_road` | yalnız otoyol | her zaman | 270 | 60–120 | −25…−10 |
+
+Ölçüm (30 gün, bütün ağ): haritada aynı anda ortalama tür sayısı yazın 1,9 → 3,6, kışın 3,1 → 4,9; yavaşlatan olay 4,4 → 4,7 (yaz) ve 7,2 → 7,7 (kış); toplam ek sürüş 191 → 148 dk (yaz) ve 411 → 394 dk (kış). Yani yollar daha çeşitli, daha yavaş değil.
+
+Beş yeni tür her yerde "olay"dır (yalnız `clear_road` değildir): `upcomingEvent`, `rerouteDelivery` ve günlük görev koşulları aynen işler. İstemci bilmediği türü genel olay ikonuyla gösterir. Para kuralı değişmez; yeni callable ve hata kodu yoktur.
+
 ## Görev 8 eki — Gerçek zamanlı ek süre: `routeOptions[].activeEvents`, `events[].extraMs` (21 Aralık 2026)
 
 Durum: **APPROVED** (sahip, 21 Aralık 2026). Neden: oyuncu rota süresini gerçek zamanla görüyordu ("3dk 21sn", `durationMs`), olay gecikmesini ise sürüş dakikasıyla ("+1sa 30dk", `extraMinutes`); "3 dakikalık yolda 1,5 saat gecikme mi?" sorusu doğuyordu. İstemci dakikayı ms'e çevirmez (oyun kuralı kopyalanmaz); ms değerini sunucu verir. Yalnız alan eklenir: `protocolVersion` 1, istekler, komutlar, para ve süre kuralları, politika hash'leri ve katalog belgeleri değişmez. Yeni callable ve hata kodu yoktur.

@@ -327,7 +327,7 @@ Durum: IMPLEMENTED, yalnız emülatör. İki sorun: (1) havuz tır sayısından 
 
 ### Katalog
 
-`NEW_OFFER_CONTRACT_VERSION` = `lc_dev_contract_v11`. Slot 0–4 `lc_dev_contract_v10` ile aynıdır (ödeme, XP, gider, süre, km aralığı, yük, şehir karakteri); şablon kimlikleri `_v11` sonekini alır. Eklenen alan:
+`NEW_OFFER_CONTRACT_VERSION` = `lc_dev_contract_v11`. Slot 0–4 `lc_dev_contract_v10` ile aynıdır (ödeme, XP, gider, süre, km aralığı, yük, şehir karakteri); şablon kimlikleri `_v11` sonekini alır. Yol olayları `road_events_v4`'tür (ROUTE_CHOICE_CONTRACT "Olay çeşitleri eki"). Eklenen alan:
 
 ```json
 "offerPool":{"policy":"offer_pool_v1","baseOffers":5,"offersPerExtraTruck":2,"recentPools":3,"freshWeight":6}

@@ -37,7 +37,7 @@ const network = trRoadNetwork(), edgeOf = id => network.edges.find(e => e.id ===
 const V3 = 'lc_dev_daily_quests_v3', V3_PATH = `v2DailyQuestRules/${V3}`, V4 = 'lc_dev_daily_quests_v4', V4_PATH = `v2DailyQuestRules/${V4}`;
 const code = c => e => { assert.equal(e?.details?.code, c, `${e?.details?.code ?? e} !== ${c}`); return true; };
 const rulesOf = (doc, version) => M.validateDailyQuestRules(structuredClone(doc), version, economy);
-const POLICY = 'road_events_v3';
+const POLICY = 'road_events_v4';
 /** An event that is not a clear road, active at t on edge (independent of the code under test). */
 const blocking = (edge, t) => { const e = activeEventAt(network.version, edge, t, POLICY); return e && e.type !== 'clear_road' ? e : null; };
 
@@ -124,7 +124,7 @@ test('progress: a road quest moves only on its own kind; facility on facility; c
 
 // ---- Pure: quest facts on the real network -----------------------------------------------------------------------------------
 
-/** Edges with a blocking event, a clear road, and none, at one hour (searched on the real network under road_events_v3). */
+/** Edges with a blocking event, a clear road, and none, at one hour (searched on the real network under road_events_v4). */
 function sampleEdges() {
   for (let t = Date.parse('2027-01-10T00:30:00Z'); t < Date.parse('2027-03-01T00:00:00Z'); t += H) {
     let block = null, clear = null, quiet = null;

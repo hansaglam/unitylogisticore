@@ -107,11 +107,11 @@ test('İ3 route choice on the emulator: options, accept per routeId, an event ex
     assert.deepEqual(read1.plan.delays.map(d => [d.eventId, d.edgeId, d.extraMs]), [[event.eventId, first.id, event.extraMinutes * 600]]);
     assert.equal(Date.parse(read1.plan.nodeTimes[1]) - clock.now, (first.driveMinutes + event.extraMinutes) * 600);
     assert.equal(read1.plan.passedNodeIndex, 0); assert.ok(read1.plan.eventsAhead.includes(event.eventId));
-    // getMyRoadEvents: the world summary is the current policy (İ10: road_events_v3); this v3 delivery still meets its pinned
+    // getMyRoadEvents: the world summary is the current policy (25 Dec: road_events_v4); this v3 delivery still meets its pinned
     // road_events_v1 event on its remaining route.
     const roadEvents = (await readMyRoadEvents(db, auth, { protocolVersion: 1 }, tick)).result;
-    assert.equal(roadEvents.networkVersion, 'lc_tr_roads_v1'); assert.equal(roadEvents.eventPolicy, 'road_events_v3');
-    assert.deepEqual(roadEvents.events.map(e => e.eventId), activeEvents(network, clock.now, 'road_events_v3').map(e => e.eventId));
+    assert.equal(roadEvents.networkVersion, 'lc_tr_roads_v1'); assert.equal(roadEvents.eventPolicy, 'road_events_v4');
+    assert.deepEqual(roadEvents.events.map(e => e.eventId), activeEvents(network, clock.now, 'road_events_v4').map(e => e.eventId));
     assert.deepEqual(roadEvents.onMyRoutes.find(e => e.eventId === event.eventId), { eventId: event.eventId, deliveryIds: [s1.deliveryId] });
     await assert.rejects(readMyRoadEvents(db, auth, { protocolVersion: 1, extra: 1 }, tick));
     // Claim at the true arrival: paid from the chosen route's costs and XP.
