@@ -2863,6 +2863,10 @@ MonoBehaviour:
     m_Key: ops.daily.login.tomorrow
     m_Metadata:
       m_Items: []
+  - m_Id: 18218869664419840
+    m_Key: ops.company.daily.ready
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

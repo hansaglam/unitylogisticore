@@ -356,6 +356,28 @@ namespace LogistiCore.UI
             return LocalizedFormatting.WholeAmount(amount, culture);
         }
 
+        /// <summary>
+        /// Where tomorrow's login reward stands in the week's table, from 0; -1 without one. The day after the last is the
+        /// first again (DAILY_QUESTS_CONTRACT: the cycle starts over).
+        /// </summary>
+        public static int Next(ClientDailyLogin login)
+        {
+            return login.Rewards != null && login.Rewards.Length > 0 && login.TodayDay > 0 ? login.TodayDay % login.Rewards.Length : -1;
+        }
+
+        /// <summary>"Tomorrow 3,000 LGC", with the Gold it brings; empty without a table.</summary>
+        public static string Tomorrow(ClientDailyState state, CultureInfo culture)
+        {
+            var next = Next(state.Login);
+            if (next < 0)
+                return string.Empty;
+            var reward = state.Login.Rewards[next];
+            var amount = MapDeliveryResult.MoneyText(reward.RewardMinor, state.Currency, state.Scale, culture);
+            return OverlayWidgets.Format(
+                FacilityHud.Lookup(OpsContent.Table, OpsContent.DailyLoginTomorrow),
+                reward.Gold > 0 ? amount + " + " + MapPackCopy.Gold(reward.Gold) : amount);
+        }
+
         /// <summary>Quest progress as a 0..1 fill from the backend's progress and target.</summary>
         public static float Fill(ClientDailyQuest quest)
         {

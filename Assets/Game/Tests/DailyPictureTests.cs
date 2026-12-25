@@ -217,7 +217,7 @@ namespace LogistiCore.Tests
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
-        sealed class StateSource : IDailySource
+        internal sealed class StateSource : IDailySource
         {
             readonly ClientDailyState _state;
 

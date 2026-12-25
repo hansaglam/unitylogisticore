@@ -76,7 +76,7 @@ namespace LogistiCore.Tests
 
         /// <summary>
         /// One design pattern (owner, 21 Dec): the Marketplace card reads "Marketplace · Coming soon" beside its lock
-        /// (the separate "Coming soon" badge is gone), and the label fits in every language; the March note stays a
+        /// (the separate "Coming soon" badge is gone), and the drawn label fits in every language; the March note stays a
         /// pill above the tab bar.
         /// </summary>
         [Test]
@@ -84,6 +84,7 @@ namespace LogistiCore.Tests
         {
             string[] market = { "Marketplace", "Pazar", "Marktplatz" };
             string[] soon = { "Coming soon", "Yakında", "Demnächst" };
+            var probe = OpenCompany().MarketLabel;
             string[] note =
             {
                 Day8Keys.ShellLine(ShellContent.CompanyMarketNote).English,
@@ -98,8 +99,13 @@ namespace LogistiCore.Tests
                 var scale = metrics.CanvasScale;
                 // The label beside the 20 pt lock (12 + 20 + 8 points before it, 12 after).
                 var labelWidth = metrics.MarketButton.width / scale - 52f * metrics.Unit;
+                probe.fontSize = metrics.ButtonLabelSize;
                 for (var l = 0; l < soon.Length; l++)
-                    Assert.IsTrue(ShellFrameLayout.LabelFits(market[l] + " \u00b7 " + soon[l], metrics.ButtonLabelSize, labelWidth), label + " " + soon[l]);
+                {
+                    probe.text = market[l] + " \u00b7 " + soon[l];
+                    Assert.LessOrEqual(probe.preferredWidth, labelWidth, label + " " + soon[l]);
+                }
+
                 Assert.GreaterOrEqual(metrics.ButtonLabelSize * scale, 12f - 0.5f, label + " label readable");
 
                 var frame = ShellFrameLayout.Frame(Screens[s].x, Screens[s].y, Safes[s]);

@@ -20,7 +20,7 @@ namespace LogistiCore.EditorTools
         /// <summary>One dispatch covers this many pixels a side: short enough that the graphics card always answers in time.</summary>
         const int Tile = 160;
 
-        const int MaxLamps = 14;
+        const int MaxLamps = 18;
         const int MaxPlants = 40;
         const int MaxPosts = 6;
         const int MaxThings = 24;
@@ -43,7 +43,10 @@ namespace LogistiCore.EditorTools
             Plant,
 
             /// <summary>One of the map's small pictures on nothing (<see cref="Shot.Token"/>).</summary>
-            Token
+            Token,
+
+            /// <summary>The company's own depot with its trucks at the docks: the Company screen's picture.</summary>
+            Yard
         }
 
         public enum PlantKind
@@ -115,6 +118,9 @@ namespace LogistiCore.EditorTools
             /// <summary>Upright field of view in degrees; or, with <see cref="Parallel"/>, half the height in metres.</summary>
             public float View = 34f;
             public bool Parallel;
+
+            /// <summary>Moves the picture without turning the eye (tangents): walls that face us stay straight.</summary>
+            public Vector2 Shift;
             public float Aperture;
             public float Focus = 20f;
 
@@ -240,9 +246,16 @@ namespace LogistiCore.EditorTools
             return shader;
         }
 
+        /// <summary>
+        /// Through a texture of one pixel: asking for one pixel of the big one sets the whole picture's room aside each time,
+        /// and the card's memory ran out after a few large pictures in a row.
+        /// </summary>
         static void Wait(RenderTexture texture)
         {
-            AsyncGPUReadback.Request(texture, 0, 0, 1, 0, 1, 0, 1, TextureFormat.RGBAFloat).WaitForCompletion();
+            var one = RenderTexture.GetTemporary(1, 1, 0, texture.format, RenderTextureReadWrite.Linear);
+            Graphics.CopyTexture(texture, 0, 0, 0, 0, 1, 1, one, 0, 0, 0, 0);
+            AsyncGPUReadback.Request(one).WaitForCompletion();
+            RenderTexture.ReleaseTemporary(one);
         }
 
         static void Clear(RenderTexture texture)
@@ -263,7 +276,8 @@ namespace LogistiCore.EditorTools
             shader.SetVector("_CamPos", shot.Eye);
             shader.SetVector("_CamRight", new Vector4(right.x, right.y, right.z, (shot.Mirror ? -half : half) * shot.Width / shot.Height));
             shader.SetVector("_CamUp", new Vector4(up.x, up.y, up.z, half));
-            shader.SetVector("_CamAhead", new Vector4(ahead.x, ahead.y, ahead.z, shot.Parallel ? 1f : 0f));
+            var axis = ahead + right * shot.Shift.x + up * shot.Shift.y;
+            shader.SetVector("_CamAhead", new Vector4(axis.x, axis.y, axis.z, shot.Parallel ? 1f : 0f));
             shader.SetVector("_Lens", new Vector4(shot.Aperture, shot.Focus, 0f, 0f));
             var key = shot.KeyDir.normalized;
             shader.SetVector("_KeyDir", new Vector4(key.x, key.y, key.z, shot.KeySoftness));

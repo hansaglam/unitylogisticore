@@ -37,12 +37,12 @@ namespace LogistiCore.UI
         static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
 
         /// <summary>The pool of light a picture stands in: warm behind a reward, cool behind today's day and tomorrow's reward.</summary>
-        static readonly Color AmberLight = new Color(MapHudPalette.Amber.r, MapHudPalette.Amber.g, MapHudPalette.Amber.b, 0.34f);
-        static readonly Color CyanLight = new Color(MapHudPalette.Cyan.r, MapHudPalette.Cyan.g, MapHudPalette.Cyan.b, 0.22f);
+        internal static readonly Color AmberLight = new Color(MapHudPalette.Amber.r, MapHudPalette.Amber.g, MapHudPalette.Amber.b, 0.34f);
+        internal static readonly Color CyanLight = new Color(MapHudPalette.Cyan.r, MapHudPalette.Cyan.g, MapHudPalette.Cyan.b, 0.22f);
 
         /// <summary>A picture that is behind us (collected), and one still to come.</summary>
         static readonly Color Behind = new Color(0.62f, 0.72f, 0.80f, 0.42f);
-        static readonly Color Waiting = new Color(0.86f, 0.92f, 0.98f, 0.80f);
+        internal static readonly Color Waiting = new Color(0.86f, 0.92f, 0.98f, 0.80f);
         static readonly Color GoldBack = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 0.88f);
 
         sealed class Tile
@@ -641,12 +641,8 @@ namespace LogistiCore.UI
         void PresentToday(ClientDailyState state, CultureInfo culture)
         {
             var login = state.Login;
-            var rewards = login.Rewards;
-            // The day after the last is the first again (DAILY_QUESTS_CONTRACT: the cycle starts over).
-            var next = rewards != null && rewards.Length > 0 && login.TodayDay > 0 ? login.TodayDay % rewards.Length : -1;
-            var tomorrow = next >= 0
-                ? Format(Lookup(OpsContent.DailyLoginTomorrow), Money(rewards[next].RewardMinor, state, culture) + (rewards[next].Gold > 0 ? " + " + MapPackCopy.Gold(rewards[next].Gold) : string.Empty))
-                : string.Empty;
+            var next = DailyCopy.Next(login);
+            var tomorrow = DailyCopy.Tomorrow(state, culture);
             _todayPicture.sprite = DailyPictures.Day(_canClaimLogin || next < 0 ? login.TodayDay : next + 1);
             _todayPicture.enabled = _todayPicture.sprite != null;
             _todayPicture.color = _canClaimLogin ? Color.white : Waiting;

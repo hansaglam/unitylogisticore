@@ -163,6 +163,7 @@ namespace LogistiCore.Localization
         public const string CompanyScoreTotal = "ops.company.score.total";
         public const string CompanyScoreWeekly = "ops.company.score.weekly";
         public const string CompanyDaily = "ops.company.daily";
+        public const string CompanyDailyReady = "ops.company.daily.ready";
         public const string CompanyLevel = "ops.company.level";
         public const string CompanyXp = "ops.company.xp";
         public const string CompanyHq = "ops.company.hq";
@@ -1185,6 +1186,7 @@ namespace LogistiCore.Localization
             CompanyScoreTotal,
             CompanyScoreWeekly,
             CompanyDaily,
+            CompanyDailyReady,
             CompanyLevel,
             CompanyXp,
             CompanyHq,
@@ -1825,6 +1827,7 @@ namespace LogistiCore.Localization
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),
             new Line(CompanyDaily, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
+            new Line(CompanyDailyReady, "{0} ready to collect", "{0} ödül seni bekliyor", "{0} abholbereit"),
             new Line(CompanyLevel, "Level {0}", "Seviye {0}", "Stufe {0}"),
             new Line(CompanyXp, "{0} XP", "{0} XP", "{0} XP"),
             new Line(CompanyHq, "Headquarters", "Merkez", "Hauptsitz"),

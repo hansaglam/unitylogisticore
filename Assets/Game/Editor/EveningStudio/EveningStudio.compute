@@ -8,6 +8,7 @@
 #pragma kernel Stand SCENE_STAND=1
 #pragma kernel Plant SCENE_PLANT=1
 #pragma kernel Token SCENE_PLANT=1 SCENE_TOKEN=1
+#pragma kernel Yard SCENE_LAND=1 PLACE=3 SCENE_YARD=1
 
 #ifndef SCENE_LAND
 #define SCENE_LAND 0
@@ -19,11 +20,15 @@
 #define SCENE_PLANT 0
 #endif
 
+#ifndef SCENE_YARD
+#define SCENE_YARD 0
+#endif
+
 #ifndef SCENE_TOKEN
 #define SCENE_TOKEN 0
 #endif
 
-// Which land (tokens rev 22): 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe.
+// Which land (tokens rev 28): 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe, 3 the company's yard.
 #ifndef PLACE
 #define PLACE 0
 #endif
@@ -47,7 +52,7 @@ float4 _GlowDir;   // where the sun went down (xz)
 float4 _Ambient;   // sky brightness; w unused
 float4 _GroundTint;
 
-#define MAX_LAMPS 14
+#define MAX_LAMPS 18
 int _Lamps;
 float4 _LampPos[MAX_LAMPS];    // w: size
 float4 _LampDir[MAX_LAMPS];    // w: cosine where the cone ends
@@ -86,6 +91,10 @@ float3 Dusk(float3 rd)
     return lerp(c, _Ambient.rgb, smoothstep(0.55, 1.0, up));
 #else
     float e = rd.y;
+#if PLACE == 3
+    // Seen through a long lens: the whole evening, from the last orange to the first dark blue, in a narrow band.
+    e *= 2.6;
+#endif
     float az = dot(normalize(rd.xz + 1e-5), _GlowDir.xz) * 0.5 + 0.5;
     float w = az * az * az;
     float near_ = pow(az, 22.0);
@@ -99,6 +108,9 @@ float3 Dusk(float3 rd)
 #elif PLACE == 2
     low = lerp(float3(0.27, 0.16, 0.31), float3(1.00, 0.37, 0.23), w) + near_ * float3(0.60, 0.26, 0.06);
     mid = lerp(float3(0.145, 0.120, 0.29), float3(0.40, 0.165, 0.275), w) + near_ * float3(0.30, 0.10, 0.02);
+#elif PLACE == 3
+    mid = lerp(float3(0.080, 0.095, 0.25), float3(0.235, 0.125, 0.275), w) + near_ * float3(0.16, 0.06, 0.02);
+    high = lerp(float3(0.026, 0.050, 0.145), float3(0.040, 0.058, 0.175), w);
 #endif
     float3 c = lerp(low, mid, smoothstep(0.0, 0.17, e));
     c = lerp(c, high, smoothstep(0.12, 0.62, e));
@@ -125,6 +137,12 @@ float4 Clouds(float3 rd)
     float lit = saturate((n - below) * 7.0 + 0.22) * smoothstep(0.75, 0.05, rd.y);
     float3 dark = lerp(float3(0.060, 0.058, 0.13), float3(0.080, 0.056, 0.135), w);
     float3 fire = lerp(float3(0.34, 0.155, 0.27), float3(1.45, 0.42, 0.20), w);
+#if PLACE == 3
+    // Only the lowest clouds still catch the fire.
+    float up = smoothstep(0.0, 0.17, rd.y);
+    dark = lerp(dark, float3(0.030, 0.040, 0.098), up);
+    fire = lerp(fire, float3(0.27, 0.125, 0.235), up);
+#endif
     float3 c = lerp(dark, fire, lit * lit * (0.35 + 0.65 * w));
     // Thin edges let the light through.
     c += fire * 0.55 * w * smoothstep(0.10, 0.45, cover) * smoothstep(0.95, 0.45, cover);
@@ -174,7 +192,7 @@ void Mountains(float3 rd, inout float3 c)
         float isle = smoothstep(0.17, 0.02, abs(az + lerp(0.50, 0.23, saturate(k * 2.0)))) * step(k, 0.55);
         rise = max(isle * 0.62, smoothstep(-0.05 + 0.05 * k, 0.34, az));
         float top = Ridge(az, lerp(0.040, 0.075, k), lerp(0.045, 0.085, k), lerp(9.0, 5.0, k), 5.1 + i * 7.3) * rise - 0.002;
-#elif PLACE == 2
+#elif PLACE == 2 || PLACE == 3
         float top = Ridge(az, lerp(0.034, 0.018, k), lerp(0.040, 0.030, k), lerp(7.0, 4.0, k), 1.7 + i * 5.3) - 0.004;
 #else
         float top = Ridge(az, lerp(0.075, 0.130, k), lerp(0.085, 0.15, k), lerp(9.0, 5.0, k), 3.7 + i * 9.1) * rise - 0.002;
@@ -444,11 +462,16 @@ float2 ThingOf(int i, float3 p)
 #if SCENE_TOKEN
 #include "EveningTokens.hlsl"
 #endif
+#if SCENE_YARD
+#include "EveningYard.hlsl"
+#endif
 
 float2 Map(float3 p)
 {
 #if SCENE_TOKEN
     return TokenAt(p);
+#elif SCENE_YARD
+    return YardAt(p);
 #elif SCENE_PLANT
     float2 r = float2(1e3, 0);
     [loop] for (int i = 0; i < _Plants; i++)
@@ -550,6 +573,10 @@ float Stroke(float3 p, float3 stretch)
 #define TOKEN_SURFACES
 #include "EveningTokens.hlsl"
 #endif
+#if SCENE_YARD
+#define YARD_SURFACES
+#include "EveningYard.hlsl"
+#endif
 
 Surface SurfaceAt(float3 p, float3 n, int id)
 {
@@ -566,6 +593,11 @@ Surface SurfaceAt(float3 p, float3 n, int id)
 #if SCENE_TOKEN
     t = TokenSpace(FleetSpace(t));
     if (TokenSurface(p, t, tn, id, s))
+        return s;
+#endif
+#if SCENE_YARD
+    t = YardTruck(t);
+    if (YardSurface(p, n, id, s))
         return s;
 #endif
 
@@ -895,6 +927,8 @@ float Mist(float3 p)
     d = 0.0003 + 0.0007 * low * away + 0.012 * away * smoothstep(0.46, 0.66, n) * exp(-pow((p.y - 6.0) / 8.0, 2.0));
 #elif PLACE == 2
     d = 0.0003 + 0.0005 * away + 0.030 * away * smoothstep(0.42, 0.66, n) * exp(-pow((p.y - 1.0) / 5.0, 2.0));
+#elif PLACE == 3
+    d = 0.0005 + 0.0012 * low + 0.020 * smoothstep(80.0, 150.0, p.z) * smoothstep(0.42, 0.66, n) * exp(-pow((p.y - 3.0) / 6.0, 2.0));
 #else
     // Smoke from the house's chimney.
     float3 s = p - float3(_HouseAt.x + 0.6, _HouseAt.y + 8.2, _HouseAt.z);
@@ -1159,3 +1193,6 @@ void Plant(uint3 id : SV_DispatchThreadID) { Shoot(id); }
 
 [numthreads(8, 8, 1)]
 void Token(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void Yard(uint3 id : SV_DispatchThreadID) { Shoot(id); }

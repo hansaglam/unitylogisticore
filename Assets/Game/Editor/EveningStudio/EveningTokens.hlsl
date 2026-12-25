@@ -303,6 +303,9 @@ float2 Event(float3 p)
 #define T_REROUTE 41
 #define T_AVOID 42
 #define T_FACILITY 43
+#define T_CUP 44
+#define T_PODIUM 45
+#define T_DRIVER 46
 
 #define C_KRAFT 130
 #define C_NOTE 131
@@ -314,6 +317,22 @@ float2 Event(float3 p)
 #define C_PLANK 137
 #define C_ROAD 138
 #define C_LINING 139
+#define C_SILVER 141
+
+// A five-pointed star with soft tips, looking towards -z.
+float Star(float2 p, float r)
+{
+    const float2 k1 = float2(0.809016994, -0.587785252);
+    const float2 k2 = float2(-k1.x, k1.y);
+    p.x = abs(p.x);
+    p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+    p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+    p.x = abs(p.x);
+    p.y -= r;
+    float2 ba = 0.48 * float2(-k1.y, k1.x) - float2(0, 1);
+    float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+    return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y) - 0.04;
+}
 
 // A bundle of notes lying flat: 1.6 long, 0.3 high.
 float2 Bundle(float3 p)
@@ -525,6 +544,74 @@ float2 Prize(float3 p)
         r = Nearer(r, float2(Box(c - float3(0.88, 0.62, 0.28), float3(0.012, 0.24, 0.26), 0.01), C_CYAN));
         r = Nearer(r, float2(Box(q - float3(0.52, 1.0, -1.88), float3(0.14, 0.10, 0.04), 0.03), C_BRAKE));
     }
+    else if (_Token == T_CUP)
+    {
+        // The company's score: a silver cup on a navy foot, our cyan star on it.
+        r = float2(Box(p - float3(0, 0.26, 0), float3(0.98, 0.26, 0.98), 0.07), C_NAVY);
+        r = Nearer(r, float2(Box(p - float3(0, 0.62, 0), float3(0.74, 0.14, 0.74), 0.05), C_NAVY));
+        r = Nearer(r, float2(Box(p - float3(0, 0.27, -0.99), float3(0.46, 0.12, 0.02), 0.01), C_CYAN));
+        float around = length(p.xz);
+        float y = p.y;
+        float stem = 0.17 + 0.42 * smoothstep(1.10, 0.74, y) + 0.30 * smoothstep(1.35, 1.75, y);
+        float2 r3 = float2(max(around - stem, abs(y - 1.20) - 0.46) * 0.6, C_SILVER);
+        float knob = length(float2(around * 0.85, y - 1.32)) - 0.27;
+        r3.x = Smin(r3.x, knob, 0.08);
+        // The bowl opens upwards; its rim is rolled.
+        float k = saturate((y - 1.55) / 1.75);
+        float bowl = around - (0.22 + 0.98 * pow(k, 0.42));
+        float shell_ = max(abs(bowl) - 0.055, max(1.55 - y, y - 3.28));
+        shell_ = min(shell_, max(bowl, max(1.55 - y, y - 1.85)));
+        r3.x = Smin(r3.x, shell_ * 0.7, 0.05);
+        r3.x = min(r3.x, length(float2(around - 1.20, y - 3.28)) - 0.085);
+        // Two handles.
+        float3 h = float3(abs(p.x) - 1.14 + 0.44 * smoothstep(2.75, 1.85, y), y - 2.62, p.z);
+        float2 e = h.xy / float2(0.62, 0.72);
+        float ring = length(float2((length(e) - 1.0) * 0.62, h.z)) - 0.085;
+        r3.x = Smin(r3.x, max(ring, -h.x - 0.12) * 0.8, 0.04);
+        r = Nearer(r, r3);
+        float front = around - 1.16;
+        r = Nearer(r, float2(max(Star(p.xy - float2(0, 2.62), 0.52), max(abs(p.z + 1.05) - 0.16, -9.0)) * 0.7, C_CYAN));
+    }
+    else if (_Token == T_PODIUM)
+    {
+        // The week's race: three steps, the star over the highest.
+        r = float2(Box(p - float3(0, 0.95, 0), float3(0.78, 0.95, 0.78), 0.06), C_CYAN);
+        r = Nearer(r, float2(Box(p - float3(-1.60, 0.64, 0), float3(0.78, 0.64, 0.78), 0.06), C_WHITE));
+        r = Nearer(r, float2(Box(p - float3(1.60, 0.42, 0), float3(0.78, 0.42, 0.78), 0.06), C_NAVY));
+        r = Nearer(r, float2(Box(p - float3(0, 1.93, 0), float3(0.84, 0.05, 0.84), 0.03), C_WHITE));
+        r = Nearer(r, float2(Box(p - float3(-1.60, 1.31, 0), float3(0.80, 0.05, 0.84), 0.03), C_GREY));
+        r = Nearer(r, float2(Box(p - float3(1.60, 0.87, 0), float3(0.80, 0.05, 0.84), 0.03), C_GREY));
+        float3 s = Turned(p, float3(0, 3.10, 0), 0.0);
+        s.xz = Rot(s.xz, -0.25);
+        r = Nearer(r, float2(max(Star(s.xy, 0.92), abs(s.z) - 0.17) * 0.8, C_SILVER));
+    }
+    else if (_Token == T_DRIVER)
+    {
+        // A driver's card on its band.
+        float3 q = Turned(p, float3(0, 1.9, 0), 0.10);
+        float card = Extrude(Rect(q.xy, float2(1.22, 1.62), 0.22), q.z, 0.08, 0.03);
+        card = max(card, -Box(q - float3(0, 1.36, 0), float3(0.34, 0.075, 0.5), 0.06));
+        r = float2(card, C_WHITE);
+        r = Nearer(r, float2(max(Extrude(Rect(q.xy, float2(1.21, 1.61), 0.21), q.z, 0.10, 0.02), 1.06 - q.y), C_CYAN));
+        r.x = max(r.x, -Box(q - float3(0, 1.36, 0), float3(0.34, 0.075, 0.5), 0.06));
+        // The face field: a head, shoulders and a cap's peak.
+        float field = Extrude(Rect(q.xy - float2(0, 0.18), float2(0.78, 0.74), 0.10), q.z + 0.08, 0.03, 0.01);
+        r = Nearer(r, float2(field, C_NAVY));
+        float head = max(length((q.xy - float2(0, 0.36)) / float2(0.27, 0.32)) * 0.3 - 0.3, abs(q.z + 0.12) - 0.05);
+        float shoulders = max(max(length((q.xy - float2(0, -0.56)) / float2(0.60, 0.52)) * 0.55 - 0.55, -0.55 - q.y), abs(q.z + 0.12) - 0.05);
+        r = Nearer(r, float2(head, C_CREAM));
+        r = Nearer(r, float2(shoulders, C_RED));
+        float cap = max(length((q.xy - float2(0, 0.50)) / float2(0.31, 0.27)) * 0.29 - 0.29, max(abs(q.z + 0.13) - 0.06, 0.50 - q.y));
+        cap = min(cap, Box(q - float3(0.05, 0.50, -0.16), float3(0.36, 0.045, 0.09), 0.03));
+        r = Nearer(r, float2(cap, C_RED));
+        r = Nearer(r, float2(Box(q - float3(0, -0.90, -0.09), float3(0.78, 0.085, 0.02), 0.01), C_SLATE));
+        r = Nearer(r, float2(Box(q - float3(-0.24, -1.22, -0.09), float3(0.54, 0.075, 0.02), 0.01), C_GREY));
+        // The band through its slot.
+        float3 b = q - float3(0, 2.15, 0);
+        float band = max(abs(abs(b.x) - 0.10 - 0.28 * saturate((b.y + 0.8) / 1.9)) - 0.115, max(abs(b.z) - 0.03, abs(b.y) - 0.82));
+        r = Nearer(r, float2(band * 0.8, C_BLUE));
+        r = Nearer(r, float2(Box(q - float3(0, 1.40, 0), float3(0.17, 0.12, 0.13), 0.03), C_SILVER));
+    }
 
     return r;
 }
@@ -617,6 +704,7 @@ bool TokenSurface(float3 p, float3 t, float3 tn, int id, inout Surface s)
         else if (id == C_BAND) { s.albedo = float3(0.90, 0.80, 0.62); s.rough = 0.8; }
         else if (id == C_NAVY) { s.albedo = float3(0.030, 0.085, 0.170); s.rough = 0.35; }
         else if (id == C_GOLD) { s.albedo = float3(0.92, 0.36, 0.018); s.f0 = 0.16; s.rough = 0.25; s.emit = float3(0.10, 0.036, 0.0); }
+        else if (id == C_SILVER) { s.albedo = float3(0.72, 0.77, 0.84); s.f0 = float3(0.20, 0.22, 0.25); s.rough = 0.20; }
         else if (id == C_GLOW) { s.albedo = 0.9; s.emit = float3(9.0, 5.6, 2.5); }
         else if (id == C_PLANK) { s.albedo = float3(0.50, 0.31, 0.155) * (0.80 + 0.35 * Noise3(t * float3(1.2, 6.0, 8.0))); s.rough = 0.9; }
         else if (id == C_ROAD) { s.albedo = float3(0.075, 0.095, 0.125); s.rough = 0.8; }

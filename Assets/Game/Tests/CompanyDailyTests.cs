@@ -185,10 +185,14 @@ namespace LogistiCore.Tests
                 Assert.GreaterOrEqual(m.DailyButton.height, ShellFrameLayout.MinButtonPixels, label);
                 Assert.IsFalse(m.Overflow, label);
 
-                // The caption over the number fits in the tile (10 points each side).
-                var column = m.Score.width / m.CanvasScale - 20f * m.Unit;
-                Assert.IsTrue(ShellFrameLayout.LabelFits("Firmenpunkte", UiType.Label.FontSize(m.Unit), column), label);
-                Assert.IsTrue(ShellFrameLayout.LabelFits("112.000", m.StatusSize, column), label + " the largest total fits");
+                // The caption and the largest total fit beside the tile's picture.
+                var tile = shell.ScoreRect;
+                var caption = tile.Find("Label").GetComponent<Text>();
+                var total = tile.Find("Value").GetComponent<Text>();
+                caption.text = "Firmenpunkte";
+                total.text = "112.000";
+                Assert.LessOrEqual(caption.preferredWidth, caption.rectTransform.rect.width + 0.5f, label);
+                Assert.LessOrEqual(total.preferredWidth, total.rectTransform.rect.width + 0.5f, label + " the largest total fits");
                 Assert.GreaterOrEqual(UiType.Label.FontSize(m.Unit) * m.CanvasScale, 12f * MapCommandLayout.PointScale(w, h) - 0.6f, label + " readable");
             }
 

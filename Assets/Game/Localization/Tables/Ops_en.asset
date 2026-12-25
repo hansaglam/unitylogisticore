@@ -2874,6 +2874,10 @@ MonoBehaviour:
     m_Localized: Tomorrow {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 18218869664419840
+    m_Localized: '{0} ready to collect'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

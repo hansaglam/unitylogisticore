@@ -12,7 +12,7 @@ namespace LogistiCore.EditorTools
     {
         public const string Path = "Assets/Game/UI/Resources/" + DailyPictures.Resource + ".png";
 
-        struct Picture
+        internal struct Picture
         {
             public int Token;
             public float Yaw;
@@ -22,7 +22,7 @@ namespace LogistiCore.EditorTools
             public float Fill;
         }
 
-        static Picture Make(int token, float yaw, float pitch, float fill)
+        internal static Picture Make(int token, float yaw, float pitch, float fill)
         {
             return new Picture { Token = token, Yaw = yaw, Pitch = pitch, Fill = fill };
         }
@@ -65,14 +65,18 @@ namespace LogistiCore.EditorTools
         /// <summary>Draws the cells <paramref name="from"/>…<paramref name="to"/> again; the others stay as they are.</summary>
         internal static void Draw(int from, int to, int samples)
         {
-            const int cell = DailyPictures.Cell;
-            const int width = DailyPictures.Columns * cell;
-            const int height = DailyPictures.Rows * cell;
+            Draw(Path, Pictures, DailyPictures.Cell, DailyPictures.Columns, DailyPictures.Rows, from, to, samples);
+        }
+
+        internal static void Draw(string path, Picture[] pictures, int cell, int columns, int rows, int from, int to, int samples)
+        {
+            var width = columns * cell;
+            var height = rows * cell;
             var sheet = new Color[width * height];
-            if (System.IO.File.Exists(Path))
+            if (System.IO.File.Exists(path))
             {
                 var old = new Texture2D(2, 2);
-                old.LoadImage(System.IO.File.ReadAllBytes(Path));
+                old.LoadImage(System.IO.File.ReadAllBytes(path));
                 if (old.width == width && old.height == height)
                     sheet = old.GetPixels();
                 Object.DestroyImmediate(old);
@@ -80,7 +84,7 @@ namespace LogistiCore.EditorTools
 
             for (var i = from; i < to; i++)
             {
-                var picture = Pictures[i];
+                var picture = pictures[i];
                 // A quick small drawing finds the picture's box; the real one fills its share of the cell with it.
                 const int probe = 128;
                 const float wide = 14f;
@@ -103,7 +107,7 @@ namespace LogistiCore.EditorTools
                 var half = Mathf.Max(max.x - min.x, max.y - min.y) * 0.5f * perPixel * 1.07f / picture.Fill;
                 var pixels = EveningTokens.Draw(Shot(picture, middle, half, cell, samples, 2));
                 EveningTokens.Ground(pixels, cell, 1f, -4f, 3.2f, 0.42f);
-                var rect = DailyPictures.CellRect(i);
+                var rect = new RectInt(i % columns * cell, i / columns * cell, cell, cell);
                 for (var y = 0; y < cell; y++)
                 {
                     for (var x = 0; x < cell; x++)
@@ -111,7 +115,7 @@ namespace LogistiCore.EditorTools
                 }
             }
 
-            EveningTokens.Write(Path, sheet, width, height);
+            EveningTokens.Write(path, sheet, width, height);
         }
     }
 }

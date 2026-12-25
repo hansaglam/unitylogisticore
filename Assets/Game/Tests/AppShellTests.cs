@@ -333,13 +333,13 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(FindNamed(shell.transform, CompanyShell.CardName));
                 Assert.AreEqual(1f, shell.CardFill.color.a, 1e-4f, "the card is opaque");
 
-                // Icons are Material Symbols sprites: the company icon in the identity's well, the market icon on the action.
-                var motif = FindNamed(shell.transform, "Motif");
-                Assert.IsNotNull(motif);
-                Assert.IsTrue(motif.IsChildOf(FindNamed(shell.transform, "Overview")));
-                var companyIcon = FindNamed(motif, "Icon").GetComponent<Image>();
-                Assert.AreSame(UiIcons.Get(UiIcons.Company), companyIcon.sprite);
-                Assert.IsFalse(companyIcon.raycastTarget);
+                // The card opens with the company's own depot (25 Dec); nothing of the picture takes a touch.
+                var depot = FindNamed(shell.transform, "Depot");
+                Assert.IsNotNull(depot);
+                Assert.IsTrue(depot.IsChildOf(FindNamed(shell.transform, "Overview")));
+                Assert.IsNotNull(FindNamed(depot, "Yard").GetComponent<RawImage>().texture);
+                foreach (var graphic in depot.GetComponentsInChildren<Graphic>(true))
+                    Assert.IsFalse(graphic.raycastTarget, graphic.name);
                 // The Marketplace is locked: the lock icon and "Marketplace · Coming soon" (owner, 21 Dec).
                 var marketIcon = FindNamed(shell.MarketButton.transform, "Icon").GetComponent<Image>();
                 Assert.AreSame(UiIcons.Get(UiIcons.Lock), marketIcon.sprite);
@@ -352,6 +352,13 @@ namespace LogistiCore.Tests
                     // The glass's own shapes (UiShapes: plates, lines, shadows) are drawn, not icons.
                     if (sprite == null || sprite == MapHudGlyphs.Rounded() || sprite.name.StartsWith("UiShape", System.StringComparison.Ordinal))
                         continue;
+
+                    // Our own pictures (owner's exception, 25 Dec): the reward that waits and what the tiles count.
+                    if (images[i].name == "Picture")
+                    {
+                        Assert.IsTrue(sprite.name.StartsWith("Daily", System.StringComparison.Ordinal) || sprite.name.StartsWith("Company", System.StringComparison.Ordinal), sprite.name);
+                        continue;
+                    }
 
                     Assert.AreSame(UiIcons.Get(sprite.name), sprite, images[i].name);
                 }
@@ -388,9 +395,9 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.Notice), label);
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.MarketButton), label);
 
-            // One design pattern (owner, 21 Dec): one card under the (here closed) season strip. In it the title
-            // row on top, the identity on the left, Daily rewards over the Marketplace on the right, and the stat
-            // tiles in one row under both (owner's decision 5).
+            // One design pattern (owner, 21 Dec): one card under the (here closed) season strip. In it the depot's
+            // picture with the title row and the identity on its left, Daily rewards over the Marketplace on the right,
+            // and the stat tiles in one row under both (owner's decision 5).
             Assert.AreEqual(metrics.Content.yMax, metrics.Band.yMax, 0.5f, label);
             Assert.LessOrEqual(metrics.Notice.yMax, metrics.Band.yMin + 0.5f, label);
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Notice, metrics.Header), label);
@@ -399,7 +406,12 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Notice, metrics.DailyButton), label);
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Tiles, metrics.Score), label);
             Assert.LessOrEqual(metrics.Identity.yMax, metrics.Header.yMin + 0.5f, label);
-            Assert.LessOrEqual(metrics.DailyButton.yMax, metrics.Header.yMin + 0.5f, label);
+            Assert.LessOrEqual(metrics.Header.xMax, metrics.DailyButton.xMin + 0.5f, label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Notice, metrics.Scene), label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Scene, metrics.Identity), label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Scene, metrics.Header), label);
+            Assert.LessOrEqual(metrics.Scene.xMax, metrics.DailyButton.xMin + 0.5f, label);
+            Assert.LessOrEqual(metrics.Tiles.yMax, metrics.Scene.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.Tiles.yMax, metrics.Identity.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.MarketButton.yMax, metrics.DailyButton.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.Identity.xMax, metrics.DailyButton.xMin + 0.5f, label);
@@ -409,30 +421,15 @@ namespace LogistiCore.Tests
             Assert.GreaterOrEqual(metrics.Tiles.xMax, metrics.MarketButton.xMax - 0.5f, label);
             Assert.AreEqual(metrics.DailyButton.width, metrics.MarketButton.width, 0.5f, label);
             Assert.AreEqual(metrics.ButtonHeight, metrics.MarketButton.height, 0.01f, label);
-            Assert.AreEqual(metrics.ButtonHeight, metrics.DailyButton.height, 0.01f, label);
+            // Daily rewards is the taller of the two: it carries the picture of what waits.
+            Assert.Greater(metrics.DailyButton.height, metrics.MarketButton.height, label);
             Assert.GreaterOrEqual(metrics.DailyButton.height, ShellFrameLayout.MinButtonPixels, label);
             Assert.GreaterOrEqual(metrics.MarketButton.height, ShellFrameLayout.MinButtonPixels, label);
             Assert.GreaterOrEqual(metrics.Tiles.height, CompanyShellLayout.TileMin * metrics.Point - 0.5f, label);
             Assert.GreaterOrEqual(metrics.Identity.height, CompanyShellLayout.IdentityHeight * metrics.Point - 0.5f, label);
             Assert.IsFalse(metrics.Overflow, label);
 
-            // The labels fit in every language: "Marketplace · Coming soon" and Daily rewards beside their 20 pt
-            // icon (12 + 20 + 8 points before, 12 after), the tile captions inside their tile (10 points each side).
-            var unit = metrics.Unit;
-            var market = Line(ShellContent.CompanyMarket);
-            var soon = Line(ShellContent.CompanySoon);
-            var labelWidth = metrics.MarketButton.width / metrics.CanvasScale - 52f * unit;
-            Assert.IsTrue(ShellFrameLayout.LabelFits(market.English + " \u00b7 " + soon.English, metrics.ButtonLabelSize, labelWidth), label);
-            Assert.IsTrue(ShellFrameLayout.LabelFits(market.Turkish + " \u00b7 " + soon.Turkish, metrics.ButtonLabelSize, labelWidth), label);
-            Assert.IsTrue(ShellFrameLayout.LabelFits(market.German + " \u00b7 " + soon.German, metrics.ButtonLabelSize, labelWidth), label);
-            var daily = OpsLine(OpsContent.CompanyDaily);
-            var dailyWidth = metrics.DailyButton.width / metrics.CanvasScale - 52f * unit;
-            Assert.IsTrue(ShellFrameLayout.LabelFits(daily.English, metrics.ButtonLabelSize, dailyWidth), label);
-            Assert.IsTrue(ShellFrameLayout.LabelFits(daily.Turkish, metrics.ButtonLabelSize, dailyWidth), label);
-            Assert.IsTrue(ShellFrameLayout.LabelFits(daily.German, metrics.ButtonLabelSize, dailyWidth), label);
-            var tileWidth = metrics.Score.width / metrics.CanvasScale - 20f * unit;
-            Assert.IsTrue(ShellFrameLayout.LabelFits("Firmenpunkte", UiType.Label.FontSize(unit), tileWidth), label);
-            Assert.IsTrue(ShellFrameLayout.LabelFits("112.000", metrics.StatusSize, tileWidth), label);
+            // That the labels fit in every language is checked on the drawn text (CompanyCardTests).
             // The type scale's sizes, never below 12 pt.
             Assert.GreaterOrEqual(metrics.ButtonLabelSize * metrics.CanvasScale, 12f * metrics.Point - 0.6f, label);
         }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
@@ -14,15 +15,17 @@ namespace LogistiCore.UI
     ///
     /// One design pattern (owner, 21 Dec, item 2): the screen is one card like the Fleet screen's
     /// (<see cref="UiGlass.Panel(Transform,string,float,out Image)"/> with an opaque fill, so nothing behind shows
-    /// through), laid out by <see cref="CompanyShellLayout"/>. Its title row reads "Company"; on the left the
-    /// company's identity: a picture well, the name, the level with its XP bar, the headquarters and the founding
-    /// date; under it small stat tiles for the data the client really has (Company Score, this week, trucks,
-    /// drivers). On the right Daily rewards with the countdown to the next day (it opens the
-    /// <see cref="DailyPanel"/>) and the locked "Marketplace · Coming soon" (a short note says vehicle trading
+    /// through), laid out by <see cref="CompanyShellLayout"/>. It opens with the company's own depot at dusk
+    /// (<see cref="CompanyPictures"/>, 25 Dec): as many trucks at its docks as the company owns (up to four) and its
+    /// name on the board; on the picture's dark side "Company", the badges, the name, the level with its XP bar, the
+    /// headquarters and the founding date. Under it stat tiles for the data the client really has (Company Score, this
+    /// week, trucks, drivers), each with its picture. On the right Daily rewards with the picture of what waits (or of
+    /// what tomorrow brings) and the countdown to the next day (it opens the <see cref="DailyPanel"/>) and the locked
+    /// "Marketplace · Coming soon" (a short note says vehicle trading
     /// arrives in March; nothing opens or is sent). The season notice (v2.0: the weekly leaderboard returns in
     /// January) is a thin strip above the card; its close button hides it for the session. Without data a value
-    /// reads "—" in its place; the old "Not connected yet" box is gone. A failed read shows "Try again" in the title
-    /// row.
+    /// reads "—" in its place; the old "Not connected yet" box is gone. A failed read shows "Try again" on a plate over
+    /// the picture.
     ///
     /// Every value is read, never derived: name, score and level/XP from getMyCompanyState and getMyEconomyState
     /// (<see cref="CompanyScoreSource"/>, the signed-in session; the trusted map read in
@@ -136,8 +139,19 @@ namespace LogistiCore.UI
         Button _announcementClose;
         LocalizedString _announcementSource;
 
-        RectTransform _well;
-        Image _wellIcon;
+        RectTransform _sceneCard;
+        RectTransform _scene;
+        RawImage _yard;
+        RawImage _yardTrucks;
+        Text _board;
+        Image _sceneLeft;
+        Image _sceneWords;
+        Image _sceneEdge;
+        Image _sceneRight;
+        Image _sceneEnd;
+        Image _sceneFoot;
+        Image _sceneFloor;
+        int _trucksShown;
         Text _name;
         RectTransform _founderPlate;
         Image _founderIcon;
@@ -161,12 +175,17 @@ namespace LogistiCore.UI
         readonly RectTransform[] _tiles = new RectTransform[CompanyShellLayout.TileCount];
         readonly Text[] _tileLabels = new Text[CompanyShellLayout.TileCount];
         readonly Text[] _tileValues = new Text[CompanyShellLayout.TileCount];
-        readonly Image[] _tileIcons = new Image[CompanyShellLayout.TileCount];
-        static readonly string[] TileIcons = { UiIcons.Score, UiIcons.Market, UiIcons.Truck, UiIcons.Driver };
+        readonly Image[] _tilePictures = new Image[CompanyShellLayout.TileCount];
+        static readonly int[] TilePictures = { CompanyPictures.Score, CompanyPictures.Week, CompanyPictures.Truck, CompanyPictures.Driver };
 
         Button _dailyButton;
-        Image _dailyIcon;
+        Image _dailyLight;
+        Image _dailyPicture;
         Text _dailyLabel;
+        Text _dailyStatus;
+        ClientDailyState _dailyShown;
+        bool _dailyWaits;
+        FacilityEffectsSettings _effects;
         Text _dailyCountdown;
         long _countdownSecond = long.MinValue;
         DailyPanel _daily;
@@ -176,6 +195,7 @@ namespace LogistiCore.UI
         Text _marketLabel;
         string _soonText = string.Empty;
 
+        Image _errorPlate;
         Image _errorIcon;
         Text _errorText;
         Button _retry;
@@ -233,6 +253,9 @@ namespace LogistiCore.UI
 
         public Button DailyButton => _dailyButton;
         public string DailyButtonText => _dailyLabel != null ? _dailyLabel.text : string.Empty;
+        /// <summary>What waits to be collected ("2 ready to collect"), else what tomorrow brings.</summary>
+        public string DailyStatusText => _dailyStatus != null ? _dailyStatus.text : string.Empty;
+        internal Image DailyPicture => _dailyPicture;
         public string DailyCountdownText => _dailyCountdown != null ? _dailyCountdown.text : string.Empty;
         public DailyPanel Daily => _daily;
         public CompanyScoreSource ScoreSource => _scoreSource;
@@ -257,6 +280,16 @@ namespace LogistiCore.UI
         public string PackBadgeText => _pack != null ? _pack.text : string.Empty;
         internal RectTransform PackPlate => _packPlate;
         internal Text NameLabel => _name;
+
+        /// <summary>The company's name on the depot's board; empty when none was read.</summary>
+        public string BoardText => _board != null && _board.gameObject.activeSelf ? _board.text : string.Empty;
+        internal Text BoardLabel => _board;
+
+        /// <summary>How many trucks stand at the depot's docks in the picture (0 to <see cref="CompanyPictures.Docks"/>).</summary>
+        public int TrucksShown => _trucksShown;
+        internal RectTransform SceneRect => _scene;
+        internal RectTransform XpTrack => _xpTrack;
+        internal Text[] Words => new[] { _title, _name, _level, _xp, _hqLabel, _hqValue, _foundedLabel, _foundedValue };
         public string LevelText => _level != null ? _level.text : string.Empty;
         public string XpText => _xp != null ? _xp.text : string.Empty;
         public string HeadquartersText => _hqValue != null ? _hqValue.text : string.Empty;
@@ -386,6 +419,19 @@ namespace LogistiCore.UI
 
             PresentScore();
             PresentCountdown(false);
+            Breathe();
+        }
+
+        /// <summary>
+        /// The light behind a reward that waits swells and sinks slowly, as on the Daily screen: only the renderer's
+        /// alpha moves. Effects quality Low keeps it still.
+        /// </summary>
+        void Breathe()
+        {
+            if (_dailyLight == null)
+                return;
+            var still = !_dailyWaits || !UiFeel.Celebration(UiFeel.Read(ref _effects));
+            _dailyLight.canvasRenderer.SetAlpha(still ? 1f : 0.80f + 0.20f * Mathf.Sin(Time.unscaledTime * 2.2f));
         }
 
         /// <summary>
@@ -503,6 +549,9 @@ namespace LogistiCore.UI
             _tileValues[TileDrivers].text = drivers >= 0 && culture != null ? drivers.ToString("N0", culture) : missing;
 
             _name.text = hasName ? name : missing;
+            _board.text = hasName ? name : string.Empty;
+            SetActive(_board.gameObject, _board.text.Length > 0);
+            ShowTrucks(trucks);
             _demo.text = demo ? Ops(OpsContent.FacilityDemo) : string.Empty;
             SetActive(_demoPlate.gameObject, _demo.text.Length > 0);
             _founder.text = founder ? Ops(OpsContent.FounderBadge) : string.Empty;
@@ -527,6 +576,7 @@ namespace LogistiCore.UI
 
             _errorText.text = Ops(OpsContent.CompanyError);
             _retry.GetComponent<UiButtonFace>().Label.text = Ops(OpsContent.FleetRetry);
+            SetActive(_errorPlate.gameObject, failed);
             SetActive(_errorIcon.gameObject, failed);
             SetActive(_errorText.gameObject, failed);
             SetActive(_retry.gameObject, failed);
@@ -534,8 +584,22 @@ namespace LogistiCore.UI
             if (_width >= 0)
             {
                 PlaceHeader();
-                PlaceDemo();
+                PlaceName();
+                PlaceBoard();
             }
+        }
+
+        /// <summary>The yard with the company's trucks in it; an unknown count shows it empty.</summary>
+        void ShowTrucks(int trucks)
+        {
+            _trucksShown = Mathf.Clamp(trucks, 0, CompanyPictures.Docks);
+            _yardTrucks.enabled = _trucksShown > 0 && _yardTrucks.texture != null;
+            if (_trucksShown == 0)
+                return;
+            var cell = CompanyPictures.TrucksCell(_trucksShown);
+            const float w = CompanyPictures.TrucksPartWidth * 2f;
+            const float h = CompanyPictures.TrucksPartHeight * 2f;
+            _yardTrucks.uvRect = new Rect(cell.x / w, cell.y / h, cell.width / w, cell.height / h);
         }
 
         string _demoHq = string.Empty;
@@ -618,7 +682,10 @@ namespace LogistiCore.UI
                 return;
             var source = _daily != null ? _daily.Source : null;
             var second = -1L;
-            if (source != null && source.TryGetState(out var state) && state != null && state.DailyReady)
+            var state = default(ClientDailyState);
+            var ready = source != null && source.TryGetState(out state) && state != null && state.DailyReady;
+            PresentDaily(ready ? state : null, force);
+            if (ready)
             {
                 var seconds = source.ResetSeconds(Application.isPlaying ? Time.realtimeSinceStartup : 0f);
                 second = seconds < 0d ? -1L : (long)System.Math.Ceiling(seconds);
@@ -637,6 +704,47 @@ namespace LogistiCore.UI
 
             var left = System.TimeSpan.FromSeconds(shown);
             _dailyCountdown.text = OverlayWidgets.Format(Ops(OpsContent.DailyReset), LocalizedFormatting.Duration(left, LocaleService.CurrentCulture));
+        }
+
+        /// <summary>
+        /// What the Daily card promises: how many rewards wait to be collected, with the picture of the first of them in
+        /// warm light; when none waits, tomorrow's login reward in cool light.
+        /// </summary>
+        void PresentDaily(ClientDailyState state, bool force)
+        {
+            if (!force && ReferenceEquals(state, _dailyShown))
+                return;
+            _dailyShown = state;
+            var waits = 0;
+            if (state != null)
+            {
+                waits = state.Login.ClaimableToday ? 1 : 0;
+                for (var i = 0; i < state.Quests.Length; i++)
+                {
+                    if (state.Quests[i].Claimable)
+                        waits++;
+                }
+            }
+
+            _dailyWaits = waits > 0;
+            var culture = LocaleService.CurrentCulture;
+            _dailyStatus.text = state == null || culture == null ? string.Empty
+                : _dailyWaits ? OverlayWidgets.Format(Ops(OpsContent.CompanyDailyReady), waits.ToString("N0", culture))
+                : DailyCopy.Tomorrow(state, culture);
+            _dailyStatus.font = UiFonts.For(_dailyWaits);
+            FitDailyStatus();
+            _dailyStatus.color = _dailyWaits ? MapHudPalette.Amber : MapHudPalette.InkSecondary;
+            _dailyPicture.sprite = DailyPictures.Waiting(state);
+            _dailyPicture.enabled = _dailyPicture.sprite != null;
+            _dailyPicture.color = _dailyWaits ? Color.white : DailyPanel.Waiting;
+            _dailyLight.color = _dailyWaits ? DailyPanel.AmberLight : DailyPanel.CyanLight;
+        }
+
+        /// <summary>"Tomorrow 10,000 LGC + 5 Gold" steps down to the smallest reading size where 13 points are too wide.</summary>
+        void FitDailyStatus()
+        {
+            if (_unit > 0f && _width >= 0)
+                MapPackWidgets.FitLine(_dailyStatus, DailyStatusStyle.FontSize(_unit), UiType.MinPoints, _unit);
         }
 
         /// <summary>The Daily screen's source without opening it, so the card can count down: live with a session, else the demo.</summary>
@@ -776,22 +884,23 @@ namespace LogistiCore.UI
         {
             _card = UiGlass.Panel(_safeRoot, CardName, unit, out _cardFill);
             _cardFill.color = Opaque(MapHudPalette.Glass);
+            BuildScene(unit);
 
-            _title = UiGlass.Label(_card, "CompanyTitle", UiType.PanelTitle, unit);
+            _title = UiGlass.Label(_card, "CompanyTitle", UiType.Section, unit);
+            _errorPlate = OverlayWidgets.Image(_card, "ErrorPlate", Opaque(MapHudPalette.Glass), false, false);
+            Track(_errorPlate, UiMetrics.RadiusCard);
             _errorIcon = UiGlass.Icon(_card, "ErrorIcon", UiIcons.Offline, UiMetrics.IconRow, MapHudPalette.Warn, unit);
             _errorText = UiGlass.Label(_card, "ErrorText", UiType.Secondary, unit);
             _errorText.color = MapHudPalette.Warn;
+            _errorText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _retry = UiButtons.Secondary(_card, RetryName, unit);
+            SetActive(_errorPlate.gameObject, false);
             SetActive(_errorIcon.gameObject, false);
             SetActive(_errorText.gameObject, false);
             SetActive(_retry.gameObject, false);
 
-            // Identity: the picture well (the company icon, as Fleet's detail shows its asset), name, level and XP.
-            var wellImage = OverlayWidgets.Image(_card, "Motif", MapHudPalette.Well, false, false);
-            Track(wellImage, UiMetrics.RadiusBadge);
-            _well = (RectTransform)wellImage.transform;
-            _wellIcon = UiGlass.Icon(_well, "Icon", UiIcons.Company, UiMetrics.IconReward, MapHudPalette.Cyan, unit);
-            _name = UiGlass.Label(_card, "CompanyName", UiType.PanelTitle, unit);
+            // Identity: name, level and XP on the picture's dark side.
+            _name = UiGlass.Label(_card, "CompanyName", UiType.ScreenTitle, unit);
             _founderPlate = UiGlass.Badge(_card, "FounderPlate", unit, out var founderFill);
             Track(founderFill, UiMetrics.RadiusBadge);
             _founderIcon = UiGlass.Icon(_founderPlate, "Icon", UiIcons.SpeedPremium, FounderIcon, MapHudPalette.Cyan, unit);
@@ -820,8 +929,8 @@ namespace LogistiCore.UI
             _xpFill.anchorMax = new Vector2(0f, 1f);
             _xpFill.offsetMin = Vector2.zero;
             _xpFill.offsetMax = Vector2.zero;
-            _hqIcon = UiGlass.Icon(_card, "HqIcon", UiIcons.Pin, UiMetrics.IconNav, MapHudPalette.InkMuted, unit);
-            _foundedIcon = UiGlass.Icon(_card, "FoundedIcon", UiIcons.Destination, UiMetrics.IconNav, MapHudPalette.InkMuted, unit);
+            _hqIcon = UiGlass.Icon(_card, "HqIcon", UiIcons.Pin, UiMetrics.IconInline, MapHudPalette.Cyan, unit);
+            _foundedIcon = UiGlass.Icon(_card, "FoundedIcon", UiIcons.Destination, UiMetrics.IconInline, MapHudPalette.Cyan, unit);
             _hqLabel = UiGlass.Label(_card, "HqLabel", UiType.Label, unit);
             _hqValue = UiGlass.Label(_card, "HqValue", UiType.Body, unit);
             _foundedLabel = UiGlass.Label(_card, "FoundedLabel", UiType.Label, unit);
@@ -831,15 +940,18 @@ namespace LogistiCore.UI
             {
                 _tiles[i] = InnerCard(_card, TileNames[i], false, unit);
                 _tileLabels[i] = UiGlass.Label(_tiles[i], "Label", UiType.Label, unit);
-                _tileValues[i] = UiGlass.Label(_tiles[i], "Value", UiType.PanelTitle, unit);
+                _tileValues[i] = UiGlass.Label(_tiles[i], "Value", TileValueStyle, unit);
                 _tileValues[i].text = LocalizedFormatting.Missing;
-                _tileIcons[i] = UiGlass.Icon(_tiles[i], "Icon", TileIcons[i], UiMetrics.IconNav, MapHudPalette.Cyan, unit);
+                _tilePictures[i] = Picture(_tiles[i], CompanyPictures.Get(TilePictures[i]));
             }
 
             var daily = InnerCard(_card, "Daily", true, unit);
             _dailyButton = daily.GetComponent<Button>();
-            _dailyIcon = UiGlass.Icon(daily, "Icon", UiIcons.Daily, UiMetrics.IconNav, MapHudPalette.Cyan, unit);
+            _dailyLight = OverlayWidgets.Image(daily, "Light", DailyPanel.CyanLight, false, false);
+            _dailyLight.sprite = UiShapes.Light();
+            _dailyPicture = Picture(daily, DailyPictures.Day(1));
             _dailyLabel = UiGlass.Label(daily, "Label", UiType.CardTitleStrong, unit);
+            _dailyStatus = UiGlass.Label(daily, "Status", DailyStatusStyle, unit);
             _dailyCountdown = UiGlass.Label(daily, "Countdown", UiType.Secondary, unit);
             _dailyCountdown.text = LocalizedFormatting.Missing;
 
@@ -848,6 +960,71 @@ namespace LogistiCore.UI
             _marketIcon = UiGlass.Icon(market, "Icon", UiIcons.Lock, UiMetrics.IconNav, MapHudPalette.InkMuted, unit);
             _marketLabel = UiGlass.Label(market, "Label", UiType.CardTitle, unit);
             _marketLabel.color = MapHudPalette.InkMuted;
+        }
+
+        static readonly UiTextStyle TileValueStyle = new UiTextStyle(20f, 24f, true, MapHudPalette.Ink);
+        static readonly UiTextStyle DailyStatusStyle = new UiTextStyle(13f, 16f, true, MapHudPalette.InkSecondary);
+
+        static Image Picture(Transform parent, Sprite sprite)
+        {
+            var image = OverlayWidgets.Image(parent, "Picture", Color.white, false, false);
+            image.sprite = sprite;
+            image.enabled = sprite != null;
+            image.preserveAspect = true;
+            return image;
+        }
+
+        /// <summary>
+        /// The depot's picture, cut to the card's round corner, under the card's own lines: the yard, the trucks in it, the
+        /// company's name on the board, then the dark that the words stand on and that leads into the rest of the card.
+        /// </summary>
+        void BuildScene(float unit)
+        {
+            var back = Opaque(MapHudPalette.Glass);
+            var plate = OverlayWidgets.Image(_card, "Depot", back, false, false);
+            Track(plate, UiMetrics.RadiusPanel);
+            plate.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            _sceneCard = plate.rectTransform;
+            _sceneCard.SetSiblingIndex(_cardFill.transform.GetSiblingIndex() + 1);
+            _scene = OverlayWidgets.Node(_sceneCard, "Scene");
+            _scene.gameObject.AddComponent<RectMask2D>();
+            _yard = MapPackWidgets.Picture(_scene, "Yard", Resources.Load<Texture2D>(CompanyPictures.EmptyYard), 0f, 0f, 1f, 1f, 0.5f, 0.5f, unit);
+            _yard.uvRect = new Rect(0f, 0f, 1f, 1f);
+            _yardTrucks = MapPackWidgets.Picture(_scene, "Trucks", Resources.Load<Texture2D>(CompanyPictures.Trucks), 0f, 0f, 1f, 1f, 0.5f, 0.5f, unit);
+            _yardTrucks.enabled = false;
+            _board = UiGlass.Label(_scene, "Board", UiType.PanelTitle, unit);
+            _board.alignment = TextAnchor.MiddleCenter;
+            _board.color = BoardInk;
+            _board.gameObject.SetActive(false);
+            var clear = back;
+            clear.a = 0f;
+            _sceneFoot = Shade("FootShade", clear, back, false);
+            _sceneFloor = OverlayWidgets.Image(_sceneCard, "FloorShade", back, false, false);
+            _sceneLeft = Shade("LeftShade", back, clear, true);
+            var under = back;
+            under.a = WordsDark;
+            _sceneWords = OverlayWidgets.Image(_sceneCard, "WordsShade", under, false, false);
+            _sceneEdge = Shade("EdgeShade", under, clear, true);
+            _sceneRight = Shade("RightShade", clear, back, true);
+            _sceneEnd = OverlayWidgets.Image(_sceneCard, "EndShade", back, false, false);
+        }
+
+        /// <summary>How much of the picture the words' column covers: enough that a lit window behind a word never competes with it.</summary>
+        const float WordsDark = 0.80f;
+
+        /// <summary>The lit letters on the depot's board.</summary>
+        static readonly Color BoardInk = new Color(0.86f, 0.96f, 1f, 0.96f);
+
+        /// <summary>A strip that goes from one colour to the other, downwards or (<paramref name="sideways"/>) to the right.</summary>
+        Image Shade(string name, Color from, Color to, bool sideways)
+        {
+            var image = OverlayWidgets.Image(_sceneCard, name, Color.white, false, false);
+            var gradient = image.gameObject.AddComponent<UiVerticalGradient>();
+            if (sideways)
+                gradient.SetSideways(from, to);
+            else
+                gradient.Set(from, to);
+            return image;
         }
 
         /// <summary>
@@ -952,18 +1129,18 @@ namespace LogistiCore.UI
                     image.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, _rounded[i].Value * unit);
             }
 
-            Size(_title, UiType.PanelTitle, unit);
+            Size(_title, UiType.Section, unit);
             Size(_errorText, UiType.Secondary, unit);
             Size(_announcementBody, UiType.Secondary, unit);
-            Size(_name, UiType.PanelTitle, unit);
+            Size(_name, UiType.ScreenTitle, unit);
             Size(_level, UiType.CardTitleStrong, unit);
             Size(_demo, UiType.Badge, unit);
             Size(_founder, UiType.BadgeStrong, unit);
             Icon(_founderIcon, FounderIcon, unit);
             Size(_pack, UiType.BadgeStrong, unit);
             Icon(_packIcon, FounderIcon, unit);
-            Icon(_hqIcon, UiMetrics.IconNav, unit);
-            Icon(_foundedIcon, UiMetrics.IconNav, unit);
+            Icon(_hqIcon, UiMetrics.IconInline, unit);
+            Icon(_foundedIcon, UiMetrics.IconInline, unit);
             Size(_xp, UiType.Secondary, unit);
             Size(_hqLabel, UiType.Label, unit);
             Size(_hqValue, UiType.Body, unit);
@@ -972,17 +1149,15 @@ namespace LogistiCore.UI
             for (var i = 0; i < _tiles.Length; i++)
             {
                 Size(_tileLabels[i], UiType.Label, unit);
-                Size(_tileValues[i], UiType.PanelTitle, unit);
-                Icon(_tileIcons[i], UiMetrics.IconNav, unit);
+                Size(_tileValues[i], TileValueStyle, unit);
             }
 
             Size(_dailyLabel, UiType.CardTitleStrong, unit);
+            Size(_dailyStatus, DailyStatusStyle, unit);
             Size(_dailyCountdown, UiType.Secondary, unit);
             Size(_marketLabel, UiType.CardTitle, unit);
             Icon(_announcementIcon, UiMetrics.IconRow, unit);
             Icon(_errorIcon, UiMetrics.IconRow, unit);
-            Icon(_wellIcon, UiMetrics.IconReward, unit);
-            Icon(_dailyIcon, UiMetrics.IconNav, unit);
             Icon(_marketIcon, UiMetrics.IconNav, unit);
 
             // The kit's buttons take their sizes when they are made: make the close and retry buttons again at this unit.
@@ -1040,44 +1215,53 @@ namespace LogistiCore.UI
             var card = m.Notice;
             OverlayWidgets.Place(_card, card, scale);
 
-            // Identity: the well on the left, name / level / XP to its right, then headquarters and founded.
+            PlaceScene(m);
+            // The name stands at the top of the words' column (PlaceName); level, XP and the two facts at its foot.
             var id = m.Identity;
-            const float well = 56f;
-            In(_well, card, id, 0f, 0f, well, well, p, scale);
-            _wellIcon.rectTransform.anchoredPosition = Vector2.zero;
-            var textX2 = well + 12f;
-            var textW = Mathf.Max(1f, id.width / p - textX2);
-            In(_name.rectTransform, card, id, textX2, 0f, textW, 24f, p, scale);
-            In(_level.rectTransform, card, id, textX2, 28f, textW * 0.5f, 18f, p, scale);
-            In(_xp.rectTransform, card, id, textX2 + textW * 0.5f, 28f, textW * 0.5f, 18f, p, scale);
+            var idW = id.width / p;
+            var foot = id.height / p - FootHeight;
+            In(_level.rectTransform, card, id, 0f, foot, idW * 0.5f, 18f, p, scale);
+            In(_xp.rectTransform, card, id, idW * 0.5f, foot, idW * 0.5f, 18f, p, scale);
             _xp.alignment = TextAnchor.MiddleRight;
-            In(_xpTrack, card, id, textX2, 50f, textW, XpBarHeight, p, scale);
-            var factW = id.width / p * 0.5f;
-            const float factX = UiMetrics.IconNav + 8f;
-            In(_hqIcon.rectTransform, card, id, 0f, 71f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
-            In(_hqLabel.rectTransform, card, id, factX, 64f, factW - factX - 8f, 15f, p, scale);
-            In(_hqValue.rectTransform, card, id, factX, 80f, factW - factX - 8f, 18f, p, scale);
-            In(_foundedIcon.rectTransform, card, id, factW, 71f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
-            In(_foundedLabel.rectTransform, card, id, factW + factX, 64f, factW - factX - 8f, 15f, p, scale);
-            In(_foundedValue.rectTransform, card, id, factW + factX, 80f, factW - factX - 8f, 18f, p, scale);
+            In(_xpTrack, card, id, 0f, foot + 21f, idW, XpBarHeight, p, scale);
+            var hqW = idW * 0.56f;
+            const float factX = UiMetrics.IconInline + 4f;
+            In(_hqIcon.rectTransform, card, id, 0f, foot + 36f, UiMetrics.IconInline, UiMetrics.IconInline, p, scale);
+            In(_hqLabel.rectTransform, card, id, factX, foot + 35f, hqW - factX - 4f, 14f, p, scale);
+            In(_hqValue.rectTransform, card, id, 0f, foot + 50f, hqW - 4f, 17f, p, scale);
+            In(_foundedIcon.rectTransform, card, id, hqW, foot + 36f, UiMetrics.IconInline, UiMetrics.IconInline, p, scale);
+            In(_foundedLabel.rectTransform, card, id, hqW + factX, foot + 35f, idW - hqW - factX, 14f, p, scale);
+            In(_foundedValue.rectTransform, card, id, hqW, foot + 50f, idW - hqW, 17f, p, scale);
 
             for (var i = 0; i < _tiles.Length; i++)
             {
                 var tile = m.Tile(i);
                 OverlayWidgets.PlaceIn(_tiles[i], card, tile, scale);
-                var top = Mathf.Max(2f, (tile.height / p - 15f - 1f - 22f) * 0.5f);
-                const float tileX = 10f + UiMetrics.IconNav + 8f;
-                In(_tileIcons[i].rectTransform, tile, tile, 10f, (tile.height / p - UiMetrics.IconNav) * 0.5f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
-                In(_tileLabels[i].rectTransform, tile, tile, tileX, top, tile.width / p - tileX - 6f, 15f, p, scale);
-                In(_tileValues[i].rectTransform, tile, tile, tileX, top + 16f, tile.width / p - tileX - 6f, 22f, p, scale);
+                var tileW = tile.width / p;
+                var tileH = tile.height / p;
+                // The caption and the number keep their room; the picture takes what is left of the tile.
+                var size = Mathf.Clamp(tileW - TileWords - 14f, 0f, Mathf.Min(tileH - 4f, 50f));
+                var tileX = 4f + size + 6f;
+                var top = Mathf.Max(2f, (tileH - 14f - 24f) * 0.5f);
+                In(_tilePictures[i].rectTransform, tile, tile, 4f, (tileH - size) * 0.5f, size, size, p, scale);
+                In(_tileLabels[i].rectTransform, tile, tile, tileX, top, tileW - tileX - 4f, 14f, p, scale);
+                In(_tileValues[i].rectTransform, tile, tile, tileX, top + 14f, tileW - tileX - 4f, 24f, p, scale);
             }
 
+            // Daily: three lines on the left, the reward's picture in its light on the right.
             var daily = m.DailyButton;
             OverlayWidgets.PlaceIn((RectTransform)_dailyButton.transform, card, daily, scale);
-            var dailyTop = Mathf.Max(4f, (daily.height / p - 20f - 2f - 16f) * 0.5f);
-            In(_dailyIcon.rectTransform, daily, daily, 12f, dailyTop, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
-            In(_dailyLabel.rectTransform, daily, daily, 12f + UiMetrics.IconNav + 8f, dailyTop, daily.width / p - 40f - 12f, 20f, p, scale);
-            In(_dailyCountdown.rectTransform, daily, daily, 12f + UiMetrics.IconNav + 8f, dailyTop + 22f, daily.width / p - 40f - 12f, 16f, p, scale);
+            var dailyW = daily.width / p;
+            var dailyH = daily.height / p;
+            var picture = Mathf.Clamp(dailyW - 12f - DailyWords - 6f, 0f, dailyH - 8f);
+            var pictureX = dailyW - picture - 4f;
+            In(_dailyPicture.rectTransform, daily, daily, pictureX, (dailyH - picture) * 0.5f, picture, picture, p, scale);
+            var light = Mathf.Min(dailyH, picture * 1.3f);
+            In(_dailyLight.rectTransform, daily, daily, pictureX + (picture - light) * 0.5f, (dailyH - light) * 0.5f, light, light, p, scale);
+            var dailyTop = Mathf.Max(4f, (dailyH - 20f - 4f - 18f - 16f) * 0.5f);
+            In(_dailyLabel.rectTransform, daily, daily, 12f, dailyTop, pictureX - 14f, 20f, p, scale);
+            In(_dailyStatus.rectTransform, daily, daily, 12f, dailyTop + 24f, pictureX - 14f, 18f, p, scale);
+            In(_dailyCountdown.rectTransform, daily, daily, 12f, dailyTop + 42f, pictureX - 14f, 16f, p, scale);
 
             var market = m.MarketButton;
             OverlayWidgets.PlaceIn((RectTransform)_marketButton.transform, card, market, scale);
@@ -1085,54 +1269,114 @@ namespace LogistiCore.UI
             In(_marketLabel.rectTransform, market, market, 12f + UiMetrics.IconNav + 8f, (market.height / p - 20f) * 0.5f, market.width / p - 40f - 12f, 20f, p, scale);
             _metrics = m;
             PlaceHeader();
-            PlaceDemo();
+            PlaceName();
+            PlaceBoard();
+        }
+
+        /// <summary>Points: level, XP bar and facts together; the room a tile keeps for its words, and the Daily card for its lines.</summary>
+        const float FootHeight = 67f;
+        const float TileWords = 78f;
+        const float DailyWords = 163f;
+
+        void PlaceScene(CompanyShellLayout.Metrics m)
+        {
+            var p = m.Point;
+            var scale = m.CanvasScale;
+            var scene = m.Scene;
+            OverlayWidgets.Stretch(_sceneCard);
+            OverlayWidgets.PlaceIn(_scene, m.Notice, scene, scale);
+            var picture = CompanyShellLayout.Picture(m);
+            OverlayWidgets.PlaceIn(_yard.rectTransform, scene, picture, scale);
+            OverlayWidgets.PlaceIn(_yardTrucks.rectTransform, scene, Part(picture, CompanyPictures.TrucksPart), scale);
+
+            // Dark under the words, thinning out over the office; where the picture ends it melts into the card.
+            var sceneW = scene.width / p;
+            var sceneH = scene.height / p;
+            var words = (m.Identity.xMax - scene.xMin) / p;
+            var from = Mathf.Max(0f, (picture.xMin - scene.xMin) / p);
+            In(_sceneLeft.rectTransform, m.Notice, scene, from - 1f, 0f, words - from, sceneH, p, scale);
+            In(_sceneWords.rectTransform, m.Notice, scene, from - 1f, 0f, words - 14f - from + 1f, sceneH, p, scale);
+            In(_sceneEdge.rectTransform, m.Notice, scene, words - 14f, 0f, 44f, sceneH, p, scale);
+            In(_sceneRight.rectTransform, m.Notice, scene, sceneW - 16f, 0f, 14f, sceneH, p, scale);
+            // Past the scene's own edges (they lie on the card, not in the scene's window), so no last pixel of the picture shows there.
+            In(_sceneEnd.rectTransform, m.Notice, scene, sceneW - 2f, -4f, 8f, sceneH + 8f, p, scale);
+            In(_sceneFoot.rectTransform, m.Notice, scene, 0f, sceneH - 17f, sceneW, 16f, p, scale);
+            In(_sceneFloor.rectTransform, m.Notice, scene, -4f, sceneH - 1f, sceneW + 8f, 8f, p, scale);
+        }
+
+        /// <summary>A part of the whole picture, given in its own pixels, on the screen.</summary>
+        static Rect Part(Rect picture, RectInt part)
+        {
+            var perPixel = picture.width / CompanyPictures.Width;
+            return new Rect(picture.xMin + part.x * perPixel, picture.yMin + part.y * perPixel, part.width * perPixel, part.height * perPixel);
+        }
+
+        /// <summary>The company's name on the board over the docks: one line in the largest letters the board takes.</summary>
+        void PlaceBoard()
+        {
+            var m = _metrics;
+            if (_board == null || m.CanvasScale < 0.0001f || !_board.gameObject.activeSelf)
+                return;
+            var picture = CompanyShellLayout.Picture(m);
+            var share = CompanyPictures.Board;
+            var board = new Rect(picture.xMin + share.x * picture.width, picture.yMin + share.y * picture.height, share.width * picture.width, share.height * picture.height);
+            OverlayWidgets.PlaceIn(_board.rectTransform, m.Scene, board, m.CanvasScale);
+            var width = board.width / m.CanvasScale * 0.92f;
+            _board.fontSize = Mathf.Max(1, Mathf.RoundToInt(board.height / m.CanvasScale * 0.72f));
+            var need = _board.preferredWidth;
+            if (need > width)
+                _board.fontSize = Mathf.Max(1, Mathf.FloorToInt(_board.fontSize * width / need));
         }
 
         const float FounderIcon = 13f;
 
-        /// <summary>The Founder badge and the "Demo" mark right after the company's name.</summary>
-        void PlaceDemo()
+        /// <summary>
+        /// The badges, then the name in the largest letters that show it whole. The badges stand beside "Company" while
+        /// they fit there, else in a row of their own under it; without a badge the name moves up.
+        /// </summary>
+        void PlaceName()
         {
             var m = _metrics;
             if (_demoPlate == null || m.CanvasScale < 0.0001f)
                 return;
-            var id = m.Identity;
+            const float gap = 6f;
             var unit = m.Unit;
-            const float nameX = 56f + 12f;
-            var idW = id.width / m.Point;
+            var idW = m.Identity.width / m.Point;
             var demo = _demoPlate.gameObject.activeSelf;
-            var width = demo ? _demo.preferredWidth / unit + 14f : 0f;
-            _name.fontSize = UiType.PanelTitle.FontSize(unit);
             var founder = _founderPlate.gameObject.activeSelf;
             var pack = _packPlate.gameObject.activeSelf;
-            if (founder || pack)
+            var demoW = demo ? _demo.preferredWidth / unit + 14f : 0f;
+            var founderW = founder ? BadgeWidth(_founder, unit) : 0f;
+            var packW = pack ? BadgeWidth(_pack, unit) : 0f;
+            var gaps = gap * Mathf.Max(0, (demo ? 1 : 0) + (founder ? 1 : 0) + (pack ? 1 : 0) - 1);
+            var beside = _title.preferredWidth / unit + 10f;
+            var row = beside + demoW + founderW + packW + gaps > idW;
+            // Too long even for a row: the Founder badge keeps its sign and leaves its word.
+            if (row && founder && demoW + founderW + packW + gaps > idW)
+                founderW = FounderIcon + 10f;
+            // In the title row the badges are centred on "Company", above the identity's own top.
+            var x = row ? 0f : beside;
+            var y = row ? 2f : -CompanyShellLayout.HeaderHeight + (CompanyShellLayout.HeaderHeight - UiMetrics.BadgeHeight) * 0.5f;
+            if (founder)
             {
-                const float gap = 6f;
-                var right = idW - (demo ? width + gap : 0f);
-                var founderW = founder ? BadgeWidth(_founder, unit) : 0f;
-                var packW = pack ? BadgeWidth(_pack, unit) : 0f;
-                var between = founder && pack ? gap : 0f;
-                // A long name steps down until the badges fit beside it; the whole name always shows.
-                var smallest = Mathf.RoundToInt(10f * unit);
-                while (_name.fontSize > smallest && _name.preferredWidth / unit > right - founderW - between - packW - 8f - nameX)
-                    _name.fontSize--;
-                // Still too long for both: the Founder badge keeps its sign and leaves its word.
-                if (founder && pack && _name.preferredWidth / unit > right - founderW - between - packW - 8f - nameX)
-                    founderW = FounderIcon + 10f;
-                var x0 = Mathf.Min(nameX + _name.preferredWidth / unit + 8f, right - founderW - between - packW);
-                if (founder)
-                    PlaceBadge(_founderPlate, _founderIcon, _founder, x0, founderW);
-                if (pack)
-                    PlaceBadge(_packPlate, _packIcon, _pack, x0 + founderW + between, packW);
-                if (demo)
-                    In(_demoPlate, m.Notice, id, x0 + founderW + between + packW + gap, (24f - UiMetrics.BadgeHeight) * 0.5f, width, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
-                return;
+                PlaceBadge(_founderPlate, _founderIcon, _founder, x, y, founderW);
+                x += founderW + gap;
             }
 
-            if (!demo)
-                return;
-            var x = Mathf.Min(nameX + _name.preferredWidth / unit + 8f, idW - width);
-            In(_demoPlate, m.Notice, id, x, (24f - UiMetrics.BadgeHeight) * 0.5f, width, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
+            if (pack)
+            {
+                PlaceBadge(_packPlate, _packIcon, _pack, x, y, packW);
+                x += packW + gap;
+            }
+
+            if (demo)
+                In(_demoPlate, m.Notice, m.Identity, x, y, demoW, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
+
+            _name.fontSize = UiType.ScreenTitle.FontSize(unit);
+            var smallest = Mathf.RoundToInt(10f * unit);
+            while (_name.fontSize > smallest && _name.preferredWidth / unit > idW)
+                _name.fontSize--;
+            In(_name.rectTransform, m.Notice, m.Identity, 0f, row && (demo || founder || pack) ? 22f : 2f, idW, 27f, m.Point, m.CanvasScale);
         }
 
         const float BadgeTextX = 5f + FounderIcon + 4f;
@@ -1142,10 +1386,10 @@ namespace LogistiCore.UI
             return BadgeTextX + label.preferredWidth / unit + 7f;
         }
 
-        void PlaceBadge(RectTransform badge, Image icon, Text label, float x, float w)
+        void PlaceBadge(RectTransform badge, Image icon, Text label, float x, float y, float w)
         {
             var m = _metrics;
-            In(badge, m.Notice, m.Identity, x, (24f - UiMetrics.BadgeHeight) * 0.5f, w, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
+            In(badge, m.Notice, m.Identity, x, y, w, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
             var plate = new Rect(0f, 0f, w * m.Point, UiMetrics.BadgeHeight * m.Point);
             In(icon.rectTransform, plate, plate, 5f, (UiMetrics.BadgeHeight - FounderIcon) * 0.5f, FounderIcon, FounderIcon, m.Point, m.CanvasScale);
             var words = w > BadgeTextX + 4f;
@@ -1154,7 +1398,7 @@ namespace LogistiCore.UI
                 In(label.rectTransform, plate, plate, BadgeTextX, 0f, w - BadgeTextX, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
         }
 
-        /// <summary>The title row: "Company" on the left; on a failed read the message and "Try again" on the right.</summary>
+        /// <summary>The title row; on a failed read the message over "Try again" on a plate at the picture's upper right, clear of the words.</summary>
         void PlaceHeader()
         {
             var m = _metrics;
@@ -1164,21 +1408,27 @@ namespace LogistiCore.UI
             var header = m.Header;
             var p = m.Point;
             var scale = m.CanvasScale;
-            var headerH = header.height / p;
-            var unit = m.Unit;
-            var titleW = Mathf.Min(header.width / p * 0.5f, _title.preferredWidth / unit + 4f);
-            In(_title.rectTransform, card, header, 0f, 0f, titleW, headerH, p, scale);
+            In(_title.rectTransform, card, header, 0f, 0f, header.width / p, header.height / p, p, scale);
             if (_retry == null || !_retry.gameObject.activeSelf)
                 return;
+            const float inset = 8f;
+            const float iconRoom = UiMetrics.IconRow + 6f;
+            var unit = m.Unit;
+            var scene = m.Scene;
             var face = _retry.GetComponent<UiButtonFace>();
             var retryW = Mathf.Max(110f, face.Label.preferredWidth / unit + 32f);
-            var retryX = header.width / p - retryW;
-            In((RectTransform)_retry.transform, card, header, retryX, (headerH - UiMetrics.SecondaryHeight) * 0.5f, retryW, UiMetrics.SecondaryHeight, p, scale);
-            var textW = Mathf.Max(1f, retryX - titleW - 12f - UiMetrics.IconRow - 6f - 8f);
-            var errorW = Mathf.Min(textW, _errorText.preferredWidth / unit + 2f);
-            var errorX = retryX - 8f - errorW;
-            In(_errorText.rectTransform, card, header, errorX, 0f, errorW, headerH, p, scale);
-            In(_errorIcon.rectTransform, card, header, errorX - 6f - UiMetrics.IconRow, (headerH - UiMetrics.IconRow) * 0.5f, UiMetrics.IconRow, UiMetrics.IconRow, p, scale);
+            var room = (scene.xMax - m.Identity.xMax) / p - 24f;
+            var textW = Mathf.Max(retryW - iconRoom, Mathf.Min(_errorText.preferredWidth / unit + 2f, room - inset * 2f - iconRoom));
+            var plateW = textW + iconRoom + inset * 2f;
+            var lines = _errorText.preferredWidth / unit > textW ? 2 : 1;
+            var textH = lines * UiType.Secondary.Line;
+            var plateH = inset + textH + 6f + UiMetrics.SecondaryHeight + inset;
+            var x = scene.width / p - 12f - plateW;
+            const float y = 12f;
+            In(_errorPlate.rectTransform, card, scene, x, y, plateW, plateH, p, scale);
+            In(_errorIcon.rectTransform, card, scene, x + inset, y + inset + (textH - UiMetrics.IconRow) * 0.5f, UiMetrics.IconRow, UiMetrics.IconRow, p, scale);
+            In(_errorText.rectTransform, card, scene, x + inset + iconRoom, y + inset, textW, textH, p, scale);
+            In((RectTransform)_retry.transform, card, scene, x + plateW - inset - retryW, y + inset + textH + 6f, retryW, UiMetrics.SecondaryHeight, p, scale);
         }
 
         /// <summary>Places <paramref name="rect"/>, a child of the item at <paramref name="parent"/>, at a point offset from <paramref name="area"/>'s top-left (design points).</summary>

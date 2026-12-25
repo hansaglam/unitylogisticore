@@ -6,15 +6,16 @@ namespace LogistiCore.UI
     /// Landscape geometry for the Company tab, in the frame between the shared top bar and the tab bar, in screen
     /// pixels (y up). One design pattern (owner, 21 Dec, item 2): the Company screen is one Fleet-style card. While
     /// it shows, the season notice ("The weekly leaderboard returns with a new season in January", v2.0) is a thin
-    /// strip above the card (<see cref="Metrics.Band"/>, <see cref="Metrics.Announcement"/>). In the card
-    /// (<see cref="Metrics.Notice"/>): the title row on top (<see cref="Metrics.Header"/>); under it on the left the
-    /// company's identity (<see cref="Metrics.Identity"/>: name, level and XP bar, headquarters, founded), on the
-    /// right Daily rewards with its countdown (<see cref="Metrics.DailyButton"/>) over the locked Marketplace
-    /// (<see cref="Metrics.MarketButton"/>); at the bottom, across the whole card under both columns, one row of
-    /// four stat tiles (<see cref="Metrics.Tiles"/>, the Company Score tile first, <see cref="Metrics.Score"/>;
-    /// owner's decision 5, 21 Dec: on notch phones, 16:9 and 4:3 the tiles beside the column left no room for their
-    /// captions or for "Marketplace · Coming soon"). Sizes are design points (<see cref="UiScale.Factor(float)"/>
-    /// pixels each), as on the map's Fleet card; 844×390 is exactly the design. Pure arithmetic.
+    /// strip above the card (<see cref="Metrics.Band"/>, <see cref="Metrics.Announcement"/>). The card
+    /// (<see cref="Metrics.Notice"/>) opens with the company's own depot at dusk, from its upper left corner to the
+    /// right column (<see cref="Metrics.Scene"/>, 25 Dec); the words stand on its dark left side: the title row
+    /// (<see cref="Metrics.Header"/>) over the company's identity (<see cref="Metrics.Identity"/>: badges, name, level
+    /// and XP bar, headquarters, founded). On the right a tall Daily rewards card with its picture and countdown
+    /// (<see cref="Metrics.DailyButton"/>) over the locked Marketplace (<see cref="Metrics.MarketButton"/>); at the
+    /// bottom, across the whole card under both columns, one row of four stat tiles (<see cref="Metrics.Tiles"/>, the
+    /// Company Score tile first, <see cref="Metrics.Score"/>; owner's decision 5, 21 Dec). Sizes are design points
+    /// (<see cref="UiScale.Factor(float)"/> pixels each), as on the map's Fleet card; 844×390 is exactly the design.
+    /// Pure arithmetic.
     /// </summary>
     public static class CompanyShellLayout
     {
@@ -42,6 +43,9 @@ namespace LogistiCore.UI
             public readonly Rect Identity;
             public readonly Rect Tiles;
 
+            /// <summary>Where the depot's picture shows: the card's upper left, down to just above the tiles.</summary>
+            public readonly Rect Scene;
+
             public Metrics(
                 float canvasScale,
                 float padding,
@@ -63,8 +67,10 @@ namespace LogistiCore.UI
                 float point,
                 Rect header,
                 Rect identity,
-                Rect tiles)
+                Rect tiles,
+                Rect scene)
             {
+                Scene = scene;
                 CanvasScale = canvasScale;
                 Padding = padding;
                 PaddingY = paddingY;
@@ -100,6 +106,28 @@ namespace LogistiCore.UI
             }
         }
 
+        /// <summary>
+        /// How the depot's picture (<see cref="CompanyPictures"/>, its whole size) lies over <see cref="Metrics.Scene"/>:
+        /// against the scene's right edge, as large as it can be while its trucks and its name board stay clear of the
+        /// words and the roof line in sight. What it does not cover on its left is the card's own dark; a high scene shows more of its sky.
+        /// </summary>
+        public static Rect Picture(Metrics m)
+        {
+            const float shape = CompanyPictures.Width / (float)CompanyPictures.Yard;
+            var scene = m.Scene;
+            var clear = scene.xMax - m.Identity.xMax - WordsClear * m.Point;
+            var wide = Mathf.Min(clear / (1f - CompanyPictures.TrucksFrom), scene.height * shape / LeastSeen);
+            wide = Mathf.Max(wide, scene.height * shape * 0.5f);
+            var high = wide / shape;
+            var below = Mathf.Max(0f, high - scene.height) * CutBelow;
+            return new Rect(scene.xMax - wide, scene.yMin - below, wide, wide * CompanyPictures.Height / CompanyPictures.Width);
+        }
+
+        /// <summary>Points between the words' column and the first truck; the least share of the yard's height that shows; how much of the cut is at its foot.</summary>
+        const float WordsClear = 5f;
+        const float LeastSeen = 0.8f;
+        const float CutBelow = 0.2f;
+
         /// <summary>The stat tiles: Company Score, this week, trucks, drivers (the data the client really has).</summary>
         public const int TileCount = 4;
 
@@ -109,36 +137,36 @@ namespace LogistiCore.UI
         public const float StripHeight = 32f;
         public const float StripGap = 6f;
         public const float CardPad = 12f;
-        public const float HeaderHeight = 36f;
-        public const float HeaderGap = 6f;
+        public const float HeaderHeight = 16f;
         public const float ColumnGap = 12f;
         public const float TileGap = 8f;
         public const float StackGap = 8f;
 
-        /// <summary>The identity block: name, level and XP bar, then headquarters and founded as label over value.</summary>
-        public const float IdentityHeight = 98f;
+        /// <summary>
+        /// The identity block at its fullest: a row of badges, the name, level and XP bar, then headquarters and
+        /// founded as label over value.
+        /// </summary>
+        public const float IdentityHeight = 117f;
         public const float TileMin = 44f;
-        public const float TileMax = 64f;
+        public const float TileMax = 54f;
+
+        /// <summary>The Daily card shows the reward's picture beside three lines; it never gets lower than this.</summary>
+        public const float DailyMin = 80f;
 
         /// <summary>
-        /// The right column's width: this share of the card, between the two bounds (points), and never narrower
-        /// than <see cref="LongestButtonLabel"/> needs beside its icon, while the identity keeps
-        /// <see cref="IdentityMinWidth"/>.
+        /// The right column's width: this share of the card, between the two bounds (points). The lower one holds
+        /// "Marketplace · Coming soon" beside its lock and the Daily card's lines beside its picture in every language.
         /// </summary>
-        public const float RightShare = 0.36f;
-        public const float RightMin = 200f;
-        public const float RightMax = 320f;
+        public const float RightShare = 0.325f;
+        public const float RightMin = 248f;
+        public const float RightMax = 272f;
 
-        /// <summary>The longest label on the right column's buttons, in any language ("Marketplace · Coming soon").</summary>
-        public const string LongestButtonLabel = "Marketplace \u00b7 Coming soon";
+        /// <summary>The column the words take on the picture's dark side: this share of the picture, between the bounds.</summary>
+        public const float WordsShare = 0.40f;
+        public const float WordsMin = 176f;
+        public const float WordsMax = 232f;
 
-        /// <summary>Points beside a button's label: 12 before its 20 pt icon, 8 after it, 12 after the label.</summary>
-        public const float ButtonLabelInset = 52f;
-
-        /// <summary>The least width the identity keeps beside the right column (points).</summary>
-        public const float IdentityMinWidth = 160f;
-
-        /// <summary>The least a vertical gap (frame inset, strip gap, title gap) shrinks to on a short frame, in points.</summary>
+        /// <summary>The least a vertical gap (frame inset, strip gap) shrinks to on a short frame, in points.</summary>
         public const float MinGap = 2f;
 
         /// <summary>Points taken from each vertical gap so a <paramref name="framePoints"/> high frame still holds the body.</summary>
@@ -146,26 +174,24 @@ namespace LogistiCore.UI
         {
             public readonly float InsetY;
             public readonly float StripGap;
-            public readonly float HeaderGap;
 
-            public GapSqueeze(float insetY, float stripGap, float headerGap)
+            public GapSqueeze(float insetY, float stripGap)
             {
                 InsetY = insetY;
                 StripGap = stripGap;
-                HeaderGap = headerGap;
             }
         }
 
         /// <summary>
-        /// The body needs its top row (the identity beside two touch-high buttons and their gap), a gap and the
-        /// smallest tiles. When the frame is shorter than that with the natural gaps, the shortfall is taken from the
-        /// frame's two insets first, then the strip's gap, then the title's gap, none below <see cref="MinGap"/>.
+        /// The body needs its top row (the words beside the Daily card and the Marketplace), a gap and the smallest
+        /// tiles. When the frame is shorter than that with the natural gaps, the shortfall is taken from the frame's
+        /// two insets first, then the strip's gap, neither below <see cref="MinGap"/>.
         /// </summary>
         internal static GapSqueeze Squeeze(float framePoints, bool announcement, float point = 1f)
         {
             var need = TopRowHeight(point) + StackGap + TileMin;
             var strip = announcement ? StripHeight + StripGap : 0f;
-            var natural = framePoints - InsetY * 2f - strip - CardPad * 2f - HeaderHeight - HeaderGap;
+            var natural = framePoints - InsetY * 2f - strip - CardPad * 2f;
             var shortfall = need - natural;
             if (shortfall <= 0f)
                 return default;
@@ -176,21 +202,24 @@ namespace LogistiCore.UI
             if (announcement && shortfall > 0f)
             {
                 stripGap = Mathf.Min(shortfall, StripGap - MinGap);
-                shortfall -= stripGap;
             }
 
-            var headerGap = shortfall > 0f ? Mathf.Min(shortfall, HeaderGap - MinGap) : 0f;
-            return new GapSqueeze(inset, stripGap, headerGap);
+            return new GapSqueeze(inset, stripGap);
         }
 
         /// <summary>
-        /// The top row's least height in points at <paramref name="point"/> pixels per point: the identity, or the two
-        /// buttons and their gap, each button a touch target and at least <see cref="ShellFrameLayout.MinButtonPixels"/>.
+        /// The top row's least height in points at <paramref name="point"/> pixels per point: the title over the
+        /// identity, or the Daily card over the Marketplace.
         /// </summary>
         public static float TopRowHeight(float point)
         {
-            var button = Mathf.Max(UiMetrics.MinTouch, ShellFrameLayout.MinButtonPixels / Mathf.Max(0.0001f, point));
-            return Mathf.Max(IdentityHeight, button * 2f + StackGap);
+            return Mathf.Max(HeaderHeight + IdentityHeight, DailyMin + StackGap + MarketHeight(point));
+        }
+
+        /// <summary>The Marketplace's height in points: a touch target of at least <see cref="ShellFrameLayout.MinButtonPixels"/>.</summary>
+        static float MarketHeight(float point)
+        {
+            return Mathf.Max(UiMetrics.MinTouch, ShellFrameLayout.MinButtonPixels / Mathf.Max(0.0001f, point));
         }
 
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, bool announcement = false)
@@ -208,7 +237,6 @@ namespace LogistiCore.UI
             var squeeze = Squeeze(frame.height / p, announcement, p);
             var insetY = InsetY - squeeze.InsetY;
             var stripGap = StripGap - squeeze.StripGap;
-            var headerGap = HeaderGap - squeeze.HeaderGap;
             var paddingY = insetY * p;
             var content = new Rect(
                 frame.xMin + padding,
@@ -224,26 +252,24 @@ namespace LogistiCore.UI
 
             var pad = CardPad * p;
             var inner = Rect.MinMaxRect(card.xMin + pad, card.yMin + pad, card.xMax - pad, Mathf.Max(card.yMin + pad + 1f, card.yMax - pad));
-            var header = new Rect(inner.xMin, inner.yMax - HeaderHeight * p, inner.width, HeaderHeight * p);
-            var body = Rect.MinMaxRect(inner.xMin, inner.yMin, inner.xMax, Mathf.Max(inner.yMin + 1f, header.yMin - headerGap * p));
 
-            // The tiles: one row across the whole card at the bottom; the identity and the column above them.
-            var tilesH = Mathf.Clamp(body.height - TopRowHeight(p) * p - StackGap * p, TileMin * p, TileMax * p);
-            var tiles = new Rect(body.xMin, body.yMin, body.width, tilesH);
-            var top = Rect.MinMaxRect(body.xMin, Mathf.Min(body.yMax - 1f, tiles.yMax + StackGap * p), body.xMax, body.yMax);
+            // The tiles: one row across the whole card at the bottom; the picture and the column above them.
+            var tilesH = Mathf.Clamp(inner.height - TopRowHeight(p) * p - StackGap * p, TileMin * p, TileMax * p);
+            var tiles = new Rect(inner.xMin, inner.yMin, inner.width, tilesH);
+            var top = Rect.MinMaxRect(inner.xMin, Mathf.Min(inner.yMax - 1f, tiles.yMax + StackGap * p), inner.xMax, inner.yMax);
 
-            var buttonLabelSize = UiType.CardTitleStrong.FontSize(unit);
-            var labelNeed = (LongestButtonLabel.Length * buttonLabelSize * 0.62f + ButtonLabelInset * unit) * scale + 1f;
             var rightW = Mathf.Clamp(top.width * RightShare, RightMin * p, RightMax * p);
-            rightW = Mathf.Max(rightW, labelNeed);
-            rightW = Mathf.Min(rightW, top.width - (ColumnGap + IdentityMinWidth) * p);
             var right = new Rect(top.xMax - rightW, top.yMin, rightW, top.height);
-            var identity = Rect.MinMaxRect(top.xMin, top.yMin, Mathf.Max(top.xMin + 1f, right.xMin - ColumnGap * p), top.yMax);
-            var stackH = Mathf.Max(1f, (right.height - StackGap * p) * 0.5f);
-            var daily = new Rect(right.xMin, right.yMax - stackH, right.width, stackH);
-            var market = new Rect(right.xMin, right.yMin, right.width, stackH);
-            var overflow = identity.height < IdentityHeight * p - 0.5f
-                || stackH < Mathf.Max(UiMetrics.MinTouch * p, ShellFrameLayout.MinButtonPixels) - 0.5f;
+            var marketH = MarketHeight(p) * p;
+            var market = new Rect(right.xMin, right.yMin, right.width, marketH);
+            var daily = Rect.MinMaxRect(right.xMin, market.yMax + StackGap * p, right.xMax, Mathf.Max(market.yMax + StackGap * p + 1f, right.yMax));
+
+            // The picture runs out of the card's corner; the words keep the card's padding.
+            var scene = Rect.MinMaxRect(card.xMin, top.yMin, Mathf.Max(card.xMin + 1f, right.xMin - ColumnGap * p), card.yMax);
+            var wordsW = Mathf.Min(Mathf.Clamp(scene.width * WordsShare, WordsMin * p, WordsMax * p), scene.xMax - inner.xMin);
+            var header = new Rect(inner.xMin, top.yMax - HeaderHeight * p, wordsW, HeaderHeight * p);
+            var identity = Rect.MinMaxRect(inner.xMin, top.yMin, inner.xMin + wordsW, Mathf.Max(top.yMin + 1f, header.yMin));
+            var overflow = identity.height < IdentityHeight * p - 0.5f || daily.height < DailyMin * p - 0.5f;
 
             var gap = TileGap * p;
             var tileW = Mathf.Max(1f, (tiles.width - gap * (TileCount - 1)) / TileCount);
@@ -265,12 +291,13 @@ namespace LogistiCore.UI
                 UiType.Body.FontSize(unit),
                 UiType.Balance.FontSize(unit),
                 UiType.CardTitleStrong.FontSize(unit),
-                stackH,
+                marketH,
                 overflow,
                 p,
                 header,
                 identity,
-                tiles);
+                tiles,
+                scene);
         }
     }
 }

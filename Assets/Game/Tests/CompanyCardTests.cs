@@ -15,14 +15,23 @@ namespace LogistiCore.Tests
 {
     /// <summary>
     /// One design pattern (owner, 21 Dec, item 2): the Company tab is one opaque Fleet-style card under a thin season
-    /// strip. In it the identity (name, level and XP bar, headquarters, founded) over the stat tiles on the left, Daily
-    /// rewards with its countdown over "Marketplace · Coming soon" on the right. Without data the tiles stay and read
-    /// "—"; a failed read offers "Try again". Checked at 844×390 and 1920×1080 in English, Turkish and German: inside
-    /// the frame between the top chips and the tab bar, no text clipped, the card opaque.
+    /// strip. In it the company's depot at dusk with its trucks and its name (25 Dec), the identity (name, level and XP
+    /// bar, headquarters, founded) on the picture's dark side, Daily rewards with its countdown over "Marketplace ·
+    /// Coming soon" on the right, the stat tiles under both. Without data the tiles stay and read "—"; a failed read
+    /// offers "Try again". Checked on phones with and without a notch and at 1920×1080 in English, Turkish and German:
+    /// inside the frame between the top chips and the tab bar, no text clipped, the card opaque.
     /// </summary>
     public sealed class CompanyCardTests
     {
-        static readonly Vector2[] Screens = { new Vector2(844f, 390f), new Vector2(1920f, 1080f) };
+        static readonly Vector2[] Screens =
+        {
+            new Vector2(844f, 390f), new Vector2(1920f, 1080f), new Vector2(2532f, 1170f), new Vector2(1334f, 750f), new Vector2(2868f, 1320f)
+        };
+
+        static readonly Rect[] Safes =
+        {
+            new Rect(0f, 0f, 844f, 390f), new Rect(0f, 0f, 1920f, 1080f), new Rect(141f, 63f, 2250f, 1107f), new Rect(0f, 0f, 1334f, 750f), new Rect(186f, 60f, 2496f, 1200f)
+        };
 
         Scene _company;
 
@@ -31,6 +40,7 @@ namespace LogistiCore.Tests
         {
             CompanyShell.LeaderboardNoticeDismissed = false;
             MapCompanyStore.ClearTrusted();
+            MapFleetStore.ClearOverride();
             if (_company.IsValid() && _company.isLoaded)
                 EditorSceneManager.CloseScene(_company, true);
             if (LocaleService.IsReady)
@@ -101,7 +111,7 @@ namespace LogistiCore.Tests
 
             var design = CompanyShellLayout.Evaluate(844f, 390f, new Rect(0f, 0f, 844f, 390f), true);
             var squeeze = CompanyShellLayout.Squeeze(design.Frame.height / design.Point, true, design.Point);
-            Assert.AreEqual(0f, squeeze.InsetY + squeeze.StripGap + squeeze.HeaderGap, 0.001f, "844x390 keeps every gap");
+            Assert.AreEqual(0f, squeeze.InsetY + squeeze.StripGap, 0.001f, "844x390 keeps every gap");
             Assert.AreEqual(CompanyShellLayout.InsetY * design.Point, design.Content.yMin - design.Frame.yMin, 0.01f, "844x390: the design's inset");
         }
 
@@ -170,7 +180,7 @@ namespace LogistiCore.Tests
                 var w = Screens[s].x;
                 var h = Screens[s].y;
                 var label = code + " " + w + "x" + h;
-                var safe = new Rect(0f, 0f, w, h);
+                var safe = Safes[s];
                 shell.Apply(w, h, safe);
                 shell.PresentScore();
 
@@ -200,6 +210,95 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(m.Notice.yMin, shell.CardRect.anchoredPosition.y * m.CanvasScale, 1f, label);
                 Assert.GreaterOrEqual(m.Notice.yMin, AppTabBarLayout.Evaluate(w, h, safe).Top - 0.5f, label + " above the tab bar");
                 Assert.LessOrEqual(m.Announcement.yMax, ShellTopBar.HeaderMetrics(w, h, safe).Header.yMin + 0.5f, label + " under the top chips");
+            }
+        }
+
+        /// <summary>
+        /// The depot is the player's own: as many trucks at its docks as the company owns (four at most), its name on the
+        /// board, whole and clear of the words beside it. Nothing read: an empty yard and an empty board, never a guess.
+        /// </summary>
+        [Test]
+        public void Depot_ShowsTheCompanysTrucksAndName()
+        {
+            Assert.IsNotNull(Resources.Load<Texture2D>(CompanyPictures.EmptyYard), "the yard");
+            Assert.IsNotNull(Resources.Load<Texture2D>(CompanyPictures.Trucks), "the trucks in it");
+            for (var i = 0; i < CompanyPictures.Columns * CompanyPictures.Rows; i++)
+                Assert.IsNotNull(CompanyPictures.Get(i), "picture " + i);
+
+            var shell = Open(LocaleCodes.Turkish);
+            foreach (var name in new[] { "Ay", "Şahin Çağrı Nakliyat", "WWWWWWWWWWWWWWWWWWWW" })
+            {
+                var source = CompanyScoreSource.Live(new ClientReadSession());
+                var company = CompanyScoreParserTests.Company();
+                company["name"] = name;
+                Assert.IsTrue(source.ApplyResult(company));
+                shell.BindScore(source);
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var label = name + " " + Screens[s];
+                    shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                    Assert.AreEqual(name, shell.BoardText, label);
+                    Assert.LessOrEqual(shell.BoardLabel.preferredWidth, shell.BoardLabel.rectTransform.rect.width + 0.5f, label + " whole on the board");
+                    var board = World(shell.BoardLabel.rectTransform);
+                    foreach (var text in shell.Words)
+                        Assert.IsFalse(Drawn(text).Overlaps(board), label + " " + text.name + " beside the board");
+                    Assert.IsTrue(shell.SceneRect.rect.width > 0f && World(shell.SceneRect).xMax < World(shell.DailyRect).xMin, label + " the picture ends before Daily");
+                }
+            }
+
+            shell.BindScore(CompanyScoreSource.Live(new ClientReadSession()));
+            Assert.AreEqual(string.Empty, shell.BoardText, "no name read: an empty board");
+            for (var trucks = 0; trucks <= CompanyPictures.Docks + 2; trucks++)
+            {
+                var assets = new MapFleetAsset[trucks];
+                for (var i = 0; i < trucks; i++)
+                    assets[i] = new MapFleetAsset("t" + i, MapFleetKind.Truck, "", MapFleetAssetStatus.Operational, true, "", "", "", false, 0d, false, 0d);
+                MapFleetStore.Override(new MapFleetSnapshot(MapFleetStatus.Ready, assets, "", true));
+                shell.PresentScore();
+                Assert.AreEqual(Mathf.Min(trucks, CompanyPictures.Docks), shell.TrucksShown, trucks + " trucks");
+            }
+        }
+
+        /// <summary>Every line of the Daily card stands clear of its picture, whatever waits.</summary>
+        [Test]
+        public void Daily_SaysWhatWaits([Values("en", "tr", "de")] string code)
+        {
+            var shell = Open(code);
+            shell.Daily.BindDemo();
+            Assert.IsTrue(shell.Daily.Source.TryGetState(out var state));
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                var waits = state.Login.ClaimableToday ? 1 : 0;
+                foreach (var quest in state.Quests)
+                    waits += quest.Claimable ? 1 : 0;
+                if (waits > 0)
+                    Assert.AreEqual(OverlayWidgets.Format(FacilityHud.Lookup(OpsContent.Table, OpsContent.CompanyDailyReady), waits.ToString()), shell.DailyStatusText);
+                else
+                    Assert.AreEqual(DailyCopy.Tomorrow(state, LocaleService.CurrentCulture), shell.DailyStatusText);
+                Assert.AreSame(DailyPictures.Waiting(state), shell.DailyPicture.sprite);
+                var picture = World(shell.DailyPicture.rectTransform);
+                Assert.Greater(picture.width, 0f);
+                foreach (var text in shell.DailyButton.GetComponentsInChildren<Text>())
+                    Assert.LessOrEqual(Drawn(text).xMax, picture.xMin + 0.5f, code + " " + Screens[s] + " " + text.name + " '" + text.text + "'");
+            }
+
+            // The longest thing tomorrow can bring still fits.
+            var rewards = new ClientLoginReward[ClientDailyLogin.Days];
+            for (var i = 0; i < rewards.Length; i++)
+                rewards[i] = new ClientLoginReward(i + 1, "1000000", 5);
+            var collected = new ClientDailyState(state.DayKey, state.DayStartsAt, state.NextResetAt, state.RulesVersion, 5, new ClientDailyQuest[0],
+                new ClientDailyLogin(6, true, false, 6, "1000000", rewards), state.Currency, state.Scale);
+            Assert.AreSame(DailyPictures.Day(7), DailyPictures.Waiting(collected), "tomorrow's reward");
+            var line = DailyCopy.Tomorrow(collected, LocaleService.CurrentCulture);
+            shell.Daily.Bind(new DailyPictureTests.StateSource(collected));
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                var status = shell.DailyButton.transform.Find("Status").GetComponent<Text>();
+                Assert.AreEqual(line, status.text);
+                Assert.GreaterOrEqual(status.fontSize, Mathf.RoundToInt(UiType.MinPoints * CompanyShellLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], true).Unit), "readable");
+                Assert.LessOrEqual(status.preferredWidth, status.rectTransform.rect.width + 1f, code + " " + Screens[s] + " '" + line + "'");
             }
         }
 
@@ -325,10 +424,16 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void FailedRead_OffersTryAgainInTheTitleRow()
+        public void FailedRead_OffersTryAgainOverThePicture()
         {
             var shell = Open(LocaleCodes.German);
-            shell.Apply(844f, 390f, new Rect(0f, 0f, 844f, 390f));
+            for (var s = 0; s < Screens.Length; s++)
+                FailedRead(shell, Screens[s], Safes[s]);
+        }
+
+        static void FailedRead(CompanyShell shell, Vector2 screen, Rect safe)
+        {
+            shell.Apply(screen.x, screen.y, safe);
             var source = CompanyScoreSource.Live(new ClientReadSession());
             shell.BindScore(source);
             Assert.IsFalse(shell.RetryVisible);
@@ -340,13 +445,16 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Erneut versuchen", retryLabel.text);
             Assert.LessOrEqual(retryLabel.preferredWidth, retryLabel.rectTransform.rect.width + 1f, "Try again fits");
 
-            // The message and the button sit in the title row, right of the title, inside the card.
-            var title = World(shell.Title.rectTransform);
+            // The message and the button sit on a plate over the picture: right of every word, inside the picture.
             var retry = World((RectTransform)shell.RetryButton.transform);
-            var card = World(shell.CardRect);
-            Assert.LessOrEqual(title.xMax, retry.xMin + 0.5f, "the title stays left of Try again");
-            Assert.LessOrEqual(retry.xMax, card.xMax + 0.5f, "inside the card");
-            Assert.Less(Mathf.Abs(retry.center.y - title.center.y), retry.height, "on the title row");
+            var plate = World((RectTransform)shell.CardRect.Find("ErrorPlate"));
+            var message = shell.CardRect.Find("ErrorText").GetComponent<Text>();
+            var scene = World(shell.SceneRect);
+            foreach (var text in shell.Words)
+                Assert.LessOrEqual(Drawn(text).xMax, plate.xMin + 0.5f, screen + " " + text.name + " stays left of the plate");
+            Assert.IsTrue(ShellFrameLayout.Contains(scene, plate), screen + " inside the picture");
+            Assert.IsTrue(ShellFrameLayout.Contains(plate, retry) && ShellFrameLayout.Contains(plate, World(message.rectTransform)), screen + " both on the plate");
+            Assert.LessOrEqual(message.preferredHeight, message.rectTransform.rect.height + 2f, screen + " the whole message");
             for (var i = 0; i < CompanyShellLayout.TileCount; i++)
                 Assert.IsTrue(shell.TileRect(i).gameObject.activeInHierarchy, "the tiles stay");
             shell.Retry();
@@ -400,6 +508,15 @@ namespace LogistiCore.Tests
                 { "xp", xp },
                 { "level", level }
             };
+        }
+
+        /// <summary>Where a one-line text is really drawn.</summary>
+        static Rect Drawn(Text text)
+        {
+            var box = World(text.rectTransform);
+            var width = text.preferredWidth * box.width / Mathf.Max(0.001f, text.rectTransform.rect.width);
+            var right = text.alignment == TextAnchor.MiddleRight;
+            return new Rect(right ? box.xMax - width : box.xMin, box.yMin, width, box.height);
         }
 
         static Rect World(RectTransform rect)

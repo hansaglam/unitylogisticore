@@ -184,6 +184,30 @@ namespace LogistiCore.Tests
             Assert.IsFalse(card.gameObject.activeSelf);
         }
 
+        /// <summary>The badges stand over the name: clear of "Company", of the name, of each other and of the board, in the words' column.</summary>
+        static void AssertClear(CompanyShell shell, string label, params RectTransform[] badges)
+        {
+            for (var i = 0; i < badges.Length; i++)
+            {
+                var badge = World(badges[i]);
+                Assert.IsFalse(badge.Overlaps(World(shell.NameLabel.rectTransform)), label + " never over the name");
+                Assert.IsFalse(badge.Overlaps(World(shell.BoardLabel.rectTransform)), label + " never over the board");
+                var title = World(shell.Title.rectTransform);
+                title.width *= shell.Title.preferredWidth / shell.Title.rectTransform.rect.width;
+                Assert.IsFalse(badge.Overlaps(title), label + " never over the title");
+                Assert.LessOrEqual(badge.xMax, World(shell.NameLabel.rectTransform).xMax + 0.5f, label + " in the words' column");
+                for (var j = i + 1; j < badges.Length; j++)
+                    Assert.IsFalse(badge.Overlaps(World(badges[j])), label + " never over each other");
+            }
+        }
+
+        static Rect World(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
         [UnityTest]
         public IEnumerator Badge_ShowsOnlyForAFounder_BesideTheName([Values("en", "tr", "de")] string code)
         {
@@ -214,10 +238,8 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(FacilityHud.Lookup(OpsContent.Table, OpsContent.FounderBadge), shell.FounderText);
                 Assert.AreEqual(name, shell.CompanyNameText, "the whole name");
                 var label = shell.NameLabel;
-                var plate = shell.FounderPlate;
                 Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, code + " " + name);
-                Assert.GreaterOrEqual(plate.anchoredPosition.x - plate.pivot.x * plate.rect.width,
-                    label.rectTransform.anchoredPosition.x - label.rectTransform.pivot.x * label.rectTransform.rect.width + label.preferredWidth, code + " never over the name");
+                AssertClear(shell, code + " " + name, shell.FounderPlate);
             }
 
             foreach (var name in new[] { "Yıldız", "WWWWWWWWWWWWWWWWWWWW" })
@@ -229,13 +251,7 @@ namespace LogistiCore.Tests
                 shell.PresentScore();
                 Assert.IsTrue(shell.FounderVisible && shell.PackBadgeVisible, code + " side by side");
                 Assert.AreEqual(MapPackCopy.Name("anadolu_hatti_v1"), shell.PackBadgeText);
-                var label = shell.NameLabel.rectTransform;
-                var nameEnd = label.anchoredPosition.x - label.pivot.x * label.rect.width + shell.NameLabel.preferredWidth;
-                var first = shell.FounderPlate;
-                var second = shell.PackPlate;
-                var firstStart = first.anchoredPosition.x - first.pivot.x * first.rect.width;
-                Assert.GreaterOrEqual(firstStart, nameEnd, code + " " + name + " never over the name");
-                Assert.GreaterOrEqual(second.anchoredPosition.x - second.pivot.x * second.rect.width, firstStart + first.rect.width, code + " " + name + " never over each other");
+                AssertClear(shell, code + " " + name, shell.FounderPlate, shell.PackPlate);
             }
 
             var unknown = Company("1500000");

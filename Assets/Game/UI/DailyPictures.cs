@@ -84,6 +84,22 @@ namespace LogistiCore.UI
             return Get(QuestReward);
         }
 
+        /// <summary>What waits on the Daily screen: today's login reward, else a finished quest's money, else what tomorrow brings.</summary>
+        public static Sprite Waiting(ClientDailyState state)
+        {
+            if (state == null)
+                return Day(1);
+            if (state.Login.ClaimableToday)
+                return Day(state.Login.TodayDay);
+            for (var i = 0; i < state.Quests.Length; i++)
+            {
+                if (state.Quests[i].Claimable)
+                    return Get(QuestReward);
+            }
+
+            return Day(DailyCopy.Next(state.Login) + 1);
+        }
+
         internal static Sprite Get(int index)
         {
             if (index < 0 || index >= Sprites.Length)

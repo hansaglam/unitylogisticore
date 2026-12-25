@@ -195,7 +195,13 @@ namespace LogistiCore.Map
         /// <summary>One line at the label's size, stepping down to <paramref name="least"/> points; its box never cuts the letters' tops.</summary>
         public static void FitLine(Text label, float least, float unit)
         {
-            MapTextFit.Line(label, label.text, label.fontSize, Mathf.RoundToInt(least * unit));
+            FitLine(label, label.fontSize, least, unit);
+        }
+
+        /// <summary>The same from a size of its own: for a line that is written again and again.</summary>
+        public static void FitLine(Text label, int most, float least, float unit)
+        {
+            MapTextFit.Line(label, label.text, most, Mathf.RoundToInt(least * unit));
             label.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
