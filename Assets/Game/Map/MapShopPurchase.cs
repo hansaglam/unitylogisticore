@@ -261,6 +261,9 @@ namespace LogistiCore.Map
             _step = Step.Naming;
             Keys.Remove(_target.OfferId);
             MapFleetStateRead.RequestTrustedRefresh();
+            // The backend adds the new truck's jobs to the open list (CONTRACT_CONTRACT "Yeni tır, açık havuz").
+            if (_target.WithDriver)
+                MapJobsContractsRead.RequestTrustedRefresh();
             ReadsApplied();
             Notify();
         }

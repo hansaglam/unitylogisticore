@@ -333,6 +333,8 @@ namespace LogistiCore.Localization
         public const string FleetBack = "ops.fleet.action.back";
         public const string JobsLoading = "ops.jobs.loading";
         public const string JobsEmpty = "ops.jobs.empty";
+        public const string JobsNext = "ops.jobs.next";
+        public const string JobsNextSoon = "ops.jobs.next_soon";
         public const string JobsError = "ops.jobs.error";
         public const string JobsReady = "ops.jobs.ready";
         public const string JobsCategoryEmpty = "ops.jobs.category.empty";
@@ -864,6 +866,8 @@ namespace LogistiCore.Localization
             FleetBack,
             JobsLoading,
             JobsEmpty,
+            JobsNext,
+            JobsNextSoon,
             JobsError,
             JobsReady,
             JobsCategoryEmpty,
@@ -1582,7 +1586,9 @@ namespace LogistiCore.Localization
             new Line(FleetShowGps, "Show position", "Konumu göster", "Position zeigen"),
             new Line(FleetBack, "Fleet list", "Filo listesi", "Fuhrparkliste"),
             new Line(JobsLoading, "Loading contracts…", "Sözleşmeler yükleniyor…", "Aufträge werden geladen…"),
-            new Line(JobsEmpty, "No contracts in this snapshot.", "Bu özette sözleşme yok.", "Keine Aufträge in diesem Stand."),
+            new Line(JobsEmpty, "No jobs right now.", "Şu an iş yok.", "Gerade keine Aufträge."),
+            new Line(JobsNext, "New jobs in {0}", "Yeni işler {0} sonra", "Neue Aufträge in {0}"),
+            new Line(JobsNextSoon, "New jobs any moment", "Yeni işler birazdan", "Gleich neue Aufträge"),
             new Line(JobsError, "Contract data could not be loaded.", "Sözleşme verisi yüklenemedi.", "Auftragsdaten konnten nicht geladen werden."),
             new Line(JobsReady, "Contract snapshot loaded.", "Sözleşme özeti yüklendi.", "Auftragsstand geladen."),
             new Line(JobsCategoryEmpty, "No contracts in this category.", "Bu kategoride sözleşme yok.", "Keine Aufträge in dieser Kategorie."),
@@ -1649,7 +1655,7 @@ namespace LogistiCore.Localization
             new Line(JobsNoFreeDriver, "You have no free driver.", "Boşta şoförün yok.", "Du hast keinen freien Fahrer."),
             new Line(JobsEquipmentBusy, "That truck or driver is on another job. Pick another one.", "Bu tır ya da şoför başka işte. Başkasını seç.", "Dieser Lkw oder Fahrer ist auf einem anderen Auftrag. Wähle einen anderen."),
             new Line(WarehousesLoading, "Loading warehouses…", "Depolar yükleniyor…", "Lager werden geladen…"),
-            new Line(WarehousesEmpty, "No owned warehouses in this snapshot.", "Bu özette sahip olunan depo yok.", "Keine eigenen Lager in diesem Stand."),
+            new Line(WarehousesEmpty, "You have no warehouse yet.", "Henüz depon yok.", "Du hast noch kein Lager."),
             new Line(WarehousesError, "Warehouse data could not be loaded.", "Depo verisi yüklenemedi.", "Lagerdaten konnten nicht geladen werden."),
             new Line(WarehousesReady, "Warehouse snapshot loaded.", "Depo özeti yüklendi.", "Lagerstand geladen."),
             new Line(WarehousesOperational, "Operational", "Çalışır", "Betriebsbereit"),

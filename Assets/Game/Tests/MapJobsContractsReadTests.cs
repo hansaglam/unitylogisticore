@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LogistiCore.Backend;
+using LogistiCore.Localization;
 using LogistiCore.Map;
 using NUnit.Framework;
 
@@ -229,6 +230,68 @@ namespace LogistiCore.Tests
             MapJobsContractsRead.HandleAuth(UidA, ReadyStatus(), session);
             Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status);
             Assert.AreEqual(0, session.InvokeCount);
+        }
+
+        /// <summary>
+        /// The backend says when the next jobs come: the empty list counts down to it, the contracts are read again once
+        /// when that time has passed, and never a second time for the same list, not even after a failed read.
+        /// </summary>
+        [Test]
+        public void ListEnded_ReadsOnce_PerList()
+        {
+            var now = new DateTime(2026, 11, 7, 0, 19, 0, DateTimeKind.Utc);
+            ClientServerClock.ResetForTests();
+            ClientServerClock.DeviceUtc = () => now;
+            try
+            {
+                ClientConnectionAuthorization.ApproveForTests();
+                var next = "2026-11-07T00:26:00.000Z";
+                var fail = false;
+                var reads = 0;
+                var session = Session((_, __) =>
+                {
+                    reads++;
+                    if (fail)
+                        return null;
+                    var page = Page();
+                    page["nextOffersAt"] = next;
+                    return Map("protocolVersion", 1, "serverTime", now.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"), "result", page);
+                });
+                MapJobsContractsRead.HandleAuth(UidA, ReadyStatus(), session);
+                Assert.AreEqual(1, reads);
+                Assert.IsTrue(MapJobsContractsRead.NextOffersUtc.HasValue);
+                var left = ClientServerClock.Until(MapJobsContractsRead.NextOffersUtc.Value);
+                Assert.AreEqual(7, (int)Math.Round(left.TotalMinutes));
+                Assert.IsFalse(MapJobsContractsRead.RefreshIfListEnded(), "the list is still open");
+
+                now = now.AddMinutes(7).AddSeconds(3);
+                next = "2026-11-07T00:40:00.000Z";
+                Assert.IsTrue(MapJobsContractsRead.RefreshIfListEnded());
+                Assert.AreEqual(2, reads);
+                Assert.IsFalse(MapJobsContractsRead.RefreshIfListEnded(), "a new list with its own end");
+
+                now = now.AddMinutes(20);
+                fail = true;
+                Assert.IsTrue(MapJobsContractsRead.RefreshIfListEnded());
+                Assert.AreEqual(3, reads);
+                for (var i = 0; i < 5; i++)
+                    Assert.IsFalse(MapJobsContractsRead.RefreshIfListEnded(), "no loop after a failed read");
+                Assert.AreEqual(3, reads);
+            }
+            finally
+            {
+                ClientServerClock.ResetForTests();
+            }
+        }
+
+        [Test]
+        public void NextJobs_Copy_EnTrDe()
+        {
+            string En(string key) => key == OpsContent.JobsNext ? "New jobs in {0}" : "New jobs any moment";
+            var culture = System.Globalization.CultureInfo.GetCultureInfo("en");
+            StringAssert.StartsWith("New jobs in 7", MapCountdownCopy.NextJobs(TimeSpan.FromMinutes(7d), culture, En));
+            Assert.AreEqual("New jobs any moment", MapCountdownCopy.NextJobs(TimeSpan.FromSeconds(40d), culture, En));
+            Assert.AreEqual("New jobs any moment", MapCountdownCopy.NextJobs(TimeSpan.FromSeconds(-1d), culture, En));
         }
 
         static ClientReadSession Session(ClientReadInvoker invoker)

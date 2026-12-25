@@ -2831,6 +2831,14 @@ MonoBehaviour:
     m_Key: ops.city.unlock.gold_short
     m_Metadata:
       m_Items: []
+  - m_Id: 18168253349007360
+    m_Key: ops.jobs.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18168253378367488
+    m_Key: ops.jobs.next_soon
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

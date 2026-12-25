@@ -528,14 +528,18 @@ namespace LogistiCore.Backend
 
     public readonly struct ClientContractPage
     {
-        public ClientContractPage(ClientContractRow[] items, string nextCursor)
+        public ClientContractPage(ClientContractRow[] items, string nextCursor, string nextOffersAt = "")
         {
+            NextOffersAt = nextOffersAt ?? "";
             Items = items ?? new ClientContractRow[0];
             NextCursor = nextCursor ?? "";
         }
 
         public ClientContractRow[] Items { get; }
         public string NextCursor { get; }
+
+        /// <summary>When the open list ends and new jobs come (ISO UTC, CONTRACT_CONTRACT "nextOffersAt"); "" when unknown.</summary>
+        public string NextOffersAt { get; }
     }
 
     public readonly struct ClientDeliveryAsset
@@ -1215,7 +1219,8 @@ namespace LogistiCore.Backend
                     EligibleAssets(row));
             }
 
-            parsed = new ClientContractPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
+            parsed = new ClientContractPage(items, ClientValue.Get(map, "nextCursor") as string ?? "",
+                ClientValue.Get(map, "nextOffersAt") as string ?? "");
             return true;
         }
 

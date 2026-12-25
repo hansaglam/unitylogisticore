@@ -80,6 +80,17 @@ namespace LogistiCore.Map
             return MapDispatchCopy.Format(line(OpsContent.CountdownOfferShort), value, culture ?? CultureInfo.InvariantCulture);
         }
 
+        /// <summary>"Yeni işler 7 dk sonra" / "New jobs in 7 min"; "Yeni işler birazdan" in the last minute and once due.</summary>
+        public static string NextJobs(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
+        {
+            if (line == null)
+                return "";
+            culture = culture ?? CultureInfo.InvariantCulture;
+            return LocalizedFormatting.CountdownStateOf(remaining) == CountdownState.Expired || remaining < OneMinute
+                ? line(OpsContent.JobsNextSoon) ?? ""
+                : MapDispatchCopy.Format(line(OpsContent.JobsNext), LocalizedFormatting.Countdown(remaining, culture), culture);
+        }
+
         /// <summary>"Varışa 14 dk" / "Arrives in 1 h 5 min" / "Varmak üzere".</summary>
         public static string Arrival(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
         {

@@ -19,6 +19,28 @@ namespace LogistiCore.Map
 
         public static event Action Applied;
 
+        /// <summary>When the backend brings new jobs (its own time); null while it has not said.</summary>
+        public static DateTime? NextOffersUtc { get; internal set; }
+
+        static DateTime? _refreshedFor;
+
+        /// <summary>
+        /// Once the open list has ended by the backend's clock, reads the contracts again, one time per list: a failed
+        /// read waits for the player or the next normal refresh. Callers may ask as often as they like.
+        /// </summary>
+        public static bool RefreshIfListEnded()
+        {
+            if (!NextOffersUtc.HasValue || _refreshedFor == NextOffersUtc || _inFlight
+                || ClientServerClock.Until(NextOffersUtc.Value) > EndMargin)
+                return false;
+            _refreshedFor = NextOffersUtc;
+            RequestTrustedRefresh();
+            return true;
+        }
+
+        /// <summary>The read goes out a little after the end, so a clock that runs early does not meet the old list.</summary>
+        static readonly TimeSpan EndMargin = TimeSpan.FromSeconds(-2d);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -38,6 +60,8 @@ namespace LogistiCore.Map
         public static void ResetForTests()
         {
             RateLimited = false;
+            NextOffersUtc = null;
+            _refreshedFor = null;
             Applied = null;
             _session = null;
             _status = default;
@@ -77,6 +101,7 @@ namespace LogistiCore.Map
                 _generation++;
                 _uid = uid;
                 _settled = false;
+                NextOffersUtc = null;
                 MapJobsStore.ClearTrusted();
             }
 
@@ -88,6 +113,7 @@ namespace LogistiCore.Map
         public static void SignOut()
         {
             RateLimited = false;
+            NextOffersUtc = null;
             _generation++;
             _uid = "";
             _settled = false;
@@ -206,6 +232,7 @@ namespace LogistiCore.Map
                 return;
             }
 
+            NextOffersUtc = MapCountdownCopy.TryUtc(page.NextOffersAt, out var next) ? next : (DateTime?)null;
             _settled = true;
             Notify();
         }

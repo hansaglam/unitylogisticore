@@ -159,7 +159,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 201619361751040
-    m_Localized: "Keine Auftr\xE4ge in diesem Stand."
+    m_Localized: "Gerade keine Auftr\xE4ge."
     m_Metadata:
       m_Items: []
   - m_Id: 201619365945344
@@ -263,7 +263,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 205836877029376
-    m_Localized: Keine eigenen Lager in diesem Stand.
+    m_Localized: Du hast noch kein Lager.
     m_Metadata:
       m_Items: []
   - m_Id: 205836877029377
@@ -2850,6 +2850,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18161103730020367
     m_Localized: Dein Gold reicht nicht.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18168253349007360
+    m_Localized: "Neue Auftr\xE4ge in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18168253378367488
+    m_Localized: "Gleich neue Auftr\xE4ge"
     m_Metadata:
       m_Items: []
   references:

@@ -159,7 +159,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 201619361751040
-    m_Localized: "Bu \xF6zette s\xF6zle\u015Fme yok."
+    m_Localized: "\u015Eu an i\u015F yok."
     m_Metadata:
       m_Items: []
   - m_Id: 201619365945344
@@ -263,7 +263,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 205836877029376
-    m_Localized: "Bu \xF6zette sahip olunan depo yok."
+    m_Localized: "Hen\xFCz depon yok."
     m_Metadata:
       m_Items: []
   - m_Id: 205836877029377
@@ -2862,6 +2862,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18161103730020367
     m_Localized: "Alt\u0131n\u0131n yetmiyor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18168253349007360
+    m_Localized: "Yeni i\u015Fler {0} sonra"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18168253378367488
+    m_Localized: "Yeni i\u015Fler birazdan"
     m_Metadata:
       m_Items: []
   references:

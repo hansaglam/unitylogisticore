@@ -1555,15 +1555,26 @@ namespace LogistiCore.Map
                     title = Line(OpsContent.ReadErrorKey(MapJobsContractsRead.RateLimited, OpsContent.JobsError));
                     return;
                 case MapJobsStatus.Empty:
-                    title = Line(OpsContent.JobsEmpty);
-                    return;
                 case MapJobsStatus.Ready:
-                    title = Line(OpsContent.JobsCategoryEmpty);
+                    title = NoneCopy(snapshot);
+                    if (snapshot.Category == MapJobCategory.Available && MapJobsContractsRead.NextOffersUtc.HasValue)
+                        icon = UiIcons.Duration;
                     return;
                 default:
                     title = Line(OpsContent.BodyJobs);
                     return;
             }
+        }
+
+        /// <summary>
+        /// Nothing to list: on the offers tab, when the backend said when the next list comes, the wait for it ("Yeni
+        /// işler 7 dk sonra"); otherwise that there are no jobs, or none in this tab.
+        /// </summary>
+        static string NoneCopy(MapJobsSnapshot snapshot)
+        {
+            if (snapshot.Category == MapJobCategory.Available && !snapshot.Synthetic && MapJobsContractsRead.NextOffersUtc.HasValue)
+                return MapCountdownCopy.NextJobs(ClientServerClock.Until(MapJobsContractsRead.NextOffersUtc.Value), LocaleService.CurrentCulture, Line);
+            return Line(snapshot.Status == MapJobsStatus.Empty ? OpsContent.JobsEmpty : OpsContent.JobsCategoryEmpty);
         }
 
         /// <summary>"Try again": asks the contracts read again (a read only; commands are never retried).</summary>
@@ -1999,8 +2010,8 @@ namespace LogistiCore.Map
             _rowMeta[index].horizontalOverflow = HorizontalWrapMode.Wrap;
             _rowMeta[index].verticalOverflow = VerticalWrapMode.Truncate;
             UiShapes.Round(_rows[index].GetComponent<Image>(), UiShapes.Fill(), UiMetrics.RadiusCard * unit);
-            // The row's text starts clear of the selected row's line.
-            var pad = 8f;
+            // The row's text starts clear of the selected row's line and ends as far from the right edge.
+            var pad = Mathf.Max(8f, 7f * unit);
             var left = pad + 4f * unit;
             var gap = 5f;
             var titleH = Mathf.Max(type.Route * 1.22f, 18f);
@@ -2011,10 +2022,10 @@ namespace LogistiCore.Map
             // Owner (21 Dec, İ1): the right column, never cut: the reward on the title's line, "km · duration" on the
             // meta line, each at its measured width (at most 60% of the card); the title and the meta take the rest
             // of their own line.
-            LayoutRowRight(index, type, pad, gap, titleH, metaH, out var rewardW, out var factsW);
+            LayoutRowRight(index, type, pad, left, gap, titleH, metaH, out var rewardW, out var factsW);
             var rightReserve = rewardW > 0f ? rewardW + 8f : 0f;
             var factsReserve = factsW > 0f ? factsW + 8f : 0f;
-            var bonusReserve = LayoutRowBonus(index, type, pad, titleH, rightReserve + (cold ? coldSize + 4f : 0f));
+            var bonusReserve = LayoutRowBonus(index, type, pad, left, titleH, rightReserve + (cold ? coldSize + 4f : 0f));
             PlaceTop(_rowTitle[index].rectTransform, left, pad, titleH, rightReserve + (cold ? coldSize + 4f : 0f) + bonusReserve);
             PlaceTop(_rowMeta[index].rectTransform, left, pad + titleH + gap, metaH, factsReserve);
             // One line each at the panel's sizes: the title may step down 3 points, then both end with "…"
@@ -2049,7 +2060,7 @@ namespace LogistiCore.Map
                 icon.anchorMax = new Vector2(1f, 1f);
                 icon.pivot = new Vector2(1f, 1f);
                 icon.sizeDelta = new Vector2(coldSize, coldSize);
-                icon.anchoredPosition = new Vector2(-(pad + rightReserve), -(pad + (titleH - coldSize) * 0.5f));
+                icon.anchoredPosition = new Vector2(-(left + rightReserve), -(pad + (titleH - coldSize) * 0.5f));
             }
 
             if (_rowMark[index] != null)
@@ -2071,7 +2082,7 @@ namespace LogistiCore.Map
         /// Akış 5: the card's "+X bonus" mark on the title's line, left of the cold icon and the reward, at the meta's
         /// size (down to the smallest readable), at most 40% of the card. Returns the room it takes (0 without one).
         /// </summary>
-        float LayoutRowBonus(int index, JobsType type, float pad, float titleH, float right)
+        float LayoutRowBonus(int index, JobsType type, float pad, float side, float titleH, float right)
         {
             var bonus = _rowBonus[index];
             if (bonus == null)
@@ -2084,7 +2095,7 @@ namespace LogistiCore.Map
             var inner = Mathf.Max(1f, row.rect.width - pad * 2f);
             var floor = Mathf.Max(1, Mathf.RoundToInt(MapJobsLayout.MinReadablePoints * MapJobsLayout.CanvasPerPoint(_touch)));
             var width = Mathf.Min(inner * 0.4f, FitRight(bonus, text, type.Support, Mathf.Min(type.Support, floor), inner * 0.4f));
-            PlaceRight(bonus.rectTransform, pad + right, pad, width, titleH);
+            PlaceRight(bonus.rectTransform, side + right, pad, width, titleH);
             bonus.alignment = TextAnchor.MiddleRight;
             MapTextFit.Line(bonus, text, bonus.fontSize, bonus.fontSize);
             return width + 8f;
@@ -2095,7 +2106,7 @@ namespace LogistiCore.Map
         /// to the smallest readable size before it would pass 60% of the card; only then ends with "…".
         /// Gives each line's width, 0 for a line the job has no value for.
         /// </summary>
-        void LayoutRowRight(int index, JobsType type, float pad, float gap, float titleH, float metaH, out float rewardW, out float factsW)
+        void LayoutRowRight(int index, JobsType type, float pad, float side, float gap, float titleH, float metaH, out float rewardW, out float factsW)
         {
             rewardW = 0f;
             factsW = 0f;
@@ -2116,8 +2127,8 @@ namespace LogistiCore.Map
             var floor = Mathf.Max(1, Mathf.RoundToInt(MapJobsLayout.MinReadablePoints * MapJobsLayout.CanvasPerPoint(_touch)));
             rewardW = Mathf.Min(cap, FitRight(reward, rewardText, type.Route, Mathf.Min(type.Route, floor), cap));
             factsW = Mathf.Min(cap, FitRight(facts, factsText, type.Support, Mathf.Min(type.Support, floor), cap));
-            PlaceRight(reward.rectTransform, pad, pad, rewardW, titleH);
-            PlaceRight(facts.rectTransform, pad, pad + titleH + gap, factsW, metaH);
+            PlaceRight(reward.rectTransform, side, pad, rewardW, titleH);
+            PlaceRight(facts.rectTransform, side, pad + titleH + gap, factsW, metaH);
             MapTextFit.Line(reward, rewardText, reward.fontSize, reward.fontSize);
             MapTextFit.Line(facts, factsText, facts.fontSize, facts.fontSize);
         }
@@ -3581,11 +3592,11 @@ namespace LogistiCore.Map
                     text = Line(OpsContent.ReadErrorKey(MapJobsContractsRead.RateLimited, OpsContent.JobsError));
                     break;
                 case MapJobsStatus.Empty:
-                    text = Line(OpsContent.JobsEmpty);
+                    text = NoneCopy(snapshot);
                     break;
                 case MapJobsStatus.Ready:
                     text = snapshot.CountIn(snapshot.Category) == 0
-                        ? Line(OpsContent.JobsCategoryEmpty)
+                        ? NoneCopy(snapshot)
                         : "";
                     break;
                 default:
@@ -3675,14 +3686,29 @@ namespace LogistiCore.Map
         {
             if (_noticeUntil >= 0f)
                 TickNotice(Time.unscaledTime);
-            if (!_hasOfferUtc && !_hasArrivalUtc)
+            if (!_hasOfferUtc && !_hasArrivalUtc && !MapJobsContractsRead.NextOffersUtc.HasValue)
                 return;
             _countdownPoll += Time.unscaledDeltaTime;
             if (_countdownPoll < 1f)
                 return;
             _countdownPoll = 0f;
-            if (CountdownChanged())
+            var waited = NextJobsChanged();
+            if (!MapJobsContractsRead.RefreshIfListEnded() && (waited || CountdownChanged()))
                 Refresh();
+        }
+
+        long _nextBucket = MapCountdownCopy.NoBucket;
+
+        /// <summary>True when the wait for the next jobs is on screen and reads differently than at the last look.</summary>
+        bool NextJobsChanged()
+        {
+            if (!StateVisible || !MapJobsContractsRead.NextOffersUtc.HasValue)
+                return false;
+            var bucket = MapCountdownCopy.Bucket(ClientServerClock.Until(MapJobsContractsRead.NextOffersUtc.Value));
+            if (bucket == _nextBucket)
+                return false;
+            _nextBucket = bucket;
+            return true;
         }
 
         /// <summary>True when the shown countdowns would read differently now (tests drive it with a set clock).</summary>
