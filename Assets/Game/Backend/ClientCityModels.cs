@@ -128,6 +128,9 @@ namespace LogistiCore.Backend
         public string RulesVersion { get; }
         public string Currency { get; }
         public int Scale { get; }
+
+        /// <summary>What any locked city costs in Gold (§7 <c>cityGoldPrice</c>); 0 when the backend names none.</summary>
+        public int GoldPrice { get; internal set; }
         public int Count => _cities.Length;
 
         public ClientCityTerms At(int index)
@@ -203,6 +206,16 @@ namespace LogistiCore.Backend
         public string BalanceMinor { get; }
         public string Currency { get; }
         public int Scale { get; }
+
+        /// <summary>Paid with Gold (§6 <c>payWith:"gold"</c>): <see cref="GoldPrice"/> and <see cref="GoldBalance"/> hold, the LGC fields are "".</summary>
+        public bool ByGold { get; private set; }
+        public int GoldPrice { get; private set; }
+        public int GoldBalance { get; private set; }
+
+        public static ClientCityUnlockResult WithGold(string cityId, int goldPrice, int goldBalance)
+        {
+            return new ClientCityUnlockResult(cityId, "", "", "", 0) { ByGold = true, GoldPrice = goldPrice, GoldBalance = goldBalance };
+        }
     }
 
     /// <summary>
@@ -256,6 +269,9 @@ namespace LogistiCore.Backend
             if (!plain.HasHeadquarters && optionsRaw != null && !TryOptions(optionsRaw, plain, out options))
                 return false;
             var parsed = options != null ? new ClientCityState(hq, rules, currency, scale, cities, options) : plain;
+            // 25 Dec addition, optional (an older backend sends none): without it no Gold price is offered.
+            if (ClientValue.TryInt(ClientValue.Get(map, "cityGoldPrice"), out var goldPrice) && goldPrice > 0)
+                parsed.GoldPrice = goldPrice;
             state = parsed;
             return true;
         }
@@ -377,6 +393,16 @@ namespace LogistiCore.Backend
                 return false;
             if (!ClientValue.TryString(ClientValue.Get(map, "cityId"), out var cityId) || !IsCityId(cityId))
                 return false;
+            // An unlock paid with Gold carries no LGC price or balance (§6).
+            if (ClientValue.TryString(ClientValue.Get(map, "payWith"), out var payWith) && payWith == ClientCityRequests.PayWithGold)
+            {
+                if (!ClientValue.TryInt(ClientValue.Get(map, "goldPrice"), out var goldPrice) || goldPrice < 0
+                    || !ClientValue.TryInt(ClientValue.Get(map, "goldBalance"), out var goldBalance) || goldBalance < 0)
+                    return false;
+                parsed = ClientCityUnlockResult.WithGold(cityId, goldPrice, goldBalance);
+                return true;
+            }
+
             if (!ClientValue.TryString(ClientValue.Get(map, "currency"), out var currency)
                 || !ClientValue.TryInt(ClientValue.Get(map, "scale"), out var scale))
                 return false;
@@ -411,8 +437,8 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
-    /// Request builders and allowlists for the city unlock callables. A command carries intent only: the city id.
-    /// Never a price, a level, a balance, a ring, a company or a UID.
+    /// Request builders and allowlists for the city unlock callables. A command carries intent only: the city id, and for
+    /// unlockCity with Gold which wallet pays. Never a price, a level, a balance, a ring, a company or a UID.
     /// </summary>
     public static class ClientCityRequests
     {
@@ -421,9 +447,17 @@ namespace LogistiCore.Backend
             return new Dictionary<string, object> { { "protocolVersion", ClientProtocol.Version } };
         }
 
+        public const string PayWithGold = "gold";
+
         public static Dictionary<string, object> CityPayload(string cityId)
         {
             return new Dictionary<string, object> { { "cityId", cityId } };
+        }
+
+        /// <summary>unlockCity paid with Gold. LGC stays the payload without <c>payWith</c>.</summary>
+        public static Dictionary<string, object> GoldPayload(string cityId)
+        {
+            return new Dictionary<string, object> { { "cityId", cityId }, { "payWith", PayWithGold } };
         }
 
         /// <summary>A read request must be exactly <c>{protocolVersion:1}</c>.</summary>
@@ -436,7 +470,10 @@ namespace LogistiCore.Backend
                 && ClientProtocol.IsSupportedVersion(version);
         }
 
-        /// <summary>A command request must be exactly <c>{protocolVersion, idempotencyKey, payload:{cityId}}</c>.</summary>
+        /// <summary>
+        /// A command request must be exactly <c>{protocolVersion, idempotencyKey, payload:{cityId}}</c>; only unlockCity may
+        /// also say <c>payWith:"gold"</c>.
+        /// </summary>
         public static bool TryValidateCommandRequest(string callable, IReadOnlyDictionary<string, object> request)
         {
             if (!ClientCityCallables.IsCommand(callable))
@@ -453,7 +490,9 @@ namespace LogistiCore.Backend
                 return false;
             if (!request.TryGetValue("payload", out var payloadRaw) || !ClientValue.TryMap(payloadRaw, out IDictionary payload))
                 return false;
-            return payload.Count == 1
+            var byGold = callable == ClientCityCallables.UnlockCity
+                && ClientValue.TryString(ClientValue.Get(payload, "payWith"), out var payWith) && payWith == PayWithGold;
+            return payload.Count == (byGold ? 2 : 1)
                 && ClientValue.TryString(ClientValue.Get(payload, "cityId"), out var cityId)
                 && ClientCityParser.IsCityId(cityId);
         }

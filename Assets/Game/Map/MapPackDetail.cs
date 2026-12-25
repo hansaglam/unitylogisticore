@@ -11,7 +11,7 @@ namespace LogistiCore.Map
     /// The window a pack card opens: at the left the region's picture with what the pack holds, at the right what it does
     /// for this company, city by city ("Opens", "Open already" and its LGC, "Opened with Gold" and the Gold that comes
     /// back), the totals under them and the one amber button with the store's price. Every outcome, amount and total is the
-    /// snapshot's (getMyStore <c>offer</c>); nothing is added up here. The design round wires no purchase to the button.
+    /// snapshot's (getMyStore <c>offer</c>); nothing is added up here. The button starts the purchase (<see cref="MapPackCheckout"/>).
     /// </summary>
     internal sealed class MapPackDetail
     {
@@ -31,15 +31,16 @@ namespace LogistiCore.Map
 
         float _unit;
         bool _owned;
+        Action<string> _onBuy;
         MapPackShopSnapshot _shop;
 
         /// <summary>
         /// Builds the window into <paramref name="overlay"/>, whose top <paramref name="top"/> points belong to the top bar,
         /// in the middle of the room the safe area leaves.
         /// </summary>
-        public static MapPackDetail Build(RectTransform overlay, float top, float unit, MapPackShopSnapshot shop, MapPack pack, Action onClose)
+        public static MapPackDetail Build(RectTransform overlay, float top, float unit, MapPackShopSnapshot shop, MapPack pack, Action onClose, Action<string> onBuy = null)
         {
-            var detail = new MapPackDetail { _unit = unit, _shop = shop, _owned = pack.Owned };
+            var detail = new MapPackDetail { _unit = unit, _shop = shop, _owned = pack.Owned, _onBuy = onBuy };
             var safe = OverlayWidgets.Node(overlay, "Safe");
             OverlayWidgets.Stretch(safe);
             safe.gameObject.AddComponent<SafeAreaRect>();
@@ -64,7 +65,8 @@ namespace LogistiCore.Map
         void Picture(MapPack pack, float w, float h)
         {
             var frame = MapPackWidgets.Window(Window, "PictureWindow", 1f, 1f, w - 1f, h - 2f, UiMetrics.RadiusPanel - 1f, MapPackWidgets.Base, _unit);
-            var count = 2 + (pack.Gold > 0 ? 1 : 0) + (pack.HasBadge ? 1 : 0);
+            var lgc = MapPackCopy.Amounts(pack.BaseMinor, 0, _shop);
+            var count = 1 + (lgc.Length > 0 ? 1 : 0) + (pack.Gold > 0 ? 1 : 0) + (pack.HasBadge ? 1 : 0);
             const float line = 20f;
             var foot = 26f + 4f + count * line + Pad;
             MapPackWidgets.Scene(frame, pack.PackId, w - 1f, h - 2f - foot - 4f, h - 2f, 0.5f, _unit);
@@ -77,8 +79,13 @@ namespace LogistiCore.Map
             var style = new UiTextStyle(14f, 17f, true, MapHudPalette.Ink);
             MapPackWidgets.Stat(Window, "PackCities", UiIcons.City, MapPackCopy.Cities(pack.Cities.Length), style, Pad, y, line, _unit);
             y += line;
-            MapPackWidgets.Stat(Window, "PackLgc", UiIcons.Wallet, MapPackCopy.Lgc(pack.BaseMinor, _shop), style, Pad, y, line, _unit);
-            y += line;
+            // A restored pack brought no LGC again.
+            if (lgc.Length > 0)
+            {
+                MapPackWidgets.Stat(Window, "PackLgc", UiIcons.Wallet, lgc, style, Pad, y, line, _unit);
+                y += line;
+            }
+
             if (pack.Gold > 0)
             {
                 MapPackWidgets.Stat(Window, "PackGold", null, MapPackCopy.Gold(pack.Gold), style, Pad, y, line, _unit);
@@ -138,10 +145,13 @@ namespace LogistiCore.Map
             ink = MapHudPalette.Cyan;
             if (pack.Owned)
                 return MapPackCopy.Line(pack.Restored ? OpsContent.StoreRestoredLine : OpsContent.StoreOwnedLine);
-            switch (_shop.PhaseOf(pack.ProductId))
+            var phase = MapPackCopy.PhaseLine(_shop.PhaseOf(pack.ProductId));
+            if (phase.Length > 0)
+                return phase;
+            if (_shop.MessageKey.Length > 0 && _shop.MessageProductId == pack.ProductId)
             {
-                case MapPurchasePhase.Verifying: return MapPackCopy.Line(OpsContent.StoreVerifyingLine);
-                case MapPurchasePhase.Pending: return MapPackCopy.Line(OpsContent.StorePendingLine);
+                ink = MapHudPalette.Warn;
+                return MapPackCopy.Line(_shop.MessageKey);
             }
 
             if (pack.Price.Length == 0)
@@ -173,7 +183,7 @@ namespace LogistiCore.Map
             var right = w - pad;
             if (_owned)
             {
-                Right(row, "Outcome", MapPackCopy.Line(city.Outcome == MapPackCityOutcome.Open ? OpsContent.StoreCityOpened : OpsContent.StoreCityPaid), UiType.Section, MapHudPalette.InkSecondary, right, h);
+                Right(row, "Outcome", MapPackCopy.Line(city.Outcome == MapPackCityOutcome.Open ? OpsContent.StoreCityOpened : city.Outcome == MapPackCityOutcome.AlreadyOpen ? OpsContent.StoreCityIsOpen : OpsContent.StoreCityPaid), UiType.Section, MapHudPalette.InkSecondary, right, h);
                 return;
             }
 
@@ -218,13 +228,15 @@ namespace LogistiCore.Map
             var probe = Text(Window, "Probe", style, "", 0f, 0f, 1f, 1f);
             // Left on (it shows nothing): a switched-off text measures without its canvas.
             Labels.Remove(probe);
-            var cities = MapPackCopy.OpenCities(pack.OpenCityCount);
-            var lgc = MapPackCopy.Lgc(pack.TotalMinor, _shop);
+            var cities = _owned
+                ? MapPackCopy.Fill(pack.OpenCityCount == 1 ? OpsContent.StoreDoneCity : OpsContent.StoreDoneCities, MapPackCopy.Number(pack.OpenCityCount))
+                : MapPackCopy.OpenCities(pack.OpenCityCount);
+            var lgc = _owned ? MapPackCopy.Amounts(pack.TotalMinor, 0, _shop) : MapPackCopy.Lgc(pack.TotalMinor, _shop);
             var gold = pack.TotalGold > 0 ? MapPackCopy.Gold(pack.TotalGold) : "";
             const float between = 12f;
             float Need(UiTextStyle s)
             {
-                return MapPackWidgets.StatWidth(probe, cities, s, _unit) + between + MapPackWidgets.StatWidth(probe, lgc, s, _unit)
+                return MapPackWidgets.StatWidth(probe, cities, s, _unit) + (lgc.Length > 0 ? between + MapPackWidgets.StatWidth(probe, lgc, s, _unit) : 0f)
                     + (gold.Length > 0 ? between + MapPackWidgets.StatWidth(probe, gold, s, _unit) : 0f);
             }
 
@@ -247,7 +259,11 @@ namespace LogistiCore.Map
             }
             else
             {
-                Buy = MapPackWidgets.Price(Window, "PackBuy", MapPackCopy.Button(_shop, pack.ProductId, pack.Price), true, x + w - buttonW, top, buttonW, UiMetrics.PrimaryHeight, _unit, () => AppAnalytics.Events.StoreBuyIntent(pack.ProductId));
+                Buy = MapPackWidgets.Price(Window, "PackBuy", MapPackCopy.Button(_shop, pack.ProductId, pack.Price), true, x + w - buttonW, top, buttonW, UiMetrics.PrimaryHeight, _unit, () =>
+                {
+                    AppAnalytics.Events.StoreBuyIntent(pack.ProductId);
+                    _onBuy?.Invoke(pack.ProductId);
+                });
                 if (!_shop.CanBuy(pack))
                     Buy.GetComponent<UiButtonFace>().Disable(string.Empty);
             }
@@ -255,7 +271,8 @@ namespace LogistiCore.Map
             var at = x;
             var lineY = y + 28f;
             at = MapPackWidgets.Stat(Window, "TotalCities", UiIcons.City, cities, style, at, lineY, 22f, _unit) + between;
-            at = MapPackWidgets.Stat(Window, "TotalLgc", UiIcons.Wallet, lgc, style, at, lineY, 22f, _unit) + between;
+            if (lgc.Length > 0)
+                at = MapPackWidgets.Stat(Window, "TotalLgc", UiIcons.Wallet, lgc, style, at, lineY, 22f, _unit) + between;
             if (gold.Length > 0)
                 MapPackWidgets.Stat(Window, "TotalGold", null, gold, style, at, lineY, 22f, _unit);
         }

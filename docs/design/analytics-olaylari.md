@@ -34,7 +34,7 @@ Kod: `Assets/Game/UI/Analytics/` — `IAnalyticsSink`, `AnalyticsEvent`/`Analyti
 | `reward_view` | Ödül penceresi görünür olunca | `source` (`delivery`/`daily_login`/`daily_quest`/`construction`/`other`), `reward_minor`, `currency` (ISO kodu, ör. `LGC`), `xp` (bilinmiyorsa -1), `demo` |
 | `screen_view` | Alt menüde bir sekmeye basılınca | `screen_name` (sekme adı, `tab` ile aynı değerler) |
 | `hq_selected` | `selectHeadquarters` başarılı dönünce (Ş9, merkez ekranında Onayla) | `city_id` (katalog id'si, ör. `tr-50-nevsehir`) |
-| `city_unlocked` | `unlockCity` başarılı dönünce (Ş10, şehir panelinde Aç) | `city_id`, `ring` (1–4; bilinmiyorsa 0), `price_minor` (backend'in aldığı fiyat, minor unit; bilinmiyorsa -1), `free` (ücretsiz komşuysa 1; Aç ile açılan şehirde 0) |
+| `city_unlocked` | `unlockCity` başarılı dönünce (Ş10, şehir panelinde Aç) | `city_id`, `ring` (1–4; bilinmiyorsa 0), `price_minor` (backend'in aldığı fiyat, minor unit; bilinmiyorsa -1), `free` (ücretsiz komşuysa 1; Aç ile açılan şehirde 0), `pay_with` (`lgc` / `gold`; Altınla açılınca `price_minor` 0) |
 
 ### Genişletilmiş set (25 Aralık)
 
@@ -49,6 +49,7 @@ Amaç iki soruya cevap: oyuncu nerede bırakıyor, neyi almak istiyor.
 | `vehicle_buy_intent` | Tır, şoför ya da dorse alımı onaylanınca | `item` (ör. `buy_truck_with_driver`), `price_minor`, `sent` | LGC neye harcanıyor? |
 | `pack_view` | Paket penceresi açılınca | `pack_id` | Hangi paket ilgi çekiyor? |
 | `store_buy_intent` | Paket ya da Altın fiyat düğmesine basılınca | `product_id` | Kaç kişi almak istiyor? (Fiyat yok: mağazanın yazısı sayı değildir.) |
+| `store_purchase` | Sunucu satın almayı teslim edince (`claimStorePurchase`) ya da paketi geri yükleyince | `product_id`, `restored` (geri yüklemeyse 1) | İsteyenlerin kaçı aldı? (Tutar, işlem numarası ve kanıt gönderilmez.) |
 | `road_decision` | Yol olayı sorusu yanıtlanınca | `event_type`, `choice` (`stay`/`reroute`), `sent` | Yol olayları gerçek bir seçim mi? |
 | `facility_moment_intent` | Tesis'te bir işaretin işi yapılınca | `moment` (ör. `door_stuck`), `sent` | Tesis'te uğraşılıyor mu? |
 | `goal_done` | "Sıradaki hedef" kartı bitti deyince | `goal`, `ordinal` (kaçıncı tır ya da rampa; yoksa 0) | Oyuncu hangi hedefte takılıyor? |

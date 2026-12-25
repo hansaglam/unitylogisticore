@@ -23,7 +23,10 @@ namespace LogistiCore.Map
         Credit = 1,
 
         /// <summary>The city was opened with Altın: the Altın comes back.</summary>
-        GoldReturn = 2
+        GoldReturn = 2,
+
+        /// <summary>Owned pack only: the city was open already and nothing was given for it (a restored pack).</summary>
+        AlreadyOpen = 3
     }
 
     /// <summary>getMyStore <c>packs[].status</c>.</summary>
@@ -46,12 +49,34 @@ namespace LogistiCore.Map
         CoversAll = 2
     }
 
-    /// <summary>Where the one purchase under way is: paid and being checked, or waiting for the store's approval.</summary>
+    /// <summary>Where a purchase is, from the tap to the delivery.</summary>
     public enum MapPurchasePhase
     {
         None = 0,
+
+        /// <summary>Paid; the backend is checking it.</summary>
         Verifying = 1,
-        Pending = 2
+
+        /// <summary>The payment waits for someone's approval; nothing is given yet.</summary>
+        Pending = 2,
+
+        /// <summary>The store's pay window is opening or open.</summary>
+        Opening = 3,
+
+        /// <summary>Paid, but the backend could not be reached: it is sent again when the store reports it again.</summary>
+        Waiting = 4
+    }
+
+    public readonly struct MapStorePurchase
+    {
+        public MapStorePurchase(string productId, MapPurchasePhase phase)
+        {
+            ProductId = productId ?? "";
+            Phase = phase;
+        }
+
+        public string ProductId { get; }
+        public MapPurchasePhase Phase { get; }
     }
 
     /// <summary>A refund the backend tells of (getMyStore <c>refunds</c>), in its own amounts.</summary>
@@ -127,6 +152,10 @@ namespace LogistiCore.Map
     {
         public string ProductId = "";
         public int Gold;
+
+        /// <summary>What an earlier refund takes off this purchase, and what is left of it; both the backend's.</summary>
+        public int DeductionGold;
+        public int TotalGold;
         public string Price = "";
         public MapGoldSale Sale;
     }
@@ -137,29 +166,68 @@ namespace LogistiCore.Map
         public static readonly MapPackShopSnapshot None = new MapPackShopSnapshot();
 
         public MapPackShopStatus Status;
+
+        /// <summary>
+        /// The Altın wallet is known. It does not need the store: the wallet is getMyEconomyState's and the price of a city
+        /// getMyCityState's, so a city opens with Altın also while nothing is for sale.
+        /// </summary>
+        public bool Wallet;
         public int GoldBalance;
 
-        /// <summary>What any locked city costs in Altın.</summary>
+        /// <summary>What any locked city costs in Altın; 0 while unknown.</summary>
         public int CityGoldPrice;
         public string Currency = "LGC";
         public int Scale = 2;
         public MapPack[] Packs = new MapPack[0];
         public MapGoldProduct[] Products = new MapGoldProduct[0];
 
-        /// <summary>The purchase under way, if any: its product's button says so and no other one opens.</summary>
-        public string PurchaseProductId = "";
-        public MapPurchasePhase Purchase;
+        /// <summary>The purchases under way: each product's button says where its own is.</summary>
+        public MapStorePurchase[] Purchases = new MapStorePurchase[0];
+
+        /// <summary>Why the last try for <see cref="MessageProductId"/> brought nothing (an Ops key); "" when there is nothing to say.</summary>
+        public string MessageKey = "";
+        public string MessageProductId = "";
 
         /// <summary>The refund to tell the player of; null when there is none.</summary>
         public MapStoreRefund Refund;
 
-        public MapPurchasePhase PhaseOf(string productId) => productId == PurchaseProductId ? Purchase : MapPurchasePhase.None;
+        public MapPurchasePhase PhaseOf(string productId)
+        {
+            for (var i = 0; i < Purchases.Length; i++)
+            {
+                if (Purchases[i].ProductId == productId)
+                    return Purchases[i].Phase;
+            }
+
+            return MapPurchasePhase.None;
+        }
+
+        /// <summary>One purchase is in the player's hands (the pay window, the check): no other one opens. One that waits holds only its own product.</summary>
+        public bool Buying
+        {
+            get
+            {
+                for (var i = 0; i < Purchases.Length; i++)
+                {
+                    if (Purchases[i].Phase == MapPurchasePhase.Opening || Purchases[i].Phase == MapPurchasePhase.Verifying)
+                        return true;
+                }
+
+                return false;
+            }
+        }
 
         /// <summary>The store gave a price, nothing else is being bought and the product is for sale.</summary>
-        public bool CanBuy(MapPack pack) => !pack.Owned && pack.Price.Length > 0 && Purchase == MapPurchasePhase.None;
-        public bool CanBuy(MapGoldProduct product) => product.Sale == MapGoldSale.Available && product.Price.Length > 0 && Purchase == MapPurchasePhase.None;
+        public bool CanBuy(MapPack pack) => !pack.Owned && pack.Price.Length > 0 && !Buying && PhaseOf(pack.ProductId) == MapPurchasePhase.None;
+        public bool CanBuy(MapGoldProduct product) => product.Sale == MapGoldSale.Available && product.Price.Length > 0 && !Buying && PhaseOf(product.ProductId) == MapPurchasePhase.None;
 
         public bool Ready => Status == MapPackShopStatus.Ready;
+
+        /// <summary>The Altın amount may be shown (top bar).</summary>
+        public bool HasWallet => Wallet || Ready;
+
+        /// <summary>A locked city has a price in Altın.</summary>
+        public bool SellsCities => HasWallet && CityGoldPrice > 0;
 
         /// <summary>The owned pack that has a badge; "" when there is none.</summary>
         public string OwnedBadgePack
@@ -218,20 +286,24 @@ namespace LogistiCore.Map
     }
 
     /// <summary>
-    /// What the Shop's packs, the city panel's Altın price and the top bar's Altın chip read. Nothing reads getMyStore yet
-    /// (plan step 4), so in the game it stays Unconfigured and none of the three shows; the design round fills it with
-    /// samples from the editor (<c>MapPackShopFixtures</c>), which a release player neither has nor accepts.
+    /// What the Shop's packs, the city panel's Altın price and the top bar's Altın chip read: getMyStore
+    /// (<see cref="MapPackShopRead"/>), the wallet (getMyEconomyState, getMyCityState), the store's own prices and the
+    /// purchases under way (<see cref="MapPackPurchase"/>), put together here and nowhere added up. A new snapshot is made
+    /// only when one of them changed. The editor can lay a sample over it (<c>MapPackShopFixtures</c>), which a release
+    /// player neither has nor accepts.
     /// </summary>
     public static class MapPackShopStore
     {
         static MapPackShopSnapshot _override;
+        static MapPackShopSnapshot _live;
 
         /// <summary>Raised on the main thread whenever <see cref="Current"/> changed.</summary>
         public static event Action Changed;
 
         public static int Version { get; private set; }
 
-        public static MapPackShopSnapshot Current => _override ?? MapPackShopSnapshot.None;
+        public static MapPackShopSnapshot Current => _override ?? _live ?? MapPackShopSnapshot.None;
+        public static bool HasOverride => _override != null;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -239,15 +311,28 @@ namespace LogistiCore.Map
             Changed = null;
             Retried = null;
             _override = null;
+            _live = null;
             Version++;
         }
 
-        /// <summary>"Try again" of an unreachable store. The read itself comes with sales plan step 4.</summary>
+        /// <summary>"Try again" of an unreachable store.</summary>
         internal static event Action Retried;
 
         public static void Retry()
         {
             Retried?.Invoke();
+            MapPackShopRead.RequestTrustedRefresh();
+        }
+
+        /// <summary>The live snapshot, or null when there is nothing to show; made by <see cref="MapPackShopRead"/>.</summary>
+        internal static void Apply(MapPackShopSnapshot live)
+        {
+            if (_live == null && live == null)
+                return;
+            _live = live;
+            Version++;
+            if (_override == null)
+                Changed?.Invoke();
         }
 
         public static void Override(MapPackShopSnapshot snapshot)
@@ -413,7 +498,22 @@ namespace LogistiCore.Map
             {
                 case MapPurchasePhase.Verifying: return Line(OpsContent.StoreVerifying);
                 case MapPurchasePhase.Pending: return Line(OpsContent.StorePending);
+                case MapPurchasePhase.Opening: return Line(OpsContent.StoreOpening);
+                case MapPurchasePhase.Waiting: return Line(OpsContent.StoreWaiting);
                 default: return price.Length > 0 ? price : Line(OpsContent.StoreNoPrice);
+            }
+        }
+
+        /// <summary>One sentence on where a purchase is; "" when none is under way.</summary>
+        public static string PhaseLine(MapPurchasePhase phase)
+        {
+            switch (phase)
+            {
+                case MapPurchasePhase.Opening: return Line(OpsContent.StoreOpeningLine);
+                case MapPurchasePhase.Verifying: return Line(OpsContent.StoreVerifyingLine);
+                case MapPurchasePhase.Pending: return Line(OpsContent.StorePendingLine);
+                case MapPurchasePhase.Waiting: return Line(OpsContent.StoreWaitingLine);
+                default: return "";
             }
         }
 
@@ -423,11 +523,13 @@ namespace LogistiCore.Map
             var refund = shop.Refund;
             if (refund == null)
                 return "";
-            var text = refund.PackId.Length > 0 ? Fill(OpsContent.StoreRefundPack, Name(refund.PackId)) : Line(OpsContent.StoreRefundGold);
+            // A pack this version has no name for (newer than the client): only what the refund did, never a blank name.
+            var name = refund.PackId.Length > 0 ? Name(refund.PackId) : "";
+            var text = name.Length > 0 ? Fill(OpsContent.StoreRefundPack, name) : refund.PackId.Length > 0 ? "" : Line(OpsContent.StoreRefundGold);
             if (refund.ClosedCities > 0)
-                text += " " + Fill(refund.ClosedCities == 1 ? OpsContent.StoreRefundCity : OpsContent.StoreRefundCities, Number(refund.ClosedCities));
+                text += (text.Length > 0 ? " " : "") + Fill(refund.ClosedCities == 1 ? OpsContent.StoreRefundCity : OpsContent.StoreRefundCities, Number(refund.ClosedCities));
             var owed = Amounts(refund.OwedMinor, refund.OwedGold, shop);
-            return owed.Length > 0 ? text + " " + Fill(OpsContent.StoreRefundOwed, owed) : text;
+            return owed.Length > 0 ? text + (text.Length > 0 ? " " : "") + Fill(OpsContent.StoreRefundOwed, owed) : text;
         }
 
         /// <summary>"12.000 LGC · 10 Altın": the parts that are not zero.</summary>

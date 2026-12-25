@@ -30,6 +30,7 @@ namespace LogistiCore.UI
         public const string VehicleBuyIntent = "vehicle_buy_intent";
         public const string PackView = "pack_view";
         public const string StoreBuyIntent = "store_buy_intent";
+        public const string StorePurchase = "store_purchase";
         public const string RoadDecision = "road_decision";
         public const string FacilityMomentIntent = "facility_moment_intent";
         public const string GoalDone = "goal_done";
@@ -58,6 +59,7 @@ namespace LogistiCore.UI
             VehicleBuyIntent,
             PackView,
             StoreBuyIntent,
+            StorePurchase,
             RoadDecision,
             FacilityMomentIntent,
             GoalDone,
@@ -101,6 +103,8 @@ namespace LogistiCore.UI
         public const string Item = "item";
         public const string PackId = "pack_id";
         public const string ProductId = "product_id";
+        public const string Restored = "restored";
+        public const string PayWith = "pay_with";
         public const string EventType = "event_type";
         public const string Choice = "choice";
         public const string Moment = "moment";
@@ -112,7 +116,7 @@ namespace LogistiCore.UI
             FirstSession, DaysSinceLast, Step, StepCount, Tab, Replay, CargoId, ColdChain, RewardMinor,
             NetMinor, Currency, CompanyScore, Sent, StructureType, Demo, StreakDay, Level, UnlockCount,
             Source, Xp, ScreenName, CityId, Ring, PriceMinor, Free, Flow, Seconds, TrucksOnRoad, Route, Section, Item,
-            PackId, ProductId, EventType, Choice, Moment, Goal, Ordinal
+            PackId, ProductId, Restored, PayWith, EventType, Choice, Moment, Goal, Ordinal
         };
     }
 
@@ -301,6 +305,15 @@ namespace LogistiCore.UI
             Emit(AnalyticsNames.StoreBuyIntent, AnalyticsParam.Str(AnalyticsKeys.ProductId, productId));
         }
 
+        /// <summary>The backend delivered a purchase (claimStorePurchase), or gave a pack back in a restore. No amount and no store id.</summary>
+        public void StorePurchase(string productId, bool restored)
+        {
+            Emit(
+                AnalyticsNames.StorePurchase,
+                AnalyticsParam.Str(AnalyticsKeys.ProductId, productId),
+                AnalyticsParam.Flag(AnalyticsKeys.Restored, restored));
+        }
+
         /// <summary>The road decision was answered: "stay" or "reroute".</summary>
         public void RoadDecision(string eventType, bool reroute, bool sent)
         {
@@ -454,16 +467,18 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// unlockCity succeeded (Ş10): the city, its ring (0 when unknown), the price the backend charged in minor
-        /// units (-1 when unknown) and whether it was free (a free neighbour opened with the headquarters).
+        /// units (-1 when unknown; 0 with Gold, CITY_UNLOCK_CONTRACT §11), whether it was free (a free neighbour opened with
+        /// the headquarters) and which wallet paid.
         /// </summary>
-        public void CityUnlocked(string cityId, int ring, string priceMinor, bool free)
+        public void CityUnlocked(string cityId, int ring, string priceMinor, bool free, bool byGold = false)
         {
             Emit(
                 AnalyticsNames.CityUnlocked,
                 AnalyticsParam.Str(AnalyticsKeys.CityId, cityId ?? ""),
                 AnalyticsParam.Int(AnalyticsKeys.Ring, ring < 0 ? 0 : ring),
                 AnalyticsParam.Int(AnalyticsKeys.PriceMinor, Minor(priceMinor)),
-                AnalyticsParam.Flag(AnalyticsKeys.Free, free));
+                AnalyticsParam.Flag(AnalyticsKeys.Free, free),
+                AnalyticsParam.Str(AnalyticsKeys.PayWith, byGold ? "gold" : "lgc"));
         }
 
         /// <summary>A bottom tab was picked.</summary>

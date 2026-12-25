@@ -125,10 +125,10 @@ namespace LogistiCore.Map
         internal Action<string, Action<MapCityCommandOutcome>> Send = MapCityCommands.UnlockCity;
 
         /// <summary>
-        /// Opening with Gold (unlockCity <c>payWith:"gold"</c>). Not wired yet (sales plan, step 4): without it Confirm sends
-        /// nothing, and without a store read the dialog never opens for Gold.
+        /// Test seam: opening with Gold (unlockCity <c>payWith:"gold"</c>). The game sends <see cref="MapCityCommands.UnlockCityWithGold"/>;
+        /// without a Gold wallet the dialog never opens for Gold.
         /// </summary>
-        internal Action<string, Action<MapCityCommandOutcome>> SendGold;
+        internal Action<string, Action<MapCityCommandOutcome>> SendGold = MapCityCommands.UnlockCityWithGold;
 
         /// <summary>Test seam: the Effects quality the celebration reads (the game: Settings → Effects).</summary>
         internal Func<FacilityEffectsQuality> Quality;
@@ -176,7 +176,7 @@ namespace LogistiCore.Map
             if (!MapCityUnlockCopy.IsLocked(cities, cityId, out var terms) || !terms.HasPrice)
                 return null;
             // The level is the LGC price's alone (CITY_UNLOCK_CONTRACT).
-            if (byGold ? !MapPackShopStore.Current.Ready : MapCityUnlockCopy.BelowLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level, terms.RequiredLevel))
+            if (byGold ? !MapPackShopStore.Current.SellsCities : MapCityUnlockCopy.BelowLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level, terms.RequiredLevel))
                 return null;
             var dialog = AccountOverlay.FindOrCreate<MapCityUnlockDialog>(anchor, ObjectName);
             if (dialog == null)
@@ -246,7 +246,7 @@ namespace LogistiCore.Map
                 _statusLine = string.Empty;
                 // MapCityCommands has asked for the city state and the balance again.
                 var price = _byGold ? "0" : outcome.Unlock != null && outcome.Unlock.PriceMinor.Length > 0 ? outcome.Unlock.PriceMinor : terms.PriceMinor;
-                AppAnalytics.Events.CityUnlocked(cityId, terms.Ring, price, false);
+                AppAnalytics.Events.CityUnlocked(cityId, terms.Ring, price, false, _byGold);
                 Paint();
                 Celebrate();
                 return;

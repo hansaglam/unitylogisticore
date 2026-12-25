@@ -52,8 +52,8 @@ namespace LogistiCore.Tests
         public void NamesAndKeys_FitFirebaseRulesAndAreUnique()
         {
             // The basic v2.0 set (12), Ş12's hq_selected and city_unlocked (CITY_UNLOCK_CONTRACT §11) and the eleven
-            // of the fuller set (owner, 25 Dec: where players stop and what they want to buy).
-            Assert.AreEqual(25, AnalyticsNames.All.Length, "the v2.0 set");
+            // of the fuller set (owner, 25 Dec: where players stop and what they want to buy), and store_purchase (the backend delivered).
+            Assert.AreEqual(26, AnalyticsNames.All.Length, "the v2.0 set");
             CollectionAssert.AllItemsAreUnique(AnalyticsNames.All);
             CollectionAssert.AllItemsAreUnique(AnalyticsKeys.All);
             foreach (var name in AnalyticsNames.All)
@@ -404,6 +404,20 @@ namespace LogistiCore.Tests
             Assert.AreEqual(2480000, price.Number, "money in minor units, as every analytics amount");
             Assert.IsTrue(e.TryGet(AnalyticsKeys.Free, out var free));
             Assert.AreEqual(0, free.Number);
+
+            Assert.IsTrue(e.TryGet(AnalyticsKeys.PayWith, out var wallet));
+            Assert.AreEqual("lgc", wallet.Text);
+
+            events.CityUnlocked("tr-04-agri", 4, "0", false, true);
+            Assert.IsTrue(sink.Last.TryGet(AnalyticsKeys.PayWith, out wallet));
+            Assert.AreEqual("gold", wallet.Text);
+            events.StorePurchase("karadeniz_hatti_pack", true);
+            Assert.AreEqual(AnalyticsNames.StorePurchase, sink.Last.Name);
+            Assert.IsTrue(sink.Last.TryGet(AnalyticsKeys.ProductId, out var product));
+            Assert.AreEqual("karadeniz_hatti_pack", product.Text);
+            Assert.IsTrue(sink.Last.TryGet(AnalyticsKeys.Restored, out var restored));
+            Assert.AreEqual(1, restored.Number);
+            CollectionAssert.DoesNotContain(FirebaseAnalyticsSink.SentNames, AnalyticsNames.StorePurchase);
 
             events.CityUnlocked("tr-71-kirikkale", -3, "", true);
             Assert.IsTrue(sink.Last.TryGet(AnalyticsKeys.Ring, out ring));

@@ -3019,6 +3019,74 @@ MonoBehaviour:
     m_Localized: The ramp is free sooner.
     m_Metadata:
       m_Items: []
+  - m_Id: 18245272380280832
+    m_Localized: Opening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835264
+    m_Localized: The store is opening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835265
+    m_Localized: On its way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835266
+    m_Localized: Your payment came through, it arrives once we reach the server
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835267
+    m_Localized: The purchase was not completed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835268
+    m_Localized: Purchases are switched off on this device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835269
+    m_Localized: This purchase was already used
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835270
+    m_Localized: This purchase was refunded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835271
+    m_Localized: The store did not confirm this payment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835272
+    m_Localized: You already have this pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835273
+    m_Localized: This pack cannot be restored again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835274
+    m_Localized: '{0} off (refund)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835275
+    m_Localized: Restore purchases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835276
+    m_Localized: "Restoring\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029568
+    m_Localized: Purchases restored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029569
+    m_Localized: Nothing to restore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029570
+    m_Localized: Not restored, try again
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

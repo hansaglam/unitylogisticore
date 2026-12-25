@@ -155,8 +155,10 @@ namespace LogistiCore.Backend
             string rulesVersion,
             int levelFloorXp = NoThreshold,
             int nextLevelXp = NoThreshold,
-            bool atMaxLevel = false)
+            bool atMaxLevel = false,
+            int gold = NoGold)
         {
+            _goldPlusOne = gold < 0 ? 0 : gold + 1;
             HasCompany = hasCompany;
             EconomyReady = economyReady;
             LevelFloorXp = levelFloorXp;
@@ -184,6 +186,15 @@ namespace LogistiCore.Backend
         public string RulesVersion { get; }
         public bool HasBalance => EconomyReady && ClientMoney.TryValidate(Balance, Currency, Scale);
         public bool HasReputation => false;
+
+        /// <summary>The backend sent no Gold wallet (an older backend).</summary>
+        public const int NoGold = -1;
+
+        // Kept one higher, so a default economy has no wallet.
+        readonly int _goldPlusOne;
+
+        /// <summary>getMyEconomyState <c>gold</c>: the Gold wallet, the top bar's one source; <see cref="NoGold"/> when absent.</summary>
+        public int Gold => _goldPlusOne - 1;
 
         /// <summary>A level band value the backend did not send (absent, or <c>nextLevelXp:null</c> at the last level).</summary>
         public const int NoThreshold = -1;
@@ -1026,7 +1037,9 @@ namespace LogistiCore.Backend
                 }
             }
 
-            parsed = new ClientEconomyState(hasCompany, true, companyId, balance, currency, scale, xp, level, config, rules, floor, next, atMax);
+            // STORE_PURCHASE_CONTRACT §2: optional (older backends send none). Without it no Gold wallet is shown.
+            var gold = ClientValue.TryInt(ClientValue.Get(map, "gold"), out var goldValue) && goldValue >= 0 ? goldValue : ClientEconomyState.NoGold;
+            parsed = new ClientEconomyState(hasCompany, true, companyId, balance, currency, scale, xp, level, config, rules, floor, next, atMax, gold);
             return true;
         }
 

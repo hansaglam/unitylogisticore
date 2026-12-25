@@ -277,6 +277,12 @@ namespace LogistiCore.Map
             Send(ClientCityCallables.UnlockCity, cityId, completed);
         }
 
+        /// <summary>The same command, paid from the Gold wallet (CITY_UNLOCK_CONTRACT §6 <c>payWith:"gold"</c>): no level asked, one send per tap.</summary>
+        public static void UnlockCityWithGold(string cityId, Action<MapCityCommandOutcome> completed)
+        {
+            Send(ClientCityCallables.UnlockCity, cityId, completed, true);
+        }
+
         /// <summary>
         /// Why a command for <paramref name="cityId"/> would not go out now, or <see cref="ClientCallableFault.None"/>.
         /// Only the client's own reasons (no trusted state, unknown city, a command already in flight); the game rules
@@ -297,7 +303,7 @@ namespace LogistiCore.Map
             return ClientCallableFault.None;
         }
 
-        static void Send(string callable, string cityId, Action<MapCityCommandOutcome> completed)
+        static void Send(string callable, string cityId, Action<MapCityCommandOutcome> completed, bool byGold = false)
         {
             if (completed == null)
                 return;
@@ -327,12 +333,15 @@ namespace LogistiCore.Map
                         MapJobsContractsRead.RequestTrustedRefresh();
                     }
 
-                    // Ş10: an unlock paid from the balance; the top bar shows the backend's balance, never a client subtraction.
+                    // Ş10: an unlock paid from the balance; the top bar shows the backend's balance (LGC or Gold), never a client
+                    // subtraction.
                     if (callable == ClientCityCallables.UnlockCity)
                         MapCompanyEconomyRead.RequestTrustedRefresh();
+                    // What the packs would bring changes with every open city; before the headquarters nothing is sold.
+                    MapPackShopRead.RequestTrustedRefresh();
                 }
                 completed(result);
-            });
+            }, byGold);
         }
 
         static MapCityCommandOutcome Result(string callable, ClientCommandOutcome outcome)

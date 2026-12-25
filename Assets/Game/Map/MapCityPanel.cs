@@ -800,12 +800,13 @@ namespace LogistiCore.Map
         /// <summary>
         /// The locked city's second price and its pack: "Open this city" over the two prices, LGC and Gold, and the row that
         /// names the pack with the city in it. The level is the LGC price's alone (CITY_UNLOCK_CONTRACT); every amount is
-        /// the backend's. Nothing of it without a store read: the one button stays as it was.
+        /// the backend's. Nothing of it without a Gold wallet, or where the wallet does not reach and no Gold is for sale: the
+        /// one button stays as it was.
         /// </summary>
         void PresentGold(MapCitySnapshot cities, LogistiCore.Backend.ClientCityTerms terms, System.Globalization.CultureInfo culture)
         {
             var shop = MapPackShopStore.Current;
-            _goldOffered = _locked && shop.Ready && shop.CityGoldPrice > 0;
+            _goldOffered = _locked && shop.SellsCities && (shop.Ready || shop.GoldBalance >= shop.CityGoldPrice);
             _openTitleFull = "";
             _goldFull = "";
             _packFull = "";

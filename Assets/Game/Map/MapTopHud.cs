@@ -304,7 +304,7 @@ namespace LogistiCore.Map
 
             // Without a store read the slot (hidden, see Layout) holds its name and a placeholder, never an invented amount.
             _goldLabel.text = _goldCopy;
-            _goldValue.text = MapPackShopStore.Current.Ready ? MapPackCopy.Number(MapPackShopStore.Current.GoldBalance) : GoldPlaceholder;
+            _goldValue.text = MapPackShopStore.Current.HasWallet ? MapPackCopy.Number(MapPackShopStore.Current.GoldBalance) : GoldPlaceholder;
 
             _showsDemo = !MapCompanyStore.HasTrusted && NoLiveSession();
             // The "Demo" mark is a badge beside the amount, in the warning colour, never part of the number.
@@ -460,7 +460,7 @@ namespace LogistiCore.Map
             _levelLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             // The Gold chip shows once the store read has a wallet; the reputation slot stays out of the bar.
-            var gold = MapPackShopStore.Current.Ready;
+            var gold = MapPackShopStore.Current.HasWallet;
             if (!gold)
                 Hide(_goldRoot);
             Hide(_notifications != null ? _notifications.transform : null);

@@ -91,7 +91,7 @@ namespace LogistiCore.EditorTools
             };
         }
 
-        /// <summary>The sample in another state: "owned", "restored", "refunded", "deducted", "verifying", "pending", "noprice", "nothing", "covers", "refund", "goldrefund", "error"; anything else is <see cref="Sample"/>.</summary>
+        /// <summary>The sample in another state: "owned", "restored", "refunded", "deducted", "verifying", "pending", "waiting", "failed", "goldcut", "noprice", "nothing", "covers", "refund", "goldrefund", "error"; anything else is <see cref="Sample"/>.</summary>
         public static MapPackShopSnapshot State(string name)
         {
             var shop = Sample();
@@ -118,8 +118,23 @@ namespace LogistiCore.EditorTools
                     break;
                 case "verifying":
                 case "pending":
-                    shop.PurchaseProductId = sea.ProductId;
-                    shop.Purchase = name == "pending" ? MapPurchasePhase.Pending : MapPurchasePhase.Verifying;
+                case "waiting":
+                    shop.Purchases = new[]
+                    {
+                        new MapStorePurchase(sea.ProductId, name == "pending" ? MapPurchasePhase.Pending : name == "waiting" ? MapPurchasePhase.Waiting : MapPurchasePhase.Verifying)
+                    };
+                    break;
+                case "failed":
+                    shop.MessageProductId = sea.ProductId;
+                    shop.MessageKey = OpsContent.StoreMessageFailed;
+                    break;
+                case "goldcut":
+                    foreach (var product in shop.Products)
+                    {
+                        product.DeductionGold = 10;
+                        product.TotalGold = product.Gold - 10;
+                    }
+
                     break;
                 case "noprice":
                     foreach (var pack in shop.Packs)

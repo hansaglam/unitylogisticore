@@ -3045,6 +3045,74 @@ MonoBehaviour:
     m_Localized: "Rampa daha erken bo\u015Fal\u0131r."
     m_Metadata:
       m_Items: []
+  - m_Id: 18245272380280832
+    m_Localized: "A\xE7\u0131l\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835264
+    m_Localized: "Ma\u011Faza a\xE7\u0131l\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835265
+    m_Localized: "Haz\u0131rlan\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835266
+    m_Localized: "\xD6demen al\u0131nd\u0131, sunucuya ula\u015F\u0131nca gelir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835267
+    m_Localized: "Sat\u0131n alma tamamlanmad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835268
+    m_Localized: "Bu cihazda sat\u0131n alma kapal\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835269
+    m_Localized: "Bu al\u0131m daha \xF6nce kullan\u0131lm\u0131\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835270
+    m_Localized: "Bu al\u0131m iade edilmi\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835271
+    m_Localized: "Ma\u011Faza bu \xF6demeyi do\u011Frulamad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835272
+    m_Localized: Bu paket zaten sende
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835273
+    m_Localized: "Bu paket bir daha geri y\xFCklenemez"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835274
+    m_Localized: "\u0130adeden {0} d\xFC\u015F\xFCld\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835275
+    m_Localized: "Sat\u0131n al\u0131mlar\u0131 geri y\xFCkle"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835276
+    m_Localized: "Geri y\xFCkleniyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029568
+    m_Localized: "Sat\u0131n al\u0131mlar\u0131n geri geldi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029569
+    m_Localized: "Geri y\xFCklenecek al\u0131m yok"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029570
+    m_Localized: "Olmad\u0131, tekrar dene"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

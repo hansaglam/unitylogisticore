@@ -757,6 +757,23 @@ namespace LogistiCore.Localization
         public const string StoreVerifyingLine = "ops.store.verifying.line";
         public const string StorePending = "ops.store.pending";
         public const string StorePendingLine = "ops.store.pending.line";
+        public const string StoreOpening = "ops.store.opening";
+        public const string StoreOpeningLine = "ops.store.opening.line";
+        public const string StoreWaiting = "ops.store.waiting";
+        public const string StoreWaitingLine = "ops.store.waiting.line";
+        public const string StoreMessageFailed = "ops.store.message.failed";
+        public const string StoreMessageNotAllowed = "ops.store.message.not_allowed";
+        public const string StoreMessageUsed = "ops.store.message.used";
+        public const string StoreMessageRefunded = "ops.store.message.refunded";
+        public const string StoreMessageInvalid = "ops.store.message.invalid";
+        public const string StoreMessageOwned = "ops.store.message.owned";
+        public const string StoreMessageRestoreLimit = "ops.store.message.restore_limit";
+        public const string StoreGoldLess = "ops.store.gold.less";
+        public const string StoreRestore = "ops.store.restore";
+        public const string StoreRestoreBusy = "ops.store.restore.busy";
+        public const string StoreRestoreDone = "ops.store.restore.done";
+        public const string StoreRestoreNothing = "ops.store.restore.nothing";
+        public const string StoreRestoreFailed = "ops.store.restore.failed";
         public const string StoreNoPrice = "ops.store.no_price";
         public const string StoreNoPriceLine = "ops.store.no_price.line";
         public const string StoreDeducted = "ops.store.deducted";
@@ -1525,6 +1542,23 @@ namespace LogistiCore.Localization
             StoreVerifyingLine,
             StorePending,
             StorePendingLine,
+            StoreOpening,
+            StoreOpeningLine,
+            StoreWaiting,
+            StoreWaitingLine,
+            StoreMessageFailed,
+            StoreMessageNotAllowed,
+            StoreMessageUsed,
+            StoreMessageRefunded,
+            StoreMessageInvalid,
+            StoreMessageOwned,
+            StoreMessageRestoreLimit,
+            StoreGoldLess,
+            StoreRestore,
+            StoreRestoreBusy,
+            StoreRestoreDone,
+            StoreRestoreNothing,
+            StoreRestoreFailed,
             StoreNoPrice,
             StoreNoPriceLine,
             StoreDeducted,
@@ -2286,6 +2320,23 @@ namespace LogistiCore.Localization
             new Line(StoreVerifyingLine, "Your payment is being checked, it takes a few seconds", "Ödemen doğrulanıyor, birkaç saniye sürer", "Deine Zahlung wird geprüft, das dauert einige Sekunden"),
             new Line(StorePending, "Pending", "Onay bekliyor", "Ausstehend"),
             new Line(StorePendingLine, "It arrives by itself once the payment is approved", "Ödemen onaylanınca kendiliğinden gelir", "Kommt von selbst, sobald die Zahlung freigegeben ist"),
+            new Line(StoreOpening, "Opening", "Açılıyor", "Öffnet"),
+            new Line(StoreOpeningLine, "The store is opening", "Mağaza açılıyor", "Der Store wird geöffnet"),
+            new Line(StoreWaiting, "On its way", "Hazırlanıyor", "Unterwegs"),
+            new Line(StoreWaitingLine, "Your payment came through, it arrives once we reach the server", "Ödemen alındı, sunucuya ulaşınca gelir", "Deine Zahlung ist da, es folgt bei der nächsten Verbindung"),
+            new Line(StoreMessageFailed, "The purchase was not completed", "Satın alma tamamlanmadı", "Der Kauf wurde nicht abgeschlossen"),
+            new Line(StoreMessageNotAllowed, "Purchases are switched off on this device", "Bu cihazda satın alma kapalı", "Käufe sind auf diesem Gerät deaktiviert"),
+            new Line(StoreMessageUsed, "This purchase was already used", "Bu alım daha önce kullanılmış", "Dieser Kauf wurde schon eingelöst"),
+            new Line(StoreMessageRefunded, "This purchase was refunded", "Bu alım iade edilmiş", "Dieser Kauf wurde erstattet"),
+            new Line(StoreMessageInvalid, "The store did not confirm this payment", "Mağaza bu ödemeyi doğrulamadı", "Der Store hat die Zahlung nicht bestätigt"),
+            new Line(StoreMessageOwned, "You already have this pack", "Bu paket zaten sende", "Du hast dieses Paket schon"),
+            new Line(StoreMessageRestoreLimit, "This pack cannot be restored again", "Bu paket bir daha geri yüklenemez", "Dieses Paket lässt sich nicht mehr wiederherstellen"),
+            new Line(StoreGoldLess, "{0} off (refund)", "İadeden {0} düşüldü", "Erstattung: \u2212{0}"),
+            new Line(StoreRestore, "Restore purchases", "Satın alımları geri yükle", "Käufe wiederherstellen"),
+            new Line(StoreRestoreBusy, "Restoring…", "Geri yükleniyor…", "Wird geladen…"),
+            new Line(StoreRestoreDone, "Purchases restored", "Satın alımların geri geldi", "Käufe wiederhergestellt"),
+            new Line(StoreRestoreNothing, "Nothing to restore", "Geri yüklenecek alım yok", "Keine Käufe gefunden"),
+            new Line(StoreRestoreFailed, "Not restored, try again", "Olmadı, tekrar dene", "Fehler, erneut versuchen"),
             new Line(StoreNoPrice, "No price", "Fiyat yok", "Kein Preis"),
             new Line(StoreNoPriceLine, "The store gave no price, try again a little later", "Mağazadan fiyat gelmedi, biraz sonra yeniden dene", "Der Store nennt keinen Preis, versuch es später erneut"),
             new Line(StoreDeducted, "Total · {0} off for a refund", "Toplam · iadeden {0} düşüldü", "Gesamt · {0} Abzug (Erstattung)"),

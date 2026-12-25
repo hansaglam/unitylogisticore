@@ -13,9 +13,15 @@ namespace LogistiCore.Map
         /// <summary>"" for an Altın product.</summary>
         public string PackId = "";
         public int OpenedCities;
+
+        /// <summary>The cities it opened, for "See on the map".</summary>
+        public string[] OpenedCityIds = new string[0];
         public string LgcMinor = "0";
         public int Gold;
         public bool HasBadge;
+
+        /// <summary>The player bought or restored it just now; otherwise the store delivered it later and the moment waits for a calm screen.</summary>
+        public bool Asked;
     }
 
     /// <summary>
@@ -48,8 +54,12 @@ namespace LogistiCore.Map
         float _time;
         bool _moving;
 
+        static MapPackCelebration _shown;
+
         /// <summary>Test seam: the Effects quality (the game: Settings → Effects).</summary>
         internal static Func<FacilityEffectsQuality> Quality;
+
+        public static bool AnyOpen => _shown != null && _shown.gameObject.activeInHierarchy;
 
         public bool Moving => _moving;
         public int TileCount => _count;
@@ -78,6 +88,7 @@ namespace LogistiCore.Map
             moment._onMap = onMap;
             moment.Build(shop, screenWidth, screenHeight);
             moment.Begin();
+            _shown = moment;
             return moment;
         }
 
@@ -149,7 +160,7 @@ namespace LogistiCore.Map
                 Tile(i, texts[i], icons[i], x + i * (tileW + gap), y, tileW, tileH, unit);
 
             var by = h - Pad - UiMetrics.PrimaryHeight;
-            var cities = _grant.OpenedCities > 0;
+            var cities = _grant.OpenedCities > 0 && _onMap != null;
             var buttonW = cities ? (w - Pad * 2f - 10f) * 0.5f : Mathf.Min(220f, w - Pad * 2f);
             _close = cities ? UiButtons.Secondary(_window, "Close", unit) : UiButtons.Primary(_window, "Close", unit);
             _close.onClick.AddListener(Close);

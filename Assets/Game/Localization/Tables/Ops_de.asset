@@ -3029,6 +3029,74 @@ MonoBehaviour:
     m_Localized: "Die Rampe wird fr\xFCher frei."
     m_Metadata:
       m_Items: []
+  - m_Id: 18245272380280832
+    m_Localized: "\xD6ffnet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835264
+    m_Localized: "Der Store wird ge\xF6ffnet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835265
+    m_Localized: Unterwegs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835266
+    m_Localized: "Deine Zahlung ist da, es folgt bei der n\xE4chsten Verbindung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835267
+    m_Localized: Der Kauf wurde nicht abgeschlossen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835268
+    m_Localized: "K\xE4ufe sind auf diesem Ger\xE4t deaktiviert"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835269
+    m_Localized: "Dieser Kauf wurde schon eingel\xF6st"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835270
+    m_Localized: Dieser Kauf wurde erstattet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835271
+    m_Localized: "Der Store hat die Zahlung nicht best\xE4tigt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835272
+    m_Localized: Du hast dieses Paket schon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835273
+    m_Localized: "Dieses Paket l\xE4sst sich nicht mehr wiederherstellen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835274
+    m_Localized: "Erstattung: \u2212{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835275
+    m_Localized: "K\xE4ufe wiederherstellen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835276
+    m_Localized: "Wird geladen\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029568
+    m_Localized: "K\xE4ufe wiederhergestellt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029569
+    m_Localized: "Keine K\xE4ufe gefunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029570
+    m_Localized: Fehler, erneut versuchen
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

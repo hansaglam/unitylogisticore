@@ -111,7 +111,8 @@ namespace LogistiCore.Backend
             string cityId,
             ClientBackendStatus status,
             bool hasUid,
-            Action<ClientCommandOutcome> completed)
+            Action<ClientCommandOutcome> completed,
+            bool payWithGold = false)
         {
             if (completed == null)
                 return;
@@ -121,7 +122,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            var request = ClientValue.CommandRequest(ClientValue.NewIdempotencyKey(), ClientCityRequests.CityPayload(cityId));
+            var request = ClientValue.CommandRequest(ClientValue.NewIdempotencyKey(), payWithGold ? ClientCityRequests.GoldPayload(cityId) : ClientCityRequests.CityPayload(cityId));
             if (!ClientCityRequests.TryValidateCommandRequest(callable, request))
             {
                 completed(Fail(ClientCallableFault.NonRetryableCommand, "INVALID_ARGUMENT"));
@@ -214,7 +215,9 @@ namespace LogistiCore.Backend
 
             if (exception is InvalidOperationException)
                 return Fail(ClientCallableFault.NetworkUnavailable, "");
-            return Fail(ClientCallableFault.ServerUnavailable, "");
+            // The backend's own refusal keeps its code, so a screen can name the reason; a failure without one never reached it.
+            var code = ClientSetupFunctionsInvoker.DetailsCode(exception);
+            return Fail(code.Length > 0 ? ClientCallableErrors.FromDetailsCode(code) : ClientCallableFault.ServerUnavailable, code);
         }
 
         static ClientCommandOutcome Fail(ClientCallableFault fault, string detailsCode)

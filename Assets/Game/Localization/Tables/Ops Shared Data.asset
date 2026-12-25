@@ -3007,6 +3007,74 @@ MonoBehaviour:
     m_Key: ops.facility.info.hurry_note
     m_Metadata:
       m_Items: []
+  - m_Id: 18245272380280832
+    m_Key: ops.store.opening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835264
+    m_Key: ops.store.opening.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835265
+    m_Key: ops.store.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835266
+    m_Key: ops.store.waiting.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835267
+    m_Key: ops.store.message.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835268
+    m_Key: ops.store.message.not_allowed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835269
+    m_Key: ops.store.message.used
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835270
+    m_Key: ops.store.message.refunded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835271
+    m_Key: ops.store.message.invalid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835272
+    m_Key: ops.store.message.owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835273
+    m_Key: ops.store.message.restore_limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835274
+    m_Key: ops.store.gold.less
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835275
+    m_Key: ops.store.restore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272413835276
+    m_Key: ops.store.restore.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029568
+    m_Key: ops.store.restore.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029569
+    m_Key: ops.store.restore.nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18245272418029570
+    m_Key: ops.store.restore.failed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

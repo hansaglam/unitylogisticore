@@ -59,6 +59,7 @@ namespace LogistiCore.UI
         public const string AccountSignOutName = "SettingsAccountSignOut";
         public const string AccountAppleName = "SettingsAccountApple";
         public const string AccountGoogleName = "SettingsAccountGoogle";
+        public const string AccountRestoreName = "SettingsAccountRestore";
         public const string AccountStatusName = "SettingsAccountStatus";
         public const string AccountDeleteName = "SettingsAccountDelete";
         public const string AccountSectionName = "SettingsAccountSection";
@@ -72,7 +73,10 @@ namespace LogistiCore.UI
         public const int AccountDeleteRow = 1;
         public const int AccountAppleRow = 2;
         public const int AccountGoogleRow = 3;
-        public const int AccountRowCount = 4;
+
+        /// <summary>"Restore purchases" (STORE_PURCHASE_CONTRACT §9): above Delete account while the device has a connected store.</summary>
+        public const int AccountRestoreRow = 4;
+        public const int AccountRowCount = 5;
 
         /// <summary>The Sound column's rows, top to bottom.</summary>
         public const int AudioMusic = 0;
@@ -440,12 +444,22 @@ namespace LogistiCore.UI
         void OnEnable()
         {
             Subscribe(true);
+            MapPackPurchase.ForgetRestore();
+            MapPackPurchase.Changed -= OnStore;
+            MapPackPurchase.Changed += OnStore;
             Paint();
+        }
+
+        void OnStore()
+        {
+            if (this != null)
+                PaintAccount();
         }
 
         void OnDisable()
         {
             Subscribe(false);
+            MapPackPurchase.Changed -= OnStore;
             // Closed in the middle of a drag: keep what was chosen.
             SaveVolume();
         }
@@ -557,6 +571,42 @@ namespace LogistiCore.UI
             PaintAccount();
         }
 
+        /// <summary>
+        /// "Restore purchases": the store is asked once; the button itself says how it went. What comes back is shown as any
+        /// other delivery (<see cref="MapPackCheckout"/>).
+        /// </summary>
+        public void AccountRestore()
+        {
+            MapPackPurchase.TryRestore();
+            PaintAccount();
+        }
+
+        static bool CanRestore => MapPackShopRead.Front != null;
+
+        static string RestoreKey()
+        {
+            switch (MapPackPurchase.Restoring)
+            {
+                case MapRestorePhase.Working: return OpsContent.StoreRestoreBusy;
+                case MapRestorePhase.Done: return OpsContent.StoreRestoreDone;
+                case MapRestorePhase.Nothing: return OpsContent.StoreRestoreNothing;
+                case MapRestorePhase.Failed: return OpsContent.StoreRestoreFailed;
+                default: return OpsContent.StoreRestore;
+            }
+        }
+
+        static int[] ButtonOrder(AccountLink link)
+        {
+            var order = AccountButtonOrder(AccountFeatures.SignIn, link);
+            if (!CanRestore)
+                return order;
+            var with = new int[order.Length + 1];
+            System.Array.Copy(order, with, order.Length - 1);
+            with[order.Length - 1] = AccountRestoreRow;
+            with[order.Length] = AccountDeleteRow;
+            return with;
+        }
+
         /// <summary>The Account section's buttons below its header, top to bottom, for the flag and the link; Delete account last.</summary>
         internal static int[] AccountButtonOrder(bool flag, AccountLink link)
         {
@@ -611,7 +661,7 @@ namespace LogistiCore.UI
                 return;
             var on = AccountFeatures.SignIn;
             var link = on ? Authenticator.Link : AccountLink.None;
-            var order = AccountButtonOrder(on, link);
+            var order = ButtonOrder(link);
             for (var i = 0; i < AccountRowCount; i++)
                 SetActive(_account[i].gameObject, System.Array.IndexOf(order, i) >= 0);
             Copy(_accountSection, ShellContent.AccountSection);
@@ -619,6 +669,10 @@ namespace LogistiCore.UI
             Copy(_accountLabels[AccountSignOutRow], ShellContent.AccountSignOut);
             Copy(_accountLabels[AccountAppleRow], _accountBusyRow == AccountAppleRow ? ShellContent.SignInBusy : ShellContent.SignInApple);
             Copy(_accountLabels[AccountGoogleRow], _accountBusyRow == AccountGoogleRow ? ShellContent.SignInBusy : ShellContent.SignInGoogle);
+            var restore = FacilityHud.Lookup(OpsContent.Table, RestoreKey());
+            if (restore.Length > 0)
+                _accountLabels[AccountRestoreRow].text = restore;
+            _account[AccountRestoreRow].interactable = MapPackPurchase.Restoring != MapRestorePhase.Working;
             _account[AccountAppleRow].interactable = !_accountBusy && Authenticator.IsAvailable(AccountProvider.Apple);
             _account[AccountGoogleRow].interactable = !_accountBusy && Authenticator.IsAvailable(AccountProvider.Google);
             var status = AccountStatusKey(on, link, _accountFailed);
@@ -648,7 +702,7 @@ namespace LogistiCore.UI
                 return;
             var headerEnd = _accountHeaderLeft + (_accountSection != null ? _accountSection.preferredWidth : 0f);
             var slots = AccountLayout(_card.sizeDelta.x, _accountLeft, _accountRight, headerEnd, _accountGap);
-            var order = AccountButtonOrder(AccountFeatures.SignIn, AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None);
+            var order = ButtonOrder(AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None);
             for (var i = 0; i < order.Length; i++)
                 Place((RectTransform)_account[order[i]].transform, slots.DeleteLeft, slots.DeleteRight, _accountTop + i * (_accountHeight + _accountGap), _accountHeight);
             if (_accountStatus != null)
@@ -979,7 +1033,7 @@ namespace LogistiCore.UI
             var cardW = measure.CardWidth;
             // The Account section's buttons run down the Sound column from the effects row's band; each one past
             // the first makes the rows a row and a gap taller (v2.0 G3: a guest has Apple, Google, Delete account).
-            var accountRows = AccountButtonOrder(AccountFeatures.SignIn, AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None).Length;
+            var accountRows = ButtonOrder(AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None).Length;
             _fittedAccountRows = accountRows;
             // B3: the notifications row under Effects quality takes the first extra band in the left column.
             var extraRows = Mathf.Max(accountRows - 1, 1);
@@ -1497,6 +1551,7 @@ namespace LogistiCore.UI
             AccountRowButton(body, AccountSignOutRow, AccountSignOutName, UiIcons.SignOut, font, () => AccountSignOut());
             AccountRowButton(body, AccountAppleRow, AccountAppleName, UiIcons.SignIn, font, () => AccountProviderSignIn(AccountProvider.Apple));
             AccountRowButton(body, AccountGoogleRow, AccountGoogleName, UiIcons.SignIn, font, () => AccountProviderSignIn(AccountProvider.Google));
+            AccountRowButton(body, AccountRestoreRow, AccountRestoreName, UiIcons.Restore, font, AccountRestore);
             // The status beside the header: the row's look without its plate, not a button.
             _accountStatus = Box(body, AccountStatusName, OverlayWidgets.Clear);
             _accountStatus.GetComponent<Image>().raycastTarget = false;

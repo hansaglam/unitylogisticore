@@ -159,10 +159,7 @@ namespace LogistiCore.Map
             var pileH = h - foot - 4f;
             MapPackWidgets.Picture(card, "GoldPile", MapPackPictures.Pile(product.Gold), (w - pileH * 1.5f) * 0.5f, 4f, pileH * 1.5f, pileH, 0.5f, 0.5f, _unit);
             var buttonW = Mathf.Clamp(w * 0.48f, 84f, 116f);
-            var name = UiGlass.Label(card, "GoldAmount", UiType.CardTitleStrong, _unit);
-            name.text = MapPackCopy.Gold(product.Gold);
-            MapPackWidgets.Put(name.rectTransform, Pad, h - foot, w - Pad * 2f - buttonW - 6f, UiMetrics.SecondaryHeight, _unit);
-            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
+            Amount(card, product, Pad, h - foot, w - Pad * 2f - buttonW - 6f, UiMetrics.SecondaryHeight);
             BuyGold(card, product, w - 8f - buttonW, h - foot, buttonW);
         }
 
@@ -224,14 +221,30 @@ namespace LogistiCore.Map
             var pileW = Mathf.Min(pileH * 1.5f, w * 0.3f);
             MapPackWidgets.Picture(card, "GoldPile", MapPackPictures.Pile(product.Gold), 2f, 3f + (pileH - pileW / 1.5f) * 0.5f, pileW, pileW / 1.5f, 0.5f, 0.5f, _unit);
             var buttonW = Mathf.Clamp(w * 0.38f, 80f, 100f);
-            var name = UiGlass.Label(card, "GoldAmount", UiType.CardTitleStrong, _unit);
-            name.text = MapPackCopy.Gold(product.Gold);
-            MapPackWidgets.Put(name.rectTransform, pileW + 4f, 0f, w - pileW - 4f - buttonW - 14f, h, _unit);
-            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
+            Amount(card, product, pileW + 4f, 0f, w - pileW - 4f - buttonW - 14f, h);
             BuyGold(card, product, w - 8f - buttonW, (h - UiMetrics.SecondaryHeight) * 0.5f, buttonW);
         }
 
         // ---------------------------------------------------------------- pieces
+
+        /// <summary>What the product brings; after a refund, what is left of it and why, in a small line under it.</summary>
+        void Amount(RectTransform card, MapGoldProduct product, float x, float y, float w, float h)
+        {
+            var less = product.DeductionGold > 0;
+            var name = UiGlass.Label(card, "GoldAmount", UiType.CardTitleStrong, _unit);
+            name.text = MapPackCopy.Gold(less ? product.TotalGold : product.Gold);
+            const float line = 18f;
+            const float small = 14f;
+            var top = less ? y + (h - line - small) * 0.5f : y;
+            MapPackWidgets.Put(name.rectTransform, x, top, w, less ? line : h, _unit);
+            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
+            if (!less)
+                return;
+            var why = UiGlass.Label(card, "GoldLess", UiType.Secondary, _unit);
+            why.text = MapPackCopy.Fill(OpsContent.StoreGoldLess, MapPackCopy.Number(product.DeductionGold));
+            MapPackWidgets.Put(why.rectTransform, x, top + line, w, small, _unit);
+            MapPackWidgets.FitLine(why, UiType.MinPoints, _unit);
+        }
 
         /// <summary>
         /// A pack's button: it opens the pack's window, whatever it says. Amber stays with an offer that can be bought; a
@@ -325,7 +338,8 @@ namespace LogistiCore.Map
             Add(MapPackCopy.Cities(pack.Cities.Length));
             if (pack.Gold > 0)
                 Add(MapPackCopy.Gold(pack.Gold));
-            Add(MapPackCopy.Lgc(pack.BaseMinor, _shop));
+            if (MapPackCopy.Amounts(pack.BaseMinor, 0, _shop).Length > 0)
+                Add(MapPackCopy.Lgc(pack.BaseMinor, _shop));
             return lines;
         }
 
@@ -350,7 +364,9 @@ namespace LogistiCore.Map
             // Gold goes before the LGC: the two short values share a line where a card is narrow.
             if (pack.Gold > 0)
                 Add("PackGold", null, MapPackCopy.Gold(pack.Gold));
-            Add("PackLgc", UiIcons.Wallet, MapPackCopy.Lgc(pack.BaseMinor, _shop));
+            // A restored pack brought no LGC again.
+            if (MapPackCopy.Amounts(pack.BaseMinor, 0, _shop).Length > 0)
+                Add("PackLgc", UiIcons.Wallet, MapPackCopy.Lgc(pack.BaseMinor, _shop));
         }
 
         /// <summary>"Altın" and what it does, over the products.</summary>
@@ -371,6 +387,23 @@ namespace LogistiCore.Map
         void GoldUse(float x, float y, float w)
         {
             var use = UiGlass.Label(_rows, "GoldUse", UiType.Secondary, _unit);
+            // A Gold purchase under way or one that brought nothing is told here, where its buttons are.
+            for (var i = 0; i < _shop.Products.Length; i++)
+            {
+                var productId = _shop.Products[i].ProductId;
+                var said = MapPackCopy.PhaseLine(_shop.PhaseOf(productId));
+                var wrong = said.Length == 0 && _shop.MessageKey.Length > 0 && _shop.MessageProductId == productId;
+                if (wrong)
+                    said = MapPackCopy.Line(_shop.MessageKey);
+                if (said.Length == 0)
+                    continue;
+                use.text = said;
+                use.color = wrong ? MapHudPalette.Warn : MapHudPalette.Cyan;
+                MapPackWidgets.Put(use.rectTransform, x, y, w, TitleRow, _unit);
+                MapPackWidgets.FitLine(use, UiType.MinPoints, _unit);
+                return;
+            }
+
             // Closed for sale, the line says why instead of what Altın does.
             var sale = _shop.Products.Length > 0 ? _shop.Products[0].Sale : MapGoldSale.Available;
             use.text = sale == MapGoldSale.NothingToOpen ? MapPackCopy.Line(OpsContent.StoreGoldNothing)

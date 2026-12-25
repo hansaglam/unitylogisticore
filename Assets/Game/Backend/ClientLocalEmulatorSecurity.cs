@@ -316,7 +316,9 @@ namespace LogistiCore.Backend
             ClientStaffCallables.FireStaff,
             ClientStaffCallables.ClaimOfflineEarnings,
             ClientDailyCallables.ClaimLoginReward,
-            ClientDailyCallables.ClaimQuestReward
+            ClientDailyCallables.ClaimQuestReward,
+            // 25 Dec: only the pretend store has evidence the emulator accepts (STORE_PURCHASE_CONTRACT §6); no real payment.
+            ClientStoreCallables.ClaimStorePurchase
         };
 
         /// <summary>

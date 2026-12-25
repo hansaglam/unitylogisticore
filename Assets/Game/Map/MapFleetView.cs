@@ -411,6 +411,7 @@ namespace LogistiCore.Map
             _shopScrolled = 0f;
             _keepShopScroll = false;
             MapAcquisitionOffersRead.OpenShop();
+            MapPackCheckout.ShopOpened();
             AppAnalytics.Events.ShopView(part == PacksPart ? "packs" : part == GoldPart ? "gold" : "trucks");
             Rebuild();
         }
@@ -1564,7 +1565,7 @@ namespace LogistiCore.Map
             float y;
             if (packs.Ready)
             {
-                _shelf = MapPackShelf.Build(rows, w, bodyH, _unit, packs, OpenPack, null);
+                _shelf = MapPackShelf.Build(rows, w, bodyH, _unit, packs, OpenPack, BuyFromStore);
                 _shopParts[1] = _shelf.GoldTop;
                 y = _shelf.Bottom;
             }
@@ -1712,8 +1713,10 @@ namespace LogistiCore.Map
 
             _packWindow = Overlay("PackOverlay", out _);
             var veil = (RectTransform)_packWindow.Find("Veil");
-            _packDetail = MapPackDetail.Build(_packWindow, -veil.offsetMax.y / _unit, _unit, packs, pack, ClosePack);
+            _packDetail = MapPackDetail.Build(_packWindow, -veil.offsetMax.y / _unit, _unit, packs, pack, ClosePack, BuyFromStore);
         }
+
+        void BuyFromStore(string productId) => MapPackCheckout.Buy(transform, productId);
 
         ScrollRect ShopList(float w, float bodyTop, float bodyH, out RectTransform rows)
         {

@@ -451,7 +451,7 @@ namespace LogistiCore.Tests
             foreach (var code in Locales)
             {
                 Select(code);
-                foreach (var state in new[] { "owned", "restored", "refunded", "deducted", "verifying", "pending", "noprice", "nothing", "covers", "refund", "goldrefund" })
+                foreach (var state in new[] { "owned", "restored", "refunded", "deducted", "goldcut", "verifying", "pending", "waiting", "failed", "noprice", "nothing", "covers", "refund", "goldrefund" })
                 {
                     var snapshot = MapPackShopFixtures.State(state);
                     MapPackShopStore.Override(snapshot);
@@ -475,6 +475,19 @@ namespace LogistiCore.Tests
                     }
                 }
             }
+        }
+
+        [Test]
+        public void ARefundOfAPackThisVersionDoesNotKnow_LeavesNoBlankName()
+        {
+            var shop = MapPackShopFixtures.Sample();
+            shop.Refund = new MapStoreRefund { PackId = "akdeniz_hatti_v9" };
+            Assert.AreEqual("", MapPackCopy.Refund(shop), "nothing to say");
+            shop.Refund.ClosedCities = 2;
+            var text = MapPackCopy.Refund(shop);
+            Assert.AreEqual(text.Trim(), text);
+            StringAssert.Contains("2", text);
+            StringAssert.DoesNotContain("{", text);
         }
 
         [Test]
@@ -524,6 +537,27 @@ namespace LogistiCore.Tests
             finally
             {
                 MapPackCelebration.Quality = null;
+            }
+        }
+
+        [Test]
+        public void SeeOnTheMap_FramesEveryCityOfThePack()
+        {
+            foreach (var pack in MapPackShopFixtures.Sample().Packs)
+            {
+                var points = new Vector2[pack.Cities.Length];
+                for (var i = 0; i < points.Length; i++)
+                {
+                    Assert.IsTrue(MapCities.TryGet(pack.Cities[i].CityId, out var city));
+                    points[i] = MapProjection.Project(city.Latitude, city.Longitude);
+                }
+
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var window = MapPackCheckout.OpenMap(Screens[s].x, Screens[s].y, Safes[s]);
+                    Assert.IsTrue(MapCameraRig.FrameClose(MapScope.Turkey, points, points.Length, Screens[s].x / Screens[s].y, Screens[s].x, Screens[s].y, Safes[s],
+                        window, Vector2.zero, Vector2.zero, out _, out _), pack.PackId + " " + Screens[s]);
+                }
             }
         }
 

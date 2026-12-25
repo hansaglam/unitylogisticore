@@ -137,6 +137,7 @@ namespace LogistiCore.UI
             CheckFirstRun();
             CheckNotifications();
             CheckEarnings();
+            CheckPurchases();
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
         }
 
@@ -241,8 +242,28 @@ namespace LogistiCore.UI
             else
             {
                 OfflineEarnings.Resumed();
+                MapPackPurchase.Returned();
                 AppAnalytics.Events.Foreground();
             }
+        }
+
+        /// <summary>
+        /// Every frame, cheap: the store's read asks again while nothing is loaded, a delivery is shown (at once to the
+        /// player who just bought it; one the store brought up by itself waits until nothing else is open), and the map
+        /// turns to the cities "See on the map" asked for.
+        /// </summary>
+        void CheckPurchases()
+        {
+            MapPackShopRead.TryRefresh();
+            var onMap = _bar != null && _bar.Active == AppTab.WorldMap;
+            if (onMap && MapPackCheckout.TakeCities(out var cities))
+                MapPackCheckout.Focus(MapCommandShell.Find(gameObject.scene), cities);
+            if (!MapPackPurchase.HasGrant)
+                return;
+            var calm = !(onMap && (!_guideChecked || MapGestures.FirstRunHoldsTaps))
+                && !MapHeadquartersPanel.AnyOpen && !AccountSignInPanel.AnyOpen && !CompanyNamePanel.AnyOpen && !AppTutorial.AnyOpen
+                && !NotificationPromptDialog.AnyOpen && !OfflineEarningsCard.AnyOpen && !MapPanelCover.AnyOpen(gameObject.scene, null);
+            MapPackCheckout.ShowDelivered(ScreenRoot, calm);
         }
 
         /// <summary>

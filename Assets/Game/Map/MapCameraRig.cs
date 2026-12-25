@@ -337,14 +337,18 @@ namespace LogistiCore.Map
         /// Akış-2 (2): shows the first <paramref name="count"/> of <paramref name="points"/> (the headquarters
         /// choice: the city and its two free neighbours) inside <paramref name="window"/> (screen pixels: the map
         /// left of the panel), sliding there. Returns false when the zoom limits leave one of them outside.
+        /// <paramref name="close"/>: as near as they fit, not at the player's zoom (a pack's new cities).
         /// </summary>
-        public bool FramePoints(Vector2[] points, int count, Rect window)
+        public bool FramePoints(Vector2[] points, int count, Rect window, bool close = false)
         {
             if (_camera == null || points == null || count <= 0)
                 return false;
 
-            var size = _moving ? _targetSize : _camera.orthographicSize;
-            var shown = FrameStep(_scope, points, count, size, Aspect(), Screen.width, Screen.height, Screen.safeArea, window, _worldMin, _worldMax, out var center, out var newSize);
+            Vector2 center;
+            float newSize;
+            var shown = close
+                ? FrameClose(_scope, points, count, Aspect(), Screen.width, Screen.height, Screen.safeArea, window, _worldMin, _worldMax, out center, out newSize)
+                : FrameStep(_scope, points, count, _moving ? _targetSize : _camera.orthographicSize, Aspect(), Screen.width, Screen.height, Screen.safeArea, window, _worldMin, _worldMax, out center, out newSize);
             _targetCenter = center;
             _targetSize = newSize;
             _userAdjusted = true;
@@ -502,6 +506,55 @@ namespace LogistiCore.Map
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// The nearest view that shows every point inside <paramref name="window"/> (pure): from the size that fits them
+        /// outwards, because the travel limits hold a near view back at the country's edge. Points too far apart for one
+        /// view end at the farthest zoom (false).
+        /// </summary>
+        public static bool FrameClose(
+            MapScope scope,
+            Vector2[] points,
+            int count,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Rect window,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            if (aspect < 0.05f)
+                aspect = 1f;
+            count = points == null ? 0 : Mathf.Min(count, points.Length);
+            newCenter = Vector2.zero;
+            newSize = Mathf.Max(MapFrames.MinimumOrthographicSize(aspect), MaxSize(scope, aspect));
+            if (count <= 0 || screenWidth < 1f || screenHeight < 1f || window.width < 1f || window.height < 1f)
+                return false;
+
+            var min = points[0];
+            var max = points[0];
+            for (var i = 1; i < count; i++)
+            {
+                min = Vector2.Min(min, points[i]);
+                max = Vector2.Max(max, points[i]);
+            }
+
+            var farthest = newSize;
+            MapViewMath.FitInViewport(min, max, aspect, 1f, window, screenWidth, screenHeight, out _, out var fit);
+            newSize = Mathf.Clamp(fit, MapFrames.MinimumOrthographicSize(aspect), farthest);
+            while (true)
+            {
+                newCenter = FrameCenter(scope, min, max, newSize, aspect, screenWidth, screenHeight, safeArea, window, worldMin, worldMax);
+                if (AllInside(points, count, newCenter, newSize, screenWidth, screenHeight, window))
+                    return true;
+                if (newSize >= farthest)
+                    return false;
+                newSize = Mathf.Min(farthest, newSize * 1.05f);
+            }
         }
 
         static Vector2 FrameCenter(MapScope scope, Vector2 min, Vector2 max, float size, float aspect, float screenWidth, float screenHeight, Rect safeArea, Rect window, Vector2 worldMin, Vector2 worldMax)
