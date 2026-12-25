@@ -123,6 +123,34 @@ namespace LogistiCore.UI
             return new Rect(scene.xMax - wide, scene.yMin - below, wide, wide * CompanyPictures.Height / CompanyPictures.Width);
         }
 
+        /// <summary>The company's name board in the picture, on the screen.</summary>
+        public static Rect Board(Metrics m)
+        {
+            var picture = Picture(m);
+            var share = CompanyPictures.Board;
+            return new Rect(picture.xMin + share.x * picture.width, picture.yMin + share.y * picture.height, share.width * picture.width, share.height * picture.height);
+        }
+
+        /// <summary>
+        /// The badges' button at the scene's upper right, as high as the Daily card beside it: with its caption
+        /// (<paramref name="full"/>, <paramref name="wide"/> points) while that stays clear of the name board and the
+        /// words, else <paramref name="narrow"/>.
+        /// </summary>
+        public static Rect Badges(Metrics m, float wide, float narrow, out bool full)
+        {
+            var p = m.Point;
+            var high = UiMetrics.MinTouch * p;
+            var right = m.Scene.xMax - 4f * p;
+            var bottom = m.Notice.yMax - CardPad * p - high;
+            var board = Board(m);
+            var from = bottom >= board.yMax + BadgesClear * p ? m.Identity.xMax + BadgesClear * p : board.xMax + BadgesClear * p;
+            full = right - wide * p >= from;
+            var w = (full ? wide : narrow) * p;
+            return new Rect(right - w, bottom, w, high);
+        }
+
+        const float BadgesClear = 5f;
+
         /// <summary>Points between the words' column and the first truck; the least share of the yard's height that shows; how much of the cut is at its foot.</summary>
         const float WordsClear = 5f;
         const float LeastSeen = 0.8f;

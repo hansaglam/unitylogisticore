@@ -2931,6 +2931,86 @@ MonoBehaviour:
     m_Localized: Your first daily reward is in {0}.
     m_Metadata:
       m_Items: []
+  - m_Id: 18237089054101504
+    m_Localized: Achievements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655936
+    m_Localized: New
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655937
+    m_Localized: First delivery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655938
+    m_Localized: Deliver your first load.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655939
+    m_Localized: '{0} trucks'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655940
+    m_Localized: Grow your fleet to {0} trucks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655941
+    m_Localized: A new city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655942
+    m_Localized: Open a new city on the map.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655943
+    m_Localized: Cold room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655944
+    m_Localized: Build the cold room at your facility.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655945
+    m_Localized: '{0} deliveries'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655946
+    m_Localized: Deliver {0} loads in all.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655947
+    m_Localized: '{0} ramps'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655948
+    m_Localized: Grow your facility to {0} ramps.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655949
+    m_Localized: A whole region
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655950
+    m_Localized: 'Open every city of a region. Closest: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655951
+    m_Localized: '{0} days'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655952
+    m_Localized: Collect the login reward on {0} days. They need not be in a row.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655953
+    m_Localized: All {0} cities
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655954
+    m_Localized: "Open every city in T\xFCrkiye."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

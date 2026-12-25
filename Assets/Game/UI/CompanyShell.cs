@@ -303,6 +303,11 @@ namespace LogistiCore.UI
         public Button RetryButton => _retry;
         public string ErrorText => _errorText != null && _errorText.gameObject.activeSelf ? _errorText.text : string.Empty;
 
+        /// <summary>The badges' button on the picture, and their screen.</summary>
+        internal Button BadgesButton => _badges;
+        internal string BadgesText => _badges != null && _badges.gameObject.activeSelf ? _badgesCount.text : string.Empty;
+        internal AchievementsPanel Badges => _badgesPanel;
+
         internal RectTransform CardRect => _card;
         internal Image CardFill => _cardFill;
         internal Text Title => _title;
@@ -354,6 +359,12 @@ namespace LogistiCore.UI
                 _retryListening = true;
             }
 
+            if (_badges != null && !_badgesListening)
+            {
+                _badges.onClick.AddListener(OpenBadges);
+                _badgesListening = true;
+            }
+
             ChooseScoreSource();
             EnsureDailySource();
             ApplyCurrentScreen();
@@ -383,6 +394,12 @@ namespace LogistiCore.UI
             {
                 _retry.onClick.RemoveListener(Retry);
                 _retryListening = false;
+            }
+
+            if (_badges != null && _badgesListening)
+            {
+                _badges.onClick.RemoveListener(OpenBadges);
+                _badgesListening = false;
             }
 
             Unsubscribe();
@@ -419,6 +436,7 @@ namespace LogistiCore.UI
 
             PresentScore();
             PresentCountdown(false);
+            PresentBadges();
             Breathe();
         }
 
@@ -446,6 +464,9 @@ namespace LogistiCore.UI
                 if (_scoreSource == null || _scoreSource.IsDemo)
                     _scoreSource = CompanyScoreSource.Live();
                 _scoreSource.Refresh();
+                if (_badgeSource == null || _badgeSource.IsDemo)
+                    BindBadges(AchievementSource.Live());
+                _badgeSource.Refresh();
                 // Merkez is the map's facility read: read again if the sign-in read did not land.
                 MapFacilityWarehouseRead.TryRefresh();
             }
@@ -453,6 +474,104 @@ namespace LogistiCore.UI
             {
                 _scoreSource = CompanyScoreSource.Demo();
             }
+
+            // As with the other demo values: none while a session may be on its way.
+            if (!live && (_badgeSource == null || !_badgeSource.IsDemo) && MapTopHud.DemoCompany())
+                BindBadges(AchievementSource.Demo());
+        }
+
+        /// <summary>The badges' source for the button and their screen (tests bind their own).</summary>
+        internal void BindBadges(AchievementSource source)
+        {
+            _badgeSource = source;
+            _badgesShown = -1;
+            if (_badgesPanel != null)
+                _badgesPanel.Bind(source);
+        }
+
+        /// <summary>
+        /// The badges' button on the picture: the last badge earned (a new one in warm light, its number in amber), or the
+        /// first to earn in shade, and how many are earned. Hidden while nothing was read, and while the picture says that a
+        /// read failed.
+        /// </summary>
+        void PresentBadges()
+        {
+            if (_badges == null)
+                return;
+            var rows = default(ClientAchievement[]);
+            var shown = _badgeSource != null && !_retry.gameObject.activeSelf && _badgeSource.TryGet(out rows);
+            SetActive(_badges.gameObject, shown);
+            if (!shown)
+            {
+                _badgesShown = -1;
+                return;
+            }
+
+            if (_badgesShown == _badgeSource.Version && _badgesLocale == LocaleService.CurrentCode && _badgesLabel.text.Length > 0)
+                return;
+            _badgesShown = _badgeSource.Version;
+            _badgesLocale = LocaleService.CurrentCode;
+            var earned = 0;
+            var all = 0;
+            var last = 0;
+            var isNew = false;
+            for (var i = 0; i < rows.Length; i++)
+            {
+                if (AchievementCopy.Index(rows[i].Id) < 0)
+                    continue;
+                all++;
+                if (!rows[i].Earned)
+                    continue;
+                earned++;
+                var fresh = _badgeSource.IsNew(rows[i]);
+                if (fresh || !isNew)
+                    last = i;
+                isNew |= fresh;
+            }
+
+            _badgesPicture.sprite = AchievementCopy.Picture(rows[last]);
+            _badgesPicture.enabled = _badgesPicture.sprite != null;
+            _badgesPicture.color = earned > 0 ? Color.white : AchievementsPanel.Shade;
+            _badgesLight.color = isNew ? DailyPanel.AmberLight : DailyPanel.CyanLight;
+            _badgesLabel.text = Ops(OpsContent.BadgesTitle);
+            var culture = LocaleService.CurrentCulture;
+            _badgesCount.text = AchievementCopy.Number(earned, culture) + " / " + AchievementCopy.Number(all, culture);
+            _badgesCount.color = isNew ? MapHudPalette.Amber : MapHudPalette.Ink;
+            if (_width >= 0)
+                PlaceBadges();
+        }
+
+        /// <summary>At the picture's upper right, clear of the name on the depot's board; without its caption where that is too wide.</summary>
+        void PlaceBadges()
+        {
+            var m = _metrics;
+            if (_badges == null || m.CanvasScale < 0.0001f)
+                return;
+            const float words = 6f + BadgesPicture + 6f;
+            var count = _badgesCount.preferredWidth / m.Unit + 1f;
+            var caption = _badgesLabel.preferredWidth / m.Unit + 1f;
+            var place = CompanyShellLayout.Badges(m, words + Mathf.Max(count, caption) + 10f, words + count + 10f, out var full);
+            OverlayWidgets.PlaceIn((RectTransform)_badges.transform, m.Notice, place, m.CanvasScale);
+            var h = place.height / m.Point;
+            var w = place.width / m.Point;
+            In(_badgesLight.rectTransform, place, place, 6f + (BadgesPicture - h) * 0.5f, 0f, h, h, m.Point, m.CanvasScale);
+            In(_badgesPicture.rectTransform, place, place, 6f, (h - BadgesPicture) * 0.5f, BadgesPicture, BadgesPicture, m.Point, m.CanvasScale);
+            SetActive(_badgesLabel.gameObject, full);
+            In(_badgesLabel.rectTransform, place, place, words, 6f, w - words - 4f, 14f, m.Point, m.CanvasScale);
+            In(_badgesCount.rectTransform, place, place, words, full ? 20f : (h - 18f) * 0.5f, w - words - 4f, 18f, m.Point, m.CanvasScale);
+        }
+
+        const float BadgesPicture = 36f;
+
+        /// <summary>Opens the badges' screen; nothing is sent.</summary>
+        public void OpenBadges()
+        {
+            if (_badgesPanel == null)
+                return;
+            if (_width >= 0)
+                _badgesPanel.Apply(_width, _height, _safe);
+            if (_badgesPanel.Open())
+                _badgesShown = -1;
         }
 
         /// <summary>Binds a score source by hand (tests): the screen shows it on its next present.</summary>
@@ -859,6 +978,7 @@ namespace LogistiCore.UI
             if (_tabBar != null)
                 _tabBar.SetActive(AppTab.Company);
             _daily = DailyPanel.Attach(root, font);
+            _badgesPanel = AchievementsPanel.Attach(root);
             BuildMarketNote(root, font);
 
             if (_announcementBody != null)
@@ -885,6 +1005,17 @@ namespace LogistiCore.UI
             _card = UiGlass.Panel(_safeRoot, CardName, unit, out _cardFill);
             _cardFill.color = Opaque(MapHudPalette.Glass);
             BuildScene(unit);
+
+            var badges = InnerCard(_card, "Badges", true, unit);
+            _badges = badges.GetComponent<Button>();
+            _badges.GetComponent<Image>().color = BadgesBack;
+            _badgesLight = OverlayWidgets.Image(badges, "Light", DailyPanel.CyanLight, false, false);
+            _badgesLight.sprite = UiShapes.Light();
+            _badgesPicture = Picture(badges, null);
+            _badgesLabel = UiGlass.Label(badges, "Label", UiType.Label, unit);
+            _badgesLabel.color = MapHudPalette.InkSecondary;
+            _badgesCount = UiGlass.Label(badges, "Count", UiType.CardTitleStrong, unit);
+            badges.gameObject.SetActive(false);
 
             _title = UiGlass.Label(_card, "CompanyTitle", UiType.Section, unit);
             _errorPlate = OverlayWidgets.Image(_card, "ErrorPlate", Opaque(MapHudPalette.Glass), false, false);
@@ -961,6 +1092,9 @@ namespace LogistiCore.UI
             _marketLabel = UiGlass.Label(market, "Label", UiType.CardTitle, unit);
             _marketLabel.color = MapHudPalette.InkMuted;
         }
+
+        /// <summary>The badges' button lies on the picture: dark enough to read, the sky still showing through.</summary>
+        static readonly Color BadgesBack = new Color(MapHudPalette.Glass.r, MapHudPalette.Glass.g, MapHudPalette.Glass.b, 0.82f);
 
         static readonly UiTextStyle TileValueStyle = new UiTextStyle(20f, 24f, true, MapHudPalette.Ink);
         static readonly UiTextStyle DailyStatusStyle = new UiTextStyle(13f, 16f, true, MapHudPalette.InkSecondary);
@@ -1101,6 +1235,8 @@ namespace LogistiCore.UI
                 _tabBar.Apply(screenWidth, screenHeight, safeArea);
             if (_daily != null)
                 _daily.Apply(screenWidth, screenHeight, safeArea);
+            if (_badgesPanel != null)
+                _badgesPanel.Apply(screenWidth, screenHeight, safeArea);
             PlaceMarketNote(screenWidth, screenHeight, safeArea, m);
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
@@ -1110,9 +1246,21 @@ namespace LogistiCore.UI
             _metrics = m;
             _hasPresented = false;
             PresentScore();
+            _badgesShown = -1;
+            PresentBadges();
         }
 
         CompanyShellLayout.Metrics _metrics;
+        Button _badges;
+        Image _badgesLight;
+        Image _badgesPicture;
+        Text _badgesLabel;
+        Text _badgesCount;
+        AchievementsPanel _badgesPanel;
+        AchievementSource _badgeSource;
+        string _badgesLocale;
+        int _badgesShown = -1;
+        bool _badgesListening;
 
         /// <summary>Corners, lines, icon and text sizes for <paramref name="unit"/> canvas units per point.</summary>
         void Refit(float unit)
@@ -1156,6 +1304,8 @@ namespace LogistiCore.UI
             Size(_dailyStatus, DailyStatusStyle, unit);
             Size(_dailyCountdown, UiType.Secondary, unit);
             Size(_marketLabel, UiType.CardTitle, unit);
+            Size(_badgesLabel, UiType.Label, unit);
+            Size(_badgesCount, UiType.CardTitleStrong, unit);
             Icon(_announcementIcon, UiMetrics.IconRow, unit);
             Icon(_errorIcon, UiMetrics.IconRow, unit);
             Icon(_marketIcon, UiMetrics.IconNav, unit);

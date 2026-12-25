@@ -2941,6 +2941,86 @@ MonoBehaviour:
     m_Localized: Deine erste Tagesbelohnung wartet unter {0}.
     m_Metadata:
       m_Items: []
+  - m_Id: 18237089054101504
+    m_Localized: Erfolge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655936
+    m_Localized: Neu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655937
+    m_Localized: Erste Lieferung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655938
+    m_Localized: Liefere deine erste Ladung aus.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655939
+    m_Localized: '{0} Lkw'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655940
+    m_Localized: "Vergr\xF6\xDFere deine Flotte auf {0} Lkw."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655941
+    m_Localized: Eine neue Stadt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655942
+    m_Localized: "\xD6ffne eine neue Stadt auf der Karte."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655943
+    m_Localized: "K\xFChlraum"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655944
+    m_Localized: "Baue den K\xFChlraum in deiner Anlage."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655945
+    m_Localized: '{0} Lieferungen'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655946
+    m_Localized: Liefere insgesamt {0} Ladungen aus.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655947
+    m_Localized: '{0} Rampen'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655948
+    m_Localized: Baue deine Anlage auf {0} Rampen aus.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655949
+    m_Localized: Ganze Region
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655950
+    m_Localized: "\xD6ffne alle St\xE4dte einer Region. Am n\xE4chsten: {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655951
+    m_Localized: '{0} Tage'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655952
+    m_Localized: Hole die Anmeldebelohnung an {0} Tagen. Nicht unbedingt hintereinander.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655953
+    m_Localized: "Alle {0} St\xE4dte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655954
+    m_Localized: "\xD6ffne jede Stadt der T\xFCrkei."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

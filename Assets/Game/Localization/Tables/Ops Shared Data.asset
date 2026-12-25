@@ -2919,6 +2919,86 @@ MonoBehaviour:
     m_Key: ops.firstjob.reward.body
     m_Metadata:
       m_Items: []
+  - m_Id: 18237089054101504
+    m_Key: ops.badges.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655936
+    m_Key: ops.badges.new
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655937
+    m_Key: ops.badges.first.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655938
+    m_Key: ops.badges.first.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655939
+    m_Key: ops.badges.trucks.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655940
+    m_Key: ops.badges.trucks.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655941
+    m_Key: ops.badges.city.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655942
+    m_Key: ops.badges.city.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655943
+    m_Key: ops.badges.cold.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655944
+    m_Key: ops.badges.cold.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655945
+    m_Key: ops.badges.deliveries.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655946
+    m_Key: ops.badges.deliveries.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655947
+    m_Key: ops.badges.ramps.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655948
+    m_Key: ops.badges.ramps.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655949
+    m_Key: ops.badges.region.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655950
+    m_Key: ops.badges.region.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655951
+    m_Key: ops.badges.days.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655952
+    m_Key: ops.badges.days.how
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655953
+    m_Key: ops.badges.all.name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655954
+    m_Key: ops.badges.all.how
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

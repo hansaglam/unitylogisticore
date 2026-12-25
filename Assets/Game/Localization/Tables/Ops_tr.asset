@@ -2955,6 +2955,88 @@ MonoBehaviour:
     m_Localized: "\u0130lk g\xFCnl\xFCk \xF6d\xFCl\xFCn {0} ekran\u0131nda."
     m_Metadata:
       m_Items: []
+  - m_Id: 18237089054101504
+    m_Localized: "Ba\u015Far\u0131mlar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655936
+    m_Localized: Yeni
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655937
+    m_Localized: "\u0130lk teslimat"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655938
+    m_Localized: "\u0130lk y\xFCk\xFCn\xFC teslim et."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655939
+    m_Localized: "{0} t\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655940
+    m_Localized: "Filonu {0} t\u0131ra \xE7\u0131kar."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655941
+    m_Localized: "Yeni bir \u015Fehir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655942
+    m_Localized: "Haritada yeni bir \u015Fehir a\xE7."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655943
+    m_Localized: "So\u011Fuk oda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655944
+    m_Localized: "Tesisine so\u011Fuk oda kur."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655945
+    m_Localized: '{0} teslimat'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655946
+    m_Localized: "Toplam {0} y\xFCk teslim et."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655947
+    m_Localized: '{0} rampa'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655948
+    m_Localized: "Tesisini {0} rampaya b\xFCy\xFCt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655949
+    m_Localized: "B\xFCt\xFCn bir b\xF6lge"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655950
+    m_Localized: "Bir b\xF6lgenin b\xFCt\xFCn \u015Fehirlerini a\xE7. En yak\u0131n\u0131:
+      {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655951
+    m_Localized: "{0} g\xFCn"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655952
+    m_Localized: "{0} g\xFCn giri\u015F \xF6d\xFCl\xFCn\xFC al. Arka arkaya olmas\u0131
+      gerekmez."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655953
+    m_Localized: "{0} \u015Fehrin hepsi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18237089087655954
+    m_Localized: "T\xFCrkiye'nin b\xFCt\xFCn \u015Fehirlerini a\xE7."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

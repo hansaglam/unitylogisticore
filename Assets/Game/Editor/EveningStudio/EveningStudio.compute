@@ -34,7 +34,7 @@
 #define SCENE_TOKEN 0
 #endif
 
-// Which land (tokens rev 34): 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe, 3 the company's yard.
+// Which land (tokens rev 36): 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe, 3 the company's yard.
 #ifndef PLACE
 #define PLACE 0
 #endif

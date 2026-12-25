@@ -368,6 +368,9 @@ namespace LogistiCore.Backend
 
         /// <summary>İ3 world road events and the ones on the player's routes (read; emulator only until İ9).</summary>
         public const string GetMyRoadEvents = "getMyRoadEvents";
+
+        /// <summary>The company's badges (ACHIEVEMENT_CONTRACT; read, emulator only until live launch).</summary>
+        public const string GetMyAchievements = "getMyAchievements";
         public const string CreateCompany = "createCompany";
         public const string InitializeCompanyEconomy = "initializeCompanyEconomy";
         public const string ProvisionCompanyStarterFleet = "provisionCompanyStarterFleet";
@@ -397,7 +400,7 @@ namespace LogistiCore.Backend
         {
             LocalHealth, GetMyCompanyState, GetMyEconomyState, GetMyFleetState, GetMyWarehouseState,
             GetMyContracts, GetMyDeliveries, GetMyMarketState, GetMyAcquisitionOffers, GetMyWorldEvents,
-            GetMyBankState, GetMyRoadEvents
+            GetMyBankState, GetMyRoadEvents, GetMyAchievements
         };
 
         static readonly string[] Commands =

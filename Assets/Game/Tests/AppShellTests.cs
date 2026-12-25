@@ -311,8 +311,8 @@ namespace LogistiCore.Tests
 
                 var safe = FindNamed(shell.transform, "Safe");
                 // On the card and its strip (one design pattern, owner 21 Dec): Daily rewards, Market, the season
-                // strip's close button and the title row's "Try again" (hidden until a read fails).
-                Assert.AreEqual(4, safe.GetComponentsInChildren<Button>(true).Length);
+                // strip's close button and the title row's "Try again" (hidden until a read fails); the badges on the picture (hidden until they are read).
+                Assert.AreEqual(5, safe.GetComponentsInChildren<Button>(true).Length);
                 Assert.IsFalse(shell.RetryVisible, "no failed read: no Try again");
                 Assert.IsNotNull(shell.DailyButton);
                 Assert.IsTrue(shell.DailyButton.transform.IsChildOf(safe));
@@ -321,7 +321,7 @@ namespace LogistiCore.Tests
                 Assert.IsFalse(shell.Daily.IsOpen);
                 Assert.AreEqual(2 + DailyLayout.Quests, shell.Daily.GetComponentsInChildren<Button>(true).Length);
                 Assert.AreEqual(
-                    4 + AppNavigation.TabCount + ShellTopBarButtons + 2 + DailyLayout.Quests,
+                    5 + AppNavigation.TabCount + ShellTopBarButtons + 2 + DailyLayout.Quests,
                     shell.GetComponentsInChildren<Button>(true).Length);
                 Assert.IsNotNull(shell.TabBar);
                 Assert.AreEqual(AppTab.Company, shell.TabBar.Active);

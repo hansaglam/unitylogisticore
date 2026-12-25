@@ -484,9 +484,31 @@ namespace LogistiCore.Localization
         public const string FirstJobWatchBody = "ops.firstjob.watch.body";
         public const string FirstJobRewardTitle = "ops.firstjob.reward.title";
         public const string FirstJobRewardBody = "ops.firstjob.reward.body";
+        public const string BadgesTitle = "ops.badges.title";
+        public const string BadgeNew = "ops.badges.new";
+        public const string BadgeFirstName = "ops.badges.first.name";
+        public const string BadgeFirstHow = "ops.badges.first.how";
+        public const string BadgeTrucksName = "ops.badges.trucks.name";
+        public const string BadgeTrucksHow = "ops.badges.trucks.how";
+        public const string BadgeCityName = "ops.badges.city.name";
+        public const string BadgeCityHow = "ops.badges.city.how";
+        public const string BadgeColdName = "ops.badges.cold.name";
+        public const string BadgeColdHow = "ops.badges.cold.how";
+        public const string BadgeDeliveriesName = "ops.badges.deliveries.name";
+        public const string BadgeDeliveriesHow = "ops.badges.deliveries.how";
+        public const string BadgeRampsName = "ops.badges.ramps.name";
+        public const string BadgeRampsHow = "ops.badges.ramps.how";
+        public const string BadgeRegionName = "ops.badges.region.name";
+        public const string BadgeRegionHow = "ops.badges.region.how";
+        public const string BadgeDaysName = "ops.badges.days.name";
+        public const string BadgeDaysHow = "ops.badges.days.how";
+        public const string BadgeAllName = "ops.badges.all.name";
+        public const string BadgeAllHow = "ops.badges.all.how";
 
         // İ4 city panel and job card route flow; İ3 route choice, road events and reroute.
         public const string CityPlate = "ops.city.plate";
+        /// <summary>Followed by the region's catalogue name (ege, ic_anadolu…).</summary>
+        public const string CityRegionPrefix = "ops.city.region.";
         public const string CityRegionMarmara = "ops.city.region.marmara";
         public const string CityRegionEge = "ops.city.region.ege";
         public const string CityRegionAkdeniz = "ops.city.region.akdeniz";
@@ -1282,6 +1304,26 @@ namespace LogistiCore.Localization
             FirstJobWatchBody,
             FirstJobRewardTitle,
             FirstJobRewardBody,
+            BadgesTitle,
+            BadgeNew,
+            BadgeFirstName,
+            BadgeFirstHow,
+            BadgeTrucksName,
+            BadgeTrucksHow,
+            BadgeCityName,
+            BadgeCityHow,
+            BadgeColdName,
+            BadgeColdHow,
+            BadgeDeliveriesName,
+            BadgeDeliveriesHow,
+            BadgeRampsName,
+            BadgeRampsHow,
+            BadgeRegionName,
+            BadgeRegionHow,
+            BadgeDaysName,
+            BadgeDaysHow,
+            BadgeAllName,
+            BadgeAllHow,
             CityPlate,
             CityRegionMarmara,
             CityRegionEge,
@@ -2023,6 +2065,26 @@ namespace LogistiCore.Localization
             new Line(FirstJobWatchBody, "It drives on even when you close the game. Collect your pay when it arrives.", "Oyunu kapatsan da yoluna devam eder. Varınca ödülünü alırsın.", "Er fährt weiter, auch wenn du das Spiel schließt. Nach der Ankunft wartet dein Lohn."),
             new Line(FirstJobRewardTitle, "A gift while you wait", "Beklerken bir hediye", "Ein Geschenk fürs Warten"),
             new Line(FirstJobRewardBody, "Your first daily reward is in {0}.", "İlk günlük ödülün {0} ekranında.", "Deine erste Tagesbelohnung wartet unter {0}."),
+            new Line(BadgesTitle, "Achievements", "Başarımlar", "Erfolge"),
+            new Line(BadgeNew, "New", "Yeni", "Neu"),
+            new Line(BadgeFirstName, "First delivery", "İlk teslimat", "Erste Lieferung"),
+            new Line(BadgeFirstHow, "Deliver your first load.", "İlk yükünü teslim et.", "Liefere deine erste Ladung aus."),
+            new Line(BadgeTrucksName, "{0} trucks", "{0} tır", "{0} Lkw"),
+            new Line(BadgeTrucksHow, "Grow your fleet to {0} trucks.", "Filonu {0} tıra çıkar.", "Vergrößere deine Flotte auf {0} Lkw."),
+            new Line(BadgeCityName, "A new city", "Yeni bir şehir", "Eine neue Stadt"),
+            new Line(BadgeCityHow, "Open a new city on the map.", "Haritada yeni bir şehir aç.", "Öffne eine neue Stadt auf der Karte."),
+            new Line(BadgeColdName, "Cold room", "Soğuk oda", "Kühlraum"),
+            new Line(BadgeColdHow, "Build the cold room at your facility.", "Tesisine soğuk oda kur.", "Baue den Kühlraum in deiner Anlage."),
+            new Line(BadgeDeliveriesName, "{0} deliveries", "{0} teslimat", "{0} Lieferungen"),
+            new Line(BadgeDeliveriesHow, "Deliver {0} loads in all.", "Toplam {0} yük teslim et.", "Liefere insgesamt {0} Ladungen aus."),
+            new Line(BadgeRampsName, "{0} ramps", "{0} rampa", "{0} Rampen"),
+            new Line(BadgeRampsHow, "Grow your facility to {0} ramps.", "Tesisini {0} rampaya büyüt.", "Baue deine Anlage auf {0} Rampen aus."),
+            new Line(BadgeRegionName, "A whole region", "Bütün bir bölge", "Ganze Region"),
+            new Line(BadgeRegionHow, "Open every city of a region. Closest: {0}.", "Bir bölgenin bütün şehirlerini aç. En yakını: {0}.", "Öffne alle Städte einer Region. Am nächsten: {0}."),
+            new Line(BadgeDaysName, "{0} days", "{0} gün", "{0} Tage"),
+            new Line(BadgeDaysHow, "Collect the login reward on {0} days. They need not be in a row.", "{0} gün giriş ödülünü al. Arka arkaya olması gerekmez.", "Hole die Anmeldebelohnung an {0} Tagen. Nicht unbedingt hintereinander."),
+            new Line(BadgeAllName, "All {0} cities", "{0} şehrin hepsi", "Alle {0} Städte"),
+            new Line(BadgeAllHow, "Open every city in Türkiye.", "Türkiye'nin bütün şehirlerini aç.", "Öffne jede Stadt der Türkei."),
             new Line(CityPlate, "Plate {0}", "Plaka {0}", "Kennzeichen {0}"),
             new Line(CityRegionMarmara, "Marmara Region", "Marmara Bölgesi", "Marmararegion"),
             new Line(CityRegionEge, "Aegean Region", "Ege Bölgesi", "Ägäisregion"),

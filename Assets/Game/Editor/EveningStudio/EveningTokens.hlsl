@@ -13,7 +13,7 @@
 
 float3 TokenSpace(float3 t)
 {
-    if (_Token > T_COLD && (_Token < 37 || _Token > 39))
+    if (_Token > T_COLD && (_Token < 37 || _Token > 39) && _Token != 57)
         return t;
     t.xy /= TOKEN_STOUT;
     if (t.z < TOKEN_CUT_AT)
@@ -307,6 +307,23 @@ float2 Event(float3 p)
 #define T_PODIUM 45
 #define T_DRIVER 46
 
+// The badges (ACHIEVEMENT_CONTRACT): what the company did, each standing on one of three plates.
+#define T_PARCEL 50
+#define T_TOWN 51
+#define T_FLAKE 52
+#define T_STACK 53
+#define T_DOCK 54
+#define T_CHART 55
+#define T_MONTH 56
+#define T_STATUE 57
+#define T_ROSE 58
+#define T_PLATE 59
+
+#define C_ICE 150
+#define C_CHART 151
+#define C_ENAMEL 152
+#define C_RIM 153
+
 #define C_KRAFT 130
 #define C_NOTE 131
 #define C_NOTE2 132
@@ -367,8 +384,203 @@ float2 GoldBar(float3 p)
     return float2(d - 0.03, C_GOLD);
 }
 
+float2 Carton(float3 p, float3 h)
+{
+    float3 q = p - float3(0, h.y, 0);
+    float2 r = float2(Box(q, h, 0.05), C_KRAFT);
+    return Nearer(r, float2(Box(q, float3(0.15, h.y + 0.008, h.z + 0.008), 0.03), C_CREAM));
+}
+
+// A house with lit windows on every side.
+float2 House(float3 p, float3 h, int wall)
+{
+    float3 q = p - float3(0, h.y, 0);
+    float2 r = float2(Box(q, h, 0.04), wall);
+    r = Nearer(r, float2(Box(q - float3(0, h.y, 0), float3(h.x + 0.05, 0.05, h.z + 0.05), 0.02), C_GREY));
+    const float cell = 0.44;
+    float2 g = (frac(float2(q.x, q.y + h.y) / cell + 0.5) - 0.5) * cell;
+    float a = max(Box(float3(g, abs(q.z) - h.z), float3(0.11, 0.14, 0.02), 0.01), max(abs(q.x) - h.x + 0.12, abs(q.y - 0.02) - h.y + 0.16));
+    g = (frac(float2(q.z, q.y + h.y) / cell + 0.5) - 0.5) * cell;
+    float c = max(Box(float3(g, abs(q.x) - h.x), float3(0.11, 0.14, 0.02), 0.01), max(abs(q.z) - h.z + 0.12, abs(q.y - 0.02) - h.y + 0.16));
+    return Nearer(r, float2(min(a, c) * 0.8, C_LAMP));
+}
+
+// The road's pin: its tip on the ground, its hole towards the camera.
+float2 Pin(float3 p, float size, int paint)
+{
+    float3 g = p / size - float3(0, 2.6, 0);
+    float drop = length(g) - 1.0;
+    drop = Smin(drop, max(dot(float2(length(g.xz), -(g.y + 2.6)), normalize(float2(1.0, 0.36))), g.y + 0.36), 0.15);
+    float2 r = float2(drop * 0.8, paint);
+    float3 n = normalize(float3(0.10, 0.34, -0.94));
+    float a = dot(g, n);
+    r = Nearer(r, float2(max(length(g - a * n) - 0.46, abs(a - 0.90) - 0.16), C_WHITE));
+    r.x *= size;
+    return r;
+}
+
+// One figure of a counter, 1 high and 0.62 wide, looking towards -z.
+float Figure(float2 p, int bars)
+{
+    const float w = 0.075;
+    float d = 1e3;
+    if (bars & 1) d = min(d, Rect(p - float2(0, 0.44), float2(0.24, w), 0.05));
+    if (bars & 2) d = min(d, Rect(p - float2(0.24, 0.22), float2(w, 0.26), 0.05));
+    if (bars & 4) d = min(d, Rect(p - float2(0.24, -0.22), float2(w, 0.26), 0.05));
+    if (bars & 8) d = min(d, Rect(p - float2(0, -0.44), float2(0.24, w), 0.05));
+    if (bars & 16) d = min(d, Rect(p - float2(-0.24, -0.22), float2(w, 0.26), 0.05));
+    if (bars & 32) d = min(d, Rect(p - float2(-0.24, 0.22), float2(w, 0.26), 0.05));
+    if (bars & 64) d = min(d, Rect(p, float2(0.24, w), 0.05));
+    return d;
+}
+
+// A compass rose's points: long and thin, with a ridge down the middle of each.
+float Points(float3 p, float reach, float wide)
+{
+    float2 q = abs(p.xy);
+    if (q.x > q.y)
+        q = q.yx;
+    float side = dot(q - float2(0, reach), normalize(float2(reach - wide, wide)));
+    float ridge = dot(float2(q.x, abs(p.z) - 0.30 * saturate(1.0 - q.y / reach) - 0.03), normalize(float2(0.9, 1.0)));
+    return max(side, ridge) * 0.7;
+}
+
+float2 Badge(float3 p)
+{
+    float2 r = float2(1e3, 0);
+    if (_Token == T_PARCEL)
+    {
+        // The first load: a carton with its label and our star.
+        const float3 h = float3(1.15, 0.80, 0.90);
+        r = Carton(p, h);
+        float3 q = p - float3(0, h.y, 0);
+        r = Nearer(r, float2(Box(q - float3(0.62, -0.08, -h.z), float3(0.36, 0.42, 0.016), 0.01), C_WHITE));
+        r = Nearer(r, float2(Box(q - float3(0.62, -0.32, -h.z), float3(0.26, 0.05, 0.028), 0.01), C_SLATE));
+        r = Nearer(r, float2(max(Star(float2(q.x - 0.62, q.y - 0.10), 0.22), abs(q.z + h.z) - 0.04) * 0.7, C_CYAN));
+    }
+    else if (_Token == T_TOWN)
+    {
+        // A new city: its houses, and the pin that has just been put into it.
+        r = float2(CylinderY(p - float3(0, -0.12, 0), 2.45, 0.12, 0.05), C_ROAD);
+        r = Nearer(r, House(p - float3(-1.25, 0, 0.75), float3(0.55, 0.95, 0.52), C_CREAM));
+        r = Nearer(r, House(p - float3(1.30, 0, 0.62), float3(0.52, 1.25, 0.52), C_BLUE));
+        r = Nearer(r, House(p - float3(-1.42, 0, -0.72), float3(0.44, 0.52, 0.42), C_WHITE));
+        r = Nearer(r, House(p - float3(1.38, 0, -0.78), float3(0.48, 0.66, 0.42), C_ORANGE));
+        r = Nearer(r, House(p - float3(0.02, 0, 1.45), float3(0.46, 1.55, 0.44), C_SLATE));
+        r = Nearer(r, Pin(p - float3(0, 0, -0.55), 0.98, C_CYAN));
+    }
+    else if (_Token == T_FLAKE)
+    {
+        // Cold: one large crystal.
+        float a = atan2(p.x, p.y);
+        const float part = 1.04719755;
+        a -= part * round(a / part);
+        float l = length(p.xy);
+        float3 q = float3(abs(sin(a)) * l, cos(a) * l, p.z);
+        float d = Box(q - float3(0, 1.0, 0), float3(0.115, 1.02, 0.17), 0.05);
+        float3 b = q - float3(0, 0.98, 0);
+        b.xy = Rot(b.xy, 0.86);
+        d = min(d, Box(b - float3(0, 0.36, 0), float3(0.095, 0.40, 0.15), 0.05));
+        b = q - float3(0, 1.48, 0);
+        b.xy = Rot(b.xy, 0.86);
+        d = min(d, Box(b - float3(0, 0.24, 0), float3(0.085, 0.27, 0.14), 0.05));
+        d = min(d, max(q.y - 0.52, abs(p.z) - 0.21) - 0.03);
+        r = float2(d * 0.9, C_ICE);
+        r = Nearer(r, float2(max(q.y - 0.27, abs(p.z) - 0.29) * 0.9, C_WHITE));
+    }
+    else if (_Token == T_STACK)
+    {
+        // A pallet of cartons, strapped.
+        float3 g = p - float3(0, 0.46, 0);
+        float3 at = float3(g.x > 0 ? 0.80 : -0.80, clamp(floor(g.y / 0.86), 0.0, 1.0), g.z > 0 ? 0.68 : -0.68);
+        r = Carton(g - float3(at.x, at.y * 0.86, at.z), float3(0.77, 0.42, 0.65));
+        r = Nearer(r, Carton(g - float3(-0.55, 1.72, 0.25), float3(0.74, 0.42, 0.62)));
+        r.x *= 0.9;
+        float3 q = p - float3(0, 1.32, 0);
+        float strap = max(Box(q, float3(1.60, 0.88, 1.36), 0.04), min(abs(abs(p.x) - 1.18) - 0.07, abs(p.y - 1.32) - 0.06));
+        r = Nearer(r, float2(strap, C_CYAN));
+        r = Nearer(r, float2(Box(g - float3(-0.80, 0.44, -1.33), float3(0.24, 0.17, 0.02), 0.01), C_WHITE));
+        r = Nearer(r, float2(Box(g - float3(0.80, 1.30, -1.33), float3(0.24, 0.17, 0.02), 0.01), C_WHITE));
+        float deck = Box(float3(p.x, p.y - 0.38, frac(p.z / 0.56 + 0.5) * 0.56 - 0.28), float3(1.80, 0.06, 0.21), 0.02);
+        deck = max(deck, abs(p.z) - 1.38);
+        float runner = Box(float3(abs(abs(p.x) - 0.80) - 0.80, p.y - 0.18, p.z), float3(0.17, 0.16, 1.36), 0.03);
+        r = Nearer(r, float2(min(deck, runner), C_PLANK));
+    }
+    else if (_Token == T_DOCK)
+    {
+        // The fifth ramp: a dock's door half up, the hall lit behind it.
+        float3 q = p - float3(0, 1.95, 0);
+        float wall = max(Box(q, float3(2.15, 1.95, 0.42), 0.05), -Box(q - float3(0, -0.45, -0.3), float3(1.28, 1.22, 0.62), 0.03));
+        r = float2(wall, C_SLATE);
+        r = Nearer(r, float2(Box(q - float3(0, -0.45, 0.36), float3(1.32, 1.26, 0.04), 0.01), C_GLOW));
+        float frame = max(Box(q - float3(0, -0.40, -0.48), float3(1.52, 1.42, 0.12), 0.06), -Box(q - float3(0, -0.52, -0.5), float3(1.24, 1.26, 0.4), 0.03));
+        r = Nearer(r, float2(frame, C_DARK));
+        float slat = 0.02 * smoothstep(-0.5, 0.5, sin(q.y * 19.0));
+        r = Nearer(r, float2(Box(q - float3(0, 0.30, -0.36), float3(1.26, 0.46, 0.04 + slat), 0.01) * 0.8, C_WHITE));
+        r = Nearer(r, float2(Box(q - float3(0, 1.30, -0.62), float3(1.90, 0.07, 0.40), 0.03), C_CYAN));
+        r = Nearer(r, float2(Box(float3(abs(q.x) - 1.42, q.y + 1.62, q.z + 0.56), float3(0.14, 0.24, 0.12), 0.05), C_YELLOW));
+        r = Nearer(r, Carton(p - float3(-0.45, 0.02, -0.08), float3(0.52, 0.42, 0.36)));
+        r = Nearer(r, float2(Box(p - float3(0, -0.08, -0.55), float3(2.30, 0.09, 1.15), 0.04), C_ROAD));
+        r = Nearer(r, float2(Box(q - float3(0, 1.62, -0.45), float3(0.44, 0.36, 0.05), 0.04), C_NAVY));
+        r = Nearer(r, float2(max(Figure((q.xy - float2(0, 1.62)) / 0.60, 109) * 0.60, abs(q.z + 0.51) - 0.03) * 0.8, C_LAMP));
+    }
+    else if (_Token == T_CHART)
+    {
+        // A whole region: the road map unfolded, a pin in every part of it.
+        float fold = abs(frac(p.x / 2.2 + 0.25) - 0.5) * 2.0 - 0.5;
+        float3 q = float3(p.x, p.y - 1.55, p.z - fold * 0.40);
+        r = float2(Box(q, float3(2.20, 1.50, 0.035), 0.01) * 0.75, C_CHART);
+        r = Nearer(r, Pin(p - float3(-1.30, 1.30, -0.36), 0.44, C_RED));
+        r = Nearer(r, Pin(p - float3(0.12, 0.72, -0.36), 0.44, C_CYAN));
+        r = Nearer(r, Pin(p - float3(1.35, 1.62, -0.36), 0.44, C_YELLOW));
+    }
+    else if (_Token == T_MONTH)
+    {
+        // Thirty days: a tear-off calendar.
+        float3 q = p - float3(0, 1.65, 0);
+        q.yz = Rot(q.yz, -0.10);
+        r = float2(Box(q - float3(0, 0, 0.10), float3(1.62, 1.55, 0.10), 0.08), C_NAVY);
+        r = Nearer(r, float2(Box(q - float3(0, -0.10, -0.06), float3(1.50, 1.38, 0.08), 0.04), C_WHITE));
+        r = Nearer(r, float2(Box(q - float3(0, 1.14, -0.08), float3(1.62, 0.40, 0.13), 0.06), C_RED));
+        float3 g = float3(abs(q.x) - 0.85, q.y - 1.52, q.z + 0.02);
+        r = Nearer(r, float2(length(float2(length(g.yz) - 0.24, g.x)) - 0.065, C_SILVER));
+        float2 f = q.xy - float2(0, -0.38);
+        float n = min(Figure((f + float2(0.52, 0)) / 1.40, 79), Figure((f - float2(0.52, 0)) / 1.40, 63)) * 1.40;
+        r = Nearer(r, float2(max(n, abs(q.z + 0.15) - 0.05) * 0.8, C_NAVY));
+    }
+    else if (_Token == T_ROSE)
+    {
+        // Everywhere: a gold compass rose.
+        r = float2(Points(p, 2.30, 0.42), C_GOLD);
+        float3 q = p;
+        q.xy = Rot(q.xy, 0.78539816);
+        r = Nearer(r, float2(Points(q, 1.55, 0.36), C_SILVER));
+        float l = length(p.xy);
+        r = Nearer(r, float2(length(float2(l - 1.32, p.z)) - 0.075, C_GOLD));
+        r = Nearer(r, float2(length(p - float3(0, 0, -0.30)) - 0.20, C_CYAN));
+    }
+    else if (_Token >= T_PLATE)
+    {
+        // The plate: enamel in a metal rim of twelve soft waves, looking towards -z.
+        float l = length(p.xy);
+        float a = atan2(p.x, p.y);
+        float wave = 2.0 + 0.075 * cos(a * 12.0);
+        float2 rim = float2(l - wave, abs(p.z) - 0.20);
+        float body = length(max(rim, 0.0)) + min(max(rim.x, rim.y), 0.0) - 0.05;
+        body = max(body, -max(l - 1.72, abs(p.z + 0.26) - 0.14));
+        r = float2(body * 0.8, C_RIM);
+        r = Nearer(r, float2(length(float2(l - 1.71, p.z + 0.17)) - 0.045, C_RIM));
+        r = Nearer(r, float2(max(l - 1.70, abs(p.z) - 0.135), C_ENAMEL));
+    }
+
+    return r;
+}
+
 float2 Prize(float3 p)
 {
+    if (_Token >= T_PARCEL)
+        return Badge(p);
+
     float2 r = float2(1e3, 0);
     if (_Token == T_DAY1)
     {
@@ -617,7 +829,7 @@ float2 Prize(float3 p)
 }
 
 // The quests that show our truck: alone, on a long road to a pin, two of them.
-bool TruckToken() { return _Token <= T_COLD || (_Token >= T_GO && _Token <= T_FLEET); }
+bool TruckToken() { return _Token <= T_COLD || (_Token >= T_GO && _Token <= T_FLEET) || _Token == T_STATUE; }
 
 #define FLEET_ASIDE 4.4
 float3 FleetSpace(float3 t)
@@ -670,6 +882,16 @@ float2 TokenAt(float3 p)
 
 bool TokenSurface(float3 p, float3 t, float3 tn, int id, inout Surface s)
 {
+    if (_Token == T_STATUE)
+    {
+        // The company's own truck in gold.
+        s.albedo = float3(0.92, 0.36, 0.018) * (0.90 + 0.16 * Noise3(t * 2.6));
+        s.f0 = 0.18;
+        s.rough = 0.24;
+        s.emit = float3(0.08, 0.030, 0.0);
+        return true;
+    }
+
     if (id >= 100)
     {
         float grain = 0.88 + 0.22 * Noise3(t * 2.6);
@@ -709,6 +931,38 @@ bool TokenSurface(float3 p, float3 t, float3 tn, int id, inout Surface s)
         else if (id == C_PLANK) { s.albedo = float3(0.50, 0.31, 0.155) * (0.80 + 0.35 * Noise3(t * float3(1.2, 6.0, 8.0))); s.rough = 0.9; }
         else if (id == C_ROAD) { s.albedo = float3(0.075, 0.095, 0.125); s.rough = 0.8; }
         else if (id == C_LINING) { s.albedo = float3(0.10, 0.22, 0.32); s.rough = 0.9; }
+        else if (id == C_ICE) { s.albedo = float3(0.36, 0.72, 0.90); s.f0 = 0.10; s.rough = 0.12; s.emit = float3(0.03, 0.11, 0.17); }
+        else if (id == C_CHART)
+        {
+            // Land, sea in one corner, a few roads; the back of the folds stays paper.
+            float2 m = t.xy;
+            float coast = m.x * 0.55 + m.y - 3.05 + 0.22 * sin(m.x * 3.1) + 0.12 * sin(m.x * 7.3);
+            s.albedo = lerp(float3(0.52, 0.60, 0.33), float3(0.74, 0.66, 0.42), smoothstep(0.3, 0.7, Noise3(float3(m * 0.9, 3.0))));
+            if (coast > 0.0) s.albedo = float3(0.10, 0.42, 0.62);
+            float road = min(abs(m.y - 1.30 - 0.42 * sin(m.x * 1.7)), abs(m.x + 0.35 - 0.35 * sin(m.y * 2.0)));
+            if (coast < -0.05 && road < 0.055) s.albedo = float3(0.86, 0.26, 0.04);
+            if (abs(m.x) > 2.10 || abs(m.y - 1.55) > 1.40) s.albedo = 0.86;
+            s.rough = 0.75;
+        }
+        else if (id == C_ENAMEL)
+        {
+            // Wide quiet rays, lighter in the middle: the thing before it is what is looked at.
+            float ray = smoothstep(-0.25, 0.25, cos(atan2(t.x, t.y) * 12.0));
+            s.albedo = lerp(float3(0.020, 0.070, 0.135), float3(0.028, 0.098, 0.180), ray) * (1.55 - 0.80 * length(t.xy) / 1.7);
+            s.f0 = 0.06;
+            s.rough = 0.16;
+        }
+        else if (id == C_RIM)
+        {
+            // Bronze, silver, gold.
+            if (_Token == T_PLATE) { s.albedo = float3(0.60, 0.200, 0.060); s.f0 = float3(0.26, 0.12, 0.05); }
+            else if (_Token == T_PLATE + 1) { s.albedo = float3(0.66, 0.72, 0.80); s.f0 = float3(0.20, 0.22, 0.25); }
+            else { s.albedo = float3(0.92, 0.38, 0.022); s.f0 = 0.18; s.emit = float3(0.08, 0.030, 0.0); }
+            // Turned metal: the light runs round it in two broad bands.
+            float band = 0.5 + 0.5 * cos(2.0 * (atan2(t.x, t.y) + 0.70));
+            s.albedo *= 0.62 + 0.95 * band * band;
+            s.rough = 0.24;
+        }
         else if (id == C_LAMPA) { s.albedo = float3(0.8, 0.35, 0.05); s.emit = float3(2.6, 1.1, 0.12); }
         if (id == C_WHITE || id == C_RED || id == C_BLUE || id == C_CREAM || id == C_ORANGE || id == C_YELLOW) s.rough = 0.22;
         s.albedo *= grain;

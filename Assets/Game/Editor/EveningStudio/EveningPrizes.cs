@@ -72,50 +72,62 @@ namespace LogistiCore.EditorTools
         {
             var width = columns * cell;
             var height = rows * cell;
-            var sheet = new Color[width * height];
-            if (System.IO.File.Exists(path))
-            {
-                var old = new Texture2D(2, 2);
-                old.LoadImage(System.IO.File.ReadAllBytes(path));
-                if (old.width == width && old.height == height)
-                    sheet = old.GetPixels();
-                Object.DestroyImmediate(old);
-            }
-
+            var sheet = Sheet(path, width, height);
             for (var i = from; i < to; i++)
             {
-                var picture = pictures[i];
-                // A quick small drawing finds the picture's box; the real one fills its share of the cell with it.
-                const int probe = 128;
-                const float wide = 14f;
-                var found = EveningTokens.Draw(Shot(picture, Vector2.zero, wide, probe, 4, 1));
-                var min = new Vector2(probe, probe);
-                var max = Vector2.zero;
-                for (var y = 0; y < probe; y++)
-                {
-                    for (var x = 0; x < probe; x++)
-                    {
-                        if (found[y * probe + x].a < 0.3f)
-                            continue;
-                        min = Vector2.Min(min, new Vector2(x, y));
-                        max = Vector2.Max(max, new Vector2(x + 1, y + 1));
-                    }
-                }
-
-                var perPixel = wide * 2f / probe;
-                var middle = ((min + max) * 0.5f - Vector2.one * probe * 0.5f) * perPixel;
-                var half = Mathf.Max(max.x - min.x, max.y - min.y) * 0.5f * perPixel * 1.07f / picture.Fill;
-                var pixels = EveningTokens.Draw(Shot(picture, middle, half, cell, samples, 2));
-                EveningTokens.Ground(pixels, cell, 1f, -4f, 3.2f, 0.42f);
-                var rect = new RectInt(i % columns * cell, i / columns * cell, cell, cell);
-                for (var y = 0; y < cell; y++)
-                {
-                    for (var x = 0; x < cell; x++)
-                        sheet[(rect.y + y) * width + rect.x + x] = pixels[y * cell + x];
-                }
+                Put(sheet, width, i % columns * cell, i / columns * cell, Alone(pictures[i], cell, samples), cell);
             }
 
             EveningTokens.Write(path, sheet, width, height);
+        }
+
+        /// <summary>The sheet as it is on disk, or an empty one of this size.</summary>
+        internal static Color[] Sheet(string path, int width, int height)
+        {
+            if (!System.IO.File.Exists(path))
+                return new Color[width * height];
+            var old = new Texture2D(2, 2);
+            old.LoadImage(System.IO.File.ReadAllBytes(path));
+            var pixels = old.width == width && old.height == height ? old.GetPixels() : new Color[width * height];
+            Object.DestroyImmediate(old);
+            return pixels;
+        }
+
+        internal static void Put(Color[] sheet, int width, int left, int bottom, Color[] pixels, int cell)
+        {
+            for (var y = 0; y < cell; y++)
+            {
+                for (var x = 0; x < cell; x++)
+                    sheet[(bottom + y) * width + left + x] = pixels[y * cell + x];
+            }
+        }
+
+        /// <summary>One picture alone in its cell, on its own soft shadow.</summary>
+        internal static Color[] Alone(Picture picture, int cell, int samples)
+        {
+            // A quick small drawing finds the picture's box; the real one fills its share of the cell with it.
+            const int probe = 128;
+            const float wide = 14f;
+            var found = EveningTokens.Draw(Shot(picture, Vector2.zero, wide, probe, 4, 1));
+            var min = new Vector2(probe, probe);
+            var max = Vector2.zero;
+            for (var y = 0; y < probe; y++)
+            {
+                for (var x = 0; x < probe; x++)
+                {
+                    if (found[y * probe + x].a < 0.3f)
+                        continue;
+                    min = Vector2.Min(min, new Vector2(x, y));
+                    max = Vector2.Max(max, new Vector2(x + 1, y + 1));
+                }
+            }
+
+            var perPixel = wide * 2f / probe;
+            var middle = ((min + max) * 0.5f - Vector2.one * probe * 0.5f) * perPixel;
+            var half = Mathf.Max(max.x - min.x, max.y - min.y) * 0.5f * perPixel * 1.07f / picture.Fill;
+            var pixels = EveningTokens.Draw(Shot(picture, middle, half, cell, samples, 2));
+            EveningTokens.Ground(pixels, cell, 1f, -4f, 3.2f, 0.42f);
+            return pixels;
         }
     }
 }
