@@ -104,6 +104,9 @@ namespace LogistiCore.Facility
             public float FreeElapsed;
             public long FreedOrder;
             public FacilityForklift Forklift;
+
+            /// <summary>Seconds the forklift still hurries.</summary>
+            public float Hurry;
         }
 
         static readonly object RoutesLock = new object();
@@ -573,6 +576,28 @@ namespace LogistiCore.Facility
             return true;
         }
 
+        /// <summary>A truck stands at ramp <paramref name="ramp"/> (0-based) with pallets still to come.</summary>
+        public bool CanHurry(int ramp)
+        {
+            if (!ValidRamp(ramp) || _ramps[ramp].Truck < 0)
+                return false;
+            var truck = _trucks[_ramps[ramp].Truck];
+            return truck.State == FacilityYardTruckState.Docked && !truck.Loaded;
+        }
+
+        /// <summary>
+        /// The player's tap: the ramp's forklift works <see cref="FacilityLoopTimings.HurryRate"/> times as fast for the next
+        /// <see cref="FacilityLoopTimings.HurrySeconds"/>; another tap starts that time again. False when nothing is loading there.
+        /// </summary>
+        public bool Hurry(int ramp)
+        {
+            if (!CanHurry(ramp))
+                return false;
+            _ramps[ramp].Hurry = FacilityLoopTimings.HurrySeconds;
+            _ramps[ramp].Forklift.Rate = FacilityLoopTimings.HurryRate;
+            return true;
+        }
+
         /// <summary>The docked truck's forklift starts; how much it loads depends on the ramps active now.</summary>
         void BeginLoading(Truck truck)
         {
@@ -629,6 +654,8 @@ namespace LogistiCore.Facility
                     var forkliftLeft = ramp.Forklift.TimeToNextTransition;
                     if (forkliftLeft < step)
                         step = forkliftLeft;
+                    if (ramp.Hurry > 0f && ramp.Hurry < step)
+                        step = ramp.Hurry;
                     if (r < _rampCount && ramp.Truck < 0 && ramp.FreeElapsed < _timings.FreeSeconds)
                     {
                         var freeLeft = _timings.FreeSeconds - ramp.FreeElapsed;
@@ -672,6 +699,13 @@ namespace LogistiCore.Facility
             {
                 var ramp = _ramps[r];
                 ramp.Forklift.Advance(step);
+                if (ramp.Hurry > 0f)
+                {
+                    ramp.Hurry = Mathf.Max(0f, ramp.Hurry - step);
+                    if (ramp.Hurry <= 0f)
+                        ramp.Forklift.Rate = 1f;
+                }
+
                 if (ramp.Truck < 0 && ramp.FreeElapsed < _timings.FreeSeconds)
                     ramp.FreeElapsed = Mathf.Min(_timings.FreeSeconds, ramp.FreeElapsed + step);
             }

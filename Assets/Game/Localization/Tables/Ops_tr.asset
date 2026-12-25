@@ -3037,6 +3037,14 @@ MonoBehaviour:
     m_Localized: "T\xFCrkiye'nin b\xFCt\xFCn \u015Fehirlerini a\xE7."
     m_Metadata:
       m_Items: []
+  - m_Id: 18239617359581184
+    m_Localized: "H\u0131zland\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18239617388941312
+    m_Localized: "Rampa daha erken bo\u015Fal\u0131r."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -134,6 +134,48 @@ namespace LogistiCore.Tests
             Assert.IsFalse(new FacilityTruckYard(Quick(), new NoShipments()).BeginDocked(0, 1), "no shipment, no truck");
         }
 
+        /// <summary>
+        /// A hurried ramp (25 Dec): its forklift alone works three times as fast for four seconds, however the time is cut into
+        /// steps, and then at its own pace again. A ramp with nothing to load is not hurried.
+        /// </summary>
+        [Test]
+        public void Hurry_MakesOneForkliftFasterForAWhile()
+        {
+            var calm = new FacilityTruckYard(Quick(40), new Numbered());
+            var fast = new FacilityTruckYard(Quick(40), new Numbered());
+            Assert.IsFalse(fast.Hurry(0), "nothing to load yet");
+            Assert.IsFalse(fast.Hurry(-1));
+            foreach (var yard in new[] { calm, fast })
+            {
+                Assert.IsTrue(yard.BeginDocked(0, 0));
+                Assert.IsTrue(yard.BeginDocked(1, 0));
+            }
+
+            Assert.IsTrue(fast.CanHurry(0));
+            Assert.IsTrue(fast.Hurry(0));
+            for (var t = 0f; t < 1f; t += 0.02f)
+            {
+                calm.Step(0.02f);
+                fast.Step(0.02f);
+            }
+
+            Assert.AreEqual(3f * calm.RampLoadProgress(0), fast.RampLoadProgress(0), 0.03f, "three times as far");
+            Assert.AreEqual(calm.RampLoadProgress(1), fast.RampLoadProgress(1), 1e-4f, "the other ramp keeps its pace");
+
+            // In one long step the four seconds end where they should: 4 × 3 seconds of work, then one second at its own pace.
+            var stepped = new FacilityTruckYard(Quick(40), new Numbered());
+            stepped.BeginDocked(0, 0);
+            stepped.Hurry(0);
+            var plain = new FacilityTruckYard(Quick(40), new Numbered());
+            plain.BeginDocked(0, 0);
+            for (var t = 0f; t < FacilityLoopTimings.HurrySeconds + 1f - 1e-4f; t += 0.1f)
+                stepped.Step(0.1f);
+            for (var t = 0f; t < FacilityLoopTimings.HurrySeconds * FacilityLoopTimings.HurryRate + 1f - 1e-3f; t += 0.1f)
+                plain.Step(0.1f);
+            Assert.AreEqual(plain.RampForklift(0).PalletsDelivered, stepped.RampForklift(0).PalletsDelivered);
+            Assert.AreEqual(plain.RampLoadProgress(0), stepped.RampLoadProgress(0), 0.01f);
+        }
+
         [Test]
         public void BeginDocked_LeavesABayAloneThatATruckOnItsWayCrosses()
         {

@@ -11,7 +11,8 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// Lets the facility HUD read the real truck yard (its focus truck): maps <see cref="FacilityTruckLoopDriver"/> onto
-    /// the HUD's source interface. Read only; it never steps the loop or moves the truck.
+    /// the HUD's source interface. It never steps the loop or moves the truck; the one thing it passes on is the player's tap
+    /// that hurries a ramp's forklift (<see cref="Hurry"/>).
     /// <list type="bullet">
     /// <item>The truck is reported only while it is visible, so the HUD never labels a parked, hidden truck.</item>
     /// <item>Shipments are mapped once per shipment instance and cached, so per-frame reads do not allocate.</item>
@@ -99,6 +100,10 @@ namespace LogistiCore.Facility
 
             return _driver.TryGetRamp(index, out ramp);
         }
+
+        public bool CanHurry(int index) => _driver != null && _driver.Yard.CanHurry(index);
+
+        public bool Hurry(int index) => _driver != null && _driver.Yard.Hurry(index);
 
         /// <summary>The load of the truck at ramp <paramref name="index"/>, mapped once per shipment like the active one.</summary>
         public bool TryGetRampShipment(int index, out HudShipment shipment, out bool demo)

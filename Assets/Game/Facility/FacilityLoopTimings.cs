@@ -34,6 +34,13 @@ namespace LogistiCore.Facility
         public const float VisitorStaySeconds = 16f;
         public const float VisitorGapSeconds = 8f;
 
+        /// <summary>
+        /// A ramp the player hurries (<see cref="FacilityTruckYard.Hurry"/>): its forklift works this many times as fast, this
+        /// long after each tap. Only what the yard shows: no delivery leaves or arrives sooner and nothing is earned.
+        /// </summary>
+        public const float HurryRate = 3f;
+        public const float HurrySeconds = 4f;
+
         public const float DefaultForwardSpeed = FacilityYardRoutes.DefaultForwardSpeed;
         public const float DefaultReverseSpeed = FacilityYardRoutes.DefaultReverseSpeed;
 

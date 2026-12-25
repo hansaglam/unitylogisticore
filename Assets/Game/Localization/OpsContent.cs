@@ -60,6 +60,8 @@ namespace LogistiCore.Localization
         public const string FacilityInfoPlace = "ops.facility.info.place";
         public const string FacilityInfoBuilding = "ops.facility.info.building";
         public const string FacilityInfoDocking = "ops.facility.info.docking";
+        public const string FacilityInfoHurry = "ops.facility.info.hurry";
+        public const string FacilityInfoHurryNote = "ops.facility.info.hurry_note";
         public const string FacilityInfoFreeNote = "ops.facility.info.free_note";
         public const string FacilityInfoLater = "ops.facility.info.later";
         public const string FacilityInfoPrice = "ops.facility.info.price";
@@ -1125,6 +1127,8 @@ namespace LogistiCore.Localization
             FacilityInfoPlace,
             FacilityInfoBuilding,
             FacilityInfoDocking,
+            FacilityInfoHurry,
+            FacilityInfoHurryNote,
             FacilityInfoFreeNote,
             FacilityInfoLater,
             FacilityInfoPrice,
@@ -1799,6 +1803,8 @@ namespace LogistiCore.Localization
             new Line(FacilityInfoPlace, "Ramp place {0}", "Rampa yeri {0}", "Rampenplatz {0}"),
             new Line(FacilityInfoBuilding, "Warehouse", "Depo binası", "Lagerhalle"),
             new Line(FacilityInfoDocking, "Truck is docking", "Tır yanaşıyor", "Lkw dockt an"),
+            new Line(FacilityInfoHurry, "Faster", "Hızlandır", "Schneller"),
+            new Line(FacilityInfoHurryNote, "The ramp is free sooner.", "Rampa daha erken boşalır.", "Die Rampe wird früher frei."),
             new Line(FacilityInfoFreeNote, "No truck at this ramp right now.", "Şu an bu rampada tır yok.", "An dieser Rampe steht gerade kein Lkw."),
             new Line(FacilityInfoLater, "Ramp {0} is built first.", "Önce {0}. rampa yapılır.", "Zuerst wird Rampe {0} gebaut."),
             new Line(FacilityInfoPrice, "Price", "Fiyat", "Preis"),

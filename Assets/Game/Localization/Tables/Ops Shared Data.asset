@@ -2999,6 +2999,14 @@ MonoBehaviour:
     m_Key: ops.badges.all.how
     m_Metadata:
       m_Items: []
+  - m_Id: 18239617359581184
+    m_Key: ops.facility.info.hurry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18239617388941312
+    m_Key: ops.facility.info.hurry_note
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

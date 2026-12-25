@@ -3011,6 +3011,14 @@ MonoBehaviour:
     m_Localized: "Open every city in T\xFCrkiye."
     m_Metadata:
       m_Items: []
+  - m_Id: 18239617359581184
+    m_Localized: Faster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18239617388941312
+    m_Localized: The ramp is free sooner.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

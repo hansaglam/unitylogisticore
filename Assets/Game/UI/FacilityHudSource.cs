@@ -141,5 +141,11 @@ namespace LogistiCore.UI
             demo = false;
             return false;
         }
+
+        /// <summary>A truck is being loaded at ramp <paramref name="index"/>, so its forklift can be hurried.</summary>
+        bool CanHurry(int index) => false;
+
+        /// <summary>The player's tap: that forklift works faster for a few seconds. The yard's own show: sends and earns nothing.</summary>
+        bool Hurry(int index) => false;
     }
 }

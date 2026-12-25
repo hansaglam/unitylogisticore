@@ -11,7 +11,8 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// The facility's info card: a tap on a ramp shows what it does now and the load of the truck on it, a tap on the
+    /// The facility's info card: a tap on a ramp shows what it does now and the load of the truck on it, with a button that
+    /// hurries its forklift, a tap on the
     /// building shows the staff, the saved earnings, the next upgrades with the level they need and the next part of the
     /// facility's growth, and a tap on the place
     /// of a ramp still to be built shows its price, time, level, what it adds and what the warehouse bonus becomes. Everything on it is what the HUD's, the
@@ -205,6 +206,7 @@ namespace LogistiCore.UI
                     hash.Add(ramp.HasTruck);
                     hash.Add(ramp.Docking);
                     hash.Add(FacilityHudLayout.Percent(ramp.LoadProgress));
+                    hash.Add(_hud.CanHurry(_pick.Slot - 1));
                 }
 
                 if (_hud.TryGetRampShipment(_pick.Slot - 1, out var shipment, out var demo))
@@ -297,6 +299,14 @@ namespace LogistiCore.UI
                 : MapDispatchCopy.Join(
                     Lookup(OpsContent.FacilityRampLoading),
                     LocalizedFormatting.Percent(FacilityHudLayout.Percent(ramp.LoadProgress) / 100.0, culture, 0));
+            if (_hud.CanHurry(_pick.Slot - 1))
+            {
+                _action.gameObject.SetActive(true);
+                _actionIcon.sprite = UiIcons.Get(UiIcons.RouteFastest);
+                _actionLabel.text = Lookup(OpsContent.FacilityInfoHurry);
+                _note.text = Lookup(OpsContent.FacilityInfoHurryNote);
+            }
+
             if (!_hud.TryGetRampShipment(_pick.Slot - 1, out var shipment, out var demo))
                 return false;
 
@@ -363,6 +373,7 @@ namespace LogistiCore.UI
             if (option.Locked)
                 _status.text = FacilityBuildPanel.Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
             _action.gameObject.SetActive(option.CanSelect);
+            _actionIcon.sprite = UiIcons.Get(UiIcons.Add);
             _actionLabel.text = Lookup(OpsContent.BuildOpen);
             return _build.IsDemo;
         }
@@ -493,6 +504,15 @@ namespace LogistiCore.UI
             return FacilityHud.Lookup(OpsContent.Table, key);
         }
 
+        /// <summary>The card's button: hurries the forklift of the ramp it shows, or opens the build tray for a ramp place.</summary>
+        void Act()
+        {
+            if (_pick.Kind == FacilityPickKind.Ramp)
+                _hud?.Hurry(_pick.Slot - 1);
+            else
+                BuildAsked?.Invoke();
+        }
+
         // ----- How it is drawn -----
 
         void BuildSurface()
@@ -532,7 +552,7 @@ namespace LogistiCore.UI
             _note.alignment = TextAnchor.UpperLeft;
             _action = UiButtons.Secondary(_glass, "Build", u);
             FacilityBuildPanel.AddIconLabel(_action, UiIcons.Add, u, out _actionIcon, out _actionLabel);
-            _action.onClick.AddListener(() => BuildAsked?.Invoke());
+            _action.onClick.AddListener(Act);
         }
 
         void Lay(Rect[] avoid, int avoidCount)

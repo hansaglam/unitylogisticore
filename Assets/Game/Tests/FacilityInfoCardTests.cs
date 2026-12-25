@@ -192,7 +192,7 @@ namespace LogistiCore.Tests
                 {
                     for (var ramps = FacilityV3Layout.FixedRamps; ramps <= FacilityV3Layout.MaxRamps; ramps += 3)
                     {
-                        var source = new Source { LongCargo = true };
+                        var source = new Source { LongCargo = true, Loading = true };
                         var shell = Shell(screen, ramps, source);
                         var build = shell.BuildPanel.BindDemo();
                         // Then once more with a construction running: its chip stands at the same side as the buttons.
@@ -293,6 +293,30 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, card.RowCount);
             Assert.AreEqual("Şu an bu rampada tır yok.", card.NoteText);
             Assert.IsFalse(card.DemoShown);
+        }
+
+        /// <summary>While a truck is being loaded the ramp's card offers to hurry it; the button hurries that ramp and opens nothing.</summary>
+        [UnityTest]
+        public IEnumerator ALoadingRamp_CanBeHurried()
+        {
+            yield return Select(LocaleCodes.Turkish);
+            var screen = Screens[3];
+            var source = new Source { Loading = true, AllDocked = true };
+            var shell = Shell(screen, 2, source);
+            var card = shell.InfoCard;
+            var built = false;
+            card.BuildAsked += () => built = true;
+            shell.OnSceneTap(At(_camera, FacilityPicker.BayMiddle(FacilityPlotLayout.Default, 2), screen));
+            Assert.AreEqual("Rampa daha erken boşalır.", card.NoteText);
+            Assert.IsTrue(System.Array.Exists(card.ActionButton.GetComponentsInChildren<UnityEngine.UI.Text>(), text => text.text == "Hızlandır"));
+            card.ActionButton.onClick.Invoke();
+            Assert.AreEqual(2, source.Hurried);
+            Assert.IsFalse(built);
+            Assert.IsTrue(card.IsOpen, "it can be tapped again");
+
+            source.Loading = false;
+            shell.SyncInfo();
+            Assert.IsNull(card.ActionButton, "the truck is full");
         }
 
         [UnityTest]
@@ -502,6 +526,8 @@ namespace LogistiCore.Tests
             public int Count = 2;
             public bool Demo;
             public bool AllDocked;
+            public bool Loading;
+            public int Hurried;
             public bool LongCargo;
 
             public void Doors(FacilityYardRoutes routes)
@@ -515,6 +541,14 @@ namespace LogistiCore.Tests
             public Transform Truck => null;
             public bool IsDemo => Demo;
             public int RampCount => Count;
+
+            public bool CanHurry(int index) => Loading && index < Count && (index == 0 || AllDocked);
+
+            public bool Hurry(int index)
+            {
+                Hurried = index + 1;
+                return CanHurry(index);
+            }
 
             FacilityHudShipment Load => new FacilityHudShipment(
                 "c_1",

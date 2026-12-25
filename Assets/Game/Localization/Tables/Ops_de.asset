@@ -3021,6 +3021,14 @@ MonoBehaviour:
     m_Localized: "\xD6ffne jede Stadt der T\xFCrkei."
     m_Metadata:
       m_Items: []
+  - m_Id: 18239617359581184
+    m_Localized: Schneller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18239617388941312
+    m_Localized: "Die Rampe wird fr\xFCher frei."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

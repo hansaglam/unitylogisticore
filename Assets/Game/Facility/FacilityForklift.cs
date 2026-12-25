@@ -52,8 +52,11 @@ namespace LogistiCore.Facility
         /// <summary>0..1 through the drop that is under way, else 0.</summary>
         public float DropFraction => State == FacilityForkliftState.Dropping ? StateProgress : 0f;
 
+        /// <summary>How fast it works: 1, or <see cref="FacilityLoopTimings.HurryRate"/> while the player hurries it.</summary>
+        internal float Rate { get; set; } = 1f;
+
         internal float TimeToNextTransition =>
-            State == FacilityForkliftState.Idle ? float.PositiveInfinity : Mathf.Max(0f, StateDuration - _elapsed);
+            State == FacilityForkliftState.Idle ? float.PositiveInfinity : Mathf.Max(0f, StateDuration - _elapsed) / Rate;
 
         /// <summary>
         /// Starts loading <paramref name="pallets"/> pallets into a newly docked truck. The forklift must be
@@ -84,7 +87,7 @@ namespace LogistiCore.Facility
         internal void Advance(float seconds)
         {
             if (State != FacilityForkliftState.Idle)
-                _elapsed += seconds;
+                _elapsed += seconds * Rate;
         }
 
         /// <summary>Leaves the current state once its time is up.</summary>
