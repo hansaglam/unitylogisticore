@@ -1811,7 +1811,7 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// What is sold: the truck standing in the yard with its driver's card over it, or either alone. With a
+        /// What is sold: a new truck with its driver before it, or a driver alone. With a
         /// <paramref name="band"/> the picture is that high and melts into <paramref name="ground"/>, the window's own colour.
         /// </summary>
         void OfferPicture(RectTransform parent, MapShopOffer offer, float x, float y, float w, float h, float band, float radius, Color ground)
@@ -1820,36 +1820,20 @@ namespace LogistiCore.Map
             var picture = window.GetComponentInChildren<RawImage>();
             if (offer.LevelLocked)
                 picture.color = new Color(0.42f, 0.46f, 0.52f, 1f);
-            var high = h;
             if (band > 0f)
             {
-                high = band;
                 window.GetComponent<Image>().color = ground;
-                picture.uvRect = BandPart(w / band);
+                picture.uvRect = FleetPictures.Band(OfferScene(offer), w / band);
                 Put(picture.rectTransform, 0f, 0f, w, band);
                 MapPackWidgets.Fade(window, ground, 0f, band - 28f, w, 28.5f, _unit);
             }
-
-            if (!offer.WithDriver)
-                return;
-            // It hangs into the picture from its upper right.
-            var size = high * 0.66f;
-            var driver = OverlayWidgets.Image(window, "Driver", offer.LevelLocked ? picture.color : Color.white, false, false);
-            driver.sprite = CompanyPictures.Get(CompanyPictures.Driver);
-            driver.preserveAspect = true;
-            Put(driver.rectTransform, w - size * (band > 0f ? 1.1f : 0.92f), -size * 0.05f, size, size);
-        }
-
-        /// <summary>The whole width of a scene, and as much of its height as a band <paramref name="shape"/> times as wide as high shows.</summary>
-        static Rect BandPart(float shape)
-        {
-            var tall = Mathf.Min(1f, FleetPictures.Width / (shape * FleetPictures.Height));
-            return new Rect(0f, Mathf.Clamp01(0.53f - tall * 0.5f), 1f, tall);
         }
 
         static string OfferScene(MapShopOffer offer)
         {
-            return FleetPictures.Of(offer.WithDriver ? MapFleetKind.Truck : offer.Kind, MapFleetDuty.Idle);
+            if (offer.WithDriver)
+                return FleetPictures.ShopTruck;
+            return offer.Kind == MapFleetKind.Driver ? FleetPictures.ShopDriver : FleetPictures.Of(offer.Kind, MapFleetDuty.Idle);
         }
 
         /// <summary>
@@ -2035,7 +2019,7 @@ namespace LogistiCore.Map
             Put((RectTransform)mark.transform, titleX, pad + (24f - UiMetrics.IconTitle) * 0.5f, UiMetrics.IconTitle, UiMetrics.IconTitle);
             Put(title.rectTransform, titleX + sign, pad, titleW, 24f);
 
-            // What came: the new truck under its plate, the new driver's seat under the name.
+            // What came: the new truck under its plate, the new driver under the name.
             var x = pad;
             var cardW = receipt.WithTruck ? (w - pad * 2f - gap) * 0.5f : w - pad * 2f;
             if (receipt.WithTruck)
@@ -2044,7 +2028,7 @@ namespace LogistiCore.Map
                 x += cardW + gap;
             }
 
-            ReceiptCard(window, x, cardY, cardW, card, FleetPictures.SeatYard, OpsContent.FleetKindDriver, receipt.DriverName, false);
+            ReceiptCard(window, x, cardY, cardW, card, FleetPictures.ShopDriver, OpsContent.FleetKindDriver, receipt.DriverName, false);
 
             var bw = (w - pad * 2f - 10f) * 0.5f;
             var buttonsY = h - pad - UiMetrics.PrimaryHeight;

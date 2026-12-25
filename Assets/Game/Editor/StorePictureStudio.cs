@@ -11,7 +11,8 @@ namespace LogistiCore.EditorTools
     /// <summary>
     /// Editor only: draws the store's Altın, the bar and its piles, from simple shapes (the pack landscapes are
     /// <see cref="EveningPictures"/>). Everything is built in a preview scene, rendered once and thrown away: no
-    /// scene, prefab or setting of the project changes. The game shows only the finished pictures.
+    /// scene, prefab or setting of the project changes. The game shows painted pictures since 25 Dec; these drawings go to
+    /// the design folder as references and never over the game's pictures.
     /// </summary>
     public static class StorePictureStudio
     {
@@ -309,26 +310,13 @@ namespace LogistiCore.EditorTools
 
         // ------------------------------------------------------------------ files
 
-        public const string Folder = "Assets/Game/Map/Resources/" + MapPackPictures.Folder;
+        const string Folder = "docs/design/aksam-seferi/altin";
 
-        [MenuItem("LogistiCore/Store/Draw Gold Pictures")]
+        [MenuItem("LogistiCore/Store/Draw Gold References")]
         public static void DrawAll()
         {
-            Gold(Folder.TrimEnd('/'));
-            AssetDatabase.Refresh();
-            foreach (var name in new[] { "gold.png", "gold_20.png", "gold_50.png", "gold_130.png" })
-            {
-                var importer = (TextureImporter)AssetImporter.GetAtPath(Folder + name);
-                importer.textureType = TextureImporterType.Default;
-                importer.npotScale = TextureImporterNPOTScale.None;
-                importer.alphaIsTransparency = true;
-                // The sign and the piles are shown much smaller than they are drawn on a small screen.
-                importer.mipmapEnabled = true;
-                importer.wrapMode = TextureWrapMode.Clamp;
-                importer.maxTextureSize = 2048;
-                importer.textureCompression = TextureImporterCompression.CompressedHQ;
-                importer.SaveAndReimport();
-            }
+            System.IO.Directory.CreateDirectory(Folder);
+            Gold(Folder);
         }
     }
 }

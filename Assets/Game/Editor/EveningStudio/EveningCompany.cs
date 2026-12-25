@@ -6,7 +6,8 @@ namespace LogistiCore.EditorTools
 {
     /// <summary>
     /// Editor only: draws the Company screen's pictures (<see cref="CompanyPictures"/>) in the evening studio: our depot at
-    /// dusk with an empty yard and with a truck at each of its docks. The name on its board is written by the game.
+    /// dusk with an empty yard and with a truck at each of its docks. The screen shows painted pictures since 25 Dec; these
+    /// drawings go to the design folder as references and never over the screen's pictures.
     /// </summary>
     public static class EveningCompany
     {
@@ -102,7 +103,7 @@ namespace LogistiCore.EditorTools
             shot.Plants.Add(new EveningStudio.Plant { Kind = kind, At = new Vector3(x, 0f, z), Height = height, Radius = radius, Seed = seed, Tone = tone });
         }
 
-        const string Folder = "Assets/Game/UI/Resources/";
+        const string Folder = "docs/design/aksam-seferi/sirket/";
 
         // In the sheet's order (CompanyPictures' constants).
         static readonly EveningPrizes.Picture[] Things =
@@ -113,7 +114,7 @@ namespace LogistiCore.EditorTools
             EveningPrizes.Make(39, 2.55f, 26f, 1.00f)
         };
 
-        [MenuItem("LogistiCore/UI/Draw Company Pictures")]
+        [MenuItem("LogistiCore/UI/Draw Company References")]
         public static void DrawAll()
         {
             DrawYard(96);
@@ -148,7 +149,7 @@ namespace LogistiCore.EditorTools
                     for (var x = 0; x < part.width; x++)
                     {
                         var at = (part.y + y) * w + part.x + x;
-                        var melt = Mathf.Clamp01(Mathf.Min(x, part.height - 1 - y) / 14f);
+                        var melt = Mathf.Clamp01(Mathf.Min(x, part.width - 1 - x, part.height - 1 - y) / 14f);
                         sheet[(cell.y + y) * sheetW + cell.x + x] = Color.Lerp(empty[at], full[at], melt * melt * (3f - 2f * melt));
                     }
                 }
@@ -163,11 +164,6 @@ namespace LogistiCore.EditorTools
             for (var i = 0; i < pixels.Length; i++)
                 pixels[i].a = 1f;
             EveningTokens.Write(path, pixels, width, height);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.alphaSource = TextureImporterAlphaSource.None;
-            importer.alphaIsTransparency = false;
-            importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
         }
     }
 }

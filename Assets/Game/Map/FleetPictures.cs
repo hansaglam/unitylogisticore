@@ -3,8 +3,8 @@ using UnityEngine;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// The Fleet screen's pictures, one for each thing a truck, a driver or a trailer can be doing (our own drawings,
-    /// <c>EveningFleet</c>): the truck on the road, at a lit dock, parked, in for service with its cab tipped; the driver's
+    /// The Fleet screen's pictures, one for each thing a truck, a driver or a trailer can be doing (painted; the
+    /// references are drawn by <c>EveningFleet</c>): the truck on the road, at a lit dock, parked, in for service with its cab tipped; the driver's
     /// own view of the road or of the depot; a trailer on its legs. What matters stands on the right, words go on the left.
     /// </summary>
     public static class FleetPictures
@@ -21,7 +21,11 @@ namespace LogistiCore.Map
         public const string SeatRoad = "seat_road";
         public const string SeatYard = "seat_yard";
 
-        public static readonly string[] All = { Road, Dock, Parked, Service, Trailer, SeatRoad, SeatYard };
+        /// <summary>The Shop's own two: a new truck with its driver standing before it, and a driver alone.</summary>
+        public const string ShopTruck = "shop_truck";
+        public const string ShopDriver = "shop_driver";
+
+        public static readonly string[] All = { Road, Dock, Parked, Service, Trailer, SeatRoad, SeatYard, ShopTruck, ShopDriver };
 
         /// <summary>The picture of what the asset is doing.</summary>
         public static string Of(MapFleetKind kind, MapFleetDuty duty)
@@ -52,6 +56,15 @@ namespace LogistiCore.Map
             return new Rect(Mathf.Clamp(middle.x - wide * 0.5f, 0f, 1f - wide), Mathf.Clamp(middle.y - high * 0.5f, 0f, 1f - high), wide, high);
         }
 
+        /// <summary>The whole width of a picture and as much of its height as a band <paramref name="shape"/> times as wide as high shows.</summary>
+        public static Rect Band(string picture, float shape)
+        {
+            var tall = Mathf.Min(1f, Width / (shape * Height));
+            // The driver stands lower than a cab's roof is high: both have to be in the band.
+            var middle = picture == ShopTruck ? 0.50f : 0.53f;
+            return new Rect(0f, Mathf.Clamp(middle - tall * 0.5f, 0f, 1f - tall), 1f, tall);
+        }
+
         static Vector2 Middle(string picture, out float high)
         {
             high = 0.62f;
@@ -76,6 +89,12 @@ namespace LogistiCore.Map
                 case SeatRoad:
                     high = 0.74f;
                     return new Vector2(0.68f, 0.46f);
+                case ShopTruck:
+                    high = 0.86f;
+                    return new Vector2(0.42f, 0.45f);
+                case ShopDriver:
+                    high = 0.80f;
+                    return new Vector2(0.52f, 0.52f);
                 default:
                     high = 0.74f;
                     return new Vector2(0.72f, 0.48f);

@@ -260,7 +260,7 @@ Dosya: `gemini/altin-yiginlar-1.png`.
 
 Dördü de ilk denemede oturdu. Tırların önündeki ince "V" izi elle silindi, yığınların altını külçeyle aynı ölçüde açıldı. Orta yığında sekiz yerine altı külçe var, okunuşu bozmuyor. Dört tırlı depo, boş depoyla piksel piksel örtüşür; bir, iki ve üç tırlı hâller ondan kesilir. Kalan metinlerin örneği `gunluk-1.png` yapıldı ki dördü aynı anda üretilebilsin.
 
-Altın, Mağaza ve Şirket resimleri aynı akşam deneme kopyasında oyuna yerleştirildi; ana projeye sahibin onayıyla girer. Şirket resmi kırpılmaz: sağındaki boş duvar kesilince tabela, "Başarımlar" düğmesinin altında kalıyor.
+Altın, Mağaza ve Şirket resimleri aynı akşam sahibin onayıyla oyuna girdi. Şirket resmi kırpılmaz: sağındaki boş duvar kesilince tabela, "Başarımlar" düğmesinin altında kalıyor.
 
 # Şirket sayfası resimleri
 

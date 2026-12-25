@@ -48,6 +48,15 @@ namespace LogistiCore.Tests
                     Assert.LessOrEqual(part.yMax, 1.0001f, name);
                     Assert.AreEqual(shape, part.width * FleetPictures.Width / (part.height * FleetPictures.Height), 0.01f, name + ": not stretched");
                 }
+
+                foreach (var shape in new[] { 1.6f, 2.6f, 3.2f })
+                {
+                    var band = FleetPictures.Band(name, shape);
+                    Assert.GreaterOrEqual(band.yMin, 0f, name);
+                    Assert.LessOrEqual(band.yMax, 1.0001f, name);
+                    if (shape > 2f)
+                        Assert.AreEqual(shape, FleetPictures.Width / (band.height * FleetPictures.Height), 0.01f, name + ": the band is not stretched");
+                }
             }
 
             Assert.AreEqual(FleetPictures.Road, FleetPictures.Of(MapFleetKind.Truck, MapFleetDuty.OnDelivery));

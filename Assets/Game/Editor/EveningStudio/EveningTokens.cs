@@ -202,6 +202,8 @@ namespace LogistiCore.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllBytes(path, picture.EncodeToPNG());
             Object.DestroyImmediate(picture);
+            if (!path.StartsWith("Assets/"))
+                return;
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Default;

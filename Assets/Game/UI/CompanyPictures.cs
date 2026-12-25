@@ -3,9 +3,9 @@ using UnityEngine;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// The Company screen's pictures (25 Dec), in our own line: the player's own depot at dusk with as many trucks at its
-    /// docks as the company owns, and what the four numbers under it stand for. Drawn once in the editor's evening studio
-    /// (<c>EveningCompany</c>).
+    /// The Company screen's pictures (25 Dec), painted in the line of the city pictures: the player's own depot at dusk with
+    /// as many trucks at its docks as the company owns, and what the four numbers under it stand for. The references are
+    /// drawn in the editor's evening studio (<c>EveningCompany</c>).
     /// </summary>
     public static class CompanyPictures
     {
@@ -26,11 +26,12 @@ namespace LogistiCore.UI
         /// <summary>The docks in the picture: the most trucks it can show.</summary>
         public const int Docks = 4;
 
-        public const int TrucksPartWidth = 704;
-        public const int TrucksPartHeight = 256;
+        public const int TrucksPartWidth = 608;
+        public const int TrucksPartHeight = 288;
+        const int TrucksPartLeft = 432;
 
         /// <summary>Where the changing part lies in the whole picture, in its pixels from the lower left.</summary>
-        public static RectInt TrucksPart => new RectInt(Width - TrucksPartWidth, 0, TrucksPartWidth, TrucksPartHeight);
+        public static RectInt TrucksPart => new RectInt(TrucksPartLeft, 0, TrucksPartWidth, TrucksPartHeight);
 
         public static RectInt TrucksCell(int trucks)
         {
@@ -39,10 +40,10 @@ namespace LogistiCore.UI
         }
 
         /// <summary>The board for the company's name, as shares of the whole picture.</summary>
-        public static readonly Rect Board = new Rect(0.4685f, 0.4018f, 0.2700f, 0.0766f);
+        public static readonly Rect Board = new Rect(0.4610f, 0.4920f, 0.2720f, 0.0590f);
 
         /// <summary>Where the first truck begins, as a share of the picture's width.</summary>
-        public const float TrucksFrom = 0.428f;
+        public const float TrucksFrom = 0.371f;
 
         public const int Cell = 256;
         public const int Columns = 2;
