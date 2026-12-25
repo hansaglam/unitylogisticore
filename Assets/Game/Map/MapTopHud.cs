@@ -56,6 +56,7 @@ namespace LogistiCore.Map
         Text _reputationLabel;
         Text _reputationValue;
         RectTransform _goldRoot;
+        RawImage _goldSign;
         Text _goldLabel;
         Text _goldValue;
         Button _goldAdd;
@@ -179,8 +180,9 @@ namespace LogistiCore.Map
             hud._reputationValue = Label(hud._reputationRoot, "ReputationValue", font, UiTopChips.ChipText);
             hud._reputationRoot.gameObject.SetActive(false);
 
-            hud._goldRoot = Cluster(header, GoldRootName, false);
-            Icon(hud._goldRoot, "GoldIcon", MapHudIcons.Get(MapHudIcons.Coin), GoldInk);
+            hud._goldRoot = Cluster(header, GoldRootName, true);
+            // The one Gold sign: the bar, as in the Shop and the city panel (owner, 25 Dec).
+            hud._goldSign = MapPackWidgets.Gold(hud._goldRoot, "GoldSign", 0f, 0f, UiTopChips.GlyphPoints, 1f);
             hud._goldLabel = Label(hud._goldRoot, "GoldLabel", font, UiType.Label);
             hud._goldValue = Label(hud._goldRoot, "GoldValue", font, UiTopChips.ChipText);
             hud._goldValue.text = GoldPlaceholder;
@@ -300,9 +302,9 @@ namespace LogistiCore.Map
             if (!MapCompanyStore.HasTrusted)
                 MapCompanyEconomyRead.TryRefresh();
 
-            // No gold read exists yet. The slot shows its name and a placeholder, never an invented amount.
+            // Without a store read the slot (hidden, see Layout) holds its name and a placeholder, never an invented amount.
             _goldLabel.text = _goldCopy;
-            _goldValue.text = GoldPlaceholder;
+            _goldValue.text = MapPackShopStore.Current.Ready ? MapPackCopy.Number(MapPackShopStore.Current.GoldBalance) : GoldPlaceholder;
 
             _showsDemo = !MapCompanyStore.HasTrusted && NoLiveSession();
             // The "Demo" mark is a badge beside the amount, in the warning colour, never part of the number.
@@ -457,8 +459,10 @@ namespace LogistiCore.Map
             _xpLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _levelLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            // Not shown in v2.0 (see Build); the reputation slot stays out of the bar.
-            Hide(_goldRoot);
+            // The Gold chip shows once the store read has a wallet; the reputation slot stays out of the bar.
+            var gold = MapPackShopStore.Current.Ready;
+            if (!gold)
+                Hide(_goldRoot);
             Hide(_notifications != null ? _notifications.transform : null);
             Hide(_reputationRoot);
             HideRule();
@@ -477,11 +481,17 @@ namespace LogistiCore.Map
 
             var icon = UiTopChips.GlyphPoints * unit;
             var demo = _demoBadge.gameObject.activeSelf;
-            var room = Mathf.Max(0f, right - start);
+            var goldW = gold ? LayoutGold(icon, pad, unit) + gap : 0f;
+            var room = Mathf.Max(0f, right - start - goldW);
             var balanceW = FitBalanceFont(icon, pad, gap, demo, unit, room);
             var balanceX = Mathf.Max(start, right - balanceW);
             UiTopChips.Place(_balanceRoot, balanceX, balanceW, unit);
             LayoutBalance(icon, pad, gap, demo, unit);
+            if (gold)
+            {
+                balanceX = Mathf.Max(start, balanceX - goldW);
+                UiTopChips.Place(_goldRoot, balanceX, goldW - gap, unit);
+            }
 
             // The level chip takes what is left after the region chip: all of it, without the XP amount, or not at all.
             var levelRoom = balanceX - gap - start;
@@ -506,6 +516,30 @@ namespace LogistiCore.Map
 
             if (counting)
                 ShowCountFrames();
+        }
+
+        /// <summary>The Gold chip: the sign and the number, nothing else; left of the LGC. Returns its width.</summary>
+        float LayoutGold(float icon, float pad, float unit)
+        {
+            if (!_goldRoot.gameObject.activeSelf)
+                _goldRoot.gameObject.SetActive(true);
+            Hide(_goldLabel.transform);
+            Hide(_goldAdd.transform);
+            UiTopChips.Style(_goldValue, UiType.Balance, unit);
+            _goldValue.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _goldValue.alignment = TextAnchor.MiddleLeft;
+            // The bar fills its small sign better than a line icon does its box, so it gets a little more room.
+            var size = icon * 1.2f;
+            var sign = _goldSign.rectTransform;
+            sign.anchorMin = new Vector2(0f, 0.5f);
+            sign.anchorMax = new Vector2(0f, 0.5f);
+            sign.pivot = new Vector2(0f, 0.5f);
+            sign.sizeDelta = new Vector2(size, size);
+            sign.anchoredPosition = new Vector2(pad, 0f);
+            var textX = pad + size + 5f * unit;
+            var textW = Mathf.Max(1f, _goldValue.preferredWidth);
+            Band(_goldValue, textX, textW, UiMetrics.TopChipHeight * unit, 0f);
+            return textX + textW + pad;
         }
 
         static void Hide(Transform item)

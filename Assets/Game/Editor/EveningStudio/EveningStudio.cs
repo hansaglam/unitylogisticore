@@ -23,11 +23,18 @@ namespace LogistiCore.EditorTools
         const int MaxLamps = 14;
         const int MaxPlants = 40;
         const int MaxPosts = 6;
+        const int MaxThings = 24;
 
         public enum Scene
         {
             /// <summary>The Black Sea coast road.</summary>
             Land,
+
+            /// <summary>The Aegean coast road: white houses, a windmill, olives.</summary>
+            Aegean,
+
+            /// <summary>The road over the Anatolian steppe: fairy chimneys, balloons, Erciyes.</summary>
+            Anatolia,
 
             /// <summary>The truck alone on an evening yard: the reference picture.</summary>
             Stand,
@@ -72,6 +79,23 @@ namespace LogistiCore.EditorTools
             public float Second;
         }
 
+        public enum ThingKind
+        {
+            House = 0,
+            Windmill = 1,
+            Boat = 2,
+            Chimney = 3,
+            Balloon = 4
+        }
+
+        /// <summary>Something built or flying: a house's half width, height, half depth; a chimney's radius, height, seed; a balloon's radius and colours.</summary>
+        public struct Thing
+        {
+            public ThingKind Kind;
+            public Vector4 At;
+            public Vector3 Size;
+        }
+
         public sealed class Shot
         {
             public Scene Scene;
@@ -109,6 +133,10 @@ namespace LogistiCore.EditorTools
             public readonly List<Vector4> Posts = new List<Vector4>();
             public readonly List<Lamp> Lamps = new List<Lamp>();
             public readonly List<Plant> Plants = new List<Plant>();
+            public readonly List<Thing> Things = new List<Thing>();
+
+            /// <summary>Left and right change places in the finished picture.</summary>
+            public bool Mirror;
             public Color PetalA = Color.white;
             public Color PetalB = Color.white;
 
@@ -227,7 +255,7 @@ namespace LogistiCore.EditorTools
             var half = shot.Parallel ? shot.View : Mathf.Tan(shot.View * 0.5f * Mathf.Deg2Rad);
             shader.SetInts("_Size", w, h, 0, 0);
             shader.SetVector("_CamPos", shot.Eye);
-            shader.SetVector("_CamRight", new Vector4(right.x, right.y, right.z, half * shot.Width / shot.Height));
+            shader.SetVector("_CamRight", new Vector4(right.x, right.y, right.z, (shot.Mirror ? -half : half) * shot.Width / shot.Height));
             shader.SetVector("_CamUp", new Vector4(up.x, up.y, up.z, half));
             shader.SetVector("_CamAhead", new Vector4(ahead.x, ahead.y, ahead.z, shot.Parallel ? 1f : 0f));
             shader.SetVector("_Lens", new Vector4(shot.Aperture, shot.Focus, 0f, 0f));
@@ -279,6 +307,20 @@ namespace LogistiCore.EditorTools
                 plantSize[i] = new Vector4(plant.Height, plant.Radius, plant.Seed, plant.Petals);
                 plantTone[i] = new Vector4(plant.Tone.r, plant.Tone.g, plant.Tone.b, plant.Second);
             }
+
+            var thingAt = new Vector4[MaxThings];
+            var thingSize = new Vector4[MaxThings];
+            var things = Mathf.Min(shot.Things.Count, MaxThings);
+            for (var i = 0; i < things; i++)
+            {
+                var thing = shot.Things[i];
+                thingAt[i] = thing.At;
+                thingSize[i] = new Vector4(thing.Size.x, thing.Size.y, thing.Size.z, (float)thing.Kind);
+            }
+
+            shader.SetInt("_Things", things);
+            shader.SetVectorArray("_ThingAt", thingAt);
+            shader.SetVectorArray("_ThingSize", thingSize);
 
             shader.SetInt("_Plants", plants);
             shader.SetVectorArray("_PlantAt", plantAt);

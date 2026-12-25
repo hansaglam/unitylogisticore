@@ -603,7 +603,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301406
-    m_Localized: "Firmenpunkte"
+    m_Localized: Firmenpunkte
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301407
@@ -615,7 +615,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301409
-    m_Localized: "Nettoertrag"
+    m_Localized: Nettoertrag
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301410
@@ -623,43 +623,44 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301411
-    m_Localized: "Kraftstoff"
+    m_Localized: Kraftstoff
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301412
-    m_Localized: "Fahrer"
+    m_Localized: Fahrer
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301413
-    m_Localized: "Wartung"
+    m_Localized: Wartung
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301414
-    m_Localized: "Maut"
+    m_Localized: Maut
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301415
-    m_Localized: "Diese Anlage ist noch nicht bereit."
+    m_Localized: Diese Anlage ist noch nicht bereit.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301416
-    m_Localized: "Diese Anlage ist noch gesperrt."
+    m_Localized: Diese Anlage ist noch gesperrt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301417
-    m_Localized: "Du hast das Anlagenlimit erreicht."
+    m_Localized: Du hast das Anlagenlimit erreicht.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301418
-    m_Localized: "Hier kann nicht gebaut werden."
+    m_Localized: Hier kann nicht gebaut werden.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301419
-    m_Localized: "Dieser Platz ist schon belegt."
+    m_Localized: Dieser Platz ist schon belegt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301420
-    m_Localized: "Ein Bau l\xE4uft gerade. Du kannst einen neuen starten, sobald er fertig ist (Restzeit: {0})"
+    m_Localized: "Ein Bau l\xE4uft gerade. Du kannst einen neuen starten, sobald
+      er fertig ist (Restzeit: {0})"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301421
@@ -671,15 +672,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301423
-    m_Localized: "Der Bau ist noch nicht fertig."
+    m_Localized: Der Bau ist noch nicht fertig.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301424
-    m_Localized: "Offline-Einnahmen sind noch nicht bereit."
+    m_Localized: Offline-Einnahmen sind noch nicht bereit.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301425
-    m_Localized: "Offline-Einnahmen haben sich ge\xE4ndert. Aktualisiere und versuche es erneut."
+    m_Localized: "Offline-Einnahmen haben sich ge\xE4ndert. Aktualisiere und versuche
+      es erneut."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301426
@@ -687,11 +689,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301427
-    m_Localized: "Bauen"
+    m_Localized: Bauen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301428
-    m_Localized: "Bauen"
+    m_Localized: Bauen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301429
@@ -699,19 +701,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301432
-    m_Localized: "Dauer {0}"
+    m_Localized: Dauer {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301433
-    m_Localized: "+{0} Rampe"
+    m_Localized: +{0} Rampe
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301434
-    m_Localized: "Ladungen pro Stunde +{0}"
+    m_Localized: Ladungen pro Stunde +{0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301435
-    m_Localized: "+{0} Warteplatz"
+    m_Localized: +{0} Warteplatz
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301436
@@ -719,7 +721,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301437
-    m_Localized: "Lager +{0} Einheiten"
+    m_Localized: Lager +{0} Einheiten
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301438
@@ -727,31 +729,31 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301439
-    m_Localized: "Erfordert Stufe {0}"
+    m_Localized: Erfordert Stufe {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301440
-    m_Localized: "Limit erreicht"
+    m_Localized: Limit erreicht
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301441
-    m_Localized: "Noch keine Baudaten"
+    m_Localized: Noch keine Baudaten
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301443
-    m_Localized: "Platzieren"
+    m_Localized: Platzieren
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301444
-    m_Localized: "Abbrechen"
+    m_Localized: Abbrechen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301445
-    m_Localized: "Hier platzierbar"
+    m_Localized: Hier platzierbar
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301446
-    m_Localized: "Hier nicht platzierbar"
+    m_Localized: Hier nicht platzierbar
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301447
@@ -759,15 +761,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301448
-    m_Localized: "noch {0}"
+    m_Localized: noch {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301449
-    m_Localized: "Bau fertig"
+    m_Localized: Bau fertig
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301450
-    m_Localized: "Abholen"
+    m_Localized: Abholen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301451
@@ -775,11 +777,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301452
-    m_Localized: "Etwas ist schiefgelaufen. Versuche es erneut."
+    m_Localized: Etwas ist schiefgelaufen. Versuche es erneut.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301453
-    m_Localized: "Bau abbrechen?"
+    m_Localized: Bau abbrechen?
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301454
@@ -787,7 +789,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301455
-    m_Localized: "Erstattung: {0}"
+    m_Localized: 'Erstattung: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301456
@@ -799,11 +801,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301458
-    m_Localized: "Heute noch {0} Werbe-Erstattungen"
+    m_Localized: Heute noch {0} Werbe-Erstattungen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301459
-    m_Localized: "Weiterbauen"
+    m_Localized: Weiterbauen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301460
@@ -811,27 +813,28 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301461
-    m_Localized: "Du hast die heutigen Werbe-Erstattungen schon genutzt."
+    m_Localized: Du hast die heutigen Werbe-Erstattungen schon genutzt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301462
-    m_Localized: "Das Personal ist noch nicht bereit."
+    m_Localized: Das Personal ist noch nicht bereit.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301463
-    m_Localized: "Das Personal hat sich ge\xE4ndert. Aktualisiere und versuche es erneut."
+    m_Localized: "Das Personal hat sich ge\xE4ndert. Aktualisiere und versuche es
+      erneut."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301464
-    m_Localized: "Diese Rolle ist noch gesperrt."
+    m_Localized: Diese Rolle ist noch gesperrt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301465
-    m_Localized: "Du hast das Personallimit erreicht."
+    m_Localized: Du hast das Personallimit erreicht.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301466
-    m_Localized: "Dieser Mitarbeiter wurde nicht gefunden."
+    m_Localized: Dieser Mitarbeiter wurde nicht gefunden.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301467
@@ -847,15 +850,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301470
-    m_Localized: "Demowert"
+    m_Localized: Demowert
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301471
-    m_Localized: "Lagerbonus"
+    m_Localized: Lagerbonus
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301472
-    m_Localized: "Lagerbonus {0}"
+    m_Localized: Lagerbonus {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301473
@@ -887,43 +890,43 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301480
-    m_Localized: "{0} in Beladung"
+    m_Localized: '{0} in Beladung'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301481
-    m_Localized: "{0} beim Andocken"
+    m_Localized: '{0} beim Andocken'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301482
-    m_Localized: "{0} frei"
+    m_Localized: '{0} frei'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301483
-    m_Localized: "Aktiv"
+    m_Localized: Aktiv
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301484
-    m_Localized: "Unterwegs"
+    m_Localized: Unterwegs
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301485
-    m_Localized: "In Wartung"
+    m_Localized: In Wartung
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301486
-    m_Localized: "Frei"
+    m_Localized: Frei
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301487
-    m_Localized: "Fahrer"
+    m_Localized: Fahrer
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301488
-    m_Localized: "Kein Fahrer zugewiesen"
+    m_Localized: Kein Fahrer zugewiesen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301489
-    m_Localized: "Aktueller Einsatz"
+    m_Localized: Aktueller Einsatz
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301490
@@ -931,51 +934,51 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301491
-    m_Localized: "Wird in der Anlage beladen"
+    m_Localized: Wird in der Anlage beladen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301492
-    m_Localized: "In der Werkstatt"
+    m_Localized: In der Werkstatt
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301493
-    m_Localized: "Kein Einsatz"
+    m_Localized: Kein Einsatz
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301494
-    m_Localized: "Standort"
+    m_Localized: Standort
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301495
-    m_Localized: "Folgen"
+    m_Localized: Folgen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301496
-    m_Localized: "Fahrer zuweisen"
+    m_Localized: Fahrer zuweisen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301497
-    m_Localized: "Wartung"
+    m_Localized: Wartung
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301498
-    m_Localized: "Fahrerzuweisung und Wartung kommen mit dem Live-Spiel."
+    m_Localized: Fahrerzuweisung und Wartung kommen mit dem Live-Spiel.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301499
-    m_Localized: "Demo-Flotte: keine Live-Verbindung."
+    m_Localized: 'Demo-Flotte: keine Live-Verbindung.'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301500
-    m_Localized: "Personal"
+    m_Localized: Personal
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301501
-    m_Localized: "Personal"
+    m_Localized: Personal
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301502
-    m_Localized: "Angestellt {0} / {1}"
+    m_Localized: Angestellt {0} / {1}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301503
@@ -983,47 +986,47 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301504
-    m_Localized: "Dein Personal"
+    m_Localized: Dein Personal
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301505
-    m_Localized: "Noch kein Personal. Stelle die erste Kraft ein."
+    m_Localized: Noch kein Personal. Stelle die erste Kraft ein.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301506
-    m_Localized: "Einstellen"
+    m_Localized: Einstellen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301507
-    m_Localized: "Lagerarbeiter"
+    m_Localized: Lagerarbeiter
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301508
-    m_Localized: "Staplerfahrer"
+    m_Localized: Staplerfahrer
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301509
-    m_Localized: "Lagerleiter"
+    m_Localized: Lagerleiter
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301510
-    m_Localized: "{0} / {1} besetzt"
+    m_Localized: '{0} / {1} besetzt'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301511
-    m_Localized: "Stufe {0}"
+    m_Localized: Stufe {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301512
-    m_Localized: "Firmenstufe {0}"
+    m_Localized: Firmenstufe {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301513
-    m_Localized: "Einstellung {0}"
+    m_Localized: Einstellung {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301514
-    m_Localized: "{0} pro Stunde"
+    m_Localized: '{0} pro Stunde'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301515
@@ -1039,23 +1042,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301518
-    m_Localized: "Einstellen"
+    m_Localized: Einstellen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301519
-    m_Localized: "Entlassen"
+    m_Localized: Entlassen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301520
-    m_Localized: "Gesperrt"
+    m_Localized: Gesperrt
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301521
-    m_Localized: "Limit erreicht"
+    m_Localized: Limit erreicht
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301522
-    m_Localized: "Zu wenig LGC"
+    m_Localized: Zu wenig LGC
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301523
@@ -1063,7 +1066,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301524
-    m_Localized: "Einstellen und Entlassen kommen mit dem Live-Spiel."
+    m_Localized: Einstellen und Entlassen kommen mit dem Live-Spiel.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301525
@@ -1071,7 +1074,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301526
-    m_Localized: "Personal aktualisiert."
+    m_Localized: Personal aktualisiert.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301527
@@ -1079,15 +1082,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301610
-    m_Localized: "Live-Befehle sind aus (Testmodus)"
+    m_Localized: Live-Befehle sind aus (Testmodus)
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301611
-    m_Localized: "Firmenpunkte"
+    m_Localized: Firmenpunkte
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301612
-    m_Localized: "Diese Woche"
+    m_Localized: Diese Woche
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301613
@@ -1099,31 +1102,31 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301615
-    m_Localized: "Login-Belohnung"
+    m_Localized: Login-Belohnung
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301616
-    m_Localized: "Tag {0}"
+    m_Localized: Tag {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301617
-    m_Localized: "Heute"
+    m_Localized: Heute
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301618
-    m_Localized: "Serie: Tag {0} von {1}"
+    m_Localized: 'Serie: Tag {0} von {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301619
-    m_Localized: "Hol sie heute ab, um eine Serie zu starten"
+    m_Localized: Hol sie heute ab, um eine Serie zu starten
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301620
-    m_Localized: "{0} abholen"
+    m_Localized: '{0} abholen'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301621
-    m_Localized: "Heute abgeholt. Komm morgen wieder."
+    m_Localized: Heute abgeholt. Komm morgen wieder.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301622
@@ -1131,23 +1134,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301623
-    m_Localized: "Neuer Tag in {0}"
+    m_Localized: Neuer Tag in {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301624
-    m_Localized: "{0}/{1}"
+    m_Localized: '{0}/{1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301625
-    m_Localized: "+{0} EP"
+    m_Localized: +{0} EP
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301626
-    m_Localized: "Abholen"
+    m_Localized: Abholen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301627
-    m_Localized: "Abgeholt"
+    m_Localized: Abgeholt
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301628
@@ -1155,15 +1158,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301629
-    m_Localized: "Leicht"
+    m_Localized: Leicht
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301630
-    m_Localized: "Mittel"
+    m_Localized: Mittel
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301631
-    m_Localized: "Schwer"
+    m_Localized: Schwer
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301632
@@ -1175,7 +1178,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301634
-    m_Localized: "Liefere von oder nach {0}"
+    m_Localized: Liefere von oder nach {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301635
@@ -1183,7 +1186,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301636
-    m_Localized: "Stelle Personal ein"
+    m_Localized: Stelle Personal ein
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301637
@@ -1191,7 +1194,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301638
-    m_Localized: "Tagesaufgabe"
+    m_Localized: Tagesaufgabe
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301639
@@ -1211,7 +1214,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301643
-    m_Localized: "Belohnung abgeholt."
+    m_Localized: Belohnung abgeholt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301644
@@ -1219,59 +1222,60 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301645
-    m_Localized: "Diese Aufgabe ist noch nicht erledigt."
+    m_Localized: Diese Aufgabe ist noch nicht erledigt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301646
-    m_Localized: "Du hast diese Belohnung schon abgeholt."
+    m_Localized: Du hast diese Belohnung schon abgeholt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301647
-    m_Localized: "Ein neuer Tag hat begonnen. Aktualisiere und versuche es erneut."
+    m_Localized: Ein neuer Tag hat begonnen. Aktualisiere und versuche es erneut.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301648
-    m_Localized: "Du hast die heutige Login-Belohnung schon abgeholt."
+    m_Localized: Du hast die heutige Login-Belohnung schon abgeholt.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301649
-    m_Localized: "Die Abholung ist unbest\xE4tigt. Pr\xFCfe es, bevor du es erneut versuchst."
+    m_Localized: "Die Abholung ist unbest\xE4tigt. Pr\xFCfe es, bevor du es erneut
+      versuchst."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301650
-    m_Localized: "Belohnung"
+    m_Localized: Belohnung
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301651
-    m_Localized: "Tagesbelohnung"
+    m_Localized: Tagesbelohnung
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301652
-    m_Localized: "Aufgabe erledigt"
+    m_Localized: Aufgabe erledigt
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301653
-    m_Localized: "Bau abgeschlossen"
+    m_Localized: Bau abgeschlossen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301654
-    m_Localized: "Lieferung abgeschlossen"
+    m_Localized: Lieferung abgeschlossen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301655
-    m_Localized: "Tippen zum Fortfahren"
+    m_Localized: Tippen zum Fortfahren
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301656
-    m_Localized: "Demo: keine Live-Verbindung."
+    m_Localized: 'Demo: keine Live-Verbindung.'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301657
-    m_Localized: "Stufenaufstieg!"
+    m_Localized: Stufenaufstieg!
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301658
-    m_Localized: "Stufe {0}"
+    m_Localized: Stufe {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301659
@@ -1279,11 +1283,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301660
-    m_Localized: "Liefere weiter, um mehr freizuschalten."
+    m_Localized: Liefere weiter, um mehr freizuschalten.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301661
-    m_Localized: "{0} / {1}"
+    m_Localized: '{0} / {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301662
@@ -1291,63 +1295,68 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301663
-    m_Localized: "Weiter"
+    m_Localized: Weiter
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301664
-    m_Localized: "Los geht's"
+    m_Localized: Los geht's
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301665
-    m_Localized: "Weltkarte"
+    m_Localized: Weltkarte
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Dein Hauptsitz ist {0}. Auftr\xE4ge starten an deinem Hauptsitz und gehen in offene St\xE4dte. Mit jeder neuen Stadt werden deine Auftr\xE4ge vielf\xE4ltiger."
+    m_Localized: "Dein Hauptsitz ist {0}. Auftr\xE4ge starten an deinem Hauptsitz
+      und gehen in offene St\xE4dte. Mit jeder neuen Stadt werden deine Auftr\xE4ge
+      vielf\xE4ltiger."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
-    m_Localized: "Auftrag annehmen"
+    m_Localized: Auftrag annehmen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301668
-    m_Localized: "\xD6ffne Auftr\xE4ge, w\xE4hle eine Ladung, einen Lkw und einen Fahrer und nimm an."
+    m_Localized: "\xD6ffne Auftr\xE4ge, w\xE4hle eine Ladung, einen Lkw und einen
+      Fahrer und nimm an."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301669
-    m_Localized: "Anlage"
+    m_Localized: Anlage
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301670
-    m_Localized: "Deine Anlage startet mit {0} Rampen. Baue weitere Rampen (bis {1}) und einen K\xFChlraum."
+    m_Localized: "Deine Anlage startet mit {0} Rampen. Baue weitere Rampen (bis {1})
+      und einen K\xFChlraum."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301671
-    m_Localized: "Flotte"
+    m_Localized: Flotte
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301672
-    m_Localized: "Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte."
+    m_Localized: Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301673
-    m_Localized: "Firma und Tagesbelohnungen"
+    m_Localized: Firma und Tagesbelohnungen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301674
-    m_Localized: "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte."
+    m_Localized: Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere
+      deine Firmenpunkte.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309001
-    m_Localized: "Du bist zu schnell. Warte einen Moment und versuche es erneut."
+    m_Localized: Du bist zu schnell. Warte einen Moment und versuche es erneut.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309002
-    m_Localized: "Zu viele Anfragen. Versuche es gleich noch einmal."
+    m_Localized: Zu viele Anfragen. Versuche es gleich noch einmal.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309003
-    m_Localized: "Kennzeichen {0}"
+    m_Localized: Kennzeichen {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309004
@@ -1395,7 +1404,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309015
-    m_Localized: "Auftr\xE4ge aus dieser Stadt"
+    m_Localized: "Auftr\xE4ge von hier"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309016
@@ -1443,15 +1452,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309027
-    m_Localized: "Maut {0}"
+    m_Localized: Maut {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309028
-    m_Localized: "Netto {0}"
+    m_Localized: Netto {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309029
-    m_Localized: "{0} XP"
+    m_Localized: '{0} XP'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309030
@@ -1459,7 +1468,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309031
-    m_Localized: "Ereignisse auf dieser Route: {0}"
+    m_Localized: 'Ereignisse auf dieser Route: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309032
@@ -1503,7 +1512,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309042
-    m_Localized: "Ankunft {0}"
+    m_Localized: Ankunft {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309043
@@ -1515,11 +1524,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309045
-    m_Localized: "{0}: +{1}"
+    m_Localized: '{0}: +{1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309046
-    m_Localized: "Zuletzt passiert: {0}"
+    m_Localized: 'Zuletzt passiert: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309047
@@ -1551,11 +1560,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309054
-    m_Localized: "Routen ab {0}"
+    m_Localized: Routen ab {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309055
-    m_Localized: "Genutzte Routenwechsel: {0} / {1}"
+    m_Localized: 'Genutzte Routenwechsel: {0} / {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309056
@@ -1627,7 +1636,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309073
-    m_Localized: "{0} Routen"
+    m_Localized: '{0} Routen'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309074
@@ -1635,27 +1644,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309075
-    m_Localized: "Lagerbonus: {0} auf den Nettogewinn"
+    m_Localized: 'Lagerbonus: {0} auf den Nettogewinn'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309200
-    m_Localized: "Angebot endet in {0}"
+    m_Localized: Angebot endet in {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309201
-    m_Localized: "weniger als {0}"
+    m_Localized: weniger als {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309202
-    m_Localized: "Abgelaufen"
+    m_Localized: Abgelaufen
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309203
-    m_Localized: "Ankunft in {0}"
+    m_Localized: Ankunft in {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309204
-    m_Localized: "Kommt gleich an"
+    m_Localized: Kommt gleich an
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309205
@@ -1667,7 +1676,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309400
-    m_Localized: "{0} ({1})"
+    m_Localized: '{0} ({1})'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309401
@@ -1687,7 +1696,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318901
-    m_Localized: "St\u00FCckgut"
+    m_Localized: "St\xFCckgut"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318902
@@ -1703,15 +1712,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318905
-    m_Localized: "M\u00F6bel"
+    m_Localized: "M\xF6bel"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318906
-    m_Localized: "Tiefk\u00FChlkost"
+    m_Localized: "Tiefk\xFChlkost"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318907
-    m_Localized: "Frisches Obst und Gem\u00FCse"
+    m_Localized: "Frisches Obst und Gem\xFCse"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318908
@@ -1723,7 +1732,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067319410
-    m_Localized: "Angebot {0}"
+    m_Localized: Angebot {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067415101
@@ -1907,11 +1916,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000000
-    m_Localized: "Stufe {0}"
+    m_Localized: Stufe {0}
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000001
-    m_Localized: "{0} XP"
+    m_Localized: '{0} XP'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000002
@@ -1931,15 +1940,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage zieht hierher, die n\xE4chsten St\xE4dte \xF6ffnen kostenlos."
+    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage zieht hierher, die n\xE4chsten
+      St\xE4dte \xF6ffnen kostenlos."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000007
-    m_Localized: "Stadt suchen"
+    m_Localized: Stadt suchen
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000008
-    m_Localized: "Keine Stadt gefunden"
+    m_Localized: Keine Stadt gefunden
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000009
@@ -1947,15 +1957,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000010
-    m_Localized: "{0} als Hauptsitz"
+    m_Localized: '{0} als Hauptsitz'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000011
-    m_Localized: "{0} als Hauptsitz?"
+    m_Localized: '{0} als Hauptsitz?'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000012
-    m_Localized: "Diese Wahl ist endg\xFCltig. Deine Anlage, Rampen und Mitarbeiter ziehen nach {0}."
+    m_Localized: "Diese Wahl ist endg\xFCltig. Deine Anlage, Rampen und Mitarbeiter
+      ziehen nach {0}."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000013
@@ -1971,7 +1982,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000016
-    m_Localized: "Hauptsitz nicht gespeichert. Versuche es erneut."
+    m_Localized: Hauptsitz nicht gespeichert. Versuche es erneut.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000017
@@ -1979,7 +1990,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000018
-    m_Localized: "Dein Hauptsitz: {0}"
+    m_Localized: 'Dein Hauptsitz: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000019
@@ -1987,11 +1998,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000020
-    m_Localized: "Deine Anlage ist jetzt hier."
+    m_Localized: Deine Anlage ist jetzt hier.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000021
-    m_Localized: "Weiter"
+    m_Localized: Weiter
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000022
@@ -2007,19 +2018,20 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000025
-    m_Localized: "{0} freischalten?"
+    m_Localized: '{0} freischalten?'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000026
-    m_Localized: "{0} werden von deinem Guthaben bezahlt. Danach kannst du Auftr\xE4ge von und nach dieser Stadt nehmen."
+    m_Localized: "{0} werden von deinem Guthaben bezahlt. Danach kannst du Auftr\xE4ge
+      von und nach dieser Stadt nehmen."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000027
-    m_Localized: "Erste Lieferung hierher: +{0} Bonus."
+    m_Localized: 'Erste Lieferung hierher: +{0} Bonus.'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000028
-    m_Localized: "Freischalten"
+    m_Localized: Freischalten
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000029
@@ -2031,7 +2043,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000031
-    m_Localized: "{0} ist frei!"
+    m_Localized: '{0} ist frei!'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000032
@@ -2039,11 +2051,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000033
-    m_Localized: "Super"
+    m_Localized: Super
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000034
-    m_Localized: "Erreiche Stufe {0}, um diese Stadt freizuschalten."
+    m_Localized: Erreiche Stufe {0}, um diese Stadt freizuschalten.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000035
@@ -2051,7 +2063,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000036
-    m_Localized: "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."
+    m_Localized: Die Stadt wurde nicht freigeschaltet. Versuche es erneut.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000037
@@ -2059,15 +2071,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000038
-    m_Localized: "Ab Stufe {0} freischaltbar"
+    m_Localized: Ab Stufe {0} freischaltbar
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000039
-    m_Localized: "+{0} Bonus"
+    m_Localized: +{0} Bonus
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000040
-    m_Localized: "Kostenlos dazu: {0}, {1}"
+    m_Localized: 'Kostenlos dazu: {0}, {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000041
@@ -2075,27 +2087,28 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000042
-    m_Localized: "+{0} Bonus bei erster Lieferung"
+    m_Localized: +{0} Bonus bei erster Lieferung
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000043
-    m_Localized: "Gib deinem Unternehmen einen Namen"
+    m_Localized: Gib deinem Unternehmen einen Namen
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000044
-    m_Localized: "Er steht auf deiner Firmenkarte und l\xE4sst sich sp\xE4ter nicht \xE4ndern."
+    m_Localized: "Er steht auf deiner Firmenkarte und l\xE4sst sich sp\xE4ter nicht
+      \xE4ndern."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000045
-    m_Localized: "Firmenname"
+    m_Localized: Firmenname
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000046
-    m_Localized: "Stern Logistik"
+    m_Localized: Stern Logistik
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000047
-    m_Localized: "Weiter"
+    m_Localized: Weiter
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000048
@@ -2103,19 +2116,20 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000049
-    m_Localized: "Dein Unternehmen wird eingerichtet"
+    m_Localized: Dein Unternehmen wird eingerichtet
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000050
-    m_Localized: "Die Einrichtung ist nicht fertig geworden. Pr\xFCfe deine Verbindung und versuche es erneut."
+    m_Localized: "Die Einrichtung ist nicht fertig geworden. Pr\xFCfe deine Verbindung
+      und versuche es erneut."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000051
-    m_Localized: "Erneut versuchen"
+    m_Localized: Erneut versuchen
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000052
-    m_Localized: "Der Name braucht mindestens {0} Zeichen."
+    m_Localized: Der Name braucht mindestens {0} Zeichen.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000053
@@ -2123,11 +2137,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000054
-    m_Localized: "Nur Buchstaben, Ziffern und Leerzeichen."
+    m_Localized: Nur Buchstaben, Ziffern und Leerzeichen.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000055
-    m_Localized: "Dieser Name kann nicht verwendet werden."
+    m_Localized: Dieser Name kann nicht verwendet werden.
     m_Metadata:
       m_Items: []
   - m_Id: 16604330015494144
@@ -2151,15 +2165,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17268955971227648
-    m_Localized: "{0} \u00b7 Einfahrt in {1}"
+    m_Localized: "{0} \xB7 Einfahrt in {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976384
-    m_Localized: "Weiterfahren"
+    m_Localized: Weiterfahren
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976385
-    m_Localized: "Ankunft +{0}"
+    m_Localized: Ankunft +{0}
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976386
@@ -2167,143 +2181,143 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976387
-    m_Localized: "Kosten {0}"
+    m_Localized: Kosten {0}
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976388
-    m_Localized: "Keine Route umgeht es."
+    m_Localized: Keine Route umgeht es.
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976389
-    m_Localized: "Keine Routenwechsel mehr."
+    m_Localized: Keine Routenwechsel mehr.
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976390
-    m_Localized: "{2} sp\u00e4ter angekommen: {1} {0}"
+    m_Localized: "{2} sp\xE4ter angekommen: {1} {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976391
-    m_Localized: "{1} fr\u00fcher angekommen: freie Fahrt {0}"
+    m_Localized: "{1} fr\xFCher angekommen: freie Fahrt {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976392
-    m_Localized: "Kommt {2} sp\u00e4ter an: {1} {0}"
+    m_Localized: "Kommt {2} sp\xE4ter an: {1} {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976393
-    m_Localized: "Kommt {1} fr\u00fcher an: freie Fahrt {0}"
+    m_Localized: "Kommt {1} fr\xFCher an: freie Fahrt {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976394
-    m_Localized: "Schnee"
+    m_Localized: Schnee
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976395
-    m_Localized: "Baustelle"
+    m_Localized: Baustelle
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976396
-    m_Localized: "Unfall"
+    m_Localized: Unfall
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976397
-    m_Localized: "gesperrter Pass"
+    m_Localized: gesperrter Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976398
-    m_Localized: "Stra\u00dfenereignis"
+    m_Localized: "Stra\xDFenereignis"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976399
-    m_Localized: "auf {0}"
+    m_Localized: auf {0}
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976400
-    m_Localized: "unterwegs"
+    m_Localized: unterwegs
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976401
-    m_Localized: "am Bolu-Berg"
+    m_Localized: am Bolu-Berg
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976402
-    m_Localized: "am Ilgaz-Berg"
+    m_Localized: am Ilgaz-Berg
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976403
-    m_Localized: "am Alacabel-Pass"
+    m_Localized: am Alacabel-Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976404
-    m_Localized: "am Sertavul-Pass"
+    m_Localized: am Sertavul-Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976405
-    m_Localized: "an der Kilikischen Pforte"
+    m_Localized: an der Kilikischen Pforte
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976406
-    m_Localized: "am Sahara-Pass"
+    m_Localized: am Sahara-Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976407
-    m_Localized: "am Tahir-Pass"
+    m_Localized: am Tahir-Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976408
-    m_Localized: "am Zigana-Pass"
+    m_Localized: am Zigana-Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976409
-    m_Localized: "am Kop-Pass"
+    m_Localized: am Kop-Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976410
-    m_Localized: "am Sipik\u00f6r-Pass"
+    m_Localized: "am Sipik\xF6r-Pass"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976411
-    m_Localized: "am E\u011fribel-Pass"
+    m_Localized: "am E\u011Fribel-Pass"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976412
-    m_Localized: "am G\u00fczeldere-Pass"
+    m_Localized: "am G\xFCzeldere-Pass"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976413
-    m_Localized: "auf den Istanbuler Br\u00fccken"
+    m_Localized: "auf den Istanbuler Br\xFCcken"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911151996928
-    m_Localized: "Starte auf einer Route um ein Ereignis"
+    m_Localized: Starte auf einer Route um ein Ereignis
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385536
-    m_Localized: "Weiche unterwegs einem Ereignis aus"
+    m_Localized: Weiche unterwegs einem Ereignis aus
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385537
-    m_Localized: "Liefere im Winter \u00fcber einen Pass"
+    m_Localized: "Liefere im Winter \xFCber einen Pass"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385538
-    m_Localized: "L\u00f6se Probleme in der Anlage"
+    m_Localized: "L\xF6se Probleme in der Anlage"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385539
-    m_Localized: "Keine Antwort, daher keine Belohnung. Versuch es erneut."
+    m_Localized: Keine Antwort, daher keine Belohnung. Versuch es erneut.
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385540
-    m_Localized: "Das wartet nicht mehr."
+    m_Localized: Das wartet nicht mehr.
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385541
-    m_Localized: "Das ist schon gel\u00f6st."
+    m_Localized: "Das ist schon gel\xF6st."
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385542
-    m_Localized: "F\u00fcr heute ist in der Anlage alles erledigt."
+    m_Localized: "F\xFCr heute ist in der Anlage alles erledigt."
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385543
@@ -2602,6 +2616,103 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000057
     m_Localized: Typisch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000058
+    m_Localized: "\xC4g\xE4is-Linie"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000059
+    m_Localized: Schwarzmeer-Linie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000060
+    m_Localized: Anatolien-Linie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000061
+    m_Localized: Empfohlen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000062
+    m_Localized: "{0} St\xE4dte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000063
+    m_Localized: '{0} Stadt'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000064
+    m_Localized: '{0} Gold'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000065
+    m_Localized: "{0} Gold \xF6ffnen eine gesperrte Stadt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000066
+    m_Localized: Abzeichen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000067
+    m_Localized: Mit diesem Paket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000068
+    m_Localized: "Wird ge\xF6ffnet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000069
+    m_Localized: Schon offen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000070
+    m_Localized: "Mit Gold ge\xF6ffnet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000071
+    m_Localized: "{0} Gold zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000072
+    m_Localized: Gesamt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000073
+    m_Localized: "{0} neue St\xE4dte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000074
+    m_Localized: '{0} neue Stadt'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000075
+    m_Localized: Pakete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000076
+    m_Localized: Lkw und Fahrer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000077
+    m_Localized: "Diese Stadt \xF6ffnen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000078
+    m_Localized: "LGC ab Stufe {0} \xB7 Gold sofort"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000079
+    m_Localized: Im Paket {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864273674240
+    m_Localized: "Einmaliger Kauf \xB7 Auftr\xE4ge aus neuen St\xE4dten folgen nach
+      und nach"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864303034368
+    m_Localized: Gesperrt
     m_Metadata:
       m_Items: []
   references:

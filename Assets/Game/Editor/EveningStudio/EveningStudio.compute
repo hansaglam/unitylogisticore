@@ -3,6 +3,8 @@
 // lit windows and street lamps, with mist between. EveningPaint.compute then paints the picture over.
 #pragma use_dxc
 #pragma kernel Land SCENE_LAND=1
+#pragma kernel Aegean SCENE_LAND=1 PLACE=1
+#pragma kernel Anatolia SCENE_LAND=1 PLACE=2
 #pragma kernel Stand SCENE_STAND=1
 #pragma kernel Plant SCENE_PLANT=1
 
@@ -14,6 +16,11 @@
 #endif
 #ifndef SCENE_PLANT
 #define SCENE_PLANT 0
+#endif
+
+// Which land: 0 the Black Sea coast, 1 the Aegean coast, 2 the Anatolian steppe.
+#ifndef PLACE
+#define PLACE 0
 #endif
 
 #include "EveningShapes.hlsl"
@@ -54,6 +61,11 @@ int _Plants;
 float4 _PlantAt[MAX_PLANTS];    // x, y, z, kind (0 spruce, 1 broadleaf, 2 poplar, 3 shrub, 4 tuft)
 float4 _PlantSize[MAX_PLANTS];  // height, radius, seed, petals or detail
 float4 _PlantTone[MAX_PLANTS];  // leaf colour; w: how far petals lean to the second colour
+// What stands on the Aegean and Anatolian land (0 house, 1 windmill, 2 boat, 3 fairy chimney, 4 balloon).
+#define MAX_THINGS 24
+int _Things;
+float4 _ThingAt[MAX_THINGS];    // x, y, z, heading
+float4 _ThingSize[MAX_THINGS];  // half width / radius, height, half depth / seed; w: kind
 float4 _PetalA;
 float4 _PetalB;
 
@@ -74,6 +86,14 @@ float3 Dusk(float3 rd)
     float3 low = lerp(float3(0.20, 0.15, 0.31), float3(0.98, 0.35, 0.19), w) + near_ * float3(0.62, 0.26, 0.05);
     float3 mid = lerp(float3(0.11, 0.115, 0.27), float3(0.33, 0.150, 0.285), w) + near_ * float3(0.30, 0.10, 0.02);
     float3 high = lerp(float3(0.050, 0.075, 0.20), float3(0.085, 0.085, 0.23), w);
+#if PLACE == 1
+    low = lerp(float3(0.21, 0.18, 0.31), float3(1.02, 0.45, 0.21), w) + near_ * float3(0.62, 0.32, 0.07);
+    mid = lerp(float3(0.095, 0.135, 0.29), float3(0.34, 0.205, 0.285), w) + near_ * float3(0.30, 0.13, 0.03);
+    high = lerp(float3(0.036, 0.085, 0.21), float3(0.055, 0.105, 0.25), w);
+#elif PLACE == 2
+    low = lerp(float3(0.27, 0.16, 0.31), float3(1.00, 0.37, 0.23), w) + near_ * float3(0.60, 0.26, 0.06);
+    mid = lerp(float3(0.145, 0.120, 0.29), float3(0.40, 0.165, 0.275), w) + near_ * float3(0.30, 0.10, 0.02);
+#endif
     float3 c = lerp(low, mid, smoothstep(0.0, 0.17, e));
     c = lerp(c, high, smoothstep(0.12, 0.62, e));
     c = lerp(c, float3(0.030, 0.035, 0.050), smoothstep(0.0, -0.16, e));
@@ -120,13 +140,39 @@ void Mountains(float3 rd, inout float3 c)
     float az = atan2(rd.x, rd.z);
     float e = rd.y / max(length(rd.xz), 1e-4);
     float3 haze = Dusk(normalize(float3(rd.x, 0.02, rd.z)));
+#if PLACE == 2
+    // Erciyes: one great snowy cone standing alone; the last light still reaches its shoulder.
+    {
+        float d = az - _HouseB.w;
+        float cone = 0.150 * exp(-abs(d) * 4.6) + 0.010 * exp(-abs(d) * 40.0);
+        float top = cone + 0.016 * (Fbm2(float2(az * 22.0, 2.0), 5) - 0.45) - 0.012;
+        float inside = smoothstep(0.0, 0.0016, top - e);
+        float ribs = Fbm2(float2(d * 34.0 / (0.25 + 5.0 * max(0.16 - e, 0.0)), e * 14.0), 5);
+        float snow = smoothstep(0.052, 0.080, e + 0.075 * (ribs - 0.45));
+        float lit = saturate(0.42 + sign(_GlowDir.x) * (d * 9.0) + (ribs - 0.5) * 2.4);
+        float3 white_ = lerp(float3(0.17, 0.17, 0.36), float3(1.02, 0.50, 0.42), lit);
+        float3 stone = lerp(float3(0.075, 0.070, 0.165), float3(0.34, 0.165, 0.20), lit * 0.8);
+        float3 tone = lerp(stone, white_, snow) * _Ambient.x * 0.80;
+        tone = lerp(tone, haze * 0.72 + float3(0.02, 0.02, 0.05), smoothstep(0.075, 0.0, e) * 0.85);
+        c = lerp(c, tone, inside);
+    }
+#endif
     [loop] for (int i = 0; i < 5; i++)
     {
         float k = i / 4.0;
         // Farther ridges reach farther out over the sea.
         float shore = lerp(-0.66, -0.34, k);
         float rise = smoothstep(shore, shore + lerp(0.26, 0.30, k), az);
+#if PLACE == 1
+        // Islands on the open sea, then the low hills of the mainland.
+        float isle = smoothstep(0.17, 0.02, abs(az + lerp(0.50, 0.23, saturate(k * 2.0)))) * step(k, 0.55);
+        rise = max(isle * 0.62, smoothstep(-0.05 + 0.05 * k, 0.34, az));
+        float top = Ridge(az, lerp(0.040, 0.075, k), lerp(0.045, 0.085, k), lerp(9.0, 5.0, k), 5.1 + i * 7.3) * rise - 0.002;
+#elif PLACE == 2
+        float top = Ridge(az, lerp(0.034, 0.018, k), lerp(0.040, 0.030, k), lerp(7.0, 4.0, k), 1.7 + i * 5.3) - 0.004;
+#else
         float top = Ridge(az, lerp(0.075, 0.130, k), lerp(0.085, 0.15, k), lerp(9.0, 5.0, k), 3.7 + i * 9.1) * rise - 0.002;
+#endif
         float inside = smoothstep(0.0, 0.0016, top - e);
         float3 near_ = float3(0.020, 0.034, 0.048);
         float3 tone = lerp(haze * 0.30 + float3(0.030, 0.036, 0.125), near_ + haze * 0.12 + float3(0.010, 0.014, 0.050), k * 0.85);
@@ -207,12 +253,35 @@ float Bare(float2 xz, out float3 zone)
     hill *= smoothstep(-2.0, 58.0, inland);
     float near_ = Mound(xz, float2(27, 18), float2(15, 14), 1.5) + (Fbm2(xz * 0.10, 3) - 0.45) * 1.3;
     h += hill + near_ * smoothstep(6.0, 10.0, road.x) * smoothstep(60.0, 40.0, xz.y);
+#if PLACE == 0
     // A pad for the house.
     float pad = smoothstep(17.0, 5.5, length(xz - _HouseAt.xz) + (Noise2(xz * 0.22) - 0.5) * 4.0);
     h = lerp(h, _HouseAt.y, pad);
+#else
+#if PLACE == 1
+    // Low dry hills; the land behind the village stands a little higher.
+    hill = 9.0 * (1.0 - exp(-behind / 30.0)) * smoothstep(30.0, 44.0, xz.y + 0.5 * xz.x)
+        + Mound(warp, float2(70, 150), float2(58, 46), 13.0)
+        + Mound(warp, float2(10, 235), float2(46, 50), 12.0);
+    hill *= smoothstep(-2.0, 46.0, inland);
+    h = lerp(-8.5, 0.0, smoothstep(-3.5, 6.5, inland)) + hill + near_ * smoothstep(6.0, 10.0, road.x) * smoothstep(60.0, 40.0, xz.y);
+#else
+    // The steppe: long low swells to the horizon.
+    inland = 60.0;
+    hill = 7.0 * (Fbm2(xz * 0.013 + 3.0, 3) - 0.30) * smoothstep(24.0, 90.0, xz.y);
+    h = hill + (Fbm2(xz * 0.10, 3) - 0.45) * 0.9;
+#endif
+    // The slope the village or the chimneys stand on: a tilted, slightly uneven plane (EveningPictures.Slope).
+    float2 v = xz - _HouseAt.xz;
+    float pad = smoothstep(_HouseB.y, _HouseB.x, length(v) + (Noise2(xz * 0.16) - 0.5) * 6.0);
+    h = lerp(h, _HouseAt.y + _HouseB.z * dot(v, float2(sin(_HouseAt.w), cos(_HouseAt.w))) + (Noise2(xz * 0.35) - 0.5) * 0.7, pad);
+#endif
     float bed = smoothstep(5.0, 10.5, abs(road.x));
     h = lerp(-0.02, h, road.x < 0.0 && inland < 12.0 ? smoothstep(5.2, 7.2, abs(road.x)) : bed);
     zone = float3(saturate(hill / 3.0) * bed * (1.0 - pad), inland, road.x);
+#if PLACE == 2
+    zone.x = bed * (1.0 - pad);
+#endif
     return h;
 }
 
@@ -220,6 +289,14 @@ float Bare(float2 xz, out float3 zone)
 float2 Planted(float2 xz, float bare, float3 zone)
 {
     float patches = Fbm2(xz * 0.022 + 7.7, 3);
+#if PLACE == 1
+    // Maquis in patches, no fields.
+    return float2(0.0, zone.x * smoothstep(0.40, 0.50, patches + 0.10 * Noise2(xz * 0.15)));
+#elif PLACE == 2
+    // Wheat beside the road and in far patches; no forest.
+    float wheat = smoothstep(7.0, 8.2, abs(zone.z)) * smoothstep(0.30, 0.34, patches + step(xz.y, 60.0));
+    return float2(wheat * (1.0 - smoothstep(_HouseB.y + 4.0, _HouseB.y - 2.0, length(xz - _HouseAt.xz))), 0.0);
+#endif
     float tea = zone.x * smoothstep(30.0, 24.0, bare + patches * 14.0) * smoothstep(0.24, 0.29, patches) * smoothstep(190.0, 150.0, xz.y);
     float field = smoothstep(7.4, 8.4, zone.z) * smoothstep(64.0, 54.0, xz.y);
     tea = max(tea, field);
@@ -231,6 +308,12 @@ float2 Planted(float2 xz, float bare, float3 zone)
 // Rows of tea along the slope: a soft hedge on every step.
 float Tea(float2 xz, float bare, float zoneZ, out float crown)
 {
+#if PLACE == 2
+    // Wheat: a dense uneven top with the wind in it and tracks between the drills.
+    float drill = smoothstep(0.03, 0.11, abs(frac((zoneZ + Noise2(xz * 0.2) * 0.4) / 5.2) - 0.5));
+    crown = drill * (0.62 + 0.38 * Noise2(xz * 9.0));
+    return drill * (0.58 + 0.24 * Noise2(xz * 0.6) + 0.10 * Noise2(xz * 7.0) + 0.13 * Noise2(xz * 26.0));
+#endif
     float line_ = zoneZ > 0.0 && xz.y < 60.0
         ? (zoneZ + (Noise2(xz * 0.09) - 0.5) * 1.6) / 1.42
         : (bare + (Noise2(xz * 0.045) - 0.5) * 1.2) / 1.05;
@@ -242,6 +325,25 @@ float Tea(float2 xz, float bare, float zoneZ, out float crown)
 
 float Woods(float2 xz)
 {
+#if PLACE == 1
+    // Low round scrub.
+    float2 m = xz / 3.0;
+    float2 j = floor(m);
+    float high_ = 0.0;
+    [loop] for (int v = -1; v <= 1; v++)
+    [loop] for (int u = -1; u <= 1; u++)
+    {
+        float2 c = j + float2(u, v);
+        if (Hash2(c + 3.0) < 0.35)
+            continue;
+        float2 at = c + 0.5 + (float2(Hash2(c), Hash2(c + 71.0)) - 0.5) * 0.8;
+        float wide = 0.9 + 1.0 * Hash2(c + 13.0);
+        float d = length(m - at) * 3.0 / wide;
+        high_ = max(high_, 1.15 * wide * sqrt(saturate(1.0 - d * d)));
+    }
+
+    return high_ + step(0.05, high_) * ((Noise2(xz * 3.1) - 0.5) * 0.7 + (Noise2(xz * 8.0) - 0.5) * 0.3);
+#endif
     float2 q = xz / 4.6;
     float2 i = floor(q);
     float best = 0.0;
@@ -278,7 +380,12 @@ float Ground(float2 xz, out float3 zone, out float2 planted, out float crown, fl
     float rock = smoothstep(9.0, 1.0, zone.y) * smoothstep(5.6, 7.0, -zone.z);
     h += rock * (Noise2(xz * 0.9) * 1.7 + Noise2(xz * 2.6) * 0.6 - 0.8);
     float verge = smoothstep(5.0, 6.2, abs(zone.z)) * (1.0 - planted.x);
+#if PLACE == 0
     h += verge * detail * (Noise2(xz * 5.0) * 0.10 + Noise2(xz * 12.0) * 0.05);
+#else
+    // Dry grass: finer and lower.
+    h += verge * detail * (Noise2(xz * 2.2) * 0.07 + Noise2(xz * 21.0) * 0.035);
+#endif
     return h;
 }
 #endif
@@ -288,7 +395,7 @@ float2 PlantOf(int i, float3 p)
     float3 q = p - _PlantAt[i].xyz;
     int kind = (int)_PlantAt[i].w;
     float4 s = _PlantSize[i];
-#if SCENE_LAND
+#if SCENE_LAND && PLACE == 0
     // Only the kinds the land uses.
     return kind == 0 ? Spruce(q, s.x, s.y, s.z, 1) : Broadleaf(q, s.x, s.y, s.z);
 #else
@@ -305,6 +412,28 @@ float2 PlantOf(int i, float3 p)
 }
 
 static int _plant;
+static int _thing;
+
+#if SCENE_LAND && PLACE > 0
+float2 ThingOf(int i, float3 p)
+{
+    float3 q = p - _ThingAt[i].xyz;
+    q.xz = Rot(q.xz, _ThingAt[i].w);
+    float4 s = _ThingSize[i];
+    int kind = (int)s.w;
+#if PLACE == 1
+    [branch] if (kind == 0)
+        return WhiteHouse(q, s.xyz);
+    [branch] if (kind == 1)
+        return Windmill(q);
+    return Boat(q);
+#else
+    [branch] if (kind == 3)
+        return Chimney(q, s.x, s.y, s.z);
+    return Balloon(q, s.x);
+#endif
+}
+#endif
 
 float2 Map(float3 p)
 {
@@ -341,18 +470,28 @@ float2 Map(float3 p)
         }
     }
 
+#if PLACE != 2
     r = Nearer(r, float2(p.y - SEA_LEVEL, M_SEA));
+#endif
 
     float3 t = p - _TruckAt.xyz;
     t.xz = Rot(t.xz, _TruckAt.w);
     r = Nearer(r, Truck(t));
 
+#if PLACE > 0
+    [loop] for (int n = 0; n < _Things; n++)
+    {
+        float2 q = ThingOf(n, p);
+        if (q.x < r.x) { r = q; _thing = n; }
+    }
+#else
     float3 h1 = p - _HouseAt.xyz;
     h1.xz = Rot(h1.xz, _HouseAt.w);
     r = Nearer(r, House(h1));
     float3 h2 = p - _HouseB.xyz;
     h2.xz = Rot(h2.xz, _HouseB.w);
     r = Nearer(r, House(h2));
+#endif
 
     [loop] for (int k = 0; k < _Posts; k++)
     {
@@ -471,6 +610,14 @@ Surface SurfaceAt(float3 p, float3 n, int id)
         float3 grass = lerp(float3(0.034, 0.068, 0.030), float3(0.092, 0.125, 0.042), broad) * (0.75 + 0.5 * fine);
         float3 soil = float3(0.060, 0.045, 0.034) * (0.6 + 0.8 * fine);
         float3 rock = float3(0.085, 0.080, 0.082) * (0.45 + 1.1 * Fbm2(p.xz * 1.3, 4));
+#if PLACE == 1
+        grass = lerp(float3(0.105, 0.105, 0.045), float3(0.255, 0.195, 0.095), smoothstep(0.30, 0.62, broad)) * (0.72 + 0.55 * fine);
+        rock = float3(0.150, 0.130, 0.112) * (0.45 + 1.1 * Fbm2(p.xz * 1.3, 4));
+#elif PLACE == 2
+        grass = lerp(float3(0.120, 0.095, 0.048), float3(0.270, 0.195, 0.095), smoothstep(0.28, 0.60, broad)) * (0.72 + 0.55 * fine);
+        // Pale tuff where the chimneys stand.
+        grass = lerp(grass, float3(0.300, 0.225, 0.165) * (0.7 + 0.5 * fine), smoothstep(_HouseB.y + 6.0, _HouseB.x, length(p.xz - _HouseAt.xz)));
+#endif
         s.albedo = lerp(grass, rock, smoothstep(0.78, 0.60, n.y) * smoothstep(14.0, 4.0, zone.y) * step(zone.z, -5.0));
         if (planted.x > 0.02)
         {
@@ -478,6 +625,10 @@ Surface SurfaceAt(float3 p, float3 n, int id)
             leaf *= 0.7 + 0.6 * Noise2(p.xz * 11.0);
             s.albedo = lerp(s.albedo, lerp(soil * 1.1, leaf, smoothstep(0.10, 0.60, crown)), saturate(planted.x * 1.4));
             s.leaf = 0.5 * crown;
+#if PLACE == 2
+            float ear = 0.62 + 0.45 * Noise2(p.xz * float2(24.0, 33.0)) + 0.30 * Noise2(p.xz * 3.1);
+            s.albedo = lerp(s.albedo, lerp(float3(0.170, 0.115, 0.046), float3(0.560, 0.415, 0.185), saturate(crown)) * ear * (0.75 + 0.5 * broad), saturate(planted.x * 1.4));
+#endif
         }
 
         if (planted.y > 0.25)
@@ -485,10 +636,14 @@ Surface SurfaceAt(float3 p, float3 n, int id)
             float tone = Hash2(floor(p.xz / 4.6));
             s.albedo = lerp(float3(0.018, 0.048, 0.030), float3(0.058, 0.090, 0.036), tone) * (0.55 + 0.9 * Noise2(p.xz * 2.2));
             s.leaf = 0.45;
+#if PLACE == 1
+            s.albedo = lerp(float3(0.045, 0.062, 0.028), float3(0.105, 0.115, 0.055), Hash2(floor(p.xz / 3.0))) * (0.55 + 0.9 * Noise2(p.xz * 3.2));
+            s.albedo = lerp(grass, s.albedo, smoothstep(0.05, 0.35, h - Bare(p.xz, zone)));
+#endif
         }
 
         // Lights of the villages along the far shore.
-        if (p.z > 95.0 && zone.y > 1.0 && zone.y < 30.0 && h < 6.0 && n.y > 0.6)
+        if (PLACE != 2 && p.z > 95.0 && zone.y > 1.0 && zone.y < 30.0 && h < 6.0 && n.y > 0.6)
         {
             float2 q = p.xz / 3.4;
             float2 cell = floor(q);
@@ -554,7 +709,61 @@ Surface SurfaceAt(float3 p, float3 n, int id)
         s.albedo = 0.05;
         s.rough = 0.1;
         s.emit = lerp(float3(1.7, 0.78, 0.24), float3(3.6, 1.95, 0.72), room) * (0.75 + 0.5 * Noise3(p * 2.0));
+#if PLACE == 1
+        // Not everyone is home yet.
+        if (_ThingSize[_thing].w < 0.5 && Hash3(floor(p * 0.55) + _thing * 7.0) < 0.36)
+            s.emit = float3(0.05, 0.06, 0.09);
+#endif
     }
+#if PLACE == 1
+    else if (id == M_PLASTER)
+    {
+        float wash = Fbm3(p * float3(0.9, 0.5, 0.9), 4);
+        s.albedo = float3(0.66, 0.635, 0.60) * (0.72 + 0.42 * wash) * (0.93 + 0.14 * Noise3(p * 9.0));
+        float run = Noise3(float3(p.x * 3.0, p.y * 0.35, p.z * 3.0));
+        s.albedo *= lerp(1.0, 0.80, smoothstep(0.60, 0.9, run));
+        s.rough = 0.9;
+    }
+    else if (id == M_SHUTTER) { s.albedo = float3(0.030, 0.115, 0.235) * (0.7 + 0.6 * Noise3(p * float3(5, 22, 5))); s.rough = 0.6; }
+    else if (id == M_THATCH)
+    {
+        s.albedo = lerp(float3(0.120, 0.055, 0.036), float3(0.215, 0.105, 0.060), Noise3(p * float3(7.0, 2.0, 7.0)));
+        s.rough = 0.9;
+    }
+    else if (id == M_SAIL) { s.albedo = float3(0.62, 0.55, 0.47) * (0.75 + 0.4 * Noise3(p * 2.2)); s.rough = 0.9; s.leaf = 0.6; }
+    else if (id == M_HULL) { s.albedo = p.y > SEA_LEVEL + 0.75 ? float3(0.42, 0.38, 0.34) : float3(0.022, 0.045, 0.085); s.rough = 0.5; }
+#elif PLACE == 2
+    else if (id == M_TUFF)
+    {
+        float bed_ = Noise2(float2(p.y * 1.9 + 0.8 * Noise3(p * 0.7), 3.0));
+        s.albedo = lerp(float3(0.330, 0.225, 0.155), float3(0.520, 0.405, 0.300), bed_) * (0.62 + 0.62 * Fbm3(p * float3(2.2, 0.8, 2.2), 4));
+        s.rough = 0.95;
+    }
+    else if (id == M_CAP) { s.albedo = float3(0.115, 0.078, 0.066) * (0.5 + 1.0 * Fbm3(p * 1.7, 4)); s.rough = 0.95; }
+    else if (id == M_BASKET) { s.albedo = float3(0.130, 0.070, 0.036); }
+    else if (id == M_BALLOON)
+    {
+        float3 q = p - _ThingAt[_thing].xyz;
+        float radius = _ThingSize[_thing].x;
+        float a = (atan2(q.z, q.x) + _ThingAt[_thing].w) / (2.0 * PI) * 16.0;
+        float gore = frac(a);
+        float even = step(0.5, frac(floor(a) * 0.5 + 0.01));
+        int kind = (int)(_ThingSize[_thing].z + 0.5);
+        float3 one = kind == 0 ? float3(0.36, 0.060, 0.040) : kind == 1 ? float3(0.030, 0.085, 0.190) : float3(0.330, 0.150, 0.045);
+        float3 two = kind == 1 ? float3(0.045, 0.300, 0.400) : float3(0.520, 0.430, 0.310);
+        float3 cloth = even > 0.5 ? one : two;
+        float level = q.y / radius;
+        // A band round its waist.
+        cloth = abs(level - 0.02) < 0.11 ? lerp(one, two, 1.0 - even) * 0.55 + two * 0.35 : cloth;
+        cloth *= 0.82 + 0.30 * Noise3(p * 0.9);
+        s.albedo = cloth;
+        s.rough = 0.7;
+        s.leaf = 0.35;
+        // The burner lights it from within, strongest low down; seams stay darker.
+        float seam = 0.72 + 0.28 * smoothstep(0.0, 0.14, min(gore, 1.0 - gore));
+        s.emit = cloth * float3(1.55, 0.95, 0.50) * seam * (0.35 + 2.3 * smoothstep(0.65, -1.25, level));
+    }
+#endif
     else if (id == M_RAIL) { s.albedo = float3(0.16, 0.165, 0.175) * Stroke(p, 2.0); s.f0 = 0.22; s.rough = 0.45; }
     else if (id == M_POLE) { s.albedo = 0.045; s.f0 = 0.10; s.rough = 0.5; }
     else if (id == M_LAMP) { s.albedo = 0.5; s.emit = float3(22.0, 12.5, 5.0); }
@@ -660,6 +869,11 @@ float Mist(float3 p)
     float away = smoothstep(22.0, 120.0, p.z);
     // Thin haze everywhere, banks of mist in the valleys behind the road.
     float d = 0.0003 + 0.0010 * low * away + 0.075 * away * smoothstep(0.46, 0.66, n) * exp(-pow((p.y - 8.0) / 10.0, 2.0));
+#if PLACE == 1
+    d = 0.0003 + 0.0007 * low * away + 0.012 * away * smoothstep(0.46, 0.66, n) * exp(-pow((p.y - 6.0) / 8.0, 2.0));
+#elif PLACE == 2
+    d = 0.0003 + 0.0005 * away + 0.030 * away * smoothstep(0.42, 0.66, n) * exp(-pow((p.y - 1.0) / 5.0, 2.0));
+#else
     // Smoke from the house's chimney.
     float3 s = p - float3(_HouseAt.x + 0.6, _HouseAt.y + 8.2, _HouseAt.z);
     if (s.y > 0.0 && s.y < 16.0)
@@ -668,6 +882,7 @@ float Mist(float3 p)
         float w = 0.28 + 0.13 * s.y;
         d += 0.55 * exp(-dot(s.xz - c, s.xz - c) / (w * w)) * exp(-s.y * 0.20) * smoothstep(0.25, 0.75, Noise3(p * 1.4 - float3(0, s.y * 0.4, 0)));
     }
+#endif
 
     return d;
 }
@@ -754,8 +969,10 @@ float3 Trace(float3 ro, float3 rd, out float cover)
         int id = (int)hit.y;
         Map(p);
         int plant = _plant;
+        int thing = _thing;
         float3 n = NormalAt(p, 0.0012 * (1.0 + hit.x * (bounce == 0 ? 0.20 : 0.6)));
         _plant = plant;
+        _thing = thing;
         if (dot(n, rd) > 0.0)
             n = normalize(n - rd * dot(n, rd) * 1.01);
         Surface s = SurfaceAt(p, n, id);
@@ -875,6 +1092,7 @@ void Shoot(uint3 id)
         return;
     _seed = Pcg(at.x + Pcg(at.y + Pcg(_Frame + 7919u)));
     _plant = 0;
+    _thing = 0;
     // A soft tent over the pixel and its neighbours.
     float2 u = Rand2() * 2.0;
     float2 off = float2(u.x < 1.0 ? sqrt(u.x) - 1.0 : 1.0 - sqrt(2.0 - u.x), u.y < 1.0 ? sqrt(u.y) - 1.0 : 1.0 - sqrt(2.0 - u.y));
@@ -904,6 +1122,12 @@ void Shoot(uint3 id)
 
 [numthreads(8, 8, 1)]
 void Land(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void Aegean(uint3 id : SV_DispatchThreadID) { Shoot(id); }
+
+[numthreads(8, 8, 1)]
+void Anatolia(uint3 id : SV_DispatchThreadID) { Shoot(id); }
 
 [numthreads(8, 8, 1)]
 void Stand(uint3 id : SV_DispatchThreadID) { Shoot(id); }

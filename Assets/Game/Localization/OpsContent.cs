@@ -689,6 +689,31 @@ namespace LogistiCore.Localization
         public const string ShopFindJob = "ops.shop.find_job";
         public const string ShopSeeFleet = "ops.shop.see_fleet";
 
+        // The Shop's packs and Gold (25 Dec design round; docs/design/satis-paketi-plani.md section 11, step 3).
+        public const string StorePackAegean = "ops.store.pack.aegean";
+        public const string StorePackBlackSea = "ops.store.pack.black_sea";
+        public const string StorePackAnatolia = "ops.store.pack.anatolia";
+        public const string StoreFeatured = "ops.store.featured";
+        public const string StoreCities = "ops.store.cities";
+        public const string StoreCityOne = "ops.store.city_one";
+        public const string StoreGoldAmount = "ops.store.gold_amount";
+        public const string StoreGoldUse = "ops.store.gold_use";
+        public const string StoreBadge = "ops.store.badge";
+        public const string StoreForYou = "ops.store.for_you";
+        public const string StoreOnce = "ops.store.once";
+        public const string StoreCityOpens = "ops.store.city.opens";
+        public const string StoreCityIsOpen = "ops.store.city.is_open";
+        public const string StoreCityByGold = "ops.store.city.by_gold";
+        public const string StoreGoldBack = "ops.store.gold_back";
+        public const string StoreTotal = "ops.store.total";
+        public const string StoreOpens = "ops.store.opens";
+        public const string StoreOpensOne = "ops.store.opens_one";
+        public const string StoreTabPacks = "ops.store.tab.packs";
+        public const string StoreTabFleet = "ops.store.tab.fleet";
+        public const string CityOpenTitle = "ops.city.open_title";
+        public const string CityLgcAtLevel = "ops.city.lgc_at_level";
+        public const string CityInPack = "ops.city.in_pack";
+
         // Ş9 (21 Dec): the headquarters screen, chosen once.
         public const string HqTitle = "ops.hq.title";
         public const string HqBody = "ops.hq.body";
@@ -709,6 +734,7 @@ namespace LogistiCore.Localization
         public const string HqContinue = "ops.hq.continue";
 
         // Ş10 (21 Dec): a locked city's panel row, its Unlock button and the unlock dialog.
+        public const string CityLockedPlain = "ops.city.locked_plain";
         public const string CityLocked = "ops.city.locked";
         public const string CityLockedEmpty = "ops.city.locked_empty";
         public const string CityUnlock = "ops.city.unlock";
@@ -1354,6 +1380,29 @@ namespace LogistiCore.Localization
             ShopBoughtDriver,
             ShopFindJob,
             ShopSeeFleet,
+            StorePackAegean,
+            StorePackBlackSea,
+            StorePackAnatolia,
+            StoreFeatured,
+            StoreCities,
+            StoreCityOne,
+            StoreGoldAmount,
+            StoreGoldUse,
+            StoreBadge,
+            StoreForYou,
+            StoreOnce,
+            StoreCityOpens,
+            StoreCityIsOpen,
+            StoreCityByGold,
+            StoreGoldBack,
+            StoreTotal,
+            StoreOpens,
+            StoreOpensOne,
+            StoreTabPacks,
+            StoreTabFleet,
+            CityOpenTitle,
+            CityLgcAtLevel,
+            CityInPack,
             HqTitle,
             HqBody,
             HqSearch,
@@ -1372,6 +1421,7 @@ namespace LogistiCore.Localization
             HqDoneBodyNone,
             HqContinue,
             CityLocked,
+            CityLockedPlain,
             CityLockedEmpty,
             CityUnlock,
             CityUnlockTitle,
@@ -1856,7 +1906,7 @@ namespace LogistiCore.Localization
             new Line(CityWarehouseNoShort, "No warehouse", "Deponuz yok", "Kein Lager"),
             new Line(CityWarehouseUnknown, "Warehouse status isn't loaded", "Depo durumu yüklenmedi", "Lagerstatus nicht geladen"),
             new Line(CityWarehouseHint, "Jobs leaving a city with your warehouse earn a bonus.", "Deponuzun olduğu şehirden çıkan işler bonus kazandırır.", "Aufträge ab einer Stadt mit deinem Lager bringen einen Bonus."),
-            new Line(CityOffers, "Jobs from this city", "Bu şehirden çıkan işler", "Aufträge aus dieser Stadt"),
+            new Line(CityOffers, "Jobs from this city", "Bu şehirden çıkan işler", "Aufträge von hier"),
             new Line(CityOffersEmpty, "No open jobs from this city right now.", "Şu an bu şehirden çıkan açık iş yok.", "Gerade gibt es keine offenen Aufträge aus dieser Stadt."),
             new Line(CityOffersUnavailable, "Jobs aren't loaded.", "İşler yüklenmedi.", "Aufträge sind nicht geladen."),
             new Line(CityOffersMore, "+{0} more in Contracts", "+{0} iş daha Sözleşmeler'de", "+{0} weitere unter Aufträge"),
@@ -2015,6 +2065,29 @@ namespace LogistiCore.Localization
             new Line(ShopBoughtDriver, "Your new driver is ready", "Yeni şoförün hazır", "Dein neuer Fahrer ist bereit"),
             new Line(ShopFindJob, "Find a job", "İş bul", "Auftrag finden"),
             new Line(ShopSeeFleet, "See in fleet", "Filoda gör", "In der Flotte zeigen"),
+            new Line(StorePackAegean, "Aegean Line", "Ege Hattı", "Ägäis-Linie"),
+            new Line(StorePackBlackSea, "Black Sea Line", "Karadeniz Hattı", "Schwarzmeer-Linie"),
+            new Line(StorePackAnatolia, "Anatolian Line", "Anadolu Hattı", "Anatolien-Linie"),
+            new Line(StoreFeatured, "Recommended", "Önerilen", "Empfohlen"),
+            new Line(StoreCities, "{0} cities", "{0} şehir", "{0} Städte"),
+            new Line(StoreCityOne, "{0} city", "{0} şehir", "{0} Stadt"),
+            new Line(StoreGoldAmount, "{0} Gold", "{0} Altın", "{0} Gold"),
+            new Line(StoreGoldUse, "{0} Gold opens any locked city", "{0} Altın bir kilitli şehri açar", "{0} Gold öffnen eine gesperrte Stadt"),
+            new Line(StoreBadge, "Badge", "Rozet", "Abzeichen"),
+            new Line(StoreOnce, "Bought once · jobs from the new cities come one by one", "Bir kez alınır · Yeni şehirlerin işleri sırayla gelir", "Einmaliger Kauf · Aufträge aus neuen Städten folgen nach und nach"),
+            new Line(StoreForYou, "With this pack", "Bu paketle", "Mit diesem Paket"),
+            new Line(StoreCityOpens, "Opens", "Açılacak", "Wird geöffnet"),
+            new Line(StoreCityIsOpen, "Already open", "Zaten açık", "Schon offen"),
+            new Line(StoreCityByGold, "Opened with Gold", "Altınla açılmış", "Mit Gold geöffnet"),
+            new Line(StoreGoldBack, "{0} Gold comes back", "{0} Altın geri gelir", "{0} Gold zurück"),
+            new Line(StoreTotal, "Total", "Toplam", "Gesamt"),
+            new Line(StoreOpens, "{0} cities open", "{0} şehir açılır", "{0} neue Städte"),
+            new Line(StoreOpensOne, "{0} city opens", "{0} şehir açılır", "{0} neue Stadt"),
+            new Line(StoreTabPacks, "Packs", "Paketler", "Pakete"),
+            new Line(StoreTabFleet, "Trucks and drivers", "Tır ve şoför", "Lkw und Fahrer"),
+            new Line(CityOpenTitle, "Open this city", "Bu şehri aç", "Diese Stadt öffnen"),
+            new Line(CityLgcAtLevel, "LGC from level {0} · Gold any time", "LGC {0}. seviyede · Altınla şimdi", "LGC ab Stufe {0} · Gold sofort"),
+            new Line(CityInPack, "Included in {0}", "Bu şehir {0} paketinde", "Im Paket {0}"),
             new Line(HqTitle, "Choose your headquarters", "Merkez şehrini seç", "Wähle deinen Hauptsitz"),
             new Line(HqBody, "Chosen once. Your facility moves here and the nearest cities open for free.", "Bir kez seçilir. Tesisin buraya taşınır, en yakın şehirler ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage zieht hierher, die nächsten Städte öffnen kostenlos."),
             new Line(HqSearch, "Search city", "Şehir ara", "Stadt suchen"),
@@ -2032,6 +2105,7 @@ namespace LogistiCore.Localization
             new Line(HqDoneBody, "{0} and {1} are now open for free.", "{0} ve {1} ücretsiz açıldı.", "{0} und {1} sind jetzt kostenlos geöffnet."),
             new Line(HqDoneBodyNone, "Your facility is here now.", "Tesisin artık burada.", "Deine Anlage ist jetzt hier."),
             new Line(HqContinue, "Continue", "Devam", "Weiter"),
+            new Line(CityLockedPlain, "Locked", "Kilitli", "Gesperrt"),
             new Line(CityLocked, "Locked · level {0}", "Kilitli · {0}. seviye", "Gesperrt · Stufe {0}"),
             new Line(CityLockedEmpty, "Unlock this city to take jobs here.", "Buradan iş almak için şehri aç.", "Schalte die Stadt frei, um hier Aufträge zu nehmen."),
             new Line(CityUnlock, "Unlock · {0}", "Aç · {0}", "Freischalten · {0}"),

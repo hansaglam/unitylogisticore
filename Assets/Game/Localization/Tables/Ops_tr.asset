@@ -635,7 +635,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301414
-    m_Localized: "Otoyol"
+    m_Localized: Otoyol
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301415
@@ -655,11 +655,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301419
-    m_Localized: "Bu alan zaten dolu."
+    m_Localized: Bu alan zaten dolu.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301420
-    m_Localized: "Bir in\u015Faat s\xFCr\xFCyor. Bitti\u011Finde yenisini ba\u015Flatabilirsin (kalan s\xFCre: {0})"
+    m_Localized: "Bir in\u015Faat s\xFCr\xFCyor. Bitti\u011Finde yenisini ba\u015Flatabilirsin
+      (kalan s\xFCre: {0})"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301421
@@ -679,7 +680,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301425
-    m_Localized: "\xC7evrimd\u0131\u015F\u0131 kazan\xE7 de\u011Fi\u015Fti. Yenileyip tekrar dene."
+    m_Localized: "\xC7evrimd\u0131\u015F\u0131 kazan\xE7 de\u011Fi\u015Fti. Yenileyip
+      tekrar dene."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301426
@@ -695,7 +697,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301429
-    m_Localized: "Ek rampa"
+    m_Localized: Ek rampa
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301432
@@ -703,7 +705,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301433
-    m_Localized: "+{0} rampa"
+    m_Localized: +{0} rampa
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301434
@@ -711,7 +713,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301435
-    m_Localized: "+{0} bekleme yeri"
+    m_Localized: +{0} bekleme yeri
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301436
@@ -719,7 +721,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301437
-    m_Localized: "Depolama +{0} birim"
+    m_Localized: Depolama +{0} birim
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301438
@@ -727,7 +729,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301439
-    m_Localized: "Seviye {0} gerekli"
+    m_Localized: Seviye {0} gerekli
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301440
@@ -767,7 +769,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301450
-    m_Localized: "Teslim al"
+    m_Localized: Teslim al
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301451
@@ -791,7 +793,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301456
-    m_Localized: "Reklam izle: {0} iade"
+    m_Localized: 'Reklam izle: {0} iade'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301457
@@ -851,11 +853,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301471
-    m_Localized: "Depo bonusu"
+    m_Localized: Depo bonusu
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301472
-    m_Localized: "Depo bonusu {0}"
+    m_Localized: Depo bonusu {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301473
@@ -899,11 +901,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301483
-    m_Localized: "Aktif"
+    m_Localized: Aktif
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301484
-    m_Localized: "Sevkiyatta"
+    m_Localized: Sevkiyatta
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301485
@@ -923,7 +925,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301489
-    m_Localized: "Mevcut operasyon"
+    m_Localized: Mevcut operasyon
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301490
@@ -935,19 +937,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301492
-    m_Localized: "Serviste"
+    m_Localized: Serviste
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301493
-    m_Localized: "Operasyon yok"
+    m_Localized: Operasyon yok
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301494
-    m_Localized: "Konum"
+    m_Localized: Konum
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301495
-    m_Localized: "Takip Et"
+    m_Localized: Takip Et
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301496
@@ -967,11 +969,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301500
-    m_Localized: "Personel"
+    m_Localized: Personel
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301501
-    m_Localized: "Personel"
+    m_Localized: Personel
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301502
@@ -983,11 +985,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301504
-    m_Localized: "Personelin"
+    m_Localized: Personelin
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301505
-    m_Localized: "Hen\xFCz personel yok. \u0130lk \xE7al\u0131\u015Fan\u0131n\u0131 i\u015Fe al."
+    m_Localized: "Hen\xFCz personel yok. \u0130lk \xE7al\u0131\u015Fan\u0131n\u0131
+      i\u015Fe al."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301506
@@ -1011,7 +1014,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301511
-    m_Localized: "Seviye {0}"
+    m_Localized: Seviye {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301512
@@ -1023,7 +1026,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301514
-    m_Localized: "Saatte {0}"
+    m_Localized: Saatte {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301515
@@ -1047,7 +1050,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301520
-    m_Localized: "Kilitli"
+    m_Localized: Kilitli
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301521
@@ -1055,7 +1058,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301522
-    m_Localized: "LGC yetersiz"
+    m_Localized: LGC yetersiz
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301523
@@ -1087,7 +1090,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301612
-    m_Localized: "Bu hafta"
+    m_Localized: Bu hafta
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301613
@@ -1119,7 +1122,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301620
-    m_Localized: "{0} al"
+    m_Localized: '{0} al'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301621
@@ -1135,15 +1138,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301624
-    m_Localized: "{0}/{1}"
+    m_Localized: '{0}/{1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301625
-    m_Localized: "+{0} XP"
+    m_Localized: +{0} XP
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301626
-    m_Localized: "Al"
+    m_Localized: Al
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301627
@@ -1155,19 +1158,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301629
-    m_Localized: "Kolay"
+    m_Localized: Kolay
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301630
-    m_Localized: "Orta"
+    m_Localized: Orta
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301631
-    m_Localized: "Zor"
+    m_Localized: Zor
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301632
-    m_Localized: "Teslimat yap"
+    m_Localized: Teslimat yap
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301633
@@ -1175,7 +1178,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301634
-    m_Localized: "{0} \xE7\u0131k\u0131\u015Fl\u0131 ya da var\u0131\u015Fl\u0131 teslimat yap"
+    m_Localized: "{0} \xE7\u0131k\u0131\u015Fl\u0131 ya da var\u0131\u015Fl\u0131
+      teslimat yap"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301635
@@ -1235,7 +1239,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301649
-    m_Localized: "\xD6d\xFCl alma do\u011Frulanmad\u0131. Tekrar denemeden \xF6nce kontrol et."
+    m_Localized: "\xD6d\xFCl alma do\u011Frulanmad\u0131. Tekrar denemeden \xF6nce
+      kontrol et."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301650
@@ -1271,7 +1276,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301658
-    m_Localized: "Seviye {0}"
+    m_Localized: Seviye {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301659
@@ -1283,7 +1288,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301661
-    m_Localized: "{0} / {1}"
+    m_Localized: '{0} / {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301662
@@ -1303,7 +1308,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "\u015Eirketinin merkezi {0}. S\xF6zle\u015Fmeler merkezinden \xE7\u0131kar ve a\xE7\u0131k \u015Fehirlere gider. Yeni \u015Fehir a\xE7t\u0131k\xE7a i\u015Flerin \xE7e\u015Fitlenir."
+    m_Localized: "\u015Eirketinin merkezi {0}. S\xF6zle\u015Fmeler merkezinden \xE7\u0131kar
+      ve a\xE7\u0131k \u015Fehirlere gider. Yeni \u015Fehir a\xE7t\u0131k\xE7a i\u015Flerin
+      \xE7e\u015Fitlenir."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
@@ -1316,15 +1323,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301669
-    m_Localized: "Tesis"
+    m_Localized: Tesis
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301670
-    m_Localized: "Tesisin {0} rampayla ba\u015Flar. Ek rampa (en fazla {1}) ve so\u011Fuk oda in\u015Fa et."
+    m_Localized: "Tesisin {0} rampayla ba\u015Flar. Ek rampa (en fazla {1}) ve so\u011Fuk
+      oda in\u015Fa et."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301671
-    m_Localized: "Filo"
+    m_Localized: Filo
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301672
@@ -1337,7 +1345,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301674
-    m_Localized: "G\xFCnl\xFCk \xF6d\xFCl\xFCn\xFC al, g\xFCnl\xFCk g\xF6revleri bitir ve \u015Eirket Puan\u0131n\u0131 b\xFCy\xFCt."
+    m_Localized: "G\xFCnl\xFCk \xF6d\xFCl\xFCn\xFC al, g\xFCnl\xFCk g\xF6revleri
+      bitir ve \u015Eirket Puan\u0131n\u0131 b\xFCy\xFCt."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309001
@@ -1349,7 +1358,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309003
-    m_Localized: "Plaka {0}"
+    m_Localized: Plaka {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309004
@@ -1393,7 +1402,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309014
-    m_Localized: "Deponuzun oldu\u011Fu \u015Fehirden \xE7\u0131kan i\u015Fler bonus kazand\u0131r\u0131r."
+    m_Localized: "Deponuzun oldu\u011Fu \u015Fehirden \xE7\u0131kan i\u015Fler bonus
+      kazand\u0131r\u0131r."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309015
@@ -1401,7 +1411,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309016
-    m_Localized: "\u015Eu an bu \u015Fehirden \xE7\u0131kan a\xE7\u0131k i\u015F yok."
+    m_Localized: "\u015Eu an bu \u015Fehirden \xE7\u0131kan a\xE7\u0131k i\u015F
+      yok."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309017
@@ -1449,11 +1460,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309028
-    m_Localized: "Net {0}"
+    m_Localized: Net {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309029
-    m_Localized: "{0} XP"
+    m_Localized: '{0} XP'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309030
@@ -1517,7 +1528,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309045
-    m_Localized: "{0}: +{1}"
+    m_Localized: '{0}: +{1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309046
@@ -1577,11 +1588,13 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309060
-    m_Localized: "Bu rota art\u0131k kullan\u0131lam\u0131yor. Ba\u015Fka bir rota se\xE7."
+    m_Localized: "Bu rota art\u0131k kullan\u0131lam\u0131yor. Ba\u015Fka bir rota
+      se\xE7."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309061
-    m_Localized: "Bu teslimat i\xE7in t\xFCm rota de\u011Fi\u015Ftirme haklar\u0131n\u0131 kulland\u0131n."
+    m_Localized: "Bu teslimat i\xE7in t\xFCm rota de\u011Fi\u015Ftirme haklar\u0131n\u0131
+      kulland\u0131n."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309062
@@ -1629,7 +1642,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309073
-    m_Localized: "{0} rota"
+    m_Localized: '{0} rota'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309074
@@ -1645,7 +1658,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309201
-    m_Localized: "{0}'dan az"
+    m_Localized: '{0}''dan az'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309202
@@ -1670,7 +1683,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309400
-    m_Localized: "{0} ({1})"
+    m_Localized: '{0} ({1})'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309401
@@ -1686,11 +1699,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067412001
-    m_Localized: Sözleşme kabul edildi.
+    m_Localized: "S\xF6zle\u015Fme kabul edildi."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318901
-    m_Localized: "Genel y\u00FCk"
+    m_Localized: "Genel y\xFCk"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318902
@@ -1698,7 +1711,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318903
-    m_Localized: "Makine par\u00E7as\u0131"
+    m_Localized: "Makine par\xE7as\u0131"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318904
@@ -1718,15 +1731,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318908
-    m_Localized: "S\u00FCt \u00FCr\u00FCnleri"
+    m_Localized: "S\xFCt \xFCr\xFCnleri"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067318909
-    m_Localized: "\u0130la\u00E7"
+    m_Localized: "\u0130la\xE7"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067319410
-    m_Localized: "Teklif {0}"
+    m_Localized: Teklif {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067415101
@@ -1910,11 +1923,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000000
-    m_Localized: "Seviye {0}"
+    m_Localized: Seviye {0}
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000001
-    m_Localized: "{0} XP"
+    m_Localized: '{0} XP'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000002
@@ -1934,7 +1947,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: "Bir kez se\xE7ilir. Tesisin buraya ta\u015F\u0131n\u0131r, en yak\u0131n \u015Fehirler \xFCcretsiz a\xE7\u0131l\u0131r."
+    m_Localized: "Bir kez se\xE7ilir. Tesisin buraya ta\u015F\u0131n\u0131r, en yak\u0131n
+      \u015Fehirler \xFCcretsiz a\xE7\u0131l\u0131r."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000007
@@ -1950,19 +1964,20 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000010
-    m_Localized: "{0} merkezim olsun"
+    m_Localized: '{0} merkezim olsun'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000011
-    m_Localized: "{0} merkezin olsun mu?"
+    m_Localized: '{0} merkezin olsun mu?'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000012
-    m_Localized: "Bu se\xE7im geri al\u0131namaz. Tesisin, rampalar\u0131n ve \xE7al\u0131\u015Fanlar\u0131n {0} \u015Fehrine ta\u015F\u0131n\u0131r."
+    m_Localized: "Bu se\xE7im geri al\u0131namaz. Tesisin, rampalar\u0131n ve \xE7al\u0131\u015Fanlar\u0131n
+      {0} \u015Fehrine ta\u015F\u0131n\u0131r."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000013
-    m_Localized: "Onayla"
+    m_Localized: Onayla
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000014
@@ -1974,15 +1989,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000016
-    m_Localized: "Merkez kaydedilemedi. Tekrar dene."
+    m_Localized: Merkez kaydedilemedi. Tekrar dene.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000017
-    m_Localized: "Oyun sunucusuna ba\u011Flan\u0131lamad\u0131. Daha sonra tekrar dene."
+    m_Localized: "Oyun sunucusuna ba\u011Flan\u0131lamad\u0131. Daha sonra tekrar
+      dene."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000018
-    m_Localized: "Merkezin: {0}"
+    m_Localized: 'Merkezin: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000019
@@ -1994,7 +2010,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000021
-    m_Localized: "Devam"
+    m_Localized: Devam
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000022
@@ -2014,7 +2030,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000026
-    m_Localized: "Bakiyenden {0} \xF6denir. Sonra bu \u015Fehirden ve bu \u015Fehre i\u015F alabilirsin."
+    m_Localized: "Bakiyenden {0} \xF6denir. Sonra bu \u015Fehirden ve bu \u015Fehre
+      i\u015F alabilirsin."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000027
@@ -2042,7 +2059,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000033
-    m_Localized: "Harika"
+    m_Localized: Harika
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000034
@@ -2058,7 +2075,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000037
-    m_Localized: "Yeni \u015Fehir bonusu: +{0} \xB7 yaln\u0131z bu \u015Fehre ilk sevkiyatta"
+    m_Localized: "Yeni \u015Fehir bonusu: +{0} \xB7 yaln\u0131z bu \u015Fehre ilk
+      sevkiyatta"
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000038
@@ -2066,7 +2084,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000039
-    m_Localized: "+{0} bonus"
+    m_Localized: +{0} bonus
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000040
@@ -2078,7 +2096,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000042
-    m_Localized: "+{0} ilk sevkiyat bonusu"
+    m_Localized: +{0} ilk sevkiyat bonusu
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000043
@@ -2098,7 +2116,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000047
-    m_Localized: "Devam"
+    m_Localized: Devam
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000048
@@ -2110,11 +2128,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000050
-    m_Localized: "Kurulum tamamlanamad\u0131. Ba\u011Flant\u0131n\u0131 kontrol edip tekrar dene."
+    m_Localized: "Kurulum tamamlanamad\u0131. Ba\u011Flant\u0131n\u0131 kontrol edip
+      tekrar dene."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000051
-    m_Localized: "Tekrar dene"
+    m_Localized: Tekrar dene
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000052
@@ -2122,7 +2141,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000053
-    m_Localized: "Ad en fazla {0} karakter olabilir."
+    m_Localized: Ad en fazla {0} karakter olabilir.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000054
@@ -2154,23 +2173,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17268955971227648
-    m_Localized: "{0} \u00b7 giri\u015fine {1}"
+    m_Localized: "{0} \xB7 giri\u015Fine {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976384
-    m_Localized: "Devam et"
+    m_Localized: Devam et
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976385
-    m_Localized: "Var\u0131\u015f +{0}"
+    m_Localized: "Var\u0131\u015F +{0}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976386
-    m_Localized: "Var\u0131\u015f \u2212{0}"
+    m_Localized: "Var\u0131\u015F \u2212{0}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976387
-    m_Localized: "Gider {0}"
+    m_Localized: Gider {0}
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976388
@@ -2178,39 +2197,39 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976389
-    m_Localized: "Rota de\u011fi\u015ftirme hakk\u0131 bitti."
+    m_Localized: "Rota de\u011Fi\u015Ftirme hakk\u0131 bitti."
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976390
-    m_Localized: "{0} {1} y\u00fcz\u00fcnden {2} ge\u00e7 vard\u0131"
+    m_Localized: "{0} {1} y\xFCz\xFCnden {2} ge\xE7 vard\u0131"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976391
-    m_Localized: "{0} bo\u015f yol sayesinde {1} erken vard\u0131"
+    m_Localized: "{0} bo\u015F yol sayesinde {1} erken vard\u0131"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976392
-    m_Localized: "{0} {1} y\u00fcz\u00fcnden {2} ge\u00e7 varacak"
+    m_Localized: "{0} {1} y\xFCz\xFCnden {2} ge\xE7 varacak"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976393
-    m_Localized: "{0} bo\u015f yol sayesinde {1} erken varacak"
+    m_Localized: "{0} bo\u015F yol sayesinde {1} erken varacak"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976394
-    m_Localized: "kar"
+    m_Localized: kar
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976395
-    m_Localized: "yol \u00e7al\u0131\u015fmas\u0131"
+    m_Localized: "yol \xE7al\u0131\u015Fmas\u0131"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976396
-    m_Localized: "kaza"
+    m_Localized: kaza
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976397
-    m_Localized: "kapal\u0131 ge\u00e7it"
+    m_Localized: "kapal\u0131 ge\xE7it"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976398
@@ -2222,91 +2241,91 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976400
-    m_Localized: "Yolda"
+    m_Localized: Yolda
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976401
-    m_Localized: "Bolu Da\u011f\u0131'nda"
+    m_Localized: "Bolu Da\u011F\u0131'nda"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976402
-    m_Localized: "Ilgaz Da\u011f\u0131'nda"
+    m_Localized: "Ilgaz Da\u011F\u0131'nda"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976403
-    m_Localized: "Alacabel Ge\u00e7idi'nde"
+    m_Localized: "Alacabel Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976404
-    m_Localized: "Sertavul Ge\u00e7idi'nde"
+    m_Localized: "Sertavul Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976405
-    m_Localized: "G\u00fclek Bo\u011faz\u0131'nda"
+    m_Localized: "G\xFClek Bo\u011Faz\u0131'nda"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976406
-    m_Localized: "Sahara Ge\u00e7idi'nde"
+    m_Localized: "Sahara Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976407
-    m_Localized: "Tahir Ge\u00e7idi'nde"
+    m_Localized: "Tahir Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976408
-    m_Localized: "Zigana Ge\u00e7idi'nde"
+    m_Localized: "Zigana Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976409
-    m_Localized: "Kop Ge\u00e7idi'nde"
+    m_Localized: "Kop Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976410
-    m_Localized: "Sipik\u00f6r Ge\u00e7idi'nde"
+    m_Localized: "Sipik\xF6r Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976411
-    m_Localized: "E\u011fribel Ge\u00e7idi'nde"
+    m_Localized: "E\u011Fribel Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976412
-    m_Localized: "G\u00fczeldere Ge\u00e7idi'nde"
+    m_Localized: "G\xFCzeldere Ge\xE7idi'nde"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976413
-    m_Localized: "\u0130stanbul k\u00f6pr\u00fclerinde"
+    m_Localized: "\u0130stanbul k\xF6pr\xFClerinde"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911151996928
-    m_Localized: "Olay\u0131 atlatan rotayla yola \u00e7\u0131k"
+    m_Localized: "Olay\u0131 atlatan rotayla yola \xE7\u0131k"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385536
-    m_Localized: "Rota de\u011fi\u015ftirip olaydan ka\u00e7"
+    m_Localized: "Rota de\u011Fi\u015Ftirip olaydan ka\xE7"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385537
-    m_Localized: "K\u0131\u015f\u0131n da\u011f ge\u00e7idinden teslimat yap"
+    m_Localized: "K\u0131\u015F\u0131n da\u011F ge\xE7idinden teslimat yap"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385538
-    m_Localized: "Tesiste sorun \u00e7\u00f6z"
+    m_Localized: "Tesiste sorun \xE7\xF6z"
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385539
-    m_Localized: "Yan\u0131t gelmedi, \u00f6d\u00fcl g\u00f6sterilmedi. Tekrar dene."
+    m_Localized: "Yan\u0131t gelmedi, \xF6d\xFCl g\xF6sterilmedi. Tekrar dene."
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385540
-    m_Localized: "Bu i\u015f art\u0131k beklemiyor."
+    m_Localized: "Bu i\u015F art\u0131k beklemiyor."
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385541
-    m_Localized: "Bu i\u015f zaten \u00e7\u00f6z\u00fcld\u00fc."
+    m_Localized: "Bu i\u015F zaten \xE7\xF6z\xFCld\xFC."
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385542
-    m_Localized: "Tesiste bug\u00fcnl\u00fck i\u015f bitti."
+    m_Localized: "Tesiste bug\xFCnl\xFCk i\u015F bitti."
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385543
@@ -2607,6 +2626,103 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000057
     m_Localized: "\xD6ne \xE7\u0131kan"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000058
+    m_Localized: "Ege Hatt\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000059
+    m_Localized: "Karadeniz Hatt\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000060
+    m_Localized: "Anadolu Hatt\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000061
+    m_Localized: "\xD6nerilen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000062
+    m_Localized: "{0} \u015Fehir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000063
+    m_Localized: "{0} \u015Fehir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000064
+    m_Localized: "{0} Alt\u0131n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000065
+    m_Localized: "{0} Alt\u0131n bir kilitli \u015Fehri a\xE7ar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000066
+    m_Localized: Rozet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000067
+    m_Localized: Bu paketle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000068
+    m_Localized: "A\xE7\u0131lacak"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000069
+    m_Localized: "Zaten a\xE7\u0131k"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000070
+    m_Localized: "Alt\u0131nla a\xE7\u0131lm\u0131\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000071
+    m_Localized: "{0} Alt\u0131n geri gelir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000072
+    m_Localized: Toplam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000073
+    m_Localized: "{0} \u015Fehir a\xE7\u0131l\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000074
+    m_Localized: "{0} \u015Fehir a\xE7\u0131l\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000075
+    m_Localized: Paketler
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000076
+    m_Localized: "T\u0131r ve \u015Fof\xF6r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000077
+    m_Localized: "Bu \u015Fehri a\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000078
+    m_Localized: "LGC {0}. seviyede \xB7 Alt\u0131nla \u015Fimdi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000079
+    m_Localized: "Bu \u015Fehir {0} paketinde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864273674240
+    m_Localized: "Bir kez al\u0131n\u0131r \xB7 Yeni \u015Fehirlerin i\u015Fleri
+      s\u0131rayla gelir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864303034368
+    m_Localized: Kilitli
     m_Metadata:
       m_Items: []
   references:

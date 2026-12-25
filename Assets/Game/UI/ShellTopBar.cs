@@ -289,11 +289,14 @@ namespace LogistiCore.UI
                 _regionSource.StringChanged += _regionHandler;
             MapCompanyEconomyRead.Applied -= OnEconomy;
             MapCompanyEconomyRead.Applied += OnEconomy;
+            MapPackShopStore.Changed -= OnEconomy;
+            MapPackShopStore.Changed += OnEconomy;
             _subscribed = true;
         }
 
         public void Unsubscribe()
         {
+            MapPackShopStore.Changed -= OnEconomy;
             MapCompanyEconomyRead.Applied -= OnEconomy;
             if (!_subscribed)
                 return;

@@ -652,6 +652,17 @@ namespace LogistiCore.Map
             WithoutReframe(Relayout);
         }
 
+        /// <summary>The city panel's "in the … pack" row: the Shop, with that pack's window open.</summary>
+        public void OpenPack(string packId)
+        {
+            OpenManagement(MapModule.Fleet);
+            SetManagementExpanded(true);
+            if (_management == null || _management.Fleet == null)
+                return;
+            _management.Fleet.OpenShop(MapFleetView.PacksPart);
+            _management.Fleet.OpenPack(packId);
+        }
+
         public void OpenJobsFromStrip()
         {
             if (!MapOperationStrip.Current.CanOpenJobs)
@@ -1481,7 +1492,7 @@ namespace LogistiCore.Map
             section.verticalOverflow = VerticalWrapMode.Overflow;
             _prompt = Line(_context, "Prompt", UiFonts.Regular, FontStyle.Normal, UiType.Secondary.Color);
             _cityName = Line(_context, "CityName", UiFonts.SemiBold, FontStyle.Normal, UiType.CityName.Color);
-            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer, () => OpenManagement(MapModule.Jobs));
+            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer, () => OpenManagement(MapModule.Jobs), OpenPack);
             _section = section;
             _close = ActionButton(_context, "Close", font, out var closeLabel);
             HideHomeLabel(closeLabel);
@@ -1713,6 +1724,8 @@ namespace LogistiCore.Map
             LocalizationSettings.SelectedLocaleChanged += OnLocale;
             MapCompanyEconomyRead.Applied -= PresentEconomy;
             MapCompanyEconomyRead.Applied += PresentEconomy;
+            MapPackShopStore.Changed -= PresentEconomy;
+            MapPackShopStore.Changed += PresentEconomy;
             MapDeliveryClaim.Completed -= OnClaimed;
             MapDeliveryClaim.Completed += OnClaimed;
             MapShopPurchase.Completed -= OnBought;
@@ -1723,6 +1736,7 @@ namespace LogistiCore.Map
         {
             MapShopPurchase.Completed -= OnBought;
             MapDeliveryClaim.Completed -= OnClaimed;
+            MapPackShopStore.Changed -= PresentEconomy;
             MapCompanyEconomyRead.Applied -= PresentEconomy;
             LocalizationSettings.SelectedLocaleChanged -= OnLocale;
             for (var i = 0; i < _bindings.Count; i++)
@@ -1736,6 +1750,7 @@ namespace LogistiCore.Map
             if (this == null)
             {
                 MapCompanyEconomyRead.Applied -= PresentEconomy;
+                MapPackShopStore.Changed -= PresentEconomy;
                 return;
             }
 

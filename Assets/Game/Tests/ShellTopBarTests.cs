@@ -75,13 +75,14 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void GoldSlot_ShowsTheOnePieceCoinIcon()
+        public void GoldSlot_ShowsTheGoldBar()
         {
             var bar = Build();
-            var icon = Find(bar.Header, "GoldIcon").GetComponent<Image>();
-            Assert.IsNotNull(icon.sprite);
-            Assert.AreEqual(UiIcons.Gold, icon.sprite.name);
-            Assert.AreEqual("paid", icon.sprite.name);
+            var sign = Find(bar.Header, "GoldSign").GetComponent<RawImage>();
+            Assert.IsNotNull(sign.texture);
+            Assert.AreSame(MapPackPictures.Gold, sign.texture);
+            Assert.AreEqual("gold", sign.texture.name);
+            Assert.IsNull(Find(bar.Header, "GoldIcon"), "the old coin is gone");
             Assert.AreEqual(MapTopHud.GoldPlaceholder, Find(bar.Header, "GoldValue").GetComponent<Text>().text);
         }
 

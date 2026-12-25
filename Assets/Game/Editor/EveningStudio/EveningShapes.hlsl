@@ -172,6 +172,15 @@ float2 Nearer(float2 a, float2 b) { return a.x < b.x ? a : b; }
 #define M_BARK 52
 #define M_PETAL 53
 #define M_STUDIO 60
+#define M_PLASTER 70
+#define M_SHUTTER 71
+#define M_SAIL 72
+#define M_THATCH 73
+#define M_TUFF 74
+#define M_CAP 75
+#define M_BALLOON 76
+#define M_BASKET 77
+#define M_HULL 78
 
 // ----- The LogistiCore truck -----
 // Truck space: +z ahead, x across, the bumper's front at z = 0, the wheels on y = 0. 2.5 m wide, 3.95 m high.
@@ -608,6 +617,155 @@ float2 Tuft(float3 p, float height, float radius, float seed)
     }
 
     return float2(d * 0.7, M_LEAF);
+}
+
+// ----- Aegean: a whitewashed house, a stone windmill, a sailing boat -----
+
+// Flat-roofed and whitewashed, blue shutters by every window. half_: half width, height, half depth; the front is -z.
+float2 WhiteHouse(float3 p, float3 half_)
+{
+    float bound = Box(p - float3(0, half_.y * 0.5 - 1.5, 0), float3(half_.x + 0.3, half_.y * 0.5 + 2.2, half_.z + 0.3), 0.0);
+    if (bound > 0.8)
+        return float2(bound, M_PLASTER);
+
+    float body = Box(p - float3(0, half_.y * 0.5 - 1.5, 0), float3(half_.x, half_.y * 0.5 + 1.5, half_.z), 0.10);
+    body = Smax(body, -Box(p - float3(0, half_.y + 0.1, 0), float3(half_.x - 0.24, 0.55, half_.z - 0.24), 0.05), 0.05);
+    float storeys = max(floor(half_.y / 2.9) - 1.0, 0.0);
+    float y = p.y - 1.62 - 2.9 * clamp(round((p.y - 1.62) / 2.9), 0.0, storeys);
+    float mx = floor(max(half_.x - 0.85, 0.0) / 2.3);
+    float mz = floor(max(half_.z - 0.85, 0.0) / 2.3);
+    float2 f = float2(p.x - 2.3 * clamp(round(p.x / 2.3), -mx, mx), y);
+    float2 g = float2(p.z - 2.3 * clamp(round(p.z / 2.3), -mz, mz), y);
+    float front = abs(p.z + half_.z);
+    float side = abs(abs(p.x) - half_.x);
+    float2 pane = float2(0.40, 0.62);
+    float hole = min(max(Rect(f, pane, 0.03), front - 0.20), max(Rect(g, pane, 0.03), side - 0.20));
+    body = max(body, -hole);
+    float2 r = float2(body, M_PLASTER);
+    float glass = min(max(Rect(f, pane + 0.04, 0.02), abs(p.z + half_.z - 0.20) - 0.03), max(Rect(g, pane + 0.04, 0.02), abs(abs(p.x) - half_.x + 0.20) - 0.03));
+    r = Nearer(r, float2(glass, M_WINDOW));
+    float bars = min(max(min(abs(f.x), abs(f.y - 0.12)) - 0.028, max(Rect(f, pane, 0.02), abs(p.z + half_.z - 0.14) - 0.03)),
+        max(min(abs(g.x), abs(g.y - 0.12)) - 0.028, max(Rect(g, pane, 0.02), abs(abs(p.x) - half_.x + 0.14) - 0.03)));
+    float leaf_ = min(max(Rect(float2(abs(f.x) - 0.63, f.y), float2(0.20, 0.66), 0.02), abs(p.z + half_.z + 0.03) - 0.04),
+        max(Rect(float2(abs(g.x) - 0.63, g.y), float2(0.20, 0.66), 0.02), abs(abs(p.x) - half_.x - 0.03) - 0.04));
+    r = Nearer(r, float2(min(bars, leaf_), M_SHUTTER));
+    return r;
+}
+
+float2 Windmill(float3 p)
+{
+    float bound = Box(p - float3(0, 4.4, -0.6), float3(5.6, 7.6, 4.2), 0.0);
+    if (bound > 0.8)
+        return float2(bound, M_PLASTER);
+
+    float rho = length(p.xz);
+    float body = Extrude(rho - (3.0 - 0.10 * p.y), p.y - 1.5, 5.1, 0.12) * 0.95;
+    float door = Rect(float2(p.x + 1.1, p.y - 1.15), float2(0.55, 1.10), 0.25);
+    body = max(body, -max(door, abs(p.z + 2.7) - 0.35));
+    float2 r = float2(body, M_PLASTER);
+    r = Nearer(r, float2(max(door - 0.02, abs(p.z + 2.42) - 0.04), M_WINDOW));
+    float roof = max(dot(float2(rho, p.y - 9.5), normalize(float2(3.1, 3.3))), 6.45 - p.y);
+    r = Nearer(r, float2(roof - 0.03 + 0.04 * frac(p.y * 3.0), M_THATCH));
+
+    // Eight arms with cloth furled out to one side.
+    float3 q = p - float3(0, 6.7, -4.0);
+    r = Nearer(r, float2(Capsule(p, float3(0, 6.7, -1.8), float3(0, 6.7, -4.25), 0.17), M_FRAME));
+    float k = 2.0 * PI / 8.0;
+    float a = atan2(q.x, q.y) + 0.19;
+    float2 v = Rot(float2(q.x, q.y), 0.0);
+    float len = length(v);
+    float turned = a - k * floor(a / k + 0.35);
+    float2 u = float2(sin(turned), cos(turned)) * len;
+    r = Nearer(r, float2(Capsule(float3(u, q.z), float3(0, 0, 0), float3(0, 4.7, 0), 0.055), M_FRAME));
+    float wide = 1.25 * saturate((u.y - 1.0) / 3.5);
+    float cloth = max(max(-u.x, u.x - wide), max(1.25 - u.y, u.y - 4.55));
+    cloth = max(cloth, abs(q.z + 0.10 * sin(u.x * 2.4) + 0.02) - 0.022);
+    r = Nearer(r, float2(cloth * 0.7, M_SAIL));
+    return r;
+}
+
+// A small sailing boat, its bow to +x; the water at y = 0.
+float2 Boat(float3 p)
+{
+    float bound = Box(p - float3(0, 5.5, 0), float3(6.5, 7.0, 2.0), 0.0);
+    if (bound > 0.8)
+        return float2(bound, M_HULL);
+
+    float t = p.x / 5.6;
+    float beam = 1.45 * sqrt(saturate(1.0 - pow(abs(t * 0.92 + 0.06), 2.6)));
+    float hull = max(max(abs(p.z) - beam * saturate(0.55 + 0.45 * p.y), abs(p.x) - 5.6), abs(p.y - 0.35) - 0.85 - 0.35 * max(t, 0.0));
+    float2 r = float2(hull * 0.6, M_HULL);
+    r = Nearer(r, float2(Box(p - float3(-1.6, 1.55, 0), float3(1.7, 0.42, 0.8), 0.08), M_WINDOW));
+    r = Nearer(r, float2(Capsule(p, float3(0.6, 1, 0), float3(0.6, 12.0, 0), 0.075), M_FRAME));
+    float up = (p.y - 2.3) / 9.3;
+    float main_ = max(max(p.x - 0.45, -p.x - 4.4 * (1.0 - up) + 0.3), max(-up, up - 1.0) * 9.3);
+    float jib = max(max(0.85 - p.x, p.x - 0.85 - 4.2 * (1.0 - up * 1.12)), -up * 9.3);
+    float sail = max(min(main_, jib), abs(p.z + 0.35 * sin(up * 3.0)) - 0.03);
+    return Nearer(r, float2(sail * 0.7, M_SAIL));
+}
+
+// ----- Anatolia: a fairy chimney with rooms cut into it, a hot-air balloon -----
+
+float2 Chimney(float3 p, float radius, float height, float seed)
+{
+    float bound = max(length(p.xz) - radius * 1.25, max(-p.y - 3.0, p.y - height - radius));
+    if (bound > 0.8)
+        return float2(bound, M_TUFF);
+
+    p.xz += radius * 0.14 * float2(sin(p.y * 0.32 + seed * 2.0), cos(p.y * 0.27 + seed));
+    float rho = length(p.xz);
+    float a = atan2(p.z, p.x);
+    float t = saturate(p.y / height);
+    // Some stand like bottles with a thin neck, others run up to a bare worn tip.
+    bool hatted = Hash1(seed * 5.7) > 0.36;
+    float rad = radius * (hatted ? 1.0 - 0.74 * pow(t, 0.62) + 0.05 * sin(t * 9.0 + seed) : pow(max(1.0 - t, 0.0), 0.62));
+    float2 round_ = float2(cos(a), sin(a));
+    float furrow = Noise3(float3(round_ * 3.4, p.y * 0.10 + seed * 7.0)) - 0.5;
+    float layer = Noise2(float2(p.y * 1.7, seed + a * 0.4)) - 0.5;
+    float body = rho - rad - radius * 0.34 * furrow * (1.0 - 0.6 * t) - 0.10 * layer;
+    body = Smax(body, p.y - height, 0.25);
+
+    float k = 2.0 * PI / 6.0;
+    float sector = round((a + seed) / k);
+    float row = round((p.y - 1.7) / 2.5);
+    float pick = Hash1(sector * 3.7 + row * 11.3 + seed);
+    float open_ = Rect(float2(((a + seed) - sector * k) * rad, p.y - 1.7 - row * 2.5), float2(0.30, 0.46), 0.26);
+    if (pick < 0.66 || row < 0.0 || t > 0.56)
+        open_ = 9.0;
+    float cut = max(body, -max(open_, -body - 0.42));
+    float2 r = float2(cut * 0.62, M_TUFF);
+    r = Nearer(r, float2(max(body + 0.36, open_ - 0.06) * 0.62, M_WINDOW));
+
+    // The harder stone that kept the rain off: a dark leaning hat.
+    if (!hatted)
+        return r;
+    float3 q = p - float3(0.08 * radius, height - 0.1, 0);
+    q.xy = Rot(q.xy, 0.22 * (Hash1(seed * 2.3) - 0.5) * 2.0);
+    float tall = radius * (0.55 + 0.45 * Hash1(seed * 3.9));
+    float hat = Smax(dot(float2(length(q.xz * float2(1.0, 1.15)), q.y - tall), normalize(float2(tall, radius * 0.50))), -q.y - 0.1, 0.45);
+    hat = Smax(hat, length(q) - tall * 0.86, 0.5);
+    hat += (Noise3(p * 0.9 + seed) - 0.5) * 0.75 + (Noise3(p * 2.6 + seed) - 0.5) * 0.25;
+    return Nearer(r, float2(hat * 0.7, M_CAP));
+}
+
+// Its middle at the origin; radius of the widest part.
+float2 Balloon(float3 p, float radius)
+{
+    float bound = length(p + float3(0, radius * 0.45, 0)) - radius * 1.75;
+    if (bound > 1.0)
+        return float2(bound, M_BALLOON);
+
+    float a = atan2(p.z, p.x);
+    float low = min(p.y, 0.0) / radius;
+    float wide = 1.0 - 0.10 * low * low * low * low;
+    float3 q = float3(p.x, p.y < 0.0 ? p.y / 1.46 : p.y, p.z);
+    float d = length(q) - radius * wide - 0.012 * radius * abs(sin(a * 8.0));
+    d = max(d * 0.72, -p.y - radius * 1.36);
+    float2 r = float2(d, M_BALLOON);
+    r = Nearer(r, float2(Box(p + float3(0, radius * 1.83, 0), float3(0.15, 0.115, 0.15) * radius, 0.02 * radius), M_BASKET));
+    float3 c = float3(abs(p.x), p.y, abs(p.z));
+    r = Nearer(r, float2(Capsule(c, float3(0.22, -1.34, 0.22) * radius, float3(0.135, -1.74, 0.135) * radius, 0.007 * radius), M_BASKET));
+    return r;
 }
 
 #endif

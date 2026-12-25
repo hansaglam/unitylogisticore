@@ -603,7 +603,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301406
-    m_Localized: "Company Score"
+    m_Localized: Company Score
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301407
@@ -615,159 +615,160 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301409
-    m_Localized: "Net earnings"
+    m_Localized: Net earnings
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301410
-    m_Localized: "Gross reward"
+    m_Localized: Gross reward
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301411
-    m_Localized: "Fuel"
+    m_Localized: Fuel
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301412
-    m_Localized: "Driver"
+    m_Localized: Driver
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301413
-    m_Localized: "Maintenance"
+    m_Localized: Maintenance
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301414
-    m_Localized: "Tolls"
+    m_Localized: Tolls
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301415
-    m_Localized: "This facility isn't ready yet."
+    m_Localized: This facility isn't ready yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301416
-    m_Localized: "This facility is still locked."
+    m_Localized: This facility is still locked.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301417
-    m_Localized: "You've reached the facility limit."
+    m_Localized: You've reached the facility limit.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301418
-    m_Localized: "It can't be placed there."
+    m_Localized: It can't be placed there.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301419
-    m_Localized: "That spot is already taken."
+    m_Localized: That spot is already taken.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301420
-    m_Localized: "A construction is in progress. You can start a new one when it finishes (time left: {0})"
+    m_Localized: 'A construction is in progress. You can start a new one when it
+      finishes (time left: {0})'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301421
-    m_Localized: "The facility changed. Refresh and try again."
+    m_Localized: The facility changed. Refresh and try again.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301422
-    m_Localized: "No construction is in progress."
+    m_Localized: No construction is in progress.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301423
-    m_Localized: "Construction isn't finished yet."
+    m_Localized: Construction isn't finished yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301424
-    m_Localized: "Offline earnings aren't ready yet."
+    m_Localized: Offline earnings aren't ready yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301425
-    m_Localized: "Offline earnings changed. Refresh and try again."
+    m_Localized: Offline earnings changed. Refresh and try again.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301426
-    m_Localized: "Ad check isn't available right now."
+    m_Localized: Ad check isn't available right now.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301427
-    m_Localized: "Build"
+    m_Localized: Build
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301428
-    m_Localized: "Build"
+    m_Localized: Build
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301429
-    m_Localized: "Extra ramp"
+    m_Localized: Extra ramp
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301432
-    m_Localized: "Time {0}"
+    m_Localized: Time {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301433
-    m_Localized: "+{0} ramp"
+    m_Localized: +{0} ramp
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301434
-    m_Localized: "Loads per hour +{0}"
+    m_Localized: Loads per hour +{0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301435
-    m_Localized: "+{0} waiting spot"
+    m_Localized: +{0} waiting spot
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301436
-    m_Localized: "Arrivals per hour +{0}"
+    m_Localized: Arrivals per hour +{0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301437
-    m_Localized: "Storage +{0} units"
+    m_Localized: Storage +{0} units
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301438
-    m_Localized: "Fee per load +{0}"
+    m_Localized: Fee per load +{0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301439
-    m_Localized: "Requires level {0}"
+    m_Localized: Requires level {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301440
-    m_Localized: "Limit reached"
+    m_Localized: Limit reached
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301441
-    m_Localized: "No build data yet"
+    m_Localized: No build data yet
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301443
-    m_Localized: "Place"
+    m_Localized: Place
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301444
-    m_Localized: "Cancel"
+    m_Localized: Cancel
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301445
-    m_Localized: "Can place here"
+    m_Localized: Can place here
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301446
-    m_Localized: "Can't place here"
+    m_Localized: Can't place here
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301447
-    m_Localized: "Choose a spot"
+    m_Localized: Choose a spot
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301448
-    m_Localized: "{0} left"
+    m_Localized: '{0} left'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301449
-    m_Localized: "Build complete"
+    m_Localized: Build complete
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301450
-    m_Localized: "Claim"
+    m_Localized: Claim
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301451
@@ -775,71 +776,71 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301452
-    m_Localized: "Something went wrong. Try again."
+    m_Localized: Something went wrong. Try again.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301453
-    m_Localized: "Cancel construction?"
+    m_Localized: Cancel construction?
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301454
-    m_Localized: "You get {0} of the price back."
+    m_Localized: You get {0} of the price back.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301455
-    m_Localized: "Refund: {0}"
+    m_Localized: 'Refund: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301456
-    m_Localized: "Watch an ad: {0} back"
+    m_Localized: 'Watch an ad: {0} back'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301457
-    m_Localized: "Ad refunds aren't available yet."
+    m_Localized: Ad refunds aren't available yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301458
-    m_Localized: "{0} ad refunds left today"
+    m_Localized: '{0} ad refunds left today'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301459
-    m_Localized: "Keep building"
+    m_Localized: Keep building
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301460
-    m_Localized: "Cancel, {0} back"
+    m_Localized: Cancel, {0} back
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301461
-    m_Localized: "You've used today's ad refunds."
+    m_Localized: You've used today's ad refunds.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301462
-    m_Localized: "Staff isn't ready yet."
+    m_Localized: Staff isn't ready yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301463
-    m_Localized: "Staff changed. Refresh and try again."
+    m_Localized: Staff changed. Refresh and try again.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301464
-    m_Localized: "This role is still locked."
+    m_Localized: This role is still locked.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301465
-    m_Localized: "You've reached the staff limit."
+    m_Localized: You've reached the staff limit.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301466
-    m_Localized: "This staff member wasn't found."
+    m_Localized: This staff member wasn't found.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301467
-    m_Localized: "Cold room"
+    m_Localized: Cold room
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301468
-    m_Localized: "Cold room"
+    m_Localized: Cold room
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301469
@@ -847,23 +848,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301470
-    m_Localized: "Demo value"
+    m_Localized: Demo value
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301471
-    m_Localized: "Warehouse bonus"
+    m_Localized: Warehouse bonus
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301472
-    m_Localized: "Warehouse bonus {0}"
+    m_Localized: Warehouse bonus {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301473
-    m_Localized: "Cold cargo"
+    m_Localized: Cold cargo
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301474
-    m_Localized: "You don't have enough money for this."
+    m_Localized: You don't have enough money for this.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301475
@@ -887,43 +888,43 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301480
-    m_Localized: "{0} loading"
+    m_Localized: '{0} loading'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301481
-    m_Localized: "{0} docking"
+    m_Localized: '{0} docking'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301482
-    m_Localized: "{0} free"
+    m_Localized: '{0} free'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301483
-    m_Localized: "Active"
+    m_Localized: Active
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301484
-    m_Localized: "On delivery"
+    m_Localized: On delivery
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301485
-    m_Localized: "In maintenance"
+    m_Localized: In maintenance
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301486
-    m_Localized: "Idle"
+    m_Localized: Idle
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301487
-    m_Localized: "Driver"
+    m_Localized: Driver
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301488
-    m_Localized: "No driver assigned"
+    m_Localized: No driver assigned
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301489
-    m_Localized: "Current operation"
+    m_Localized: Current operation
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301490
@@ -931,139 +932,139 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301491
-    m_Localized: "Loading at the facility"
+    m_Localized: Loading at the facility
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301492
-    m_Localized: "In the workshop"
+    m_Localized: In the workshop
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301493
-    m_Localized: "No operation"
+    m_Localized: No operation
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301494
-    m_Localized: "Location"
+    m_Localized: Location
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301495
-    m_Localized: "Follow"
+    m_Localized: Follow
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301496
-    m_Localized: "Assign driver"
+    m_Localized: Assign driver
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301497
-    m_Localized: "Maintenance"
+    m_Localized: Maintenance
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301498
-    m_Localized: "Driver assignment and maintenance open with live play."
+    m_Localized: Driver assignment and maintenance open with live play.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301499
-    m_Localized: "Demo fleet: no live connection."
+    m_Localized: 'Demo fleet: no live connection.'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301500
-    m_Localized: "Staff"
+    m_Localized: Staff
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301501
-    m_Localized: "Staff"
+    m_Localized: Staff
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301502
-    m_Localized: "Hired {0} / {1}"
+    m_Localized: Hired {0} / {1}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301503
-    m_Localized: "Salaries {0} per hour"
+    m_Localized: Salaries {0} per hour
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301504
-    m_Localized: "Your staff"
+    m_Localized: Your staff
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301505
-    m_Localized: "No staff yet. Hire your first worker."
+    m_Localized: No staff yet. Hire your first worker.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301506
-    m_Localized: "Hire"
+    m_Localized: Hire
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301507
-    m_Localized: "Warehouse worker"
+    m_Localized: Warehouse worker
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301508
-    m_Localized: "Forklift operator"
+    m_Localized: Forklift operator
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301509
-    m_Localized: "Warehouse manager"
+    m_Localized: Warehouse manager
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301510
-    m_Localized: "{0} / {1} hired"
+    m_Localized: '{0} / {1} hired'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301511
-    m_Localized: "Level {0}"
+    m_Localized: Level {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301512
-    m_Localized: "Company level {0}"
+    m_Localized: Company level {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301513
-    m_Localized: "Hire {0}"
+    m_Localized: Hire {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301514
-    m_Localized: "{0} per hour"
+    m_Localized: '{0} per hour'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301515
-    m_Localized: "Preparation: {0} loads per hour"
+    m_Localized: 'Preparation: {0} loads per hour'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301516
-    m_Localized: "Loading: {0} loads per hour"
+    m_Localized: 'Loading: {0} loads per hour'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301517
-    m_Localized: "Longer offline earnings"
+    m_Localized: Longer offline earnings
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301518
-    m_Localized: "Hire"
+    m_Localized: Hire
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301519
-    m_Localized: "Dismiss"
+    m_Localized: Dismiss
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301520
-    m_Localized: "Locked"
+    m_Localized: Locked
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301521
-    m_Localized: "Limit reached"
+    m_Localized: Limit reached
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301522
-    m_Localized: "Not enough LGC"
+    m_Localized: Not enough LGC
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301523
-    m_Localized: "More ramps and a cold room raise the limits."
+    m_Localized: More ramps and a cold room raise the limits.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301524
-    m_Localized: "Hiring and dismissal open with live play."
+    m_Localized: Hiring and dismissal open with live play.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301525
@@ -1071,127 +1072,127 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301526
-    m_Localized: "Staff updated."
+    m_Localized: Staff updated.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301527
-    m_Localized: "The weekly leaderboard returns with a new season in January."
+    m_Localized: The weekly leaderboard returns with a new season in January.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301610
-    m_Localized: "Live commands are off (test mode)"
+    m_Localized: Live commands are off (test mode)
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301611
-    m_Localized: "Company Score"
+    m_Localized: Company Score
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301612
-    m_Localized: "This week"
+    m_Localized: This week
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301613
-    m_Localized: "Daily rewards"
+    m_Localized: Daily rewards
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301614
-    m_Localized: "Daily rewards"
+    m_Localized: Daily rewards
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301615
-    m_Localized: "Login reward"
+    m_Localized: Login reward
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301616
-    m_Localized: "Day {0}"
+    m_Localized: Day {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301617
-    m_Localized: "Today"
+    m_Localized: Today
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301618
-    m_Localized: "Streak: day {0} of {1}"
+    m_Localized: 'Streak: day {0} of {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301619
-    m_Localized: "Claim today to start a streak"
+    m_Localized: Claim today to start a streak
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301620
-    m_Localized: "Claim {0}"
+    m_Localized: Claim {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301621
-    m_Localized: "Claimed today. Come back tomorrow."
+    m_Localized: Claimed today. Come back tomorrow.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301622
-    m_Localized: "Daily quests"
+    m_Localized: Daily quests
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301623
-    m_Localized: "New day in {0}"
+    m_Localized: New day in {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301624
-    m_Localized: "{0}/{1}"
+    m_Localized: '{0}/{1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301625
-    m_Localized: "+{0} XP"
+    m_Localized: +{0} XP
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301626
-    m_Localized: "Claim"
+    m_Localized: Claim
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301627
-    m_Localized: "Claimed"
+    m_Localized: Claimed
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301628
-    m_Localized: "In progress"
+    m_Localized: In progress
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301629
-    m_Localized: "Easy"
+    m_Localized: Easy
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301630
-    m_Localized: "Medium"
+    m_Localized: Medium
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301631
-    m_Localized: "Hard"
+    m_Localized: Hard
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301632
-    m_Localized: "Complete deliveries"
+    m_Localized: Complete deliveries
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301633
-    m_Localized: "Complete deliveries of {0} km or more"
+    m_Localized: Complete deliveries of {0} km or more
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301634
-    m_Localized: "Deliver to or from {0}"
+    m_Localized: Deliver to or from {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301635
-    m_Localized: "Finish a construction"
+    m_Localized: Finish a construction
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301636
-    m_Localized: "Hire staff"
+    m_Localized: Hire staff
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301637
-    m_Localized: "Grow your fleet"
+    m_Localized: Grow your fleet
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301638
-    m_Localized: "Daily quest"
+    m_Localized: Daily quest
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301639
@@ -1199,11 +1200,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301640
-    m_Localized: "Daily rewards are not available yet."
+    m_Localized: Daily rewards are not available yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301641
-    m_Localized: "Daily rewards could not be loaded."
+    m_Localized: Daily rewards could not be loaded.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301642
@@ -1211,143 +1212,146 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301643
-    m_Localized: "Reward claimed."
+    m_Localized: Reward claimed.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301644
-    m_Localized: "Daily quests aren't ready yet."
+    m_Localized: Daily quests aren't ready yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301645
-    m_Localized: "This quest isn't complete yet."
+    m_Localized: This quest isn't complete yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301646
-    m_Localized: "You've already claimed this reward."
+    m_Localized: You've already claimed this reward.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301647
-    m_Localized: "A new day started. Refresh and try again."
+    m_Localized: A new day started. Refresh and try again.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301648
-    m_Localized: "You've already claimed today's login reward."
+    m_Localized: You've already claimed today's login reward.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301649
-    m_Localized: "The claim wasn't confirmed. Check again before retrying."
+    m_Localized: The claim wasn't confirmed. Check again before retrying.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301650
-    m_Localized: "Reward"
+    m_Localized: Reward
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301651
-    m_Localized: "Daily reward"
+    m_Localized: Daily reward
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301652
-    m_Localized: "Quest complete"
+    m_Localized: Quest complete
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301653
-    m_Localized: "Construction complete"
+    m_Localized: Construction complete
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301654
-    m_Localized: "Delivery complete"
+    m_Localized: Delivery complete
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301655
-    m_Localized: "Tap to continue"
+    m_Localized: Tap to continue
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301656
-    m_Localized: "Demo: no live connection."
+    m_Localized: 'Demo: no live connection.'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301657
-    m_Localized: "Level up!"
+    m_Localized: Level up!
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301658
-    m_Localized: "Level {0}"
+    m_Localized: Level {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301659
-    m_Localized: "Now available"
+    m_Localized: Now available
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301660
-    m_Localized: "Keep delivering to unlock more."
+    m_Localized: Keep delivering to unlock more.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301661
-    m_Localized: "{0} / {1}"
+    m_Localized: '{0} / {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301662
-    m_Localized: "Skip"
+    m_Localized: Skip
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301663
-    m_Localized: "Next"
+    m_Localized: Next
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301664
-    m_Localized: "Let's go"
+    m_Localized: Let's go
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301665
-    m_Localized: "World map"
+    m_Localized: World map
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Your headquarters is {0}. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied."
+    m_Localized: Your headquarters is {0}. Contracts start at your headquarters and
+      go to open cities. Each city you unlock makes your jobs more varied.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
-    m_Localized: "Accept a contract"
+    m_Localized: Accept a contract
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301668
-    m_Localized: "Open Contracts, pick a load, choose a truck and a driver, then accept."
+    m_Localized: Open Contracts, pick a load, choose a truck and a driver, then accept.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301669
-    m_Localized: "Facility"
+    m_Localized: Facility
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301670
-    m_Localized: "Your facility starts with {0} ramps. Build more ramps (up to {1}) and a cold room."
+    m_Localized: Your facility starts with {0} ramps. Build more ramps (up to {1})
+      and a cold room.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301671
-    m_Localized: "Fleet"
+    m_Localized: Fleet
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301672
-    m_Localized: "See your trucks and drivers and follow each delivery on the map."
+    m_Localized: See your trucks and drivers and follow each delivery on the map.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301673
-    m_Localized: "Company and daily rewards"
+    m_Localized: Company and daily rewards
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301674
-    m_Localized: "Claim your daily reward, finish daily quests and grow your Company Score."
+    m_Localized: Claim your daily reward, finish daily quests and grow your Company
+      Score.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309001
-    m_Localized: "You're going too fast. Wait a moment and try again."
+    m_Localized: You're going too fast. Wait a moment and try again.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309002
-    m_Localized: "Too many requests. Try again in a moment."
+    m_Localized: Too many requests. Try again in a moment.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309003
-    m_Localized: "Plate {0}"
+    m_Localized: Plate {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309004
@@ -1407,7 +1411,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309018
-    m_Localized: "+{0} more in Contracts"
+    m_Localized: +{0} more in Contracts
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309019
@@ -1443,15 +1447,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309027
-    m_Localized: "Toll {0}"
+    m_Localized: Toll {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309028
-    m_Localized: "Net {0}"
+    m_Localized: Net {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309029
-    m_Localized: "{0} XP"
+    m_Localized: '{0} XP'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309030
@@ -1459,7 +1463,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309031
-    m_Localized: "Road events on this route: {0}"
+    m_Localized: 'Road events on this route: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309032
@@ -1503,7 +1507,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309042
-    m_Localized: "Arrival {0}"
+    m_Localized: Arrival {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309043
@@ -1515,11 +1519,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309045
-    m_Localized: "{0}: +{1}"
+    m_Localized: '{0}: +{1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309046
-    m_Localized: "Last passed: {0}"
+    m_Localized: 'Last passed: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309047
@@ -1551,11 +1555,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309054
-    m_Localized: "Routes from {0}"
+    m_Localized: Routes from {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309055
-    m_Localized: "Route changes used: {0} / {1}"
+    m_Localized: 'Route changes used: {0} / {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309056
@@ -1615,11 +1619,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309070
-    m_Localized: "Speed premium {0}"
+    m_Localized: Speed premium {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309071
-    m_Localized: "Speed premium {0}"
+    m_Localized: Speed premium {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309072
@@ -1627,7 +1631,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309073
-    m_Localized: "{0} routes"
+    m_Localized: '{0} routes'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309074
@@ -1635,39 +1639,39 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309075
-    m_Localized: "Warehouse bonus: {0} on net profit"
+    m_Localized: 'Warehouse bonus: {0} on net profit'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309200
-    m_Localized: "Offer ends in {0}"
+    m_Localized: Offer ends in {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309201
-    m_Localized: "less than {0}"
+    m_Localized: less than {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309202
-    m_Localized: "Expired"
+    m_Localized: Expired
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309203
-    m_Localized: "Arrives in {0}"
+    m_Localized: Arrives in {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309204
-    m_Localized: "Arriving now"
+    m_Localized: Arriving now
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309205
-    m_Localized: "Truck and driver are picked once the contract is accepted."
+    m_Localized: Truck and driver are picked once the contract is accepted.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309206
-    m_Localized: "Accept the contract and pick a truck and driver first."
+    m_Localized: Accept the contract and pick a truck and driver first.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309400
-    m_Localized: "{0} ({1})"
+    m_Localized: '{0} ({1})'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309401
@@ -1723,7 +1727,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067319410
-    m_Localized: "Offer {0}"
+    m_Localized: Offer {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067415101
@@ -1907,11 +1911,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000000
-    m_Localized: "Level {0}"
+    m_Localized: Level {0}
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000001
-    m_Localized: "{0} XP"
+    m_Localized: '{0} XP'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000002
@@ -1923,47 +1927,48 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000004
-    m_Localized: "Company data couldn't be loaded."
+    m_Localized: Company data couldn't be loaded.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000005
-    m_Localized: "Choose your headquarters"
+    m_Localized: Choose your headquarters
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: "Chosen once. Your facility moves here and the nearest cities open for free."
+    m_Localized: Chosen once. Your facility moves here and the nearest cities open
+      for free.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000007
-    m_Localized: "Search city"
+    m_Localized: Search city
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000008
-    m_Localized: "No city found"
+    m_Localized: No city found
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000009
-    m_Localized: "Pick a city"
+    m_Localized: Pick a city
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000010
-    m_Localized: "Make {0} my HQ"
+    m_Localized: Make {0} my HQ
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000011
-    m_Localized: "{0} as your headquarters?"
+    m_Localized: '{0} as your headquarters?'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000012
-    m_Localized: "This choice is final. Your facility, ramps and staff move to {0}."
+    m_Localized: This choice is final. Your facility, ramps and staff move to {0}.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000013
-    m_Localized: "Confirm"
+    m_Localized: Confirm
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000014
-    m_Localized: "Back"
+    m_Localized: Back
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000015
@@ -1971,27 +1976,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000016
-    m_Localized: "Your headquarters was not saved. Try again."
+    m_Localized: Your headquarters was not saved. Try again.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000017
-    m_Localized: "No connection to the game server. Try again later."
+    m_Localized: No connection to the game server. Try again later.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000018
-    m_Localized: "Your headquarters: {0}"
+    m_Localized: 'Your headquarters: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000019
-    m_Localized: "{0} and {1} are now open for free."
+    m_Localized: '{0} and {1} are now open for free.'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000020
-    m_Localized: "Your facility is here now."
+    m_Localized: Your facility is here now.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000021
-    m_Localized: "Continue"
+    m_Localized: Continue
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000022
@@ -1999,7 +2004,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000023
-    m_Localized: "Unlock this city to take jobs here."
+    m_Localized: Unlock this city to take jobs here.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000024
@@ -2007,23 +2012,24 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000025
-    m_Localized: "Unlock {0}?"
+    m_Localized: Unlock {0}?
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000026
-    m_Localized: "{0} is paid from your balance. Then you can take jobs from and to this city."
+    m_Localized: '{0} is paid from your balance. Then you can take jobs from and
+      to this city.'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000027
-    m_Localized: "First delivery here: +{0} bonus."
+    m_Localized: 'First delivery here: +{0} bonus.'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000028
-    m_Localized: "Unlock"
+    m_Localized: Unlock
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000029
-    m_Localized: "Back"
+    m_Localized: Back
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000030
@@ -2031,27 +2037,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000031
-    m_Localized: "{0} is open!"
+    m_Localized: '{0} is open!'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000032
-    m_Localized: "You can now take jobs from and to {0}."
+    m_Localized: You can now take jobs from and to {0}.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000033
-    m_Localized: "Great"
+    m_Localized: Great
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000034
-    m_Localized: "Reach level {0} to unlock this city."
+    m_Localized: Reach level {0} to unlock this city.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000035
-    m_Localized: "Not enough LGC for this city yet."
+    m_Localized: Not enough LGC for this city yet.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000036
-    m_Localized: "The city was not unlocked. Try again."
+    m_Localized: The city was not unlocked. Try again.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000037
@@ -2059,43 +2065,43 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000038
-    m_Localized: "Opens at level {0}"
+    m_Localized: Opens at level {0}
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000039
-    m_Localized: "+{0} bonus"
+    m_Localized: +{0} bonus
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000040
-    m_Localized: "Opens free: {0}, {1}"
+    m_Localized: 'Opens free: {0}, {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000041
-    m_Localized: "Unlock this city to take jobs from here"
+    m_Localized: Unlock this city to take jobs from here
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000042
-    m_Localized: "+{0} first delivery bonus"
+    m_Localized: +{0} first delivery bonus
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000043
-    m_Localized: "Name your company"
+    m_Localized: Name your company
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000044
-    m_Localized: "It shows on your company card and can't be changed later."
+    m_Localized: It shows on your company card and can't be changed later.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000045
-    m_Localized: "Company name"
+    m_Localized: Company name
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000046
-    m_Localized: "Star Logistics"
+    m_Localized: Star Logistics
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000047
-    m_Localized: "Continue"
+    m_Localized: Continue
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000048
@@ -2103,31 +2109,31 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000049
-    m_Localized: "Setting up your company"
+    m_Localized: Setting up your company
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000050
-    m_Localized: "Setup didn't finish. Check your connection and try again."
+    m_Localized: Setup didn't finish. Check your connection and try again.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000051
-    m_Localized: "Try again"
+    m_Localized: Try again
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000052
-    m_Localized: "The name needs at least {0} characters."
+    m_Localized: The name needs at least {0} characters.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000053
-    m_Localized: "The name can have at most {0} characters."
+    m_Localized: The name can have at most {0} characters.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000054
-    m_Localized: "Letters, digits and spaces only."
+    m_Localized: Letters, digits and spaces only.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000055
-    m_Localized: "This name can't be used."
+    m_Localized: This name can't be used.
     m_Metadata:
       m_Items: []
   - m_Id: 16604330015494144
@@ -2151,15 +2157,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17268955971227648
-    m_Localized: "{0} \u00b7 enters in {1}"
+    m_Localized: "{0} \xB7 enters in {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976384
-    m_Localized: "Keep going"
+    m_Localized: Keep going
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976385
-    m_Localized: "Arrival +{0}"
+    m_Localized: Arrival +{0}
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976386
@@ -2167,143 +2173,143 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976387
-    m_Localized: "Costs {0}"
+    m_Localized: Costs {0}
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976388
-    m_Localized: "No route avoids it."
+    m_Localized: No route avoids it.
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976389
-    m_Localized: "No route changes left."
+    m_Localized: No route changes left.
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976390
-    m_Localized: "Arrived {2} late: {1} {0}"
+    m_Localized: 'Arrived {2} late: {1} {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976391
-    m_Localized: "Arrived {1} early: clear road {0}"
+    m_Localized: 'Arrived {1} early: clear road {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976392
-    m_Localized: "Arriving {2} late: {1} {0}"
+    m_Localized: 'Arriving {2} late: {1} {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976393
-    m_Localized: "Arriving {1} early: clear road {0}"
+    m_Localized: 'Arriving {1} early: clear road {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976394
-    m_Localized: "snow"
+    m_Localized: snow
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976395
-    m_Localized: "road works"
+    m_Localized: road works
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976396
-    m_Localized: "accident"
+    m_Localized: accident
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976397
-    m_Localized: "closed pass"
+    m_Localized: closed pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976398
-    m_Localized: "road event"
+    m_Localized: road event
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976399
-    m_Localized: "on {0}"
+    m_Localized: on {0}
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976400
-    m_Localized: "on the road"
+    m_Localized: on the road
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976401
-    m_Localized: "at Bolu Mountain"
+    m_Localized: at Bolu Mountain
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976402
-    m_Localized: "at Ilgaz Mountain"
+    m_Localized: at Ilgaz Mountain
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976403
-    m_Localized: "at Alacabel Pass"
+    m_Localized: at Alacabel Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976404
-    m_Localized: "at Sertavul Pass"
+    m_Localized: at Sertavul Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976405
-    m_Localized: "at the Cilician Gates"
+    m_Localized: at the Cilician Gates
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976406
-    m_Localized: "at Sahara Pass"
+    m_Localized: at Sahara Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976407
-    m_Localized: "at Tahir Pass"
+    m_Localized: at Tahir Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976408
-    m_Localized: "at Zigana Pass"
+    m_Localized: at Zigana Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976409
-    m_Localized: "at Kop Pass"
+    m_Localized: at Kop Pass
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976410
-    m_Localized: "at Sipik\u00f6r Pass"
+    m_Localized: "at Sipik\xF6r Pass"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976411
-    m_Localized: "at E\u011fribel Pass"
+    m_Localized: "at E\u011Fribel Pass"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976412
-    m_Localized: "at G\u00fczeldere Pass"
+    m_Localized: "at G\xFCzeldere Pass"
     m_Metadata:
       m_Items: []
   - m_Id: 17268956008976413
-    m_Localized: "on the Istanbul bridges"
+    m_Localized: on the Istanbul bridges
     m_Metadata:
       m_Items: []
   - m_Id: 17271911151996928
-    m_Localized: "Depart on a route around a road event"
+    m_Localized: Depart on a route around a road event
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385536
-    m_Localized: "Change route to avoid a road event"
+    m_Localized: Change route to avoid a road event
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385537
-    m_Localized: "Deliver over a mountain pass in winter"
+    m_Localized: Deliver over a mountain pass in winter
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385538
-    m_Localized: "Solve problems at the facility"
+    m_Localized: Solve problems at the facility
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385539
-    m_Localized: "No answer yet, so no reward is shown. Try again."
+    m_Localized: No answer yet, so no reward is shown. Try again.
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385540
-    m_Localized: "This is no longer waiting."
+    m_Localized: This is no longer waiting.
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385541
-    m_Localized: "This is already solved."
+    m_Localized: This is already solved.
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385542
-    m_Localized: "Everything at the facility is done for today."
+    m_Localized: Everything at the facility is done for today.
     m_Metadata:
       m_Items: []
   - m_Id: 17271911160385543
@@ -2601,6 +2607,102 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000057
     m_Localized: Known for
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000058
+    m_Localized: Aegean Line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000059
+    m_Localized: Black Sea Line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000060
+    m_Localized: Anatolian Line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000061
+    m_Localized: Recommended
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000062
+    m_Localized: '{0} cities'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000063
+    m_Localized: '{0} city'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000064
+    m_Localized: '{0} Gold'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000065
+    m_Localized: '{0} Gold opens any locked city'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000066
+    m_Localized: Badge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000067
+    m_Localized: With this pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000068
+    m_Localized: Opens
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000069
+    m_Localized: Already open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000070
+    m_Localized: Opened with Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000071
+    m_Localized: '{0} Gold comes back'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000072
+    m_Localized: Total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000073
+    m_Localized: '{0} cities open'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000074
+    m_Localized: '{0} city opens'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000075
+    m_Localized: Packs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000076
+    m_Localized: Trucks and drivers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000077
+    m_Localized: Open this city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000078
+    m_Localized: "LGC from level {0} \xB7 Gold any time"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000079
+    m_Localized: Included in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864273674240
+    m_Localized: "Bought once \xB7 jobs from the new cities come one by one"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864303034368
+    m_Localized: Locked
     m_Metadata:
       m_Items: []
   references:

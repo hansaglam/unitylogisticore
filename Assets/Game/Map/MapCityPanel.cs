@@ -291,6 +291,16 @@ namespace LogistiCore.Map
         Text _more;
         Button _go;
         Text _goLabel;
+        // The locked city's two prices and its pack (25 Dec design round); only while MapPackShopStore has a read.
+        Text _openTitle;
+        Button _goGold;
+        Text _goGoldLabel;
+        RawImage _goGoldSign;
+        Button _packRow;
+        Text _packRowLabel;
+        Text _packRowArrow;
+        RectTransform _packRowThumb;
+        string _packRowThumbId = "";
         Button _demo;
         Text _demoLabel;
         Text _demoMark;
@@ -322,6 +332,12 @@ namespace LogistiCore.Map
         string _bonusShort = "";
         bool _bonusFromBackend;
         string _goFull = "";
+        bool _goldOffered;
+        string _openTitleFull = "";
+        string _goldFull = "";
+        string _packFull = "";
+        string _packId = "";
+        Action<string> _openPack;
         bool _demoShown;
         // Ş10: the backend's city state says this city is not open; the primary button is "Unlock · price".
         bool _locked;
@@ -502,7 +518,7 @@ namespace LogistiCore.Map
         internal Text OfferDurationLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowDuration[index] : null;
         internal Text BonusLabel => _bonus;
 
-        public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer, Action openJobs = null)
+        public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer, Action openJobs = null, Action<string> openPack = null)
         {
             var item = new GameObject("CityPanel", typeof(RectTransform));
             item.hideFlags = HideFlags.DontSave;
@@ -510,6 +526,7 @@ namespace LogistiCore.Map
             var panel = item.AddComponent<MapCityPanel>();
             panel._openOffer = openOffer;
             panel._openJobs = openJobs;
+            panel._openPack = openPack;
             panel.Build();
             item.SetActive(false);
             return panel;
@@ -542,6 +559,8 @@ namespace LogistiCore.Map
             // Ş10: a city opened (or the state arrived) while its panel is open.
             MapCityStore.Changed -= Repaint;
             MapCityStore.Changed += Repaint;
+            MapPackShopStore.Changed -= Repaint;
+            MapPackShopStore.Changed += Repaint;
             // The level gate follows the backend's level (a level-up while the panel is open).
             MapCompanyEconomyRead.Applied -= Repaint;
             MapCompanyEconomyRead.Applied += Repaint;
@@ -556,6 +575,7 @@ namespace LogistiCore.Map
             MapDispatchDemo.Changed -= Repaint;
             MapDispatch.Changed -= Repaint;
             MapCityStore.Changed -= Repaint;
+            MapPackShopStore.Changed -= Repaint;
             MapCompanyEconomyRead.Applied -= Repaint;
             Font.textureRebuilt -= OnFontRebuilt;
         }
@@ -714,6 +734,7 @@ namespace LogistiCore.Map
                 : _locked
                 ? MapDispatchCopy.Format(Line(OpsContent.CityUnlock), MapDispatchCopy.Money(cityTerms.PriceMinor, cities.Currency, cities.Scale, culture), culture)
                 : Line(OpsContent.CityGoToJob);
+            PresentGold(cities, cityTerms, culture);
             ApplyGoState();
             var jobs = MapDispatch.Jobs;
             var offers = MapCityPanelModel.Offers(jobs, cityId);
@@ -772,6 +793,51 @@ namespace LogistiCore.Map
                 _demo.gameObject.SetActive(_demoShown);
             ApplyFullText();
             return opened;
+        }
+
+        /// <summary>
+        /// The locked city's second price and its pack: "Open this city" over the two prices, LGC and Gold, and the row that
+        /// names the pack with the city in it. The level is the LGC price's alone (CITY_UNLOCK_CONTRACT); every amount is
+        /// the backend's. Nothing of it without a store read: the one button stays as it was.
+        /// </summary>
+        void PresentGold(MapCitySnapshot cities, LogistiCore.Backend.ClientCityTerms terms, System.Globalization.CultureInfo culture)
+        {
+            var shop = MapPackShopStore.Current;
+            _goldOffered = _locked && shop.Ready && shop.CityGoldPrice > 0;
+            _openTitleFull = "";
+            _goldFull = "";
+            _packFull = "";
+            _packId = "";
+            if (!_goldOffered)
+                return;
+            _goldFull = MapPackCopy.Gold(shop.CityGoldPrice);
+            _goFull = MapDispatchCopy.Money(terms.PriceMinor, cities.Currency, cities.Scale, culture);
+            _openTitleFull = _levelGated
+                ? MapDispatchCopy.Format(Line(OpsContent.CityLgcAtLevel), terms.RequiredLevel.ToString(culture), culture)
+                : Line(OpsContent.CityOpenTitle);
+            // The level is the LGC price's alone, so with two prices the city's own line only says that it is locked.
+            if (_warehouseState != MapCityWarehouse.Owned)
+                _warehouseFull = Line(OpsContent.CityLockedPlain);
+            var pack = shop.PackOf(_cityId);
+            if (pack == null)
+                return;
+            _packId = pack.PackId;
+            _packFull = MapPackCopy.Fill(OpsContent.CityInPack, MapPackCopy.Name(pack.PackId));
+        }
+
+        public bool GoldOffered => _goldOffered;
+        public string PackText => _goldOffered ? _packFull : "";
+        internal Button GoldButton => _goGold;
+        internal Button PackButton => _packRow;
+        internal Text OpenTitleLabel => _openTitle;
+
+        /// <summary>The pack row: the Shop with the pack's window.</summary>
+        public bool TapPack()
+        {
+            if (!_goldOffered || _packId.Length == 0 || _openPack == null)
+                return false;
+            _openPack.Invoke(_packId);
+            return true;
         }
 
         void ScrollToTop()
@@ -1104,6 +1170,9 @@ namespace LogistiCore.Map
             var min = Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u));
 
             LayoutBadges(top, left, width, u, min);
+            // A region with no room beside a long name stands on the locked city's line instead of going.
+            if (_goldOffered && _warehouseState != MapCityWarehouse.Owned)
+                _warehouse.text = _warehouseFull = _regionBadge.gameObject.activeSelf ? Line(OpsContent.CityLockedPlain) : MapDispatchCopy.Join(Line(OpsContent.CityLockedPlain), _regionOnly);
 
             // What the open panel must show under the header, measured before anything is placed: the warehouse
             // row (with the typical cargo line under it), the footer, and in the list the first two cards whole with
@@ -1113,7 +1182,8 @@ namespace LogistiCore.Map
             var typical = MeasureTypical(width, u, min);
             var typicalTop = depotRow > 0f && typical > 0f ? depotRow + TypicalGapPoints * u : depotRow;
             var depot = typicalTop + typical;
-            var footer = _rowCount > 0 || _locked ? UiMetrics.PrimaryHeight * u : _demoShown ? UiMetrics.SecondaryHeight * u : 0f;
+            var footer = _goldOffered ? GoldFooterPoints(_packFull.Length > 0) * u
+                : _rowCount > 0 || _locked ? UiMetrics.PrimaryHeight * u : _demoShown ? UiMetrics.SecondaryHeight * u : 0f;
             var listBottom = height - (footer > 0f ? footer + gap : 0f);
             var titleRow = UiType.Section.LineHeight(u);
             var card = UiMetrics.CardHeight * u;
@@ -1122,11 +1192,20 @@ namespace LogistiCore.Map
             var peeks = _rowCount > whole && whole > 0;
             var need = cards + (peeks ? gap + OpenPeekPoints * u : 0f);
             var needLeast = cards + (peeks ? gap + OpenPeekMinPoints * u : 0f);
+            if (_goldOffered && whole == 0)
+            {
+                // The two prices take more of the panel's foot: the jobs title with its link and the line under it stay in
+                // sight above them, and the banner gives the room.
+                Type(_empty, UiType.Secondary, u, TextAnchor.UpperLeft);
+                Box(_empty.rectTransform, 0f, 0f, width, UiType.Secondary.LineHeight(u));
+                needLeast = need = titleRow + gap + Mathf.Max(UiType.Secondary.LineHeight(u), MapTextFit.Words(_empty, _emptyFull, _empty.fontSize, min)) + UiMetrics.GapIcon * u;
+            }
+
             var wholeBanner = width / BannerAspect;
             var banner = wholeBanner;
             // The cards come first: where they leave no room for the whole banner and the line too (a phone), the
             // banner takes its smallest size and the typical cargo stands beside it, in the room it leaves.
-            _typicalBeside = typical > 0f && whole > 0
+            _typicalBeside = typical > 0f && (whole > 0 || _goldOffered)
                 && listBottom - (wholeBanner + gap + depot + gap) < needLeast
                 && FitTypicalSide(wholeBanner * BannerMinShare, width, u, min);
             if (_typicalBeside)
@@ -1141,8 +1220,8 @@ namespace LogistiCore.Map
             // No warehouse row (the read has not arrived): its gap goes too, and the banner takes the room.
             var depotGap = depot > 0f ? gap : 0f;
             var room = listBottom - (banner + gap + depot + depotGap);
-            _titleShown = _offersTitleFull.Length > 0 && room - titleRow - gap >= need;
-            var fixedRows = _titleShown ? titleRow + gap : 0f;
+            _titleShown = _offersTitleFull.Length > 0 && (_goldOffered && whole == 0 || room - titleRow - gap >= need);
+            var fixedRows = _titleShown && !(_goldOffered && whole == 0) ? titleRow + gap : 0f;
             _bannerShare = banner / wholeBanner;
             if (room - fixedRows < needLeast)
             {
@@ -1154,7 +1233,9 @@ namespace LogistiCore.Map
 
             // A banner narrower than the panel sits in a thin glass frame, like a card; the picture keeps its own
             // shape inside it, so the frame is a little narrower than the room it was given.
-            _bannerFrame = _bannerShare < 0.995f ? BannerFramePoints * u : 0f;
+            // Over the two prices the picture keeps the panel's width and gives a little of its height, cut round its middle.
+            var cropped = _goldOffered && whole == 0 && !_typicalBeside && _bannerShare < 0.995f;
+            _bannerFrame = _bannerShare < 0.995f && !cropped ? BannerFramePoints * u : 0f;
             _bodyWidth = width;
             _layoutGap = gap;
             _depotGap = depotGap;
@@ -1162,7 +1243,7 @@ namespace LogistiCore.Map
             _bannerOpen = banner;
             _bannerOpenWidth = _bannerFrame > 0f
                 ? (banner - _bannerFrame * 2f) * BannerAspect + _bannerFrame * 2f
-                : banner * BannerAspect;
+                : cropped ? width : banner * BannerAspect;
             _bannerStrip = Mathf.Min(banner, BannerStripPoints * u);
             _openList = Mathf.Max(0f, listBottom - (banner + gap + depot + depotGap));
             LayoutBanner(u);
@@ -1506,7 +1587,11 @@ namespace LogistiCore.Map
             // A line that is not shown takes no gap either, so a list that fits has nothing left to scroll to.
             y = Wrapped(_empty, _emptyFull, UiType.Secondary, u, min, y, y > top ? gap : 0f, width);
             y = Wrapped(_more, _moreFull, UiType.Label, u, min, y, y > top ? UiMetrics.GapIcon * u : 0f, width);
+            var before = y;
             y = Wrapped(_demoMark, _demoMarkFull, UiType.Label, u, min, y, y > top ? gap : 0f, width);
+            // Over the two prices there is room for the demo's note whole or not at all; the balance carries "Demo" too.
+            if (_goldOffered && _rowCount == 0 && y > _viewport.rect.height + 1f)
+                y = Wrapped(_demoMark, "", UiType.Label, u, min, before, 0f, width);
             _content.sizeDelta = new Vector2(0f, y);
             var scrolls = y > _viewport.rect.height + 1f;
             _scroll.vertical = scrolls;
@@ -1665,13 +1750,91 @@ namespace LogistiCore.Map
         }
 
         /// <summary>The one primary button, or the route demo's button while there is no session; fixed at the panel's bottom.</summary>
+        const float OpenTitlePoints = 18f;
+        const float PackRowPoints = 38f;
+
+        /// <summary>The locked city's foot with two prices: the title, the buttons and the pack row.</summary>
+        static float GoldFooterPoints(bool pack)
+        {
+            return OpenTitlePoints + 4f + UiMetrics.PrimaryHeight + (pack ? UiMetrics.GapCards + PackRowPoints : 0f);
+        }
+
+        void LayoutGold(float width, float height, float u)
+        {
+            _openTitle.gameObject.SetActive(_goldOffered);
+            _goGold.gameObject.SetActive(_goldOffered);
+            var pack = _goldOffered && _packFull.Length > 0;
+            _packRow.gameObject.SetActive(pack);
+            if (!_goldOffered)
+                return;
+            var min = Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u));
+            var y = height - GoldFooterPoints(pack) * u;
+            Type(_openTitle, UiType.Section, u, TextAnchor.MiddleLeft);
+            Box(_openTitle.rectTransform, 0f, y, width, OpenTitlePoints * u);
+            MapTextFit.Line(_openTitle, _openTitleFull, _openTitle.fontSize, min);
+            _openTitle.verticalOverflow = VerticalWrapMode.Overflow;
+            y += (OpenTitlePoints + 4f) * u;
+
+            // Two prices of one weight: LGC amber, Gold on glass with its sign. The glass one is as high as the amber face.
+            var gap = UiMetrics.GapCards * u;
+            var half = (width - gap) * 0.5f;
+            Box((RectTransform)_go.transform, 0f, y, half, UiMetrics.PrimaryHeight * u);
+            _go.GetComponent<UiButtonFace>().FitTouch();
+            Box((RectTransform)_goGold.transform, half + gap, y, half, UiMetrics.PrimaryFace * u);
+            _goGold.GetComponent<UiButtonFace>().FitTouch();
+            MapTextFit.Line(_goLabel, _goFull, _goLabel.fontSize, min);
+            var sign = 22f * u;
+            _goGoldLabel.text = _goldFull;
+            var text = Mathf.Min(half - sign - 20f * u, MapTextFit.Width(_goGoldLabel, _goldFull) + 1f);
+            var start = (half - sign - 5f * u - text) * 0.5f;
+            Box(_goGoldSign.rectTransform, start, (UiMetrics.PrimaryFace * u - sign) * 0.5f, sign, sign);
+            Box(_goGoldLabel.rectTransform, start + sign + 5f * u, 0f, text, UiMetrics.PrimaryFace * u);
+            MapTextFit.Line(_goGoldLabel, _goldFull, _goGoldLabel.fontSize, min);
+            if (!pack)
+                return;
+
+            // The pack: a strip of its picture, "… in the Black Sea Line", and the arrow that says it opens.
+            y += UiMetrics.PrimaryHeight * u + gap;
+            Box((RectTransform)_packRow.transform, 0f, y, width, PackRowPoints * u);
+            _packRow.GetComponent<UiButtonFace>().FitTouch();
+            const float thumb = 58f;
+            if (_packRowThumb != null && _packRowThumbId != _packId)
+            {
+                Discard(_packRowThumb.gameObject);
+                _packRowThumb = null;
+            }
+
+            if (_packRowThumb == null)
+                BuildPackThumb(thumb, u);
+            Box(_packRowArrow.rectTransform, width - 20f * u, 0f, 12f * u, PackRowPoints * u);
+            Box(_packRowLabel.rectTransform, (thumb + 9f) * u, 0f, width - (thumb + 9f + 24f) * u, PackRowPoints * u);
+            MapTextFit.Words(_packRowLabel, _packFull, _packRowLabel.fontSize, min);
+        }
+
+        void BuildPackThumb(float thumb, float u)
+        {
+            _packRowThumbId = _packId;
+            _packRowThumb = MapPackWidgets.Window(_packRow.GetComponent<UiButtonFace>().Face, "PackThumb", 1f, 1f, thumb, PackRowPoints - 2f, UiMetrics.RadiusCard - 1f, MapPackWidgets.Base, u);
+            MapPackWidgets.Picture(_packRowThumb, "Picture", MapPackPictures.Region(_packId), 0f, 0f, thumb, PackRowPoints - 2f, 0.46f, 0.5f, u);
+        }
+
+        static void Discard(GameObject item)
+        {
+            item.SetActive(false);
+            if (Application.isPlaying)
+                Destroy(item);
+            else
+                DestroyImmediate(item);
+        }
+
         void LayoutFooter(float width, float height, float u)
         {
+            LayoutGold(width, height, u);
             var goOn = _rowCount > 0 || _locked;
             if (_go != null)
             {
                 _go.gameObject.SetActive(goOn);
-                if (goOn)
+                if (goOn && !_goldOffered)
                 {
                     var h = UiMetrics.PrimaryHeight * u;
                     Box((RectTransform)_go.transform, 0f, height - h, width, h);
@@ -1839,6 +2002,8 @@ namespace LogistiCore.Map
             _bonusLine.fillCenter = false;
             OverlayWidgets.Stretch(_bonusLine.rectTransform);
             _bonus = Label(_bonusBadge.transform, "WarehouseBonus", true);
+            _openTitle = Label(root, "CityOpenTitle", false);
+            _openTitle.gameObject.SetActive(false);
 
             // The list. Its window reaches up to where the banner folds to, so it lies under the banner and the
             // warehouse row of an unscrolled panel: it goes before them in the hierarchy.
@@ -1947,6 +2112,9 @@ namespace LogistiCore.Map
             Drop(_go);
             Drop(_allJobs);
             Drop(_demo);
+            Drop(_goGold);
+            Drop(_packRow);
+            _packRowThumb = null;
             var root = (RectTransform)transform;
             _go = UiButtons.Primary(root, "CityGo", u);
             _goLabel = _go.GetComponent<UiButtonFace>().Label;
@@ -1959,6 +2127,20 @@ namespace LogistiCore.Map
             _allJobs.gameObject.SetActive(false);
             // Under the cards in the hierarchy, so a card wins where the link's 44 pt touch area reaches over it.
             _allJobs.transform.SetAsFirstSibling();
+            // The design round wires no command to the Gold price; the pack row only opens the Shop.
+            _goGold = UiButtons.Secondary(root, "CityGoGold", u);
+            _goGoldLabel = _goGold.GetComponent<UiButtonFace>().Label;
+            _goGoldSign = MapPackWidgets.Gold(_goGold.GetComponent<UiButtonFace>().Face, "GoldSign", 0f, 0f, 22f, u);
+            _goGold.gameObject.SetActive(false);
+            _packRow = UiButtons.Secondary(root, "CityPack", u);
+            _packRow.onClick.AddListener(() => TapPack());
+            _packRowLabel = _packRow.GetComponent<UiButtonFace>().Label;
+            _packRowLabel.alignment = TextAnchor.MiddleLeft;
+            _packRowLabel.fontSize = UiType.Secondary.FontSize(u);
+            _packRowArrow = UiGlass.Label(_packRow.GetComponent<UiButtonFace>().Face, "Arrow", UiType.Link, u);
+            _packRowArrow.alignment = TextAnchor.MiddleCenter;
+            _packRowArrow.text = "\u203A";
+            _packRow.gameObject.SetActive(false);
             _demo = UiButtons.Secondary(root, "CityRouteDemo", u);
             _demoLabel = _demo.GetComponent<UiButtonFace>().Label;
             _demo.onClick.AddListener(() => TapDemo());

@@ -1,0 +1,322 @@
+using System;
+using System.Collections.Generic;
+using LogistiCore.Localization;
+using LogistiCore.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LogistiCore.Map
+{
+    /// <summary>
+    /// The Shop's top: the packs as picture cards, the recommended one large (owner, 25 Dec), and the Altın products as
+    /// growing piles. A card shows only what is read at once: the region's picture, its name, how many
+    /// cities, the LGC, the Altın and the badge it brings, and the store's price; a tap opens the city by city window
+    /// (<see cref="MapPackDetail"/>). The Shop's trucks and drivers follow under it (<see cref="MapFleetView"/>).
+    /// Every number is the snapshot's. Sizes are design points.
+    /// </summary>
+    internal sealed class MapPackShelf
+    {
+        const float Gap = 8f;
+        const float Pad = 10f;
+        const float TitleRow = 20f;
+
+        /// <summary>Narrower than this (the panel that is not opened to full size) the cards stand one under another.</summary>
+        const float NarrowPoints = 560f;
+
+        /// <summary>How much of the next section shows under the first look, so the player sees there is more.</summary>
+        public const float Peek = 24f;
+
+        /// <summary>From where the picture starts to go dark to the pack's name: the name stands clear of the picture.</summary>
+        const float NameAir = 7f;
+
+        RectTransform _rows;
+        MapPackShopSnapshot _shop;
+        float _unit;
+        Text _probe;
+        Action<string> _onPack;
+        Action<string> _onGold;
+
+        public readonly List<Button> PackButtons = new List<Button>(3);
+        public readonly List<Button> GoldButtons = new List<Button>(3);
+        public readonly List<RectTransform> Cards = new List<RectTransform>(6);
+
+        /// <summary>Where the Altın products and what comes after them start, from the top of the list.</summary>
+        public float GoldTop { get; private set; }
+        public float Bottom { get; private set; }
+
+        public static MapPackShelf Build(RectTransform rows, float w, float visible, float unit, MapPackShopSnapshot shop,
+            Action<string> onPack, Action<string> onGold)
+        {
+            var shelf = new MapPackShelf { _rows = rows, _shop = shop, _unit = unit, _onPack = onPack, _onGold = onGold };
+            shelf._probe = UiGlass.Label(rows, "Probe", UiType.Secondary, unit);
+            shelf._probe.text = "";
+            if (w < NarrowPoints)
+                shelf.Stack(w);
+            else
+                shelf.Showcase(w, visible);
+            return shelf;
+        }
+
+        // ---------------------------------------------------------------- one large, two beside it
+
+        void Showcase(float w, float visible)
+        {
+            var h = Mathf.Clamp(visible - Peek - Gap, 176f, 216f);
+            var featured = 0;
+            for (var i = 0; i < _shop.Packs.Length; i++)
+            {
+                if (_shop.Packs[i].Featured)
+                    featured = i;
+            }
+
+            var others = _shop.Packs.Length - 1;
+            var heroW = others > 0 ? w * 0.43f : w;
+            if (_shop.Packs.Length > 0)
+                Hero(_shop.Packs[featured], 0f, 0f, heroW, h);
+            var x = heroW + Gap;
+            var cardW = others > 0 ? (w - heroW - Gap * others) / others : 0f;
+            _statLines = 1;
+            for (var i = 0; i < _shop.Packs.Length; i++)
+            {
+                if (i != featured)
+                    _statLines = Mathf.Max(_statLines, StatLines(_shop.Packs[i], cardW - Pad * 2f, UiType.Section));
+            }
+
+            for (var i = 0; i < _shop.Packs.Length; i++)
+            {
+                if (i == featured)
+                    continue;
+                Tall(_shop.Packs[i], x, 0f, cardW, h);
+                x += cardW + Gap;
+            }
+
+            GoldTop = h + Gap;
+            GoldTitle(w);
+            var y = GoldTop + TitleRow + 4f;
+            var count = Mathf.Max(1, _shop.Products.Length);
+            var goldW = (w - Gap * (count - 1)) / count;
+            const float goldH = 128f;
+            for (var i = 0; i < _shop.Products.Length; i++)
+                GoldTall(_shop.Products[i], i * (goldW + Gap), y, goldW, goldH);
+            Bottom = y + goldH + Gap;
+        }
+
+        /// <summary>The recommended pack: a wide picture, the name over its foot, the values and the amber price.</summary>
+        void Hero(MapPack pack, float x, float y, float w, float h)
+        {
+            const float buttonH = UiMetrics.PrimaryHeight;
+            var buttonW = Mathf.Clamp(w * 0.36f, 108f, 132f);
+            var room = w - Pad * 2f - buttonW - 8f;
+            var foot = 32f + Mathf.Max(2, StatLines(pack, room, UiType.Section)) * 18f;
+            var card = Card(pack, x, y, w, h, h - foot - NameAir, 0.46f, true);
+            Named(card, pack, Pad, h - foot, w - Pad * 2f, UiType.PanelTitle);
+            Stats(card, pack, Pad, h - foot + 22f, room, 18f, UiType.Section);
+            PackButtons.Add(MapPackWidgets.Price(card, "PackPrice", pack.Price, true, w - Pad - buttonW, h - Pad - buttonH, buttonW, buttonH, _unit, () => _onPack?.Invoke(pack.PackId)));
+        }
+
+        /// <summary>A pack beside the recommended one: picture on top, then name, values and the price across.</summary>
+        void Tall(MapPack pack, float x, float y, float w, float h)
+        {
+            var foot = 71f + _statLines * 18f;
+            var card = Card(pack, x, y, w, h, h - foot - NameAir + 3f, 0.52f, false);
+            Named(card, pack, Pad, h - foot + 3f, w - Pad * 2f, UiType.CardTitleStrong);
+            Stats(card, pack, Pad, h - foot + 23f, w - Pad * 2f, 18f, UiType.Section);
+            PackButtons.Add(MapPackWidgets.Price(card, "PackPrice", pack.Price, false, Pad, h - 8f - UiMetrics.SecondaryHeight, w - Pad * 2f, UiMetrics.SecondaryHeight, _unit, () => _onPack?.Invoke(pack.PackId)));
+        }
+
+        /// <summary>An Altın product: its pile, the amount and the price.</summary>
+        void GoldTall(MapGoldProduct product, float x, float y, float w, float h)
+        {
+            var card = GoldCard(product, x, y, w, h);
+            const float foot = 44f;
+            var pileH = h - foot - 4f;
+            MapPackWidgets.Picture(card, "GoldPile", MapPackPictures.Pile(product.Gold), (w - pileH * 1.5f) * 0.5f, 4f, pileH * 1.5f, pileH, 0.5f, 0.5f, _unit);
+            var buttonW = Mathf.Clamp(w * 0.48f, 84f, 116f);
+            var name = UiGlass.Label(card, "GoldAmount", UiType.CardTitleStrong, _unit);
+            name.text = MapPackCopy.Gold(product.Gold);
+            MapPackWidgets.Put(name.rectTransform, Pad, h - foot, w - Pad * 2f - buttonW - 6f, UiMetrics.SecondaryHeight, _unit);
+            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
+            GoldButtons.Add(MapPackWidgets.Price(card, "GoldPrice", product.Price, false, w - 8f - buttonW, h - foot, buttonW, UiMetrics.SecondaryHeight, _unit, () => _onGold?.Invoke(product.ProductId)));
+        }
+
+        // ---------------------------------------------------------------- the panel at its small size
+
+        int _statLines = 1;
+
+        /// <summary>The panel at its small size: every card in the panel's width, one under another, the recommended one first.</summary>
+        void Stack(float w)
+        {
+            _statLines = 1;
+            for (var i = 0; i < _shop.Packs.Length; i++)
+                _statLines = Mathf.Max(_statLines, StatLines(_shop.Packs[i], w - Pad * 2f, UiType.Section));
+            const float h = 156f;
+            var y = 0f;
+            for (var pass = 0; pass < 2; pass++)
+            {
+                for (var i = 0; i < _shop.Packs.Length; i++)
+                {
+                    if (_shop.Packs[i].Featured != (pass == 0))
+                        continue;
+                    Wide(_shop.Packs[i], 0f, y, w, h);
+                    y += h + Gap;
+                }
+            }
+
+            GoldTop = y;
+            GoldTitle(w);
+            y += TitleRow + 4f;
+            const float goldH = 54f;
+            for (var i = 0; i < _shop.Products.Length; i++)
+            {
+                GoldWide(_shop.Products[i], 0f, y, w, goldH);
+                y += goldH + Gap;
+            }
+
+            Bottom = y;
+        }
+
+        void Wide(MapPack pack, float x, float y, float w, float h)
+        {
+            // The name and the price side by side, what the pack brings under both, on one line (two in a narrow card).
+            const float line = 17f;
+            const float row = UiMetrics.PrimaryHeight;
+            var foot = row + 3f + _statLines * line + 6f;
+            var card = Card(pack, x, y, w, h, h - foot - 4f, 0.5f, pack.Featured);
+            var buttonW = Mathf.Clamp(w * 0.4f, 84f, 100f);
+            var top = h - foot;
+            Named(card, pack, Pad, top + 10f, w - Pad - 8f - buttonW - 6f, UiType.CardTitleStrong);
+            var buttonH = pack.Featured ? UiMetrics.PrimaryHeight : UiMetrics.SecondaryHeight;
+            PackButtons.Add(MapPackWidgets.Price(card, "PackPrice", pack.Price, pack.Featured, w - 8f - buttonW, top + (pack.Featured ? 0f : 2f), buttonW, buttonH, _unit, () => _onPack?.Invoke(pack.PackId)));
+            Stats(card, pack, Pad, top + row + 3f, w - Pad * 2f, line, UiType.Section);
+        }
+
+        void GoldWide(MapGoldProduct product, float x, float y, float w, float h)
+        {
+            var card = GoldCard(product, x, y, w, h);
+            var pileH = h - 6f;
+            var pileW = Mathf.Min(pileH * 1.5f, w * 0.3f);
+            MapPackWidgets.Picture(card, "GoldPile", MapPackPictures.Pile(product.Gold), 2f, 3f + (pileH - pileW / 1.5f) * 0.5f, pileW, pileW / 1.5f, 0.5f, 0.5f, _unit);
+            var buttonW = Mathf.Clamp(w * 0.38f, 80f, 100f);
+            var name = UiGlass.Label(card, "GoldAmount", UiType.CardTitleStrong, _unit);
+            name.text = MapPackCopy.Gold(product.Gold);
+            MapPackWidgets.Put(name.rectTransform, pileW + 4f, 0f, w - pileW - 4f - buttonW - 14f, h, _unit);
+            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
+            GoldButtons.Add(MapPackWidgets.Price(card, "GoldPrice", product.Price, false, w - 8f - buttonW, (h - UiMetrics.SecondaryHeight) * 0.5f, buttonW, UiMetrics.SecondaryHeight, _unit, () => _onGold?.Invoke(product.ProductId)));
+        }
+
+        // ---------------------------------------------------------------- pieces
+
+        /// <summary>A pack's card: the picture on top fades into the dark foot; the whole card opens the window.</summary>
+        RectTransform Card(MapPack pack, float x, float y, float w, float h, float pictureH, float focusX, bool main)
+        {
+            var card = OverlayWidgets.Node(_rows, "Pack-" + pack.PackId);
+            MapPackWidgets.Put(card, x, y, w, h, _unit);
+            var window = MapPackWidgets.Window(card, "Window", 0f, 0f, w, h, UiMetrics.RadiusPanel, MapPackWidgets.Base, _unit);
+            // The road under the truck runs on beneath the foot, so the truck stands clear of the name.
+            MapPackWidgets.Scene(window, pack.PackId, w, pictureH, h, focusX, _unit);
+            var line = UiGlass.Outline(card, main ? MapHudPalette.Cyan : MapHudPalette.Line, UiMetrics.RadiusPanel, main ? UiMetrics.LineSelected : UiMetrics.LineWidth, _unit);
+            line.fillCenter = false;
+            var plate = window.GetComponent<Image>();
+            plate.raycastTarget = true;
+            MapPackWidgets.Tappable(card, plate, () => _onPack?.Invoke(pack.PackId));
+            if (pack.Featured)
+                MapPackWidgets.Tag(card, MapPackCopy.Line(OpsContent.StoreFeatured), 8f, 8f, _unit);
+            // The badge is the one thing a pack brings that is not an amount: it is pinned to the picture.
+            if (pack.HasBadge)
+                MapPackWidgets.BadgeTag(card, MapPackCopy.Line(OpsContent.StoreBadge), 8f, 8f, _unit);
+            Cards.Add(card);
+            return card;
+        }
+
+        RectTransform GoldCard(MapGoldProduct product, float x, float y, float w, float h)
+        {
+            var card = UiGlass.Card(_rows, "Gold-" + product.Gold, _unit, out var fill);
+            fill.color = MapPackWidgets.Base;
+            MapPackWidgets.Put(card, x, y, w, h, _unit);
+            Cards.Add(card);
+            return card;
+        }
+
+        void Named(RectTransform card, MapPack pack, float x, float y, float w, UiTextStyle style)
+        {
+            var name = UiGlass.Label(card, "PackName", style, _unit);
+            name.text = MapPackCopy.Name(pack.PackId);
+            MapPackWidgets.Put(name.rectTransform, x, y, w, style.Line + 2f, _unit);
+            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
+        }
+
+        const float between = 10f;
+
+        /// <summary>How many lines <see cref="Stats"/> takes in this width.</summary>
+        int StatLines(MapPack pack, float w, UiTextStyle style)
+        {
+            style = new UiTextStyle(style.Size, style.Line, true, MapHudPalette.Ink);
+            var lines = 1;
+            var at = 0f;
+            void Add(string text)
+            {
+                var width = MapPackWidgets.StatWidth(_probe, text, style, _unit);
+                if (at > 0f && at + width > w + 0.5f)
+                {
+                    at = 0f;
+                    lines++;
+                }
+
+                at += width + between;
+            }
+
+            Add(MapPackCopy.Cities(pack.Cities.Length));
+            if (pack.Gold > 0)
+                Add(MapPackCopy.Gold(pack.Gold));
+            Add(MapPackCopy.Lgc(pack.BaseMinor, _shop));
+            return lines;
+        }
+
+        /// <summary>What the pack brings, in one line; a second line when the card is too narrow. Never cut.</summary>
+        void Stats(RectTransform card, MapPack pack, float x, float y, float w, float line, UiTextStyle style)
+        {
+            style = new UiTextStyle(style.Size, style.Line, true, MapHudPalette.Ink);
+            var at = x;
+            void Add(string name, string icon, string text)
+            {
+                var width = MapPackWidgets.StatWidth(_probe, text, style, _unit);
+                if (at > x && at + width > x + w + 0.5f)
+                {
+                    at = x;
+                    y += line;
+                }
+
+                at = MapPackWidgets.Stat(card, name, icon, text, style, at, y, line, _unit) + between;
+            }
+
+            Add("PackCities", UiIcons.City, MapPackCopy.Cities(pack.Cities.Length));
+            // Gold goes before the LGC: the two short values share a line where a card is narrow.
+            if (pack.Gold > 0)
+                Add("PackGold", null, MapPackCopy.Gold(pack.Gold));
+            Add("PackLgc", UiIcons.Wallet, MapPackCopy.Lgc(pack.BaseMinor, _shop));
+        }
+
+        /// <summary>"Altın" and what it does, over the products.</summary>
+        void GoldTitle(float w)
+        {
+            var title = UiGlass.Label(_rows, "GoldTitle", UiType.Section, _unit);
+            title.color = MapHudPalette.Ink;
+            title.text = MapPackCopy.Line(OpsContent.HudGold);
+            var titleW = MapTextFit.Width(title, title.text) / _unit + 2f;
+            // Its own bar before the word: the piles are under the first look, the sign is in it.
+            const float sign = 18f;
+            MapPackWidgets.Gold(_rows, "GoldTitleSign", 2f, GoldTop + (TitleRow - sign) * 0.5f, sign, _unit);
+            var from = 2f + sign + 5f;
+            MapPackWidgets.Put(title.rectTransform, from, GoldTop, titleW, TitleRow, _unit);
+            GoldUse(from + titleW + 10f, GoldTop, w - from - titleW - 10f);
+        }
+
+        void GoldUse(float x, float y, float w)
+        {
+            var use = UiGlass.Label(_rows, "GoldUse", UiType.Secondary, _unit);
+            use.text = MapPackCopy.Fill(OpsContent.StoreGoldUse, MapPackCopy.Number(_shop.CityGoldPrice));
+            MapPackWidgets.Put(use.rectTransform, x, y, w, TitleRow, _unit);
+            MapPackWidgets.FitLine(use, UiType.MinPoints, _unit);
+        }
+    }
+}

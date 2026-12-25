@@ -2599,6 +2599,102 @@ MonoBehaviour:
     m_Key: ops.city.typical_title
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000058
+    m_Key: ops.store.pack.aegean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000059
+    m_Key: ops.store.pack.black_sea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000060
+    m_Key: ops.store.pack.anatolia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000061
+    m_Key: ops.store.featured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000062
+    m_Key: ops.store.cities
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000063
+    m_Key: ops.store.city_one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000064
+    m_Key: ops.store.gold_amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000065
+    m_Key: ops.store.gold_use
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000066
+    m_Key: ops.store.badge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000067
+    m_Key: ops.store.for_you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000068
+    m_Key: ops.store.city.opens
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000069
+    m_Key: ops.store.city.is_open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000070
+    m_Key: ops.store.city.by_gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000071
+    m_Key: ops.store.gold_back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000072
+    m_Key: ops.store.total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000073
+    m_Key: ops.store.opens
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000074
+    m_Key: ops.store.opens_one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000075
+    m_Key: ops.store.tab.packs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000076
+    m_Key: ops.store.tab.fleet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000077
+    m_Key: ops.city.open_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000078
+    m_Key: ops.city.lgc_at_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000079
+    m_Key: ops.city.in_pack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864273674240
+    m_Key: ops.store.once
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18158864303034368
+    m_Key: ops.city.locked_plain
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
