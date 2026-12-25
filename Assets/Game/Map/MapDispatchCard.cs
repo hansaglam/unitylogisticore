@@ -661,7 +661,9 @@ namespace LogistiCore.Map
             if (!DepartVisible)
                 return false;
             _assignFocus = "";
+            var road = MapDispatch.Jobs.TryGet(_contractId, out var job) && job.TryRouteOption(MapDispatch.ChosenRoute(job), out var option) ? option.Kind.ToString() : "";
             var sent = MapDispatch.TryStart(_contractId);
+            AppAnalytics.Events.DeliveryStartIntent(road, sent);
             _changed?.Invoke();
             return sent;
         }

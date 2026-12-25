@@ -22,6 +22,18 @@ namespace LogistiCore.UI
         // Ş12 (CITY_UNLOCK_CONTRACT §11): the backend took the player's headquarters or a city unlock.
         public const string HqSelected = "hq_selected";
         public const string CityUnlocked = "city_unlocked";
+        // 25 Dec, the fuller set: where players stop, what they look at and what they want to buy.
+        public const string AppBackground = "app_background";
+        public const string DeliveryStartIntent = "delivery_start_intent";
+        public const string JobsEmptyView = "jobs_empty_view";
+        public const string ShopView = "shop_view";
+        public const string VehicleBuyIntent = "vehicle_buy_intent";
+        public const string PackView = "pack_view";
+        public const string StoreBuyIntent = "store_buy_intent";
+        public const string RoadDecision = "road_decision";
+        public const string FacilityMomentIntent = "facility_moment_intent";
+        public const string GoalDone = "goal_done";
+        public const string NotificationAnswer = "notification_answer";
 
         public static readonly string[] All =
         {
@@ -38,7 +50,18 @@ namespace LogistiCore.UI
             RewardView,
             ScreenView,
             HqSelected,
-            CityUnlocked
+            CityUnlocked,
+            AppBackground,
+            DeliveryStartIntent,
+            JobsEmptyView,
+            ShopView,
+            VehicleBuyIntent,
+            PackView,
+            StoreBuyIntent,
+            RoadDecision,
+            FacilityMomentIntent,
+            GoalDone,
+            NotificationAnswer
         };
     }
 
@@ -70,12 +93,26 @@ namespace LogistiCore.UI
         public const string Ring = "ring";
         public const string PriceMinor = "price_minor";
         public const string Free = "free";
+        public const string Flow = "flow";
+        public const string Seconds = "seconds";
+        public const string TrucksOnRoad = "trucks_on_road";
+        public const string Route = "route";
+        public const string Section = "section";
+        public const string Item = "item";
+        public const string PackId = "pack_id";
+        public const string ProductId = "product_id";
+        public const string EventType = "event_type";
+        public const string Choice = "choice";
+        public const string Moment = "moment";
+        public const string Goal = "goal";
+        public const string Ordinal = "ordinal";
 
         public static readonly string[] All =
         {
             FirstSession, DaysSinceLast, Step, StepCount, Tab, Replay, CargoId, ColdChain, RewardMinor,
             NetMinor, Currency, CompanyScore, Sent, StructureType, Demo, StreakDay, Level, UnlockCount,
-            Source, Xp, ScreenName, CityId, Ring, PriceMinor, Free
+            Source, Xp, ScreenName, CityId, Ring, PriceMinor, Free, Flow, Seconds, TrucksOnRoad, Route, Section, Item,
+            PackId, ProductId, EventType, Choice, Moment, Goal, Ordinal
         };
     }
 
@@ -152,6 +189,8 @@ namespace LogistiCore.UI
         readonly IAnalyticsSessionMemory _memory;
         readonly Func<DateTimeOffset> _clock;
         bool _sessionStarted;
+        bool _inBackground;
+        DateTimeOffset _foreground;
 
         public AnalyticsEvents(IAnalyticsSink sink, IAnalyticsSessionMemory memory = null, Func<DateTimeOffset> clock = null)
         {
@@ -179,6 +218,7 @@ namespace LogistiCore.UI
                 return;
 
             _sessionStarted = true;
+            _foreground = _clock();
             var today = DayNumber(_clock());
             var returning = _memory.TryGetLastSessionDay(out var last);
             Emit(AnalyticsNames.SessionStart, AnalyticsParam.Flag(AnalyticsKeys.FirstSession, !returning));
@@ -192,33 +232,154 @@ namespace LogistiCore.UI
             _memory.SetLastSessionDay(today);
         }
 
+        /// <summary>The two guides: the first job played by hand, and the short tour of the tabs.</summary>
+        internal const string FirstJobFlow = "first_job";
+        internal const string TourFlow = "tour";
+
+        /// <summary>
+        /// The game left the screen: where the player was, how many whole seconds they had played since it came to the
+        /// front, and how many trucks they left on the road. Once until <see cref="Foreground"/>.
+        /// </summary>
+        public void Background(AppTab tab, int trucksOnRoad)
+        {
+            if (!_sessionStarted || _inBackground)
+                return;
+            _inBackground = true;
+            Emit(
+                AnalyticsNames.AppBackground,
+                AnalyticsParam.Str(AnalyticsKeys.ScreenName, TabName(tab)),
+                AnalyticsParam.Int(AnalyticsKeys.Seconds, Math.Max(0L, (long)(_clock() - _foreground).TotalSeconds)),
+                AnalyticsParam.Int(AnalyticsKeys.TrucksOnRoad, Math.Max(0, trucksOnRoad)));
+        }
+
+        /// <summary>The game is in front again: the seconds count from here.</summary>
+        public void Foreground()
+        {
+            if (!_inBackground)
+                return;
+            _inBackground = false;
+            _foreground = _clock();
+        }
+
+        /// <summary>"Depart" was pressed: the kind of road picked and whether the command went out.</summary>
+        public void DeliveryStartIntent(string route, bool sent)
+        {
+            Emit(AnalyticsNames.DeliveryStartIntent, AnalyticsParam.Str(AnalyticsKeys.Route, Snake(route)), AnalyticsParam.Flag(AnalyticsKeys.Sent, sent));
+        }
+
+        /// <summary>The list of new jobs was empty in front of the player (once per opening).</summary>
+        public void JobsEmptyView(int trucksOnRoad)
+        {
+            Emit(AnalyticsNames.JobsEmptyView, AnalyticsParam.Int(AnalyticsKeys.TrucksOnRoad, Math.Max(0, trucksOnRoad)));
+        }
+
+        /// <summary>The Shop opened at one of its parts: packs, gold or trucks.</summary>
+        public void ShopView(string section)
+        {
+            Emit(AnalyticsNames.ShopView, AnalyticsParam.Str(AnalyticsKeys.Section, section));
+        }
+
+        /// <summary>"Buy" was confirmed for a truck, a driver or a trailer (paid with LGC).</summary>
+        public void VehicleBuyIntent(string item, string priceMinor, bool sent)
+        {
+            Emit(
+                AnalyticsNames.VehicleBuyIntent,
+                AnalyticsParam.Str(AnalyticsKeys.Item, Snake(item)),
+                AnalyticsParam.Int(AnalyticsKeys.PriceMinor, Minor(priceMinor)),
+                AnalyticsParam.Flag(AnalyticsKeys.Sent, sent));
+        }
+
+        /// <summary>A pack's window opened.</summary>
+        public void PackView(string packId)
+        {
+            Emit(AnalyticsNames.PackView, AnalyticsParam.Str(AnalyticsKeys.PackId, packId));
+        }
+
+        /// <summary>The price button of a pack or of Gold was pressed. No price: the store's own text is not a number.</summary>
+        public void StoreBuyIntent(string productId)
+        {
+            Emit(AnalyticsNames.StoreBuyIntent, AnalyticsParam.Str(AnalyticsKeys.ProductId, productId));
+        }
+
+        /// <summary>The road decision was answered: "stay" or "reroute".</summary>
+        public void RoadDecision(string eventType, bool reroute, bool sent)
+        {
+            Emit(
+                AnalyticsNames.RoadDecision,
+                AnalyticsParam.Str(AnalyticsKeys.EventType, Snake(eventType)),
+                AnalyticsParam.Str(AnalyticsKeys.Choice, reroute ? "reroute" : "stay"),
+                AnalyticsParam.Flag(AnalyticsKeys.Sent, sent));
+        }
+
+        /// <summary>A mark in the Facility was seen to: a pallet, a truck with its door open, a fault.</summary>
+        public void FacilityMomentIntent(string moment, bool sent)
+        {
+            Emit(AnalyticsNames.FacilityMomentIntent, AnalyticsParam.Str(AnalyticsKeys.Moment, Snake(moment)), AnalyticsParam.Flag(AnalyticsKeys.Sent, sent));
+        }
+
+        /// <summary>The "next goal" card said "done"; <paramref name="ordinal"/> is the truck's or ramp's number (0: none).</summary>
+        public void GoalDone(string goal, int ordinal)
+        {
+            Emit(AnalyticsNames.GoalDone, AnalyticsParam.Str(AnalyticsKeys.Goal, Snake(goal)), AnalyticsParam.Int(AnalyticsKeys.Ordinal, Math.Max(0, ordinal)));
+        }
+
+        public void NotificationAnswer(bool yes)
+        {
+            Emit(AnalyticsNames.NotificationAnswer, AnalyticsParam.Str(AnalyticsKeys.Choice, yes ? "yes" : "no"));
+        }
+
+        /// <summary>"DoorStuck" and "doorStuck" → "door_stuck": the values are written like the names.</summary>
+        internal static string Snake(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return "none";
+            var text = new System.Text.StringBuilder(name.Length + 4);
+            for (var i = 0; i < name.Length; i++)
+            {
+                var c = name[i];
+                if (c >= 'A' && c <= 'Z')
+                {
+                    if (i > 0 && name[i - 1] != '_')
+                        text.Append('_');
+                    c = (char)(c + 32);
+                }
+
+                text.Append(c);
+            }
+
+            return text.ToString();
+        }
+
         /// <summary>A guide step became visible. <paramref name="stepIndex"/> is 0-based; the event sends it 1-based.</summary>
-        public void TutorialStep(int stepIndex, int stepCount, AppTab tab, bool replay)
+        public void TutorialStep(int stepIndex, int stepCount, AppTab tab, bool replay, string flow = TourFlow)
         {
             Emit(
                 AnalyticsNames.TutorialStep,
                 AnalyticsParam.Int(AnalyticsKeys.Step, stepIndex + 1),
                 AnalyticsParam.Int(AnalyticsKeys.StepCount, stepCount),
                 AnalyticsParam.Str(AnalyticsKeys.Tab, TabName(tab)),
-                AnalyticsParam.Flag(AnalyticsKeys.Replay, replay));
+                AnalyticsParam.Flag(AnalyticsKeys.Replay, replay),
+                AnalyticsParam.Str(AnalyticsKeys.Flow, flow));
         }
 
-        public void TutorialComplete(int stepCount, bool replay)
+        public void TutorialComplete(int stepCount, bool replay, string flow = TourFlow)
         {
             Emit(
                 AnalyticsNames.TutorialComplete,
                 AnalyticsParam.Int(AnalyticsKeys.StepCount, stepCount),
-                AnalyticsParam.Flag(AnalyticsKeys.Replay, replay));
+                AnalyticsParam.Flag(AnalyticsKeys.Replay, replay),
+                AnalyticsParam.Str(AnalyticsKeys.Flow, flow));
         }
 
         /// <summary>The guide was skipped on step <paramref name="stepIndex"/> (0-based; sent 1-based).</summary>
-        public void TutorialSkip(int stepIndex, int stepCount, bool replay)
+        public void TutorialSkip(int stepIndex, int stepCount, bool replay, string flow = TourFlow)
         {
             Emit(
                 AnalyticsNames.TutorialSkip,
                 AnalyticsParam.Int(AnalyticsKeys.Step, stepIndex + 1),
                 AnalyticsParam.Int(AnalyticsKeys.StepCount, stepCount),
-                AnalyticsParam.Flag(AnalyticsKeys.Replay, replay));
+                AnalyticsParam.Flag(AnalyticsKeys.Replay, replay),
+                AnalyticsParam.Str(AnalyticsKeys.Flow, flow));
         }
 
         /// <summary>

@@ -173,6 +173,7 @@ namespace LogistiCore.Map
             {
                 _reached = _goal;
                 _doneLeft = DoneSeconds;
+                AppAnalytics.Events.GoalDone(_goal.Kind.ToString(), _goal.Ordinal);
             }
 
             _goal = next;

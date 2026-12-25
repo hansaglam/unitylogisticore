@@ -207,6 +207,23 @@ namespace LogistiCore.Map
         /// <summary>The running deliveries the card shows: the trusted store, or the demo's.</summary>
         public static MapRoadDeliverySnapshot Road => MapDispatchDemo.Active ? MapDispatchDemo.Road : MapRoadDeliveryStore.Current;
 
+        /// <summary>How many trucks drive now, as <see cref="Road"/> says.</summary>
+        internal static int TrucksOnRoad
+        {
+            get
+            {
+                var items = Road.Items;
+                var count = 0;
+                for (var i = 0; items != null && i < items.Length; i++)
+                {
+                    if (items[i].Lifecycle == MapRoadLifecycle.Active)
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
         /// <summary>The fleet the equipment rows join: the trusted store, or the demo's trucks and drivers.</summary>
         public static MapFleetSnapshot Fleet => MapDispatchDemo.Active ? MapDispatchDemo.Fleet : MapFleetStore.Current;
 

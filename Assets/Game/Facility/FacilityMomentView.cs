@@ -1079,7 +1079,9 @@ namespace LogistiCore.Facility
                 return;
             mark.Phase = Phase.Sending;
             mark.LiftTo = 1f;
-            if (!_source.Resolve(mark.Moment.MomentId, mark.Answer) && mark.Phase == Phase.Sending)
+            var sent = _source.Resolve(mark.Moment.MomentId, mark.Answer);
+            AppAnalytics.Events.FacilityMomentIntent(mark.Moment.Type.ToString(), sent);
+            if (!sent && mark.Phase == Phase.Sending)
                 Again(mark);
         }
 

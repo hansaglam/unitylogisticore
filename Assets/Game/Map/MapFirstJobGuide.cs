@@ -159,16 +159,7 @@ namespace LogistiCore.Map
 
         static bool AnyOnRoad()
         {
-            var items = MapDispatch.Road.Items;
-            if (items == null)
-                return false;
-            for (var i = 0; i < items.Length; i++)
-            {
-                if (items[i].Lifecycle == MapRoadLifecycle.Active)
-                    return true;
-            }
-
-            return false;
+            return MapDispatch.TrucksOnRoad > 0;
         }
 
         /// <summary>Opens the guide over the map's screen; null when there is nothing to teach with.</summary>
@@ -206,7 +197,7 @@ namespace LogistiCore.Map
             transform.SetAsLastSibling();
             Apply(Screen.width, Screen.height, Screen.safeArea);
             Refresh();
-            AppAnalytics.Events.TutorialStep((int)_step, StepCount, TabOf(_step), false);
+            AppAnalytics.Events.TutorialStep((int)_step, StepCount, TabOf(_step), false, AnalyticsEvents.FirstJobFlow);
         }
 
         void OnDisable()
@@ -289,7 +280,7 @@ namespace LogistiCore.Map
         {
             var step = Next(Facts());
             if (step != _step && _copyFor >= 0)
-                AppAnalytics.Events.TutorialStep((int)step, StepCount, TabOf(step), false);
+                AppAnalytics.Events.TutorialStep((int)step, StepCount, TabOf(step), false, AnalyticsEvents.FirstJobFlow);
             _step = step;
             if (step == FirstJobStep.Reward && _bar.Active != AppTab.WorldMap)
             {
@@ -453,7 +444,7 @@ namespace LogistiCore.Map
 
         void Skip()
         {
-            AppAnalytics.Events.TutorialSkip((int)_step, StepCount, false);
+            AppAnalytics.Events.TutorialSkip((int)_step, StepCount, false, AnalyticsEvents.FirstJobFlow);
             Finish(true);
         }
 
@@ -469,7 +460,7 @@ namespace LogistiCore.Map
             if (_open != this)
                 return;
             if (!skipped)
-                AppAnalytics.Events.TutorialComplete(StepCount, false);
+                AppAnalytics.Events.TutorialComplete(StepCount, false, AnalyticsEvents.FirstJobFlow);
             AppTutorial.MarkSeen();
             Close();
         }

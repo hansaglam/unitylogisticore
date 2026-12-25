@@ -51,8 +51,9 @@ namespace LogistiCore.Tests
         [Test]
         public void NamesAndKeys_FitFirebaseRulesAndAreUnique()
         {
-            // The basic v2.0 set (12) and Ş12's hq_selected and city_unlocked (CITY_UNLOCK_CONTRACT §11).
-            Assert.AreEqual(14, AnalyticsNames.All.Length, "the v2.0 set");
+            // The basic v2.0 set (12), Ş12's hq_selected and city_unlocked (CITY_UNLOCK_CONTRACT §11) and the eleven
+            // of the fuller set (owner, 25 Dec: where players stop and what they want to buy).
+            Assert.AreEqual(25, AnalyticsNames.All.Length, "the v2.0 set");
             CollectionAssert.AllItemsAreUnique(AnalyticsNames.All);
             CollectionAssert.AllItemsAreUnique(AnalyticsKeys.All);
             foreach (var name in AnalyticsNames.All)
@@ -196,6 +197,71 @@ namespace LogistiCore.Tests
             events.TutorialStep(0, 5, AppTab.WorldMap, false);
             Assert.AreEqual(1, sink.Last.Number(AnalyticsKeys.Step), "1-based");
             Assert.AreEqual("world_map", sink.Last.Text(AnalyticsKeys.Tab));
+        }
+
+        [Test]
+        public void Background_SaysWhereThePlayerStoppedAndHowLongTheyPlayed()
+        {
+            var sink = new DebugAnalyticsSink();
+            var now = Noon;
+            var events = new AnalyticsEvents(sink, null, () => now);
+            events.Background(AppTab.Fleet, 1);
+            Assert.AreEqual(0, sink.Count, "no session yet");
+            events.SessionStart();
+            now = now.AddSeconds(95.8);
+            events.Background(AppTab.Fleet, 2);
+            events.Background(AppTab.Fleet, 2);
+            Assert.AreEqual(1, sink.CountOf(AnalyticsNames.AppBackground), "once until the game is back");
+            Assert.AreEqual("fleet", sink.Last.Text(AnalyticsKeys.ScreenName));
+            Assert.AreEqual(95, sink.Last.Number(AnalyticsKeys.Seconds));
+            Assert.AreEqual(2, sink.Last.Number(AnalyticsKeys.TrucksOnRoad));
+
+            now = now.AddHours(3);
+            events.Foreground();
+            now = now.AddSeconds(10);
+            events.Background(AppTab.WorldMap, 0);
+            Assert.AreEqual(10, sink.Last.Number(AnalyticsKeys.Seconds), "the time away is not play time");
+            now = now.AddDays(-1);
+            events.Foreground();
+            now = now.AddSeconds(-5);
+            events.Background(AppTab.WorldMap, -3);
+            Assert.AreEqual(0, sink.Last.Number(AnalyticsKeys.Seconds), "a clock moved back is never negative");
+            Assert.AreEqual(0, sink.Last.Number(AnalyticsKeys.TrucksOnRoad));
+        }
+
+        [Test]
+        public void FullerSet_CarriesItsParameters_InSnakeCase()
+        {
+            var sink = new DebugAnalyticsSink();
+            var events = new AnalyticsEvents(sink);
+            events.DeliveryStartIntent(MapRouteKind.NoMotorway.ToString(), true);
+            Assert.AreEqual("no_motorway", sink.Last.Text(AnalyticsKeys.Route));
+            Assert.AreEqual(1, sink.Last.Number(AnalyticsKeys.Sent));
+            events.JobsEmptyView(3);
+            Assert.AreEqual(3, sink.Last.Number(AnalyticsKeys.TrucksOnRoad));
+            events.ShopView("packs");
+            Assert.AreEqual("packs", sink.Last.Text(AnalyticsKeys.Section));
+            events.VehicleBuyIntent(MapShopOffer.KindTruckWithDriver, "8000000", false);
+            Assert.AreEqual("buy_truck_with_driver", sink.Last.Text(AnalyticsKeys.Item));
+            Assert.AreEqual(8000000, sink.Last.Number(AnalyticsKeys.PriceMinor));
+            events.PackView("pack_karadeniz");
+            Assert.AreEqual("pack_karadeniz", sink.Last.Text(AnalyticsKeys.PackId));
+            events.StoreBuyIntent("gold_50");
+            Assert.AreEqual("gold_50", sink.Last.Text(AnalyticsKeys.ProductId));
+            Assert.AreEqual(1, sink.Last.ParamCount, "no price: the store's text is not a number");
+            events.RoadDecision("RoadWorks", true, true);
+            Assert.AreEqual("road_works", sink.Last.Text(AnalyticsKeys.EventType));
+            Assert.AreEqual("reroute", sink.Last.Text(AnalyticsKeys.Choice));
+            events.FacilityMomentIntent("DoorStuck", true);
+            Assert.AreEqual("door_stuck", sink.Last.Text(AnalyticsKeys.Moment));
+            events.GoalDone("FirstDelivery", 0);
+            Assert.AreEqual("first_delivery", sink.Last.Text(AnalyticsKeys.Goal));
+            events.NotificationAnswer(false);
+            Assert.AreEqual("no", sink.Last.Text(AnalyticsKeys.Choice));
+            events.TutorialStep(0, 6, AppTab.Contracts, false, AnalyticsEvents.FirstJobFlow);
+            Assert.AreEqual("first_job", sink.Last.Text(AnalyticsKeys.Flow));
+            Assert.AreEqual("none", AnalyticsEvents.Snake(""));
+            Assert.AreEqual("road_works", AnalyticsEvents.Snake("road_works"));
         }
 
         // ---- UI hooks ----

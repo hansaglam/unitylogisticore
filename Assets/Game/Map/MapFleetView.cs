@@ -411,6 +411,7 @@ namespace LogistiCore.Map
             _shopScrolled = 0f;
             _keepShopScroll = false;
             MapAcquisitionOffersRead.OpenShop();
+            AppAnalytics.Events.ShopView(part == PacksPart ? "packs" : part == GoldPart ? "gold" : "trucks");
             Rebuild();
         }
 
@@ -420,6 +421,7 @@ namespace LogistiCore.Map
             if (!MapPackShopStore.Current.TryPack(packId, out _))
                 return;
             _openPack = packId;
+            AppAnalytics.Events.PackView(packId);
             Rebuild();
         }
 
@@ -474,7 +476,7 @@ namespace LogistiCore.Map
         public void ConfirmPurchase()
         {
             if (_confirming && Buyable(_confirmOffer.OfferId, out var offer))
-                MapShopPurchase.TryBuy(offer);
+                AppAnalytics.Events.VehicleBuyIntent(offer.CommandKind, offer.Price, MapShopPurchase.TryBuy(offer));
             Rebuild();
         }
 

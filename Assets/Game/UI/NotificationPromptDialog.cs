@@ -56,6 +56,7 @@ namespace LogistiCore.UI
         public void Yes()
         {
             Close();
+            AppAnalytics.Events.NotificationAnswer(true);
             AppNotifications.Accept();
         }
 
@@ -63,6 +64,7 @@ namespace LogistiCore.UI
         public void No()
         {
             Close();
+            AppAnalytics.Events.NotificationAnswer(false);
             AppNotifications.Decline();
         }
 

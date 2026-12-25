@@ -247,7 +247,7 @@ namespace LogistiCore.Map
             }
             else
             {
-                Buy = MapPackWidgets.Price(Window, "PackBuy", MapPackCopy.Button(_shop, pack.ProductId, pack.Price), true, x + w - buttonW, top, buttonW, UiMetrics.PrimaryHeight, _unit, null);
+                Buy = MapPackWidgets.Price(Window, "PackBuy", MapPackCopy.Button(_shop, pack.ProductId, pack.Price), true, x + w - buttonW, top, buttonW, UiMetrics.PrimaryHeight, _unit, () => AppAnalytics.Events.StoreBuyIntent(pack.ProductId));
                 if (!_shop.CanBuy(pack))
                     Buy.GetComponent<UiButtonFace>().Disable(string.Empty);
             }

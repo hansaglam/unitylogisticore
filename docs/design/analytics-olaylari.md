@@ -23,9 +23,9 @@ Kod: `Assets/Game/UI/Analytics/` — `IAnalyticsSink`, `AnalyticsEvent`/`Analyti
 | --- | --- | --- |
 | `session_start` | Uygulama her açılışta bir kez (ilk sahne yüklendikten sonra) | `first_session` (1 = bu cihazda ilk oturum) |
 | `session_return` | `session_start` ile, cihazda önceki oturum varsa | `days_since_last`: son oturumdan bu yana tam gün, UTC+3 gün sınırıyla (0 = aynı gün; saat geri alınırsa 0) |
-| `tutorial_step` | İlk oyun rehberinde bir adım görünür olunca | `step` (1'den), `step_count`, `tab` (`world_map`/`facility`/`contracts`/`fleet`/`company`), `replay` (Ayarlar'dan yeniden açıldıysa 1) |
-| `tutorial_complete` | Son adımda "Hadi başlayalım" | `step_count`, `replay` |
-| `tutorial_skip` | "Geç" ile kapatılınca | `step` (1'den), `step_count`, `replay` |
+| `tutorial_step` | İlk oyun rehberinde bir adım görünür olunca | `step` (1'den), `step_count`, `tab` (`world_map`/`facility`/`contracts`/`fleet`/`company`), `replay` (Ayarlar'dan yeniden açıldıysa 1), `flow` (`first_job` = oynanan ilk rehber, `tour` = sekme turu) |
+| `tutorial_complete` | Son adımda "Başlayalım"; oynanan rehberde Şirket sekmesine geçilince | `step_count`, `replay`, `flow` |
+| `tutorial_skip` | "Geç" ile kapatılınca | `step` (1'den), `step_count`, `replay`, `flow` |
 | `contract_accept_intent` | Sözleşme ayrıntısında Kabul'e basılınca | `cargo_id`, `cold_chain` (0/1), `reward_minor`, `sent` (komut gönderildiyse 1; LIVE_HOLD/oturumsuz/işlem sürerken 0) |
 | `delivery_result_view` | Teslimat sonuç kartı açılınca (aynı kart yeniden çizilince tekrar sayılmaz) | `cargo_id`, `cold_chain`, `reward_minor` (brüt), `net_minor` (yoksa -1), `company_score` (Şirket Puanı katkısı; yoksa -1) |
 | `build_place_intent` | İnşa modunda geçerli yerde "Yerleştir" | `structure_type` (`extra_ramp`, `cold_room` …), `demo` (0/1) |
@@ -35,6 +35,26 @@ Kod: `Assets/Game/UI/Analytics/` — `IAnalyticsSink`, `AnalyticsEvent`/`Analyti
 | `screen_view` | Alt menüde bir sekmeye basılınca | `screen_name` (sekme adı, `tab` ile aynı değerler) |
 | `hq_selected` | `selectHeadquarters` başarılı dönünce (Ş9, merkez ekranında Onayla) | `city_id` (katalog id'si, ör. `tr-50-nevsehir`) |
 | `city_unlocked` | `unlockCity` başarılı dönünce (Ş10, şehir panelinde Aç) | `city_id`, `ring` (1–4; bilinmiyorsa 0), `price_minor` (backend'in aldığı fiyat, minor unit; bilinmiyorsa -1), `free` (ücretsiz komşuysa 1; Aç ile açılan şehirde 0) |
+
+### Genişletilmiş set (25 Aralık)
+
+Amaç iki soruya cevap: oyuncu nerede bırakıyor, neyi almak istiyor.
+
+| Olay | Ne zaman | Parametreler | Cevapladığı soru |
+| --- | --- | --- | --- |
+| `app_background` | Oyun arka plana geçince; öne dönene kadar bir kez | `screen_name`, `seconds` (öne geldiğinden beri tam saniye), `trucks_on_road` | Hangi ekranda, kaç dakika sonra bırakıyor; tırı yolda mı bırakıyor? |
+| `delivery_start_intent` | "Yola çık"a basılınca | `route` (`shortest`/`fastest`/`no_motorway`), `sent` | Kabul edilen iş yola çıkıyor mu, hangi yol seçiliyor? |
+| `jobs_empty_view` | Yeni iş listesi boş görününce, ekranın her açılışında bir kez | `trucks_on_road` | İş havuzu yetiyor mu? |
+| `shop_view` | Mağaza açılınca | `section` (`packs`/`gold`/`trucks`) | Mağazaya neden geliniyor? |
+| `vehicle_buy_intent` | Tır, şoför ya da dorse alımı onaylanınca | `item` (ör. `buy_truck_with_driver`), `price_minor`, `sent` | LGC neye harcanıyor? |
+| `pack_view` | Paket penceresi açılınca | `pack_id` | Hangi paket ilgi çekiyor? |
+| `store_buy_intent` | Paket ya da Altın fiyat düğmesine basılınca | `product_id` | Kaç kişi almak istiyor? (Fiyat yok: mağazanın yazısı sayı değildir.) |
+| `road_decision` | Yol olayı sorusu yanıtlanınca | `event_type`, `choice` (`stay`/`reroute`), `sent` | Yol olayları gerçek bir seçim mi? |
+| `facility_moment_intent` | Tesis'te bir işaretin işi yapılınca | `moment` (ör. `door_stuck`), `sent` | Tesis'te uğraşılıyor mu? |
+| `goal_done` | "Sıradaki hedef" kartı bitti deyince | `goal`, `ordinal` (kaçıncı tır ya da rampa; yoksa 0) | Oyuncu hangi hedefte takılıyor? |
+| `notification_answer` | Bildirim sorusu yanıtlanınca | `choice` (`yes`/`no`) | Bildirim izni oranı |
+
+Bu olaylar da yalnız kaydedilir; `FirebaseAnalyticsSink.SentNames` değişmedi, canlıda hangilerinin gönderileceği sahiple belirlenir. Altınla şehir açma ve satın almanın sonucu, mağaza istemcisi bağlanınca eklenecek.
 
 Ş12 notu (21 Aralık): bu iki olay da diğerleri gibi kaydedilir; `FirebaseAnalyticsSink.SentNames` yalnız `session_start`/`session_return` göndermeye devam eder (10 Aralık kararı). Gönderilip gönderilmeyecekleri canlı geçişte sahiple karar verilir.
 

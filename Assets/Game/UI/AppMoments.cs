@@ -234,9 +234,15 @@ namespace LogistiCore.UI
         void OnApplicationPause(bool paused)
         {
             if (paused)
+            {
                 OfflineEarnings.Paused();
+                AppAnalytics.Events.Background(_bar != null ? _bar.Active : AppTab.None, MapDispatch.TrucksOnRoad);
+            }
             else
+            {
                 OfflineEarnings.Resumed();
+                AppAnalytics.Events.Foreground();
+            }
         }
 
         /// <summary>

@@ -761,6 +761,7 @@ namespace LogistiCore.Map
 
         void OnDisable()
         {
+            _emptyTold = false;
             MapJobsContractsRead.Applied -= OnJobsApplied;
             MapJobsAccept.Changed -= OnJobsApplied;
             MapCityStore.Changed -= OnJobsApplied;
@@ -1408,6 +1409,9 @@ namespace LogistiCore.Map
             PlaceNotice(type, showDetail ? noticeActions : -1f);
         }
 
+        /// <summary>The empty list was reported for this opening of the panel.</summary>
+        bool _emptyTold;
+
         /// <summary>
         /// Fleet's state block (MapFleetView.StateBlock) in the card when there is nothing to list: a 24 pt icon, the
         /// message, and "Try again" when a read can be asked again. Built again only when what it shows changes.
@@ -1419,6 +1423,12 @@ namespace LogistiCore.Map
                 if (_state != null)
                     _state.gameObject.SetActive(false);
                 return;
+            }
+
+            if (!_emptyTold && _shown.Category == MapJobCategory.Available && (_shown.Status == MapJobsStatus.Empty || _shown.Status == MapJobsStatus.Ready))
+            {
+                _emptyTold = true;
+                AppAnalytics.Events.JobsEmptyView(MapDispatch.TrucksOnRoad);
             }
 
             StateCopy(_shown, out var icon, out var tint, out var title, out var retry);

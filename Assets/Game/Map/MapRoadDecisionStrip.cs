@@ -269,6 +269,8 @@ namespace LogistiCore.Map
         {
             if (!_has)
                 return;
+            if (!_decision.InfoOnly)
+                AppAnalytics.Events.RoadDecision(_decision.Type.ToString(), false, false);
             MapRoadDecisions.Close(_decision);
             _dirty = true;
             Refresh();
@@ -311,6 +313,7 @@ namespace LogistiCore.Map
             _sent = true;
             if (!MapDispatch.TryReroute(_decision.DeliveryId, _decision.Options[_picked].RouteId))
                 _sent = false;
+            AppAnalytics.Events.RoadDecision(_decision.Type.ToString(), true, _sent);
             _dirty = true;
             Refresh();
         }

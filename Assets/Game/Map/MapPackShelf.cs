@@ -253,7 +253,11 @@ namespace LogistiCore.Map
 
         void BuyGold(RectTransform card, MapGoldProduct product, float x, float y, float w)
         {
-            var button = MapPackWidgets.Price(card, "GoldPrice", MapPackCopy.Button(_shop, product.ProductId, product.Price), false, x, y, w, UiMetrics.SecondaryHeight, _unit, () => _onGold?.Invoke(product.ProductId));
+            var button = MapPackWidgets.Price(card, "GoldPrice", MapPackCopy.Button(_shop, product.ProductId, product.Price), false, x, y, w, UiMetrics.SecondaryHeight, _unit, () =>
+            {
+                AppAnalytics.Events.StoreBuyIntent(product.ProductId);
+                _onGold?.Invoke(product.ProductId);
+            });
             if (!_shop.CanBuy(product))
                 button.GetComponent<UiButtonFace>().Disable(string.Empty);
             GoldButtons.Add(button);
