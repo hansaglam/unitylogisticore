@@ -403,8 +403,9 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Settings_AccountRowsSitInTheSoundColumnUnderVibration()
+        public void Settings_AccountHasItsOwnColumn_RowsThenDelete()
         {
+            // Owner, 25 Dec ("daha kompakt"): Account is the third column, so nothing of it needs a scroll.
             AccountFeatures.SignIn = true;
             var settings = AppSettingsPanel.Toggle(_shell.transform);
             var auth = new FakeAuthenticator { SignedIn = true, Linked = AccountLink.Apple };
@@ -415,32 +416,28 @@ namespace LogistiCore.Tests
             var signOut = settings.AccountRow(AppSettingsPanel.AccountSignOutRow);
             var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
             var header = settings.AccountSectionRect;
-            Assert.Less(status.offsetMax.y, vibration.offsetMin.y, "below Vibration");
-            // İ9 fix, kept by G3: the status ("Linked to Apple") sits after the Account header in the guide row's band,
-            // so every button keeps the whole column (half of it was too narrow for "Konto löschen").
-            Assert.AreEqual(settings.GuideRow.offsetMin.y, status.offsetMin.y, 0.01f, "level with the guide row");
-            Assert.AreEqual(vibration.offsetMax.x, status.offsetMax.x, 0.01f, "to the column's right edge");
+            var row = signOut.rect.height;
+            Assert.GreaterOrEqual(signOut.offsetMin.x, settings.CardRect.sizeDelta.x + vibration.offsetMax.x, "right of the Sound column");
+            Assert.AreEqual(settings.SoundSectionRect.offsetMax.y, header.offsetMax.y, 0.01f, "its header level with Sound's");
+            // The status ("Linked to Apple") sits after the header's text, in the header's line.
             Assert.GreaterOrEqual(status.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, "after the header's text");
-            // G3: Sign out level with the effects row, Delete account a row and a gap under it, both across the column.
-            Assert.AreEqual(settings.EffectsRow.offsetMin.y, signOut.offsetMin.y, 0.01f, "sign out level with the effects row");
-            var step = settings.EffectsRow.offsetMin.y - settings.GuideRow.offsetMin.y;
-            Assert.AreEqual(signOut.offsetMin.y + step, delete.offsetMin.y, 0.01f, "delete a row under sign out");
-            Assert.AreEqual(vibration.offsetMin.x, signOut.offsetMin.x, 0.01f, "sign out from the column's left edge");
-            Assert.AreEqual(vibration.offsetMax.x, signOut.offsetMax.x, 0.01f, "to its right edge");
-            Assert.AreEqual(vibration.offsetMin.x, delete.offsetMin.x, 0.01f, "delete from the column's left edge");
-            Assert.AreEqual(vibration.offsetMax.x, delete.offsetMax.x, 0.01f, "to its right edge");
+            Assert.AreEqual(header.offsetMax.y, status.offsetMax.y, 0.01f, "in the header's line");
+            Assert.AreEqual(signOut.offsetMax.x, status.offsetMax.x, 0.01f, "to the column's right edge");
+            Assert.GreaterOrEqual(status.offsetMin.y, signOut.offsetMax.y - 0.01f, "over the rows");
+            // Sign out under the header, Delete account under it, both across the column.
+            Assert.LessOrEqual(delete.offsetMax.y, signOut.offsetMin.y + 0.01f, "delete under sign out");
+            Assert.AreEqual(signOut.offsetMin.x, delete.offsetMin.x, 0.01f, "from the column's left edge");
+            Assert.AreEqual(signOut.offsetMax.x, delete.offsetMax.x, 0.01f, "to its right edge");
 
-            // A guest: Apple level with the effects row, Google under it, Delete account last.
+            // A guest: Apple, Google, Delete account last.
             auth.SignedIn = false;
             auth.Linked = AccountLink.None;
             settings.UseAccount(auth, new FakeInvoker().Invoke);
             var apple = settings.AccountRow(AppSettingsPanel.AccountAppleRow);
             var google = settings.AccountRow(AppSettingsPanel.AccountGoogleRow);
-            Assert.AreEqual(settings.EffectsRow.offsetMin.y, apple.offsetMin.y, 0.01f, "Apple level with the effects row");
-            Assert.AreEqual(apple.offsetMin.y + step, google.offsetMin.y, 0.01f, "Google under Apple");
-            Assert.AreEqual(google.offsetMin.y + step, delete.offsetMin.y, 0.01f, "Delete account last");
-            // The rows are placed from the top of the card's scrolled content (owner, 21 Dec: the card keeps to its
-            // frame and its rows scroll), so "inside" is inside that content.
+            Assert.AreEqual(signOut.offsetMax.y, apple.offsetMax.y, 0.01f, "Apple first, where Sign out was");
+            Assert.AreEqual(apple.offsetMin.y - row, google.offsetMin.y, 0.01f, "Google under Apple");
+            Assert.LessOrEqual(delete.offsetMax.y, google.offsetMin.y + 0.01f, "Delete account last");
             Assert.LessOrEqual(-delete.offsetMin.y, settings.ContentRect.rect.height, "inside the card's rows");
         }
 
@@ -475,17 +472,15 @@ namespace LogistiCore.Tests
             settings.Fit(1920f, 1080f);
             var header = settings.AccountSectionRect;
             var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
-            Assert.Less(header.offsetMax.y, settings.SoundSectionRect.offsetMin.y, "under the Sound header");
-            Assert.Less(header.offsetMax.y, settings.AudioRow(AppSettingsPanel.AudioVibration).offsetMin.y, "under Vibration");
             Assert.LessOrEqual(delete.offsetMax.y, header.offsetMin.y, "the button under its header");
             var rows = new[]
             {
                 settings.LanguageRow(0), settings.LanguageRow(1), settings.LanguageRow(2), settings.GuideRow, settings.EffectsRow,
-                settings.AudioRow(AppSettingsPanel.AudioMusic), settings.AudioRow(AppSettingsPanel.AudioSfx),
+                settings.NotificationsRow, settings.AudioRow(AppSettingsPanel.AudioMusic), settings.AudioRow(AppSettingsPanel.AudioSfx),
                 settings.AudioRow(AppSettingsPanel.AudioVibration)
             };
             for (var i = 0; i < rows.Length; i++)
-                Assert.LessOrEqual(delete.offsetMin.y, rows[i].offsetMin.y + 0.01f, rows[i].name + " is not under Delete account");
+                Assert.GreaterOrEqual(delete.offsetMin.x, settings.CardRect.sizeDelta.x + rows[i].offsetMax.x, rows[i].name + " is left of the Account column");
         }
 
         [Test]
@@ -641,7 +636,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(row, settings.EffectsLabel.fontSize, context + ": effects row");
             Assert.AreEqual(row, settings.AccountDeleteLabel.fontSize, context + ": delete account at the rows' size ('" + settings.AccountDeleteLabel.text + "')");
             Assert.AreEqual(row, settings.AccountSignOutLabel.fontSize, context + ": sign out at the rows' size ('" + settings.AccountSignOutLabel.text + "')");
-            Assert.AreEqual(row, settings.AccountStatusLabel.fontSize, context + ": the status at the rows' size ('" + settings.AccountStatusLabel.text + "')");
+            Assert.AreEqual(section, settings.AccountStatusLabel.fontSize, context + ": the status at the header's size ('" + settings.AccountStatusLabel.text + "')");
             Assert.AreEqual(section, settings.AccountSectionLabel.fontSize, context + ": Account header at the headers' size ('" + settings.AccountSectionLabel.text + "')");
             var reason = settings.AccountDeleteReason;
             Assert.IsNotNull(reason, context + ": the delete button's reason line");
@@ -906,50 +901,30 @@ namespace LogistiCore.Tests
             Assert.AreEqual("", AppSettingsPanel.AccountStatusKey(false, AccountLink.Apple, true), "flag off: no status");
         }
 
-        [TestCase(844f, 390f, 1f, 2)]
-        [TestCase(844f, 390f, 1f, 1)]
-        [TestCase(932f, 430f, 1f, 2)]
-        [TestCase(2868f, 1320f, 3f, 2)]
-        public void CutRow_WithTheGuestsExtraRows_NeverEndsInAGap(float width, float height, float scale, int extraRows)
-        {
-            // The guest's Apple and Google rows (and a linked player's Sign out) are bands too: wherever the card's
-            // edge falls among the rows, it ends inside a row with at least a third of it showing, never in a gap.
-            var m = AppSettingsPanel.Measure(width, height, scale);
-            var bands = AppSettingsPanel.RowBands(m.Row, m.Pad, m.Gap, extraRows);
-            Assert.AreEqual((AppSettingsPanel.LanguageCount + 2 + extraRows) * 2, bands.Length);
-            var last = bands[bands.Length - 1];
-            for (var shown = bands[0] + m.Row; shown < last; shown += 0.5f)
-            {
-                var cut = AppSettingsPanel.CutRow(shown, m.Row, m.Pad, m.Gap, extraRows);
-                Assert.LessOrEqual(cut, shown + 0.01f, "never taller than the room at " + shown);
-                var inRow = false;
-                for (var i = 0; i < bands.Length; i += 2)
-                    inRow |= cut >= bands[i] + m.Row / 3f - 0.01f && cut <= bands[i + 1] + 0.01f;
-                Assert.IsTrue(inRow, "edge " + shown + " ends at " + cut + ", in a gap or a sliver");
-            }
-        }
-
         [TestCase(844f, 390f, 1f)]
         [TestCase(932f, 430f, 1f)]
         [TestCase(1920f, 1080f, 1f)]
         [TestCase(2868f, 1320f, 3f)]
-        public void Delete_SpansTheWholeSoundColumn_SignInStaysInIt(float width, float height, float scale)
+        public void Delete_SpansTheWholeAccountColumn_TheStatusStaysInIt(float width, float height, float scale)
         {
-            var measure = AppSettingsPanel.Measure(width, height, scale);
-            var left = measure.SoundLeft;
-            var right = measure.Pad;
-            Assert.AreEqual(measure.ColumnWidth, measure.CardWidth - left - right, 0.01f, "the Sound column");
+            var measure = Measure(width, height, scale);
+            var gap = AppSettingsPanel.BlockGap * measure.Unit;
+            var left = measure.ColumnLeft(measure.AccountColumn);
+            var right = measure.ColumnRight(measure.AccountColumn);
+            Assert.AreEqual(3, measure.Columns, "three columns on a phone");
+            Assert.AreEqual(measure.Pad, right, 0.01f, "the last column");
+            Assert.AreEqual(measure.ColumnWidth, measure.CardWidth - left - right, 0.01f, "the Account column");
             // Wherever the header's text ends (it depends on the language), delete keeps the column.
             for (var headerEnd = left; headerEnd <= measure.CardWidth + measure.Row; headerEnd += measure.Row * 0.25f)
             {
-                var slots = AppSettingsPanel.AccountLayout(measure.CardWidth, left, right, headerEnd, measure.Gap);
+                var slots = AppSettingsPanel.AccountLayout(measure.CardWidth, left, right, headerEnd, gap);
                 Assert.AreEqual(left, slots.DeleteLeft, 0.001f, "delete from the column's left edge");
                 Assert.AreEqual(right, slots.DeleteRight, 0.001f, "to its right edge");
                 Assert.AreEqual(right, slots.SignInRight, 0.001f, "sign in to the column's right edge");
                 Assert.GreaterOrEqual(slots.SignInLeft, left, "sign in inside the column");
                 Assert.Less(slots.SignInLeft, measure.CardWidth - slots.SignInRight, "sign in keeps a width");
-                if (headerEnd + measure.Gap <= measure.CardWidth - right - 1f)
-                    Assert.AreEqual(headerEnd + measure.Gap, slots.SignInLeft, 0.001f, "sign in a gap after the header");
+                if (headerEnd + gap <= measure.CardWidth - right - 1f)
+                    Assert.AreEqual(headerEnd + gap, slots.SignInLeft, 0.001f, "sign in a gap after the header");
             }
         }
 
@@ -959,76 +934,19 @@ namespace LogistiCore.Tests
         [TestCase(2868f, 1320f, 3f)]
         public void DeleteLabel_FitsItsButton_AtOneEmPerCharacter(float width, float height, float scale)
         {
-            var measure = AppSettingsPanel.Measure(width, height, scale);
-            var slots = AppSettingsPanel.AccountLayout(measure.CardWidth, measure.SoundLeft, measure.Pad, measure.SoundLeft, measure.Gap);
-            var button = measure.CardWidth - slots.DeleteLeft - slots.DeleteRight;
+            var measure = Measure(width, height, scale);
+            var button = measure.ColumnWidth;
             var line = Line(ShellContent.AccountDelete);
             var texts = new[] { line.English, line.Turkish, line.German };
             for (var i = 0; i < texts.Length; i++)
                 Assert.LessOrEqual(texts[i].Length * measure.Label, button, texts[i] + " at the rows' text size");
         }
 
-        /// <summary>
-        /// Sign in and Sign out (flag on) fit the room the header's band leaves them, in every language and at the
-        /// rows' text size. Their label is the built-in LegacyRuntime font (ShellWidgets.Builtin), metric-compatible
-        /// with Arial: widths are its glyph advances (<see cref="ArialBold"/> for the bold label,
-        /// <see cref="ArialRegular"/> for the header), plus a pixel per glyph for rounding. One em per character is
-        /// too coarse here: Arial's widest letter is W at 0.944 em, and at that bound "Sign out" after "Account" would
-        /// not fit at 932×430 or 1920×1080, while the real glyphs leave the label more than twice its width ("Sign out"
-        /// 80 of 162 at 1920×1080, with the pixel per glyph).
-        /// </summary>
-        [TestCase(844f, 390f, 1f)]
-        [TestCase(932f, 430f, 1f)]
-        [TestCase(1920f, 1080f, 1f)]
-        [TestCase(2868f, 1320f, 3f)]
-        public void SignInLabels_FitTheirRow_AfterTheHeader(float width, float height, float scale)
+        static AppSettingsPanel.CardMeasure Measure(float width, float height, float scale)
         {
-            var measure = AppSettingsPanel.Measure(width, height, scale);
-            var header = Line(ShellContent.AccountSection);
-            var signIn = Line(ShellContent.AccountSignIn);
-            var signOut = Line(ShellContent.AccountSignOut);
-            var headers = new[] { header.English, header.Turkish, header.German };
-            var labels = new[] { new[] { signIn.English, signOut.English }, new[] { signIn.Turkish, signOut.Turkish }, new[] { signIn.German, signOut.German } };
-            for (var i = 0; i < headers.Length; i++)
-            {
-                var headerEnd = measure.AccountHeaderLeft + Width(headers[i], ArialRegular, measure.Section);
-                var slots = AppSettingsPanel.AccountLayout(measure.CardWidth, measure.SoundLeft, measure.Pad, headerEnd, measure.Gap);
-                Assert.AreEqual(headerEnd + measure.Gap, slots.SignInLeft, 0.001f, headers[i] + ": sign in a gap after the header");
-                var room = measure.CardWidth - slots.SignInLeft - slots.SignInRight - measure.RowLabelLeft - measure.Pad;
-                for (var n = 0; n < labels[i].Length; n++)
-                    Assert.LessOrEqual(Width(labels[i][n], ArialBold, measure.Label), room, labels[i][n] + " after " + headers[i]);
-            }
+            var frame = AppSettingsPanel.Frame(width, height, new Rect(0f, 0f, width, height));
+            return AppSettingsPanel.Measure(width, height, scale, frame.width / scale);
         }
-
-        /// <summary>A line's width in <paramref name="advances"/> (units per 2048 em) at <paramref name="size"/>, plus a pixel per glyph.</summary>
-        static float Width(string text, Dictionary<char, int> advances, int size)
-        {
-            var units = 0;
-            for (var i = 0; i < text.Length; i++)
-            {
-                if (!advances.TryGetValue(text[i], out var advance))
-                    Assert.Fail("No Arial advance for '" + text[i] + "' in \"" + text + "\": add it from the font's hmtx table");
-                units += advance;
-            }
-
-            return units * size / 2048f + text.Length;
-        }
-
-        /// <summary>Arial Bold advance widths (hmtx, 2048 units per em) for the letters of the sign-in labels.</summary>
-        static readonly Dictionary<char, int> ArialBold = new Dictionary<char, int>
-        {
-            { ' ', 569 }, { 'A', 1479 }, { 'G', 1593 }, { 'S', 1366 }, { 'a', 1139 }, { 'b', 1251 }, { 'd', 1251 },
-            { 'e', 1139 }, { 'g', 1251 }, { 'i', 569 }, { 'k', 1139 }, { 'l', 569 }, { 'm', 1821 }, { 'n', 1251 },
-            { 'o', 1251 }, { 'p', 1251 }, { 'r', 797 }, { 't', 682 }, { 'u', 1251 }, { 'y', 1139 }, { 'Ç', 1479 },
-            { 'ı', 569 }, { 'ş', 1139 }
-        };
-
-        /// <summary>Arial (regular) advance widths (hmtx, 2048 units per em) for the letters of the Account header.</summary>
-        static readonly Dictionary<char, int> ArialRegular = new Dictionary<char, int>
-        {
-            { 'A', 1366 }, { 'H', 1479 }, { 'K', 1366 }, { 'a', 1139 }, { 'c', 1024 }, { 'e', 1139 }, { 'n', 1139 },
-            { 'o', 1139 }, { 'p', 1139 }, { 's', 1024 }, { 't', 569 }, { 'u', 1139 }
-        };
 
         static ShellContent.Line Line(string key)
         {

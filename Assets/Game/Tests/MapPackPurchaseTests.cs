@@ -638,6 +638,7 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(delete.gameObject.activeSelf);
                 Assert.Greater(row.offsetMin.y, delete.offsetMax.y - 0.01f, "Delete account stays the last");
                 Assert.LessOrEqual(-delete.offsetMin.y, settings.ContentRect.rect.height, "inside the card's rows");
+                Assert.IsFalse(settings.BodyScroll.vertical, "all in sight");
                 var label = row.Find("Label").GetComponent<Text>();
                 for (var i = 0; i < AppSettingsPanel.LanguageCount; i++)
                 {

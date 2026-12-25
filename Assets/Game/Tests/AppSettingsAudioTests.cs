@@ -352,75 +352,45 @@ namespace LogistiCore.Tests
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]
-        public void SoundColumn_FitsBesideTheRows_WhichKeepTheirSize(int screenIndex)
+        public void SoundColumn_StandsBesideTheRows_AndEndsLevelWithThem(int screenIndex)
         {
             var screen = Screens[screenIndex];
             var panel = Open(screen);
             var scale = _root.GetComponent<Canvas>().rootCanvas.scaleFactor;
-            var canvasW = screen.x / scale;
-            var canvasH = screen.y / scale;
-            var touch = MapCommandLayout.TouchPixels(screen.x, screen.y) / scale;
-            var row = Mathf.Max(touch, 48f);
-            var pad = row * 0.45f;
-            // The width a row had before the Sound column: one column card less its padding.
-            var oldRowWidth = Mathf.Min(canvasW * 0.9f, AppSettingsPanel.ColumnCardWidth(row)) - pad * 2f;
-            // Full 44 pt rows (owner, 22 Dec) on a 16:9 phone: two such columns are wider than the card may be (90 % of the
-            // screen), so there each takes half of it.
-            oldRowWidth = Mathf.Min(oldRowWidth, (canvasW * 0.9f - pad * 3f) * 0.5f);
-            // The rows' parent: the card's scrolled content, with the card's full logical size (owner, 21 Dec: the
-            // card keeps to its frame between the top band and the tab bar, and its rows scroll under the title row).
+            var row = MapCommandLayout.TouchPixels(screen.x, screen.y) / scale;
+            var unit = row / UiMetrics.MinTouch;
+            // The rows' parent: the card's content, with the card's full logical size.
             var card = panel.ContentRect;
+            Assert.AreEqual(card.rect.height, panel.CardRect.sizeDelta.y, 0.5f, "nothing to scroll at " + screen);
 
-            // The card keeps its height (the Sound column is shorter than the left one) and fits the screen. v2.0 G3:
-            // every Account button past the first (a guest's Apple and Google above Delete account) adds a row and a
-            // gap under the effects row's band; the shown card keeps to its frame and the rows scroll (cbd7752).
-            var accountButtons = 0;
-            for (var i = 0; i < AppSettingsPanel.AccountRowCount; i++)
-                accountButtons += panel.AccountButton(i).gameObject.activeSelf ? 1 : 0;
-            Assert.GreaterOrEqual(accountButtons, 1, "Delete account at least");
-            // v2.0 B3 (341c4fe): the Notifications row sits under the effects row in the left column, in the first of
-            // those extra bands, so there is always at least one (a player with Delete account alone included).
-            Assert.IsTrue(panel.NotificationsRow.gameObject.activeSelf, "the Notifications row");
-            var extraBands = Mathf.Max(accountButtons - 1, 1);
-            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f + extraBands * 1.2f;
-            Assert.AreEqual(row * units, card.rect.height, 0.5f, "card height at " + screen);
-            Assert.AreEqual(Top(panel.EffectsRow) + row * 1.2f, Top(panel.NotificationsRow), 0.5f, "Notifications a row and a gap under Effects at " + screen);
-            Assert.AreEqual(row, panel.NotificationsRow.rect.height, 0.5f);
-            Assert.AreEqual(oldRowWidth, panel.NotificationsRow.rect.width, 0.5f, "Notifications row as wide as the others at " + screen);
-            Assert.LessOrEqual(Top(panel.NotificationsRow) + row, card.rect.height + 0.5f, "inside the rows at " + screen);
-            Assert.LessOrEqual(panel.CardRect.sizeDelta.y, canvasH * 0.94f + 0.5f);
-            Assert.LessOrEqual(card.rect.width, canvasW * 0.9f + 0.5f, "card fits the width at " + screen);
-
-            // The approved rows keep their height and width.
-            for (var i = 0; i < 3; i++)
+            // The first column: guide, effects and notifications, one row each, one under the other.
+            var rows = new[] { panel.GuideRow, panel.EffectsRow, panel.NotificationsRow };
+            for (var i = 0; i < rows.Length; i++)
             {
-                Assert.AreEqual(row, panel.LanguageRow(i).rect.height, 0.5f, "language row " + i);
-                Assert.AreEqual(oldRowWidth, panel.LanguageRow(i).rect.width, 0.5f, "language row width " + i + " at " + screen);
+                Assert.IsTrue(rows[i].gameObject.activeSelf, rows[i].name);
+                Assert.AreEqual(row, rows[i].rect.height, 0.5f, rows[i].name + " at " + screen);
+                Assert.AreEqual(Top(panel.GuideRow) + row * i, Top(rows[i]), 0.5f, rows[i].name + " at " + screen);
             }
 
-            Assert.AreEqual(oldRowWidth, panel.GuideRow.rect.width, 0.5f, "guide row width at " + screen);
-            Assert.AreEqual(oldRowWidth, panel.EffectsRow.rect.width, 0.5f, "effects row width at " + screen);
-            Assert.AreEqual(row, panel.EffectsRow.rect.height, 0.5f);
-
-            var leftRight = Right(panel.LanguageRow(0), card);
+            var columnWidth = panel.GuideRow.rect.width;
+            var leftRight = Right(panel.GuideRow, card);
+            Assert.AreEqual(Top(panel.NotificationsRow) + row, Top(panel.AudioRow(AppSettingsPanel.AudioVibration)) + row, 0.5f, "both columns end on one line at " + screen);
             var previousBottom = float.NegativeInfinity;
             for (var i = 0; i < AppSettingsPanel.AudioRowCount; i++)
             {
                 var audio = panel.AudioRow(i);
                 Assert.IsNotNull(audio);
                 Assert.AreEqual(card, audio.parent);
-                Assert.AreEqual(row, audio.rect.height, 0.5f, "audio row " + i + " at " + screen);
-                Assert.GreaterOrEqual(audio.rect.height, touch - 0.5f, "a full touch target");
-                Assert.AreEqual(oldRowWidth, audio.rect.width, 0.5f, "audio row as wide as the others at " + screen);
+                Assert.GreaterOrEqual(audio.rect.height, row - 0.5f, "a full touch target at " + screen);
+                Assert.AreEqual(columnWidth, audio.rect.width, 0.5f, "audio row as wide as the others at " + screen);
 
                 // Beside the left column, inside the card, one under the other.
-                Assert.GreaterOrEqual(Left(audio, card), leftRight + pad * 0.5f, "right of the left column at " + screen);
+                Assert.GreaterOrEqual(Left(audio, card), leftRight + unit * 4f, "right of the left column at " + screen);
                 Assert.LessOrEqual(Right(audio, card), card.rect.width + 0.5f, "inside the card at " + screen);
                 var top = Top(audio);
                 Assert.GreaterOrEqual(top, previousBottom - 0.1f, "no overlap");
                 previousBottom = top + audio.rect.height;
                 Assert.LessOrEqual(previousBottom, card.rect.height + 0.5f);
-                Assert.AreEqual(Top(panel.LanguageRow(i)), top, 0.5f, "level with language row " + i);
 
                 // The longest label and value fit their boxes, side by side, at a readable size.
                 var label = panel.AudioLabel(i);
@@ -433,7 +403,8 @@ namespace LogistiCore.Tests
                     Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, LongestLabels[n] + " at " + screen);
                 }
 
-                for (var n = 0; n < LongestValues.Length; n++)
+                // Vibration's value takes the width its text needs (SettingsCardTests.EveryText_FitsItsBox).
+                for (var n = 0; n < LongestValues.Length && panel.AudioSlider(i) != null; n++)
                 {
                     value.text = LongestValues[n];
                     Assert.LessOrEqual(value.preferredWidth, value.rectTransform.rect.width + 0.5f, LongestValues[n] + " at " + screen);

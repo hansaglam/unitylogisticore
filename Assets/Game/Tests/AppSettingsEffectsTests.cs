@@ -166,7 +166,6 @@ namespace LogistiCore.Tests
             var scale = _root.GetComponent<Canvas>().rootCanvas.scaleFactor;
             Assert.AreEqual(GameScale(screen), scale, 0.001f, "the game's canvas scale");
             var touch = MapCommandLayout.TouchPixels(screen.x, screen.y) / scale;
-            var expectedRow = Mathf.Max(touch, 48f);
 
             // The rows' parent: the card's scrolled content, with the card's full logical size (owner, 21 Dec: the
             // card keeps to its frame between the top band and the tab bar, and its rows scroll under the title row).
@@ -176,16 +175,16 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(effects);
             Assert.AreEqual(card, effects.parent);
 
-            // The approved rows are as tall as before the new row: one touch target (or 48 canvas units).
+            // Every row is one touch target high.
             for (var i = 0; i < 3; i++)
-                Assert.AreEqual(expectedRow, panel.LanguageRow(i).rect.height, 0.5f, "language row " + i + " at " + screen);
-            Assert.AreEqual(expectedRow, guide.rect.height, 0.5f, "guide row at " + screen);
-            Assert.AreEqual(expectedRow, effects.rect.height, 0.5f, "effects row at " + screen);
+                Assert.AreEqual(touch, panel.LanguageRow(i).rect.height, 0.5f, "language row " + i + " at " + screen);
+            Assert.AreEqual(touch, guide.rect.height, 0.5f, "guide row at " + screen);
+            Assert.AreEqual(touch, effects.rect.height, 0.5f, "effects row at " + screen);
             Assert.GreaterOrEqual(effects.rect.height, touch - 0.5f, "a full touch target");
 
             // Below the guide row, inside the card, no overlap.
             var guideBottom = guide.anchoredPosition.y - guide.rect.height;
-            Assert.LessOrEqual(effects.anchoredPosition.y, guideBottom - 0.1f, "under the guide row at " + screen);
+            Assert.LessOrEqual(effects.anchoredPosition.y, guideBottom + 0.1f, "under the guide row at " + screen);
             var effectsBottom = -effects.anchoredPosition.y + effects.rect.height;
             Assert.LessOrEqual(effectsBottom, card.rect.height + 0.5f, "inside the card at " + screen);
 
@@ -204,10 +203,14 @@ namespace LogistiCore.Tests
                 Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, LongestLabels[i] + " at " + screen);
             }
 
+            // The level takes the width its text needs, the label the rest: fit again with each long level.
             for (var i = 0; i < LongestLevels.Length; i++)
             {
+                label.text = LongestLabels[i];
                 value.text = LongestLevels[i];
+                panel.Fit(screen.x, screen.y);
                 Assert.LessOrEqual(value.preferredWidth, value.rectTransform.rect.width + 0.5f, LongestLevels[i] + " at " + screen);
+                Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, LongestLabels[i] + " beside " + LongestLevels[i] + " at " + screen);
             }
 
             var rowWidth = effects.rect.width;

@@ -149,124 +149,97 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
-        /// Owner's Play at 3eac5a9 (ayarlar-844x390): between the top band and the tab bar the card ends at the guide
-        /// row and the whole Account section is below the fold. The body scrolls (touch and wheel), its edge cuts a row
-        /// as Fleet's list does, and every row, "Delete account" last, scrolls fully into view under the title band.
+        /// Owner, 25 Dec ("daha kompakt"): the page needs no scroll on a phone. Every row, for a guest and for a linked
+        /// player, shows whole under the title row, is a full touch target and touches no other, in three languages.
         /// </summary>
-        [TestCase(LocaleCodes.Turkish)]
-        [TestCase(LocaleCodes.English)]
-        [TestCase(LocaleCodes.German)]
-        public void EveryRow_ScrollsFullyIntoView_At844x390(string code)
-        {
-            Assert.IsTrue(LocaleService.TrySelect(code), code);
-            // v2.0 (G3): the account rows are on; a guest has Apple, Google and Delete account, the most rows.
-            AccountFeatures.SignIn = true;
-            var settings = Open(844f, 390f, out _, out _);
-            Assert.IsTrue(settings.AccountRow(AppSettingsPanel.AccountAppleRow).gameObject.activeSelf, "a guest's Apple row");
-            Assert.IsTrue(settings.AccountRow(AppSettingsPanel.AccountGoogleRow).gameObject.activeSelf, "a guest's Google row");
-            var scroll = settings.BodyScroll;
-            Assert.IsTrue(scroll.vertical, code + " the rows are taller than the card: the body scrolls");
-            Assert.IsFalse(scroll.horizontal);
-            Assert.AreSame(settings.ContentRect, scroll.content);
-            Assert.IsTrue(scroll.enabled && scroll.isActiveAndEnabled, "touch drags and the wheel reach the scroll");
-            Assert.GreaterOrEqual(scroll.scrollSensitivity, settings.LanguageRow(0).rect.height * 0.25f, "a wheel notch moves a fair part of a row");
-            Assert.AreEqual(0f, settings.ContentRect.anchoredPosition.y, 0.01f, "opens at the top");
-
-            var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
-            Assert.IsNotNull(delete);
-            Assert.IsTrue(delete.gameObject.activeSelf);
-            Assert.IsFalse(Shown(settings, delete), code + " Delete account starts below the fold (owner's screenshot)");
-
-            // Fleet's cue that there is more: the card's bottom edge cuts a row, a third to two thirds of it showing.
-            var rows = Rows(settings);
-            var cut = false;
-            var shown = settings.CardRect.sizeDelta.y;
-            for (var i = 0; i < rows.Length; i++)
-            {
-                var r = Local(settings.CardRect, rows[i]);
-                var bottomEdge = -shown * 0.5f;
-                if (r.yMin < bottomEdge - 0.5f && r.yMax > bottomEdge + 0.5f)
-                {
-                    var part = (r.yMax - bottomEdge) / r.height;
-                    Assert.GreaterOrEqual(part, 1f / 3f - 0.01f, rows[i].name + " shows enough to read as cut");
-                    cut = true;
-                }
-            }
-
-            Assert.IsTrue(cut, code + " the card's edge cuts a row");
-
-            // Every row, from the first language to Delete account, scrolls fully into view.
-            for (var i = 0; i < rows.Length; i++)
-            {
-                Assert.IsTrue(settings.ScrollIntoView(rows[i]), code + " " + rows[i].name + " scrolls into view");
-                Assert.IsTrue(Shown(settings, rows[i]), code + " " + rows[i].name + " shows whole after the scroll");
-                Assert.LessOrEqual(settings.ContentRect.anchoredPosition.y, settings.MaxScroll + 0.01f, "inside the scroll range");
-                Assert.GreaterOrEqual(settings.ContentRect.anchoredPosition.y, -0.01f);
-            }
-
-            Assert.Greater(settings.ContentRect.anchoredPosition.y, 0.5f, "the last row needed a scroll");
-        }
-
-        /// <summary>
-        /// Wherever the frame puts the card's bottom edge, a scrolling card ends on a row cut a third to two thirds of
-        /// the way, never in a gap or on a sliver (Fleet's list cue). Plain arithmetic at the phones' sizes.
-        /// </summary>
+        [TestCase(667f, 375f)]
         [TestCase(844f, 390f)]
         [TestCase(932f, 430f)]
-        [TestCase(2868f, 1320f)]
-        public void CutRow_AlwaysEndsTheCardOnACutRow(float width, float height)
+        [TestCase(1920f, 1080f)]
+        public void EveryRow_IsInSightAtOnce_AndAFullTouchTarget(float width, float height)
         {
-            var m = AppSettingsPanel.Measure(width, height, 1f);
-            var rowsTop = m.Pad * 0.5f + m.Row * 1.75f + m.Gap;
-            for (var edge = rowsTop + m.Row; edge < m.CardHeight; edge += m.Row * 0.05f)
+            AccountFeatures.SignIn = true;
+            var settings = Open(width, height, out _, out _);
+            var touch = MapCommandLayout.TouchPixels(width, height) / settings.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
+            for (var i = 0; i < AppSettingsPanel.LanguageCount; i++)
             {
-                var shown = AppSettingsPanel.CutRow(edge, m.Row, m.Pad, m.Gap);
-                Assert.LessOrEqual(shown, edge + 0.001f, "the card never grows past its frame");
-                // The left column's rows: three languages, the guide row (a gap more), the effects row.
-                var cut = false;
-                for (var i = 0; i < 5; i++)
+                settings.Choose(i);
+                settings.Fit(width, height);
+                var where = width + "x" + height + " " + AppSettingsPanel.LanguageCode(i) + " ";
+                Assert.IsFalse(settings.BodyScroll.vertical, where + "nothing to scroll");
+                Assert.AreEqual(0f, settings.MaxScroll, 0.5f, where + "the card holds its rows");
+                var rows = Rows(settings);
+                Assert.GreaterOrEqual(rows.Length, 11, where + "every row");
+                var card = settings.CardRect.rect;
+                for (var a = 0; a < rows.Length; a++)
                 {
-                    var top = rowsTop + i * (m.Row + m.Gap) + (i >= 3 ? m.Gap : 0f);
-                    if (top < shown && top + m.Row > shown)
+                    var one = Local(settings.CardRect, rows[a]);
+                    Assert.IsTrue(Shown(settings, rows[a]), where + rows[a].name + " shows whole");
+                    Assert.GreaterOrEqual(one.xMin, card.xMin - 0.5f, where + rows[a].name);
+                    Assert.LessOrEqual(one.xMax, card.xMax + 0.5f, where + rows[a].name);
+                    Assert.GreaterOrEqual(one.width, touch - 0.5f, where + rows[a].name + " wide enough to touch");
+                    Assert.GreaterOrEqual(one.height, touch - 0.5f, where + rows[a].name + " high enough to touch");
+                    for (var b = a + 1; b < rows.Length; b++)
                     {
-                        Assert.GreaterOrEqual(shown - top, m.Row / 3f - 0.01f, "edge " + edge + ": a third of the row shows");
-                        cut = true;
+                        var other = Local(settings.CardRect, rows[b]);
+                        var over = Mathf.Min(Mathf.Min(one.xMax, other.xMax) - Mathf.Max(one.xMin, other.xMin), Mathf.Min(one.yMax, other.yMax) - Mathf.Max(one.yMin, other.yMin));
+                        Assert.LessOrEqual(over, 0.5f, where + rows[a].name + " and " + rows[b].name + " overlap");
                     }
                 }
-
-                Assert.IsTrue(cut || shown >= rowsTop + 4f * (m.Row + m.Gap) + m.Gap + m.Row, "edge " + edge + " ends on a cut row");
             }
         }
 
-        /// <summary>
-        /// The guide row's band also holds the Account header in the Sound column (three quarters of a row, on the
-        /// band's bottom): wherever the edge falls, a cut header shows at least a third of itself (red at 9562591,
-        /// 0.31 at 844x390). Plain arithmetic, with and without the guest's two extra Account rows.
-        /// </summary>
-        [TestCase(844f, 390f, 0)]
-        [TestCase(844f, 390f, 2)]
-        [TestCase(932f, 430f, 2)]
-        [TestCase(2868f, 1320f, 1)]
-        public void CutRow_TheAccountHeaderShowsAThirdWhenCut(float width, float height, int extraRows)
+        /// <summary>Every text of the page is whole in its box, and a label never runs into its value, in three languages.</summary>
+        [TestCase(667f, 375f, false)]
+        [TestCase(844f, 390f, false)]
+        [TestCase(1920f, 1080f, false)]
+        [TestCase(667f, 375f, true)]
+        [TestCase(844f, 390f, true)]
+        [TestCase(1920f, 1080f, true)]
+        public void EveryText_FitsItsBox(float width, float height, bool off)
         {
-            var m = AppSettingsPanel.Measure(width, height, 1f);
-            var rowsTop = m.Pad * 0.5f + m.Row * 1.75f + m.Gap;
-            var guideTop = rowsTop + 3f * (m.Row + m.Gap) + m.Gap;
-            var header = m.Row * 0.75f;
-            var headerTop = guideTop + m.Row - header;
-            var cuts = 0;
-            for (var edge = rowsTop + m.Row; edge < m.CardHeight + extraRows * (m.Row + m.Gap); edge += m.Row * 0.01f)
+            var settings = Open(width, height, out _, out _);
+            settings.UseAudioPreferences(new AudioPreferences(new AudioPreferencesTests.MemoryStore()));
+            if (off)
+                settings.ToggleVibration();
+            for (var i = 0; i < AppSettingsPanel.LanguageCount; i++)
             {
-                var shown = AppSettingsPanel.CutRow(edge, m.Row, m.Pad, m.Gap, extraRows);
-                Assert.LessOrEqual(shown, edge + 0.001f, "the card never grows past its frame");
-                if (shown > headerTop && shown < headerTop + header)
+                settings.Choose(i);
+                settings.Fit(width, height);
+                foreach (var text in settings.GetComponentsInChildren<Text>(false))
                 {
-                    Assert.GreaterOrEqual((shown - headerTop) / header, 1f / 3f - 0.001f, "edge " + edge + ": the header shows a third");
-                    cuts++;
+                    if (text.text.Length == 0)
+                        continue;
+                    var where = width + "x" + height + " " + AppSettingsPanel.LanguageCode(i) + " " + text.transform.parent.name + " '" + text.text + "'";
+                    Assert.LessOrEqual(text.preferredWidth, text.rectTransform.rect.width + 1f, where + " width");
+                    Assert.LessOrEqual(text.fontSize * 0.9f, text.rectTransform.rect.height + 0.5f, where + " height");
                 }
-            }
 
-            Assert.Greater(cuts, 0, "some edges do cut the header");
+                var pairs = new[]
+                {
+                    (settings.EffectsLabel, settings.EffectsValue),
+                    (settings.AudioLabel(0), settings.AudioValue(0)), (settings.AudioLabel(1), settings.AudioValue(1)), (settings.AudioLabel(2), settings.AudioValue(2)),
+                    (settings.NotificationsRow.Find("Label").GetComponent<Text>(), settings.NotificationsRow.Find("Value").GetComponent<Text>())
+                };
+                foreach (var (label, value) in pairs)
+                    Assert.LessOrEqual(Local(settings.CardRect, label.rectTransform).xMax, Local(settings.CardRect, value.rectTransform).xMin + 0.5f, label.text + " | " + value.text);
+            }
+        }
+
+        /// <summary>A screen too narrow for three columns puts Account under Sound; the rows then scroll under the title row.</summary>
+        [Test]
+        public void ANarrowScreen_PutsAccountUnderSound_AndScrolls()
+        {
+            AccountFeatures.SignIn = true;
+            var settings = Open(520f, 390f, out _, out _);
+            var sound = Local(settings.CardRect, settings.AudioRow(AppSettingsPanel.AudioVibration));
+            var account = Local(settings.CardRect, settings.AccountSectionRect);
+            Assert.LessOrEqual(account.yMax, sound.yMin + 0.5f, "Account under Sound");
+            Assert.AreEqual(sound.xMin, Local(settings.CardRect, settings.AccountRow(AppSettingsPanel.AccountDeleteRow)).xMin, 0.5f, "in its column");
+            Assert.IsTrue(settings.BodyScroll.vertical);
+            Assert.IsFalse(settings.BodyScroll.horizontal);
+            settings.ContentRect.anchoredPosition = new Vector2(0f, settings.MaxScroll);
+            Assert.IsTrue(Shown(settings, settings.AccountRow(AppSettingsPanel.AccountDeleteRow)), "Delete account is in reach");
         }
 
         /// <summary>The card's rows, top to bottom per column, every shown Account button, Delete account last.</summary>
@@ -276,7 +249,7 @@ namespace LogistiCore.Tests
             {
                 settings.LanguageRow(0), settings.LanguageRow(1), settings.LanguageRow(2),
                 settings.AudioRow(AppSettingsPanel.AudioMusic), settings.AudioRow(AppSettingsPanel.AudioSfx), settings.AudioRow(AppSettingsPanel.AudioVibration),
-                settings.GuideRow, settings.AccountSectionRect, settings.EffectsRow
+                settings.GuideRow, settings.EffectsRow, settings.NotificationsRow
             };
             int[] account = { AppSettingsPanel.AccountAppleRow, AppSettingsPanel.AccountGoogleRow, AppSettingsPanel.AccountSignOutRow };
             for (var i = 0; i < account.Length; i++)

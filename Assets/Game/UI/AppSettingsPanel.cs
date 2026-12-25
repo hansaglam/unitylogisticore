@@ -10,36 +10,20 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Settings overlay opened from the top bar's gear. It holds the language choice
-    /// (English, Türkçe, Deutsch), which used to be the editor's game-view locale menu, and the
-    /// "Game guide" row that opens the first-run guide (<see cref="AppTutorial"/>) again, and the
-    /// "Effects quality" row (Low, Medium, High; a tap moves to the next level) that the Facility's
-    /// effects read (<see cref="FacilityEffectsSettings"/>, a local display preference on this device).
-    /// A second column, "Sound", holds Music and Sound effects volume as sliders (15 Dec: drag 0–100 in any
-    /// step, 0 is off; the row shows the value in the language's percent pattern, "Off" at 0) and Vibration
-    /// (On/Off), stored in <see cref="AudioPreferences"/> through the screen's <see cref="UiSoundPlayer"/> so they
-    /// apply at once (the music follows the drag). Releasing the Sound effects slider plays one sample sound at
-    /// the new level; the value is saved on release. Dragging does not allocate: the percent texts are made once
-    /// per language. The column sits beside the existing rows: every row keeps its size and the card keeps its
-    /// height; only the card gets wider. Each slider fills its whole row as the hit area.
-    /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
-    /// İ9 (owner, 21 Dec): the bottom of the Sound column is the "Account" section for every player, guests
-    /// (anonymous) included: its header (the same icon-and-label style as Language and Sound) level with the guide
-    /// row, and under it, level with the effects row, the destructive "Delete account" button (the button kit's
-    /// irreversible secondary button, <see cref="UiButtons.Secondary"/>, warning colour). It opens
-    /// <see cref="AccountDeletePanel"/> whatever <see cref="AccountFeatures.SignIn"/> says. v2.0 G3 (owner, 21 Dec), with
-    /// the flag on: a guest gets "Sign in with Apple" and "Sign in with Google" from the effects row's band down the
-    /// column, Delete account under them; a linked player reads "Linked to Apple" / "Linked to Google" beside the
-    /// header and gets "Sign out", Delete account under it. Delete account is always the last row and spans the whole
-    /// column (half of it was too narrow for the German label). Extra rows make the scrolled rows taller.
-    /// One design pattern (owner, 21 Dec): Settings is a card like the Fleet screen's, centred on a dark scrim
-    /// (<see cref="OverlayWidgets.Dim"/>) that lets the map show faintly instead of the opaque full-screen ground.
-    /// The card is the Fleet glass's bordered, round-cornered panel (<see cref="UiGlass"/>: shadow, line, top light)
-    /// with an opaque fill, so no map text shows through it; its title row has "Settings" on the left and the close
-    /// button, a glass icon button as on Fleet, on the right. The content is unchanged.
-    /// Owner, 21 Dec (Play at c21851b): nothing sits under the top chips or the tab bar. The card keeps to Fleet's
-    /// frame between the top band and the tab bar (<see cref="Frame"/>); where its rows are taller than that frame
-    /// they scroll under the fixed title row, as Fleet's list does.
+    /// Settings, opened from the top bar's gear: a card on a dark scrim that lets the map show faintly
+    /// (<see cref="OverlayWidgets.Dim"/>), between the top band and the tab bar (<see cref="Frame"/>), so nothing of it sits
+    /// under the chips or the bar. A tap on the scrim closes it. The card is Fleet's panel glass with an opaque fill.
+    /// Owner, 25 Dec: everything is in sight at once on a phone, in three columns of quiet rows on shared plates:
+    /// - Language: the three languages in one segmented line; under it the Game guide (opens <see cref="AppTutorial"/>), the
+    ///   Effects quality (a tap moves Low → Medium → High, <see cref="FacilityEffectsSettings"/>) and Notifications (B3).
+    /// - Sound: Music and Sound effects as sliders (0–100 in any step, 0 is off) and Vibration, stored in
+    ///   <see cref="AudioPreferences"/> through the screen's <see cref="UiSoundPlayer"/> so they apply at once. Letting go of
+    ///   the Sound effects slider plays one sample; the value is saved on release. Dragging does not allocate: the percent
+    ///   texts are made once per language. The whole row is the slider's hit area.
+    /// - Account (İ9, v2.0 G3): Sign in with Apple and Google for a guest, Sign out for a linked player with the provider beside
+    ///   the header, Restore purchases while a store is connected, and always last Delete account (the kit's irreversible
+    ///   button), which opens <see cref="AccountDeletePanel"/> whatever <see cref="AccountFeatures.SignIn"/> says.
+    /// Every row is a full touch target. A screen too narrow for three columns puts Account under Sound and scrolls.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppSettingsPanel : MonoBehaviour
@@ -88,16 +72,30 @@ namespace LogistiCore.UI
         static readonly string[] AudioKeys = { ShellContent.SettingsMusic, ShellContent.SettingsSfx, ShellContent.SettingsVibration };
         static readonly string[] AudioIcons = { UiIcons.Music, UiIcons.Volume, UiIcons.Vibration };
 
-        /// <summary>Width of the effects level on the right of its row, in row heights.</summary>
-        public const float EffectsValueRows = 2f;
-
-        /// <summary>A volume row: the label and value share the top band (this share of the row), the slider runs under them.</summary>
-        public const float VolumeLabelBand = 0.56f;
-
-        /// <summary>Slider track centre above the row's bottom, its thickness and the thumb size, in row heights.</summary>
-        public const float VolumeTrackCentre = 0.22f;
-        public const float VolumeTrackThickness = 0.1f;
-        public const float VolumeThumb = 0.32f;
+        // The card's measures, in design points.
+        public const float TitleBand = 46f;
+        public const float CardPad = 12f;
+        public const float ColumnGap = 10f;
+        public const float HeaderRow = 22f;
+        /// <summary>The air between a header's line and what stands under it, part of <see cref="HeaderRow"/>.</summary>
+        const float HeaderAir = 3f;
+        public const float BlockGap = 4f;
+        public const float BottomPad = 10f;
+        /// <summary>The language line's drawn height; its cells take the touch at a full row.</summary>
+        public const float SegmentHeight = 38f;
+        /// <summary>A volume row: label and value over its slider. Two of them and Vibration end level with the first column.</summary>
+        public const float VolumeRow = 68f;
+        const float VolumeTextBand = 38f;
+        const float VolumeTrackCentre = 20f;
+        const float VolumeTrackThickness = 4f;
+        const float VolumeThumb = 16f;
+        const float VolumeValueWidth = 54f;
+        /// <summary>A row's icon and text insets.</summary>
+        const float RowPad = 10f;
+        const float RowLabelLeft = RowPad + UiMetrics.IconRow + 8f;
+        /// <summary>A column narrower than the first number drops to two columns; wider than the second it stops growing.</summary>
+        public const float MinColumn = 190f;
+        public const float MaxColumn = 236f;
 
         static readonly Color Track = new Color(0.16f, 0.24f, 0.31f, 1f);
 
@@ -128,7 +126,6 @@ namespace LogistiCore.UI
         public const string CardFillName = "Fill";
         public const string CardLineName = "Line";
         public const string CloseFaceName = "GlassFace";
-        static readonly Color Row = new Color(0.07f, 0.13f, 0.18f, 1f);
 
         Text _title;
         Text _section;
@@ -169,6 +166,12 @@ namespace LogistiCore.UI
         internal const int LanguageCount = 3;
 
         readonly RectTransform[] _rows = new RectTransform[LanguageCount];
+        Image _languageTrack;
+        RectTransform _generalPlate;
+        RectTransform _soundPlate;
+        RectTransform _accountPlate;
+        readonly System.Collections.Generic.List<Image> _rules = new System.Collections.Generic.List<Image>();
+        readonly Image[] _accountRules = new Image[AccountRowCount];
         Vector2Int _fittedScreen;
         Text _soundSection;
         Image _soundIcon;
@@ -296,7 +299,6 @@ namespace LogistiCore.UI
                 UiSoundPlayer.Play(this, UiSoundCue.Select);
         }
 
-        /// <summary>The Vibration row's tap: on ↔ off, confirmed with the select sound.</summary>
         /// <summary>
         /// B3: the notifications switch. On asks the system (at once when it was allowed before); off leaves every topic.
         /// The value shows the player's choice once the system answers.
@@ -318,8 +320,10 @@ namespace LogistiCore.UI
                 _notifyValue.text = AppNotifications.Enabled ? _onText : _offText;
             if (_notify != null)
                 _notify.interactable = !AppNotifications.Asking;
+            PlaceValues();
         }
 
+        /// <summary>The Vibration row's tap: on ↔ off, confirmed with the select sound.</summary>
         public void ToggleVibration()
         {
             var preferences = AudioPreferences;
@@ -691,10 +695,10 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Places the Account section's buttons (<see cref="AccountLayout"/>): the delete button across the whole column
-        /// in the bottom slot (level with the effects row), and with the flag on the sign-in row in the header's band,
-        /// from just after the header's text to the column's right edge. The header's width is measured in the current
-        /// language, so this runs again when the copy changes (<see cref="PaintAccount"/>).
+        /// Places the Account section (<see cref="AccountLayout"/>): its rows on one plate, Delete account under them with a
+        /// small gap, and the status in the header's line, from just after the header's text to the column's right edge. The
+        /// header's width is measured in the current language, so this runs again when the copy changes
+        /// (<see cref="PaintAccount"/>).
         /// </summary>
         void PlaceAccountButtons()
         {
@@ -703,10 +707,19 @@ namespace LogistiCore.UI
             var headerEnd = _accountHeaderLeft + (_accountSection != null ? _accountSection.preferredWidth : 0f);
             var slots = AccountLayout(_card.sizeDelta.x, _accountLeft, _accountRight, headerEnd, _accountGap);
             var order = ButtonOrder(AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None);
-            for (var i = 0; i < order.Length; i++)
-                Place((RectTransform)_account[order[i]].transform, slots.DeleteLeft, slots.DeleteRight, _accountTop + i * (_accountHeight + _accountGap), _accountHeight);
+            var rows = order.Length - 1;
+            for (var i = 0; i < rows; i++)
+            {
+                Place((RectTransform)_account[order[i]].transform, slots.DeleteLeft, slots.DeleteRight, _accountTop + i * _accountHeight, _accountHeight);
+                _accountRules[order[i]].enabled = i > 0;
+            }
+
+            SetActive(_accountPlate.gameObject, rows > 0);
+            Place(_accountPlate, slots.DeleteLeft, slots.DeleteRight, _accountTop, rows * _accountHeight);
+            var delete = _accountTop + rows * _accountHeight + (rows > 0 ? _accountGap : 0f);
+            Place((RectTransform)_account[AccountDeleteRow].transform, slots.DeleteLeft, slots.DeleteRight, delete, _accountHeight);
             if (_accountStatus != null)
-                Place(_accountStatus, slots.SignInLeft, slots.SignInRight, _accountSignInTop, _accountHeight);
+                Place(_accountStatus, slots.SignInLeft, slots.SignInRight, _accountSignInTop, (HeaderRow - HeaderAir) * _cardUnit);
         }
 
         /// <summary>The Account section's two slots, as insets from the card's left and right edges.</summary>
@@ -741,13 +754,12 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Canvas units per design point for the kit's delete button: Settings sizes its rows from the touch target,
-        /// not from <see cref="UiScale"/>, so the button takes the unit at which its label (<see cref="UiType.ButtonSecondary"/>)
-        /// is exactly the size of the other rows' labels (<paramref name="labelSize"/>), and fits their row height.
+        /// Canvas units per design point for the kit's delete button: the rows' own unit, so it is as tall as they are. Its label
+        /// takes their text size (<paramref name="labelSize"/>, <see cref="UiType.Body"/>) instead of the kit's.
         /// </summary>
         internal static float DeleteButtonUnit(int labelSize)
         {
-            return Mathf.Max(0.01f, labelSize / UiType.ButtonSecondary.Size);
+            return Mathf.Max(0.01f, labelSize / UiType.Body.Size);
         }
 
         /// <summary>
@@ -778,6 +790,8 @@ namespace LogistiCore.UI
             var face = button.GetComponent<UiButtonFace>();
             var label = face.Label;
             _accountLabels[AccountDeleteRow] = label;
+            if (_labelSize > 0)
+                label.fontSize = _labelSize;
             _deleteReason = face.Reason;
             Copy(label, ShellContent.AccountDelete);
             PlaceAccountButtons();
@@ -802,89 +816,6 @@ namespace LogistiCore.UI
 
         /// <summary>How far the rows scroll at most (canvas units): their height less the card's.</summary>
         internal float MaxScroll => _content != null && _card != null ? Mathf.Max(0f, _content.rect.height - _card.sizeDelta.y) : 0f;
-
-        /// <summary>
-        /// The tops and bottoms (from the content's top) of the rows of the left column, which the right column's rows
-        /// sit level with: three languages, the guide row, the effects row.
-        /// </summary>
-        internal static float[] RowBands(float row, float pad, float gap, int extraRows)
-        {
-            var rowsTop = pad * 0.5f + row + row * 0.75f + gap;
-            var bands = new float[(LanguageCount + 2 + extraRows) * 2];
-            for (var i = 0; i < LanguageCount; i++)
-            {
-                bands[i * 2] = rowsTop + i * (row + gap);
-                bands[i * 2 + 1] = bands[i * 2] + row;
-            }
-
-            var guide = rowsTop + LanguageCount * (row + gap) + gap;
-            bands[LanguageCount * 2] = guide;
-            bands[LanguageCount * 2 + 1] = guide + row;
-            bands[LanguageCount * 2 + 2] = guide + row + gap;
-            bands[LanguageCount * 2 + 3] = guide + row + gap + row;
-            // The Account section's further buttons, under the effects row's band in the Sound column.
-            for (var i = 0; i < extraRows; i++)
-            {
-                var top = guide + (row + gap) * (2 + i);
-                bands[(LanguageCount + 2 + i) * 2] = top;
-                bands[(LanguageCount + 2 + i) * 2 + 1] = top + row;
-            }
-
-            return bands;
-        }
-
-        /// <summary>
-        /// Fleet's cue that a list goes on: its edge cuts a card. When the card's bottom edge (<paramref name="shown"/>
-        /// from the top) would fall in a gap, or show under a third of the next row, it moves up into the row above,
-        /// cutting it in half, so a scrolling card always ends on a cut row.
-        /// The guide row's band also holds, in the Sound column, the Account header: a section header (three quarters
-        /// of a row) sitting on the band's bottom. An edge there must show a third of the header too, not only of the
-        /// guide row (owner's red at 9562591: at 844x390 the header showed 0.31 of itself).
-        /// </summary>
-        internal static float CutRow(float shown, float row, float pad, float gap, int extraRows = 0)
-        {
-            var bands = RowBands(row, pad, gap, extraRows);
-            var guideBand = LanguageCount * 2;
-            var header = row * 0.75f;
-            for (var i = 0; i < bands.Length; i += 2)
-            {
-                var top = bands[i];
-                var bottom = bands[i + 1];
-                if (bottom <= shown)
-                    continue;
-                var needed = i == guideBand ? Mathf.Max(row / 3f, row - header + header / 3f) : row / 3f;
-                if (shown - top >= needed)
-                    return shown;
-                return i > 0 ? Mathf.Max(row * 2f, bands[i - 2] + row * 0.5f) : shown;
-            }
-
-            return shown;
-        }
-
-        /// <summary>
-        /// Scrolls the rows so <paramref name="item"/> (a row of the card) shows whole between the title band and the
-        /// card's bottom edge; true when it does.
-        /// </summary>
-        internal bool ScrollIntoView(RectTransform item)
-        {
-            if (item == null || _content == null || !item.IsChildOf(_content))
-                return false;
-            var corners = new Vector3[4];
-            item.GetWorldCorners(corners);
-            var low = _content.InverseTransformPoint(corners[0]).y;
-            var high = _content.InverseTransformPoint(corners[2]).y;
-            var top = _content.rect.yMax - high;
-            var bottom = _content.rect.yMax - low;
-            var shown = _card.sizeDelta.y;
-            var scroll = _content.anchoredPosition.y;
-            if (bottom > scroll + shown)
-                scroll = bottom - shown;
-            if (top < scroll + VisibleTop)
-                scroll = top - VisibleTop;
-            scroll = Mathf.Clamp(scroll, 0f, MaxScroll);
-            _content.anchoredPosition = new Vector2(0f, scroll);
-            return top >= scroll + VisibleTop - 0.5f && bottom <= scroll + shown + 0.5f;
-        }
 
         /// <summary>The card's opaque fill (the Fleet glass plate) and its border line.</summary>
         internal Image CardFillImage => _card != null ? _card.Find(CardFillName)?.GetComponent<Image>() : null;
@@ -917,77 +848,71 @@ namespace LogistiCore.UI
         internal Text AudioValue(int row) => row >= 0 && row < AudioRowCount ? _audioValues[row] : null;
         internal RectTransform SoundSectionRect => _soundSection != null ? _soundSection.rectTransform : null;
 
-        /// <summary>One column's card width before the Sound column was added: the rows keep this width.</summary>
-        internal static float ColumnCardWidth(float row)
-        {
-            return Mathf.Max(row * 8f, 360f);
-        }
-
         /// <summary>The card's measures for one screen, in canvas units (see <see cref="Measure"/>).</summary>
         internal readonly struct CardMeasure
         {
-            public readonly float Row;
-            public readonly float Pad;
-            public readonly float Gap;
-            public readonly int Label;
-            public readonly int Title;
-            public readonly int Section;
-            public readonly float CardWidth;
-            public readonly float CardHeight;
+            /// <summary>Canvas units per design point.</summary>
+            public readonly float Unit;
+            public readonly int Columns;
             public readonly float ColumnWidth;
 
-            public CardMeasure(float row, float pad, float gap, int label, int title, int section, float cardWidth, float cardHeight, float columnWidth)
+            public CardMeasure(float unit, int columns, float columnWidth)
             {
-                Row = row;
-                Pad = pad;
-                Gap = gap;
-                Label = label;
-                Title = title;
-                Section = section;
-                CardWidth = cardWidth;
-                CardHeight = cardHeight;
+                Unit = unit;
+                Columns = columns;
                 ColumnWidth = columnWidth;
             }
 
-            /// <summary>The Sound column's left edge, from the card's left edge (the Language column's right inset too).</summary>
-            public float SoundLeft => Pad * 2f + ColumnWidth;
+            public float Row => UiMetrics.MinTouch * Unit;
+            public float Pad => CardPad * Unit;
+            public int Label => UiType.Body.FontSize(Unit);
+            public int Title => UiType.PanelTitle.FontSize(Unit);
+            public int Section => UiType.Section.FontSize(Unit);
+            public float CardWidth => Pad * 2f + ColumnWidth * Columns + ColumnGap * Unit * (Columns - 1);
 
-            /// <summary>Where the Account header's text starts, from the card's left edge: after the section icon (60 % of a section line).</summary>
-            public float AccountHeaderLeft => SoundLeft + Row * 0.75f * 0.6f + Pad * 0.5f;
+            /// <summary>A column's left edge, from the card's left edge.</summary>
+            public float ColumnLeft(int column) => Pad + column * (ColumnWidth + ColumnGap * Unit);
 
-            /// <summary>A row label's left inset inside its row, after the row's icon (the sign-in row's too); its right inset is <see cref="Pad"/>.</summary>
-            public float RowLabelLeft => Pad + Row * 0.6f;
+            /// <summary>A column's inset from the card's right edge.</summary>
+            public float ColumnRight(int column) => CardWidth - ColumnLeft(column) - ColumnWidth;
+
+            /// <summary>The Account section's column: its own, or under Sound where there are two.</summary>
+            public int AccountColumn => Columns - 1;
+
+            /// <summary>The first and the Sound column's height: both end on the same line.</summary>
+            public float ColumnHeight => (HeaderRow + UiMetrics.MinTouch * 4f + BlockGap) * Unit;
+
+            /// <summary>Where the Account header's line starts, from the card's top.</summary>
+            public float AccountTop => TitleBand * Unit + (Columns > 2 ? 0f : ColumnHeight + ColumnGap * Unit);
+
+            /// <summary>The card's rows in full, with <paramref name="accountButtons"/> in the Account section (Delete account included).</summary>
+            public float CardHeight(int accountButtons)
+            {
+                var account = HeaderRow + accountButtons * UiMetrics.MinTouch + (accountButtons > 1 ? BlockGap : 0f);
+                return Mathf.Max(TitleBand * Unit + ColumnHeight, AccountTop + account * Unit) + BottomPad * Unit;
+            }
         }
 
         /// <summary>
-        /// The card's measures for a <paramref name="screenWidth"/> × <paramref name="screenHeight"/> screen whose root
-        /// canvas has <paramref name="scale"/>: plain arithmetic with no engine calls, so tests can check the layout
-        /// without Unity (the Account section's widths, for one: <see cref="AccountLayout"/>).
+        /// The card's measures for a <paramref name="screenWidth"/> × <paramref name="screenHeight"/> screen whose root canvas has
+        /// <paramref name="scale"/>, in a frame <paramref name="room"/> canvas units wide: plain arithmetic, so tests can check it.
         /// </summary>
-        internal static CardMeasure Measure(float screenWidth, float screenHeight, float scale)
+        internal static CardMeasure Measure(float screenWidth, float screenHeight, float scale, float room)
         {
             if (scale < 0.0001f)
                 scale = 1f;
-            var canvasW = Mathf.Max(1f, screenWidth / scale);
-            var touch = MapCommandLayout.TouchPixels(screenWidth, screenHeight) / scale;
-            var row = Mathf.Max(touch, 48f);
-            // title row + section line + three language rows + the guide row + the effects row + gaps and padding, in row units
-            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f;
-            // The rows are never squeezed under a touch target: a card taller than its frame scrolls (Fit).
-            var pad = row * 0.45f;
-            var gap = row * 0.2f;
-            var label = Mathf.Max(MapTopHud.MinReadableFont, Mathf.RoundToInt(row * 0.38f));
-            var title = Mathf.Max(label + 2, Mathf.RoundToInt(row * 0.48f));
-            var section = Mathf.Max(MapTopHud.MinReadableFont, label - 2);
-            // Two columns (Language, guide and effects | Sound) of the width one column had, side by side.
-            var cardW = Mathf.Min(canvasW * 0.9f, ColumnCardWidth(row) * 2f - pad);
-            var columnW = Mathf.Max(1f, (cardW - pad * 3f) * 0.5f);
-            return new CardMeasure(row, pad, gap, label, title, section, cardW, row * units, columnW);
+            var unit = CardUnit(MapCommandLayout.TouchPixels(screenWidth, screenHeight) / scale);
+            // Inside the frame, and as far from the screen's edges as the top chips are.
+            var points = Mathf.Min(room, screenWidth / scale - UiMetrics.Edge * 2f * unit) / unit - CardPad * 2f;
+            var third = (points - ColumnGap * 2f) / 3f;
+            return third >= MinColumn
+                ? new CardMeasure(unit, 3, Mathf.Min(MaxColumn, third) * unit)
+                : new CardMeasure(unit, 2, Mathf.Max(1f, Mathf.Min(MaxColumn, (points - ColumnGap) * 0.5f)) * unit);
         }
 
         /// <summary>
-        /// Sizes the card from the screen's touch target so every row and the close button stay at
-        /// least one touch target and the text stays readable; a card taller than its frame scrolls.
+        /// Sizes the card from the screen's touch target, so every row and the close button are one touch target high; a card
+        /// taller than its frame scrolls under its title row.
         /// </summary>
         public void Fit(float screenWidth, float screenHeight)
         {
@@ -1023,169 +948,160 @@ namespace LogistiCore.UI
             if (scale < 0.0001f)
                 scale = 1f;
 
-            var measure = Measure(screenWidth, screenHeight, scale);
-            var row = measure.Row;
-            var pad = measure.Pad;
-            var gap = measure.Gap;
-            var label = measure.Label;
-            var title = measure.Title;
-            var section = measure.Section;
-            var cardW = measure.CardWidth;
-            // The Account section's buttons run down the Sound column from the effects row's band; each one past
-            // the first makes the rows a row and a gap taller (v2.0 G3: a guest has Apple, Google, Delete account).
-            var accountRows = ButtonOrder(AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None).Length;
-            _fittedAccountRows = accountRows;
-            // B3: the notifications row under Effects quality takes the first extra band in the left column.
-            var extraRows = Mathf.Max(accountRows - 1, 1);
-            var cardH = measure.CardHeight + extraRows * (measure.Row + measure.Gap);
-            var leftRight = measure.SoundLeft;
-            var rightLeft = measure.SoundLeft;
-
-            // The card fills at most its frame (centred in it); taller rows scroll under the title row.
             var frame = Frame(screenWidth, screenHeight, safeArea);
+            var measure = Measure(screenWidth, screenHeight, scale, frame.width / scale);
+            var unit = measure.Unit;
+            var row = measure.Row;
+            var accountButtons = ButtonOrder(AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None).Length;
+            _fittedAccountRows = accountButtons;
+            var cardH = measure.CardHeight(accountButtons);
             var shown = Mathf.Min(cardH, Mathf.Max(row * 2f, frame.height / scale));
-            if (cardH > shown + 0.5f)
-                shown = CutRow(shown, row, pad, gap, extraRows);
-            _card.sizeDelta = new Vector2(cardW, shown);
+            _card.sizeDelta = new Vector2(measure.CardWidth, shown);
             _card.anchoredPosition = (frame.center - new Vector2(screenWidth, screenHeight) * 0.5f) / scale;
             _content.offsetMin = new Vector2(0f, -cardH);
             _content.offsetMax = Vector2.zero;
             var scrolls = cardH > shown + 0.5f;
             _scroll.vertical = scrolls;
-            // Fleet's lists move 24 units a wheel notch on their canvas; here half a row, whatever the scale.
             _scroll.scrollSensitivity = row * 0.5f;
             if (!scrolls)
                 _content.anchoredPosition = Vector2.zero;
-            _bodyMask.padding = new Vector4(0f, 0f, 0f, pad * 0.5f + row);
-            FitGlass(CardUnit(row));
-            _titleSize = title;
-            _sectionSize = section;
-            _labelSize = label;
+            var top = TitleBand * unit;
+            _bodyMask.padding = new Vector4(0f, 0f, 0f, top);
+            FitGlass(unit);
+            _titleSize = measure.Title;
+            _sectionSize = measure.Section;
+            _labelSize = measure.Label;
             ApplyTextSizes();
-            Pin(_title.rectTransform, pad, -pad * 0.5f, -(row + pad * 0.5f), row);
+
+            Pin(_title.rectTransform, measure.Pad, 0f, -(row + UiMetrics.Edge * unit), top);
             _closeRect.sizeDelta = new Vector2(row, row);
-            _closeRect.anchoredPosition = new Vector2(-pad * 0.25f, -pad * 0.25f);
+            _closeRect.anchoredPosition = new Vector2(-(CardPad - 7f) * unit, -(top - row) * 0.5f);
             var glyph = _closeRect.Find("Glyph") as RectTransform;
             if (glyph != null)
-            {
-                var glyphSize = UiMetrics.IconNav * CardUnit(row);
-                glyph.sizeDelta = new Vector2(glyphSize, glyphSize);
-            }
+                glyph.sizeDelta = new Vector2(UiMetrics.IconNav * unit, UiMetrics.IconNav * unit);
 
-            var sectionTop = pad * 0.5f + row;
-            var sectionH = row * 0.75f;
-            var iconSize = sectionH * 0.6f;
-            _sectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
-            _sectionIcon.rectTransform.anchoredPosition = new Vector2(pad, -(sectionTop + (sectionH - iconSize) * 0.5f));
-            Pin(_section.rectTransform, pad + iconSize + pad * 0.5f, -sectionTop, -leftRight, sectionH);
-            _soundIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
-            _soundIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(sectionTop + (sectionH - iconSize) * 0.5f));
-            Pin(_soundSection.rectTransform, rightLeft + iconSize + pad * 0.5f, -sectionTop, -pad, sectionH);
-
-            var rowsTop = sectionTop + sectionH + gap;
+            // Language: the header, the three languages in one line, then the guide, the effects and the notifications.
+            var left = measure.ColumnLeft(0);
+            var right = measure.ColumnRight(0);
+            FitHeader(_sectionIcon, _section, left, right, top, unit);
+            var y = top + HeaderRow * unit;
+            var track = _languageTrack.rectTransform;
+            Place(track, left, right, y, SegmentHeight * unit);
+            const float inset = 2f;
+            var cell = (measure.ColumnWidth - inset * 2f * unit) / _rows.Length;
             for (var i = 0; i < _rows.Length; i++)
             {
-                var rect = _rows[i];
-                Place(rect, pad, leftRight, rowsTop + i * (row + gap), row);
-                Pin(_languageLabels[i].rectTransform, pad, 0f, -(row * 0.9f), row, true);
-                var check = _checks[i].rectTransform;
-                check.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-                check.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
+                var cellLeft = left + inset * unit + cell * i;
+                Place(_rows[i], cellLeft, measure.CardWidth - cellLeft - cell, y, row);
+                var under = row - SegmentHeight * unit;
+                OverlayWidgets.Stretch(_checks[i].rectTransform);
+                _checks[i].rectTransform.offsetMin = new Vector2(0f, under + inset * unit);
+                _checks[i].rectTransform.offsetMax = new Vector2(0f, -inset * unit);
+                OverlayWidgets.Stretch(_languageLabels[i].rectTransform);
+                _languageLabels[i].rectTransform.offsetMin = new Vector2(0f, under);
             }
 
-            // The guide row under the languages, a row and a gap further down.
-            var guide = (RectTransform)_guide.transform;
-            Place(guide, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap, row);
-            Pin(_guideLabel.rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
-            var guideIcon = _guideIcon.rectTransform;
-            guideIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-            guideIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+            y += row + BlockGap * unit;
+            Place(_generalPlate, left, right, y, row * 3f);
+            FitRow((RectTransform)_guide.transform, _guideIcon, _guideLabel, left, right, y, unit);
+            FitRow((RectTransform)_effects.transform, _effectsIcon, _effectsLabel, left, right, y + row, unit);
+            FitRow((RectTransform)_notify.transform, _notifyIcon, _notifyLabel, left, right, y + row * 2f, unit);
 
-            // The effects row under the guide: label on the left, the current level on the right.
-            var effects = (RectTransform)_effects.transform;
-            Place(effects, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap + row + gap, row);
-            Pin(_effectsLabel.rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
-            var value = _effectsValue.rectTransform;
-            value.sizeDelta = new Vector2(row * EffectsValueRows, row);
-            value.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
-            var effectsIcon = _effectsIcon.rectTransform;
-            effectsIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-            effectsIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
-
-            // B3: the notifications switch under the effects row, laid out like it (the first extra row band).
-            var notify = (RectTransform)_notify.transform;
-            Place(notify, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap + (row + gap) * 2f, row);
-            Pin(_notifyLabel.rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
-            var notifyValue = _notifyValue.rectTransform;
-            notifyValue.sizeDelta = new Vector2(row * EffectsValueRows, row);
-            notifyValue.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
-            var notifyIcon = _notifyIcon.rectTransform;
-            notifyIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-            notifyIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
-
-            // The Sound column: its rows level with the language rows. Vibration is laid out like the effects row;
-            // a volume row puts label and value in its top band and the slider under them, all inside the row.
-            var band = row * VolumeLabelBand;
+            // Sound: the two volumes, a taller row each, and Vibration.
+            left = measure.ColumnLeft(1);
+            right = measure.ColumnRight(1);
+            FitHeader(_soundIcon, _soundSection, left, right, top, unit);
+            y = top + HeaderRow * unit;
+            var volume = VolumeRow * unit;
+            Place(_soundPlate, left, right, y, volume * _sliders.Length + row);
             for (var i = 0; i < AudioRowCount; i++)
             {
-                var audio = _audioRows[i];
-                Place(audio, rightLeft, pad, rowsTop + i * (row + gap), row);
-                var slider = i < _sliders.Length;
-                if (slider)
-                    Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), band);
-                else
-                    Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
-                var audioValue = _audioValues[i].rectTransform;
-                var valueY = slider ? 1f : 0.5f;
-                audioValue.anchorMin = new Vector2(1f, valueY);
-                audioValue.anchorMax = new Vector2(1f, valueY);
-                audioValue.pivot = new Vector2(1f, valueY);
-                audioValue.sizeDelta = new Vector2(row * EffectsValueRows, slider ? band : row);
-                audioValue.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
-                var audioIcon = _audioIcons[i].rectTransform;
-                audioIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-                audioIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
-                if (slider)
-                    FitSlider(i, row, pad + row * 0.6f, pad * 0.6f);
+                FitRow(_audioRows[i], _audioIcons[i], _audioLabels[i], left, right, y, unit);
+                if (i >= _sliders.Length)
+                    continue;
+                var band = VolumeTextBand * unit;
+                Place(_audioRows[i], left, right, y, volume);
+                Pin(_audioLabels[i].rectTransform, RowLabelLeft * unit, 0f, -(RowPad + VolumeValueWidth) * unit, band);
+                _audioIcons[i].rectTransform.anchoredPosition = new Vector2(RowPad * unit, (volume - band) * 0.5f);
+                var value = _audioValues[i].rectTransform;
+                value.anchorMin = value.anchorMax = value.pivot = Vector2.one;
+                value.sizeDelta = new Vector2(VolumeValueWidth * unit, band);
+                value.anchoredPosition = new Vector2(-RowPad * unit, 0f);
+                FitSlider(i, unit);
+                y += volume;
             }
 
-            // İ9 Account section, the last one in the Sound column: its header in the guide row's band (sitting on
-            // its bottom, like the Language and Sound headers sit on their rows), with the sign-in row (flag on) after
-            // it in the same band; the delete button level with the effects row.
-            var guideTop = rowsTop + _rows.Length * (row + gap) + gap;
-            var headerTop = guideTop + row - sectionH;
-            _accountSectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
-            _accountSectionIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(headerTop + (sectionH - iconSize) * 0.5f));
-            Pin(_accountSection.rectTransform, measure.AccountHeaderLeft, -headerTop, -pad, sectionH);
-
-            // The Account section (PlaceAccountButtons): the status beside the header in the guide row's band; the
-            // buttons across the whole column from the effects row's band down, a row and a gap apart, Delete last.
-            _accountLeft = rightLeft;
-            _accountRight = pad;
-            _accountHeaderLeft = measure.AccountHeaderLeft;
-            _accountSignInTop = guideTop;
-            _accountTop = guideTop + row + gap;
+            // Account: its header and status, the rows this player has, Delete account last (PlaceAccountButtons).
+            _accountLeft = measure.ColumnLeft(measure.AccountColumn);
+            _accountRight = measure.ColumnRight(measure.AccountColumn);
+            _accountSignInTop = measure.AccountTop;
+            _accountTop = _accountSignInTop + HeaderRow * unit;
             _accountHeight = row;
-            _accountGap = gap;
+            _accountGap = BlockGap * unit;
+            _accountHeaderLeft = _accountLeft + HeaderTextLeft * unit;
+            FitHeader(_accountSectionIcon, _accountSection, _accountLeft, _accountRight, _accountSignInTop, unit);
             for (var i = 0; i < AccountRowCount; i++)
             {
-                if (i == AccountDeleteRow)
-                    continue;
-                Pin(_accountLabels[i].rectTransform, measure.RowLabelLeft, 0f, -pad, row, true);
-                var accountIcon = _accountIcons[i].rectTransform;
-                accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-                accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+                if (i != AccountDeleteRow)
+                    FitRow((RectTransform)_account[i].transform, _accountIcons[i], _accountLabels[i], _accountLeft, _accountRight, _accountTop, unit);
             }
 
-            // The status shares its line with the header's text: tighter than a row, so "Linked to Google" stays whole.
-            Pin(_accountStatusLabel.rectTransform, pad * 0.25f + row * 0.55f, 0f, -pad * 0.4f, row, true);
-            _accountStatusIcon.rectTransform.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-            _accountStatusIcon.rectTransform.anchoredPosition = new Vector2(pad * 0.25f, 0f);
-            var unit = DeleteButtonUnit(label);
-            if (Mathf.Abs(unit - _deleteUnit) > 0.0005f)
-                BuildDeleteButton(unit);
+            Pin(_accountStatusLabel.rectTransform, (UiMetrics.IconInline + UiMetrics.GapIcon) * unit, 0f, 0f, row, true);
+            _accountStatusIcon.rectTransform.sizeDelta = new Vector2(UiMetrics.IconInline * unit, UiMetrics.IconInline * unit);
+            _accountStatusIcon.rectTransform.anchoredPosition = Vector2.zero;
+            for (var i = 0; i < _rules.Count; i++)
+            {
+                var rule = _rules[i].rectTransform;
+                rule.offsetMin = new Vector2(RowLabelLeft * unit, -UiMetrics.LineWidth * unit);
+                rule.offsetMax = new Vector2(-RowPad * unit, 0f);
+            }
+
+            PlaceValues();
+            var deleteUnit = DeleteButtonUnit(_labelSize);
+            if (Mathf.Abs(deleteUnit - _deleteUnit) > 0.0005f)
+                BuildDeleteButton(deleteUnit);
             else
                 PlaceAccountButtons();
+        }
+
+        /// <summary>A section header's text, after its icon.</summary>
+        const float HeaderTextLeft = 2f + UiMetrics.IconRow + 6f;
+
+        static void FitHeader(Image icon, Text text, float left, float right, float top, float unit)
+        {
+            var size = UiMetrics.IconRow * unit;
+            var height = HeaderRow * unit;
+            icon.rectTransform.sizeDelta = new Vector2(size, size);
+            icon.rectTransform.anchoredPosition = new Vector2(left + 2f * unit, -(top + (height - HeaderAir * unit - size) * 0.5f));
+            Pin(text.rectTransform, left + HeaderTextLeft * unit, -top, -right, height - HeaderAir * unit);
+        }
+
+        /// <summary>A row on its column's plate: the icon, then the label. A value takes its width from the label (<see cref="PlaceValues"/>).</summary>
+        static void FitRow(RectTransform rect, Image icon, Text label, float left, float right, float top, float unit)
+        {
+            Place(rect, left, right, top, UiMetrics.MinTouch * unit);
+            icon.rectTransform.sizeDelta = new Vector2(UiMetrics.IconRow * unit, UiMetrics.IconRow * unit);
+            icon.rectTransform.anchoredPosition = new Vector2(RowPad * unit, 0f);
+            Pin(label.rectTransform, RowLabelLeft * unit, 0f, -RowPad * unit, UiMetrics.MinTouch * unit, true);
+        }
+
+        /// <summary>The values at the right of their rows take what their text needs; the label gets the rest.</summary>
+        void PlaceValues()
+        {
+            if (_cardUnit <= 0f || _labelSize <= 0)
+                return;
+            PlaceValue(_effectsLabel, _effectsValue);
+            PlaceValue(_notifyLabel, _notifyValue);
+            PlaceValue(_audioLabels[AudioVibration], _audioValues[AudioVibration]);
+        }
+
+        void PlaceValue(Text label, Text value)
+        {
+            var width = Mathf.Ceil(value.preferredWidth) + 1f;
+            var rect = value.rectTransform;
+            rect.sizeDelta = new Vector2(width, UiMetrics.MinTouch * _cardUnit);
+            rect.anchoredPosition = new Vector2(-RowPad * _cardUnit, 0f);
+            label.rectTransform.offsetMax = new Vector2(-(RowPad + UiMetrics.GapIcon) * _cardUnit - width, 0f);
         }
 
         /// <summary>
@@ -1198,6 +1114,12 @@ namespace LogistiCore.UI
                 return;
             _cardUnit = unit;
             UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, unit);
+            UiGlass.Refit(_generalPlate, UiMetrics.RadiusCard, 0f, 0f, unit);
+            UiGlass.Refit(_soundPlate, UiMetrics.RadiusCard, 0f, 0f, unit);
+            UiGlass.Refit(_accountPlate, UiMetrics.RadiusCard, 0f, 0f, unit);
+            UiShapes.Round(_languageTrack, UiShapes.Fill(), UiMetrics.RadiusIconButton * unit);
+            for (var i = 0; i < _checks.Length; i++)
+                UiShapes.Round(_checks[i], UiShapes.Fill(), (UiMetrics.RadiusIconButton - 2f) * unit);
             if (_closeFace == null)
                 return;
             var box = UiMetrics.IconButtonBox * unit;
@@ -1237,7 +1159,7 @@ namespace LogistiCore.UI
             changed |= Resize(_soundSection, _sectionSize);
             changed |= Resize(_accountSection, _sectionSize);
             for (var i = 0; i < _languageLabels.Length; i++)
-                changed |= Resize(_languageLabels[i], _labelSize);
+                changed |= Resize(_languageLabels[i], _sectionSize);
             changed |= Resize(_guideLabel, _labelSize);
             changed |= Resize(_effectsLabel, _labelSize);
             changed |= Resize(_effectsValue, _labelSize);
@@ -1252,7 +1174,7 @@ namespace LogistiCore.UI
             // The delete button's label too: the kit made it at this size (DeleteButtonUnit), the shell's relayout does not keep it.
             for (var i = 0; i < AccountRowCount; i++)
                 changed |= Resize(_accountLabels[i], _labelSize);
-            changed |= Resize(_accountStatusLabel, _labelSize);
+            changed |= Resize(_accountStatusLabel, _sectionSize);
 
             // The button's reason line keeps the kit's designed size at the button's unit; it is under the delete
             // button, so it does not move the account row (no relayout for it).
@@ -1270,14 +1192,18 @@ namespace LogistiCore.UI
         }
 
         /// <summary>The slider of volume row <paramref name="index"/>: from the label's left edge to the value's right edge, under the text.</summary>
-        void FitSlider(int index, float row, float left, float right)
+        void FitSlider(int index, float unit)
         {
-            var centre = row * VolumeTrackCentre;
-            var thickness = Mathf.Max(4f, row * VolumeTrackThickness);
-            var thumb = row * VolumeThumb;
-            Band(_tracks[index], left, right, centre, thickness);
+            var left = RowLabelLeft * unit;
+            var right = RowPad * unit;
+            var centre = VolumeTrackCentre * unit;
+            var thumb = VolumeThumb * unit;
+            Band(_tracks[index], left, right, centre, VolumeTrackThickness * unit);
             Band(_handleAreas[index], left + thumb * 0.5f, right + thumb * 0.5f, centre, thumb);
             _handles[index].sizeDelta = new Vector2(thumb, 0f);
+            UiShapes.Round(_tracks[index].GetComponent<Image>(), UiShapes.Fill(), VolumeTrackThickness * 0.5f * unit);
+            UiShapes.Round(_sliders[index].fillRect.GetComponent<Image>(), UiShapes.Fill(), VolumeTrackThickness * 0.5f * unit);
+            UiShapes.Round(_handles[index].GetComponent<Image>(), UiShapes.Fill(), thumb * 0.5f);
         }
 
         /// <summary>A bottom-anchored horizontal band: insets from the row's sides, centred <paramref name="centre"/> above its bottom.</summary>
@@ -1306,7 +1232,6 @@ namespace LogistiCore.UI
                 return;
 
             _built = true;
-            var font = ShellWidgets.Builtin();
             var rect = (RectTransform)transform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
@@ -1385,179 +1310,65 @@ namespace LogistiCore.UI
             _close.onClick.AddListener(() => SetOpen(false));
             _closeFace = CloseFace(_close.transform, 1f);
 
-            var sectionIcon = Glyph(body, "LanguageIcon", UiIcons.Get(UiIcons.Language), MapHudPalette.Accent);
-            _sectionIcon = sectionIcon;
-            sectionIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
-            sectionIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
-            sectionIcon.rectTransform.pivot = new Vector2(0f, 1f);
-            sectionIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
-            sectionIcon.rectTransform.anchoredPosition = new Vector2(28f, -92f);
-            _section = Label(body, "Section", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
-            Pin(_section.rectTransform, 66f, -88f, -28f, 36f);
+            // The plates first: the rows of a column lie on them. Fit places and sizes everything.
+            _languageTrack = UiGlass.Badge(body, "LanguageTrack", 1f, out _).GetComponent<Image>();
+            _generalPlate = UiGlass.Card(body, "GeneralPlate", 1f, out _);
+            _soundPlate = UiGlass.Card(body, "SoundPlate", 1f, out _);
+            _accountPlate = UiGlass.Card(body, "AccountPlate", 1f, out _);
 
+            _sectionIcon = Header(body, "LanguageIcon", UiIcons.Language, "Section", out _section);
             for (var i = 0; i < Codes.Length; i++)
             {
-                var row = Box(body, "Language" + i, Row);
-                _rows[i] = row;
-                row.anchorMin = new Vector2(0f, 1f);
-                row.anchorMax = new Vector2(1f, 1f);
-                row.pivot = new Vector2(0.5f, 1f);
-                row.offsetMin = new Vector2(24f, 0f);
-                row.offsetMax = new Vector2(-24f, 0f);
-                row.sizeDelta = new Vector2(row.sizeDelta.x, 64f);
-                row.anchoredPosition = new Vector2(0f, -136f - i * 76f);
-                var button = row.gameObject.AddComponent<Button>();
-                button.targetGraphic = row.GetComponent<Image>();
+                var cell = Box(body, "Language" + i, OverlayWidgets.Clear);
+                _rows[i] = cell;
+                // The language in use: its cell is lit, as an open part's is in the Shop's line.
+                _checks[i] = OverlayWidgets.Image(cell, "Check", MapHudPalette.CyanFill, false, false);
+                OverlayWidgets.Stretch(_checks[i].rectTransform);
+                var button = cell.gameObject.AddComponent<Button>();
+                button.targetGraphic = cell.GetComponent<Image>();
                 var slot = i;
                 button.onClick.AddListener(() => Choose(slot));
                 _languages[i] = button;
-                _languageLabels[i] = Label(row, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-                Pin(_languageLabels[i].rectTransform, 20f, 0f, -72f, 64f, true);
-                _checks[i] = Glyph(row, "Check", UiIcons.Get(UiIcons.Check), MapHudPalette.Accent);
-                var checkRect = _checks[i].rectTransform;
-                checkRect.anchorMin = new Vector2(1f, 0.5f);
-                checkRect.anchorMax = new Vector2(1f, 0.5f);
-                checkRect.pivot = new Vector2(1f, 0.5f);
-                checkRect.sizeDelta = new Vector2(32f, 32f);
-                checkRect.anchoredPosition = new Vector2(-20f, 0f);
+                _languageLabels[i] = Label(cell, "Label", UiFonts.SemiBold, 24, FontStyle.Normal, MapHudPalette.InkSecondary);
+                _languageLabels[i].alignment = TextAnchor.MiddleCenter;
             }
 
-            var guideRow = Box(body, GuideName, Row);
-            guideRow.anchorMin = new Vector2(0f, 1f);
-            guideRow.anchorMax = new Vector2(1f, 1f);
-            guideRow.pivot = new Vector2(0.5f, 1f);
-            guideRow.offsetMin = new Vector2(24f, 0f);
-            guideRow.offsetMax = new Vector2(-24f, 0f);
-            guideRow.sizeDelta = new Vector2(guideRow.sizeDelta.x, 64f);
-            guideRow.anchoredPosition = new Vector2(0f, -136f - Codes.Length * 76f - 12f);
-            _guide = guideRow.gameObject.AddComponent<Button>();
-            _guide.targetGraphic = guideRow.GetComponent<Image>();
-            _guide.onClick.AddListener(() => OpenGuide());
-            _guideIcon = Glyph(guideRow, "Icon", UiIcons.Get(UiIcons.Restore), MapHudPalette.Accent);
-            var guideIconRect = _guideIcon.rectTransform;
-            guideIconRect.anchorMin = new Vector2(0f, 0.5f);
-            guideIconRect.anchorMax = new Vector2(0f, 0.5f);
-            guideIconRect.pivot = new Vector2(0f, 0.5f);
-            guideIconRect.sizeDelta = new Vector2(32f, 32f);
-            guideIconRect.anchoredPosition = new Vector2(20f, 0f);
-            _guideLabel = Label(guideRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-            Pin(_guideLabel.rectTransform, 64f, 0f, -20f, 64f, true);
+            _guide = RowButton(body, GuideName, UiIcons.Restore, false, () => OpenGuide(), out _guideIcon, out _guideLabel);
+            _effects = RowButton(body, EffectsName, UiIcons.Settings, true, CycleEffects, out _effectsIcon, out _effectsLabel);
+            _effectsValue = Value(_effects.transform);
+            _notify = RowButton(body, NotificationsName, UiIcons.Notifications, true, ToggleNotifications, out _notifyIcon, out _notifyLabel);
+            _notifyValue = Value(_notify.transform);
 
-            var effectsRow = Box(body, EffectsName, Row);
-            effectsRow.anchorMin = new Vector2(0f, 1f);
-            effectsRow.anchorMax = new Vector2(1f, 1f);
-            effectsRow.pivot = new Vector2(0.5f, 1f);
-            effectsRow.offsetMin = new Vector2(24f, 0f);
-            effectsRow.offsetMax = new Vector2(-24f, 0f);
-            effectsRow.sizeDelta = new Vector2(effectsRow.sizeDelta.x, 64f);
-            effectsRow.anchoredPosition = new Vector2(0f, -136f - Codes.Length * 76f - 12f - 76f);
-            _effects = effectsRow.gameObject.AddComponent<Button>();
-            _effects.targetGraphic = effectsRow.GetComponent<Image>();
-            _effects.onClick.AddListener(CycleEffects);
-            _effectsIcon = Glyph(effectsRow, "Icon", UiIcons.Get(UiIcons.Settings), MapHudPalette.Accent);
-            var effectsIconRect = _effectsIcon.rectTransform;
-            effectsIconRect.anchorMin = new Vector2(0f, 0.5f);
-            effectsIconRect.anchorMax = new Vector2(0f, 0.5f);
-            effectsIconRect.pivot = new Vector2(0f, 0.5f);
-            effectsIconRect.sizeDelta = new Vector2(32f, 32f);
-            effectsIconRect.anchoredPosition = new Vector2(20f, 0f);
-            _effectsLabel = Label(effectsRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-            Pin(_effectsLabel.rectTransform, 64f, 0f, -160f, 64f, true);
-            _effectsValue = Label(effectsRow, "Value", font, 24, FontStyle.Bold, MapHudPalette.Accent);
-            _effectsValue.alignment = TextAnchor.MiddleRight;
-            var valueRect = _effectsValue.rectTransform;
-            valueRect.anchorMin = new Vector2(1f, 0.5f);
-            valueRect.anchorMax = new Vector2(1f, 0.5f);
-            valueRect.pivot = new Vector2(1f, 0.5f);
-            valueRect.sizeDelta = new Vector2(150f, 64f);
-            valueRect.anchoredPosition = new Vector2(-20f, 0f);
-
-            var notifyRow = Box(body, NotificationsName, Row);
-            Place(notifyRow, 24f, 24f, 136f + Codes.Length * 76f + 12f + 152f, 64f);
-            _notify = notifyRow.gameObject.AddComponent<Button>();
-            _notify.targetGraphic = notifyRow.GetComponent<Image>();
-            _notify.onClick.AddListener(ToggleNotifications);
-            _notifyIcon = Glyph(notifyRow, "Icon", UiIcons.Get(UiIcons.Notifications), MapHudPalette.Accent);
-            var notifyIconRect = _notifyIcon.rectTransform;
-            notifyIconRect.anchorMin = new Vector2(0f, 0.5f);
-            notifyIconRect.anchorMax = new Vector2(0f, 0.5f);
-            notifyIconRect.pivot = new Vector2(0f, 0.5f);
-            notifyIconRect.sizeDelta = new Vector2(32f, 32f);
-            notifyIconRect.anchoredPosition = new Vector2(20f, 0f);
-            _notifyLabel = Label(notifyRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-            Pin(_notifyLabel.rectTransform, 64f, 0f, -160f, 64f, true);
-            _notifyValue = Label(notifyRow, "Value", font, 24, FontStyle.Bold, MapHudPalette.Accent);
-            _notifyValue.alignment = TextAnchor.MiddleRight;
-            var notifyValueRect = _notifyValue.rectTransform;
-            notifyValueRect.anchorMin = new Vector2(1f, 0.5f);
-            notifyValueRect.anchorMax = new Vector2(1f, 0.5f);
-            notifyValueRect.pivot = new Vector2(1f, 0.5f);
-            notifyValueRect.sizeDelta = new Vector2(150f, 64f);
-            notifyValueRect.anchoredPosition = new Vector2(-20f, 0f);
-
-            var soundIcon = Glyph(body, "SoundIcon", UiIcons.Get(UiIcons.Volume), MapHudPalette.Accent);
-            _soundIcon = soundIcon;
-            soundIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
-            soundIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
-            soundIcon.rectTransform.pivot = new Vector2(0f, 1f);
-            soundIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
-            _soundSection = Label(body, "SoundSection", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
+            _soundIcon = Header(body, "SoundIcon", UiIcons.Volume, "SoundSection", out _soundSection);
             for (var i = 0; i < AudioRowCount; i++)
             {
-                var audioRow = Box(body, AudioNames[i], Row);
-                _audioRows[i] = audioRow;
-                Place(audioRow, 24f, 24f, 136f + i * 76f, 64f);
                 if (i < _sliders.Length)
                 {
-                    BuildSlider(audioRow, i);
+                    _audioRows[i] = RowBox(body, AudioNames[i], AudioIcons[i], i > 0, out _audioIcons[i], out _audioLabels[i]);
+                    BuildSlider(_audioRows[i], i);
                 }
                 else
                 {
-                    var button = audioRow.gameObject.AddComponent<Button>();
-                    button.targetGraphic = audioRow.GetComponent<Image>();
-                    button.onClick.AddListener(ToggleVibration);
-                    _audio[i] = button;
+                    _audio[i] = RowButton(body, AudioNames[i], AudioIcons[i], true, ToggleVibration, out _audioIcons[i], out _audioLabels[i]);
+                    _audioRows[i] = (RectTransform)_audio[i].transform;
                 }
 
-                _audioIcons[i] = Glyph(audioRow, "Icon", UiIcons.Get(AudioIcons[i]), MapHudPalette.Accent);
-                var iconRect = _audioIcons[i].rectTransform;
-                iconRect.anchorMin = new Vector2(0f, 0.5f);
-                iconRect.anchorMax = new Vector2(0f, 0.5f);
-                iconRect.pivot = new Vector2(0f, 0.5f);
-                iconRect.sizeDelta = new Vector2(32f, 32f);
-                iconRect.anchoredPosition = new Vector2(20f, 0f);
-                _audioLabels[i] = Label(audioRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-                Pin(_audioLabels[i].rectTransform, 64f, 0f, -160f, 64f, true);
-                _audioValues[i] = Label(audioRow, "Value", font, 24, FontStyle.Bold, MapHudPalette.Accent);
-                _audioValues[i].alignment = TextAnchor.MiddleRight;
-                var audioValueRect = _audioValues[i].rectTransform;
-                audioValueRect.anchorMin = new Vector2(1f, 0.5f);
-                audioValueRect.anchorMax = new Vector2(1f, 0.5f);
-                audioValueRect.pivot = new Vector2(1f, 0.5f);
-                audioValueRect.sizeDelta = new Vector2(150f, 64f);
-                audioValueRect.anchoredPosition = new Vector2(-20f, 0f);
+                _audioValues[i] = Value(_audioRows[i]);
             }
 
-            // İ9 Account section: header like Language and Sound, then the İ7 sign-in row (behind the flag) and the
-            // always-shown delete button from the button kit. Fit places them.
-            var accountIcon = Glyph(body, AccountSectionIconName, UiIcons.Get(UiIcons.StaffManager), MapHudPalette.Accent);
-            _accountSectionIcon = accountIcon;
-            accountIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
-            accountIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
-            accountIcon.rectTransform.pivot = new Vector2(0f, 1f);
-            accountIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
-            _accountSection = Label(body, AccountSectionName, font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
-
-            AccountRowButton(body, AccountSignOutRow, AccountSignOutName, UiIcons.SignOut, font, () => AccountSignOut());
-            AccountRowButton(body, AccountAppleRow, AccountAppleName, UiIcons.SignIn, font, () => AccountProviderSignIn(AccountProvider.Apple));
-            AccountRowButton(body, AccountGoogleRow, AccountGoogleName, UiIcons.SignIn, font, () => AccountProviderSignIn(AccountProvider.Google));
-            AccountRowButton(body, AccountRestoreRow, AccountRestoreName, UiIcons.Restore, font, AccountRestore);
-            // The status beside the header: the row's look without its plate, not a button.
+            // İ9 Account section: the rows this player has (behind the sign-in flag and the store) and the always-shown
+            // delete button from the button kit.
+            _accountSectionIcon = Header(body, AccountSectionIconName, UiIcons.StaffManager, AccountSectionName, out _accountSection);
+            AccountRowButton(body, AccountSignOutRow, AccountSignOutName, UiIcons.SignOut, () => AccountSignOut());
+            AccountRowButton(body, AccountAppleRow, AccountAppleName, UiIcons.SignIn, () => AccountProviderSignIn(AccountProvider.Apple));
+            AccountRowButton(body, AccountGoogleRow, AccountGoogleName, UiIcons.SignIn, () => AccountProviderSignIn(AccountProvider.Google));
+            AccountRowButton(body, AccountRestoreRow, AccountRestoreName, UiIcons.Restore, AccountRestore);
+            // The status beside the header: an icon and a line, not a button.
             _accountStatus = Box(body, AccountStatusName, OverlayWidgets.Clear);
             _accountStatus.GetComponent<Image>().raycastTarget = false;
             _accountStatusIcon = RowIcon(_accountStatus, UiIcons.Check);
-            _accountStatusLabel = Label(_accountStatus, "Label", font, 24, FontStyle.Normal, MapHudPalette.TextMuted);
-            Pin(_accountStatusLabel.rectTransform, 64f, 0f, -20f, 64f, true);
+            _accountStatusIcon.color = MapHudPalette.Cyan;
+            _accountStatusLabel = Label(_accountStatus, "Label", UiFonts.Regular, 24, FontStyle.Normal, MapHudPalette.InkSecondary);
             _accountStatus.gameObject.SetActive(false);
             // Made again at the rows' size by the first Fit.
             BuildDeleteButton(DeleteButtonUnit(24));
@@ -1710,7 +1521,7 @@ namespace LogistiCore.UI
             fillAreaRect.anchorMax = Vector2.one;
             fillAreaRect.offsetMin = Vector2.zero;
             fillAreaRect.offsetMax = Vector2.zero;
-            var fill = Box(fillAreaRect, "Fill", MapHudPalette.Accent);
+            var fill = Box(fillAreaRect, "Fill", MapHudPalette.Cyan);
             fill.GetComponent<Image>().raycastTarget = false;
             fill.anchorMin = Vector2.zero;
             fill.anchorMax = new Vector2(0f, 1f);
@@ -1721,7 +1532,7 @@ namespace LogistiCore.UI
             handleArea.hideFlags = HideFlags.DontSave;
             handleArea.transform.SetParent(row, false);
             _handleAreas[index] = (RectTransform)handleArea.transform;
-            var handle = Box(_handleAreas[index], "Thumb", MapHudPalette.Text);
+            var handle = Box(_handleAreas[index], "Thumb", MapHudPalette.Ink);
             var handleImage = handle.GetComponent<Image>();
             handleImage.raycastTarget = false;
             handle.anchorMin = Vector2.zero;
@@ -1730,8 +1541,6 @@ namespace LogistiCore.UI
             handle.sizeDelta = new Vector2(20f, 0f);
             handle.anchoredPosition = Vector2.zero;
             _handles[index] = handle;
-            Band(track, 64f, 20f, 14f, 6f);
-            Band(_handleAreas[index], 74f, 30f, 14f, 20f);
 
             var slider = row.gameObject.AddComponent<UiVolumeSlider>();
             slider.transition = Selectable.Transition.None;
@@ -1760,6 +1569,7 @@ namespace LogistiCore.UI
             if (_effectsValue == null)
                 return;
             _effectsValue.text = _qualityTexts[(int)EffectsQuality];
+            PlaceValues();
         }
 
         void Paint()
@@ -1773,8 +1583,10 @@ namespace LogistiCore.UI
             var current = LocaleService.CurrentCode;
             for (var i = 0; i < Codes.Length; i++)
             {
-                if (_checks[i] != null)
-                    _checks[i].enabled = Codes[i] == current;
+                if (_checks[i] == null)
+                    continue;
+                _checks[i].enabled = Codes[i] == current;
+                _languageLabels[i].color = Codes[i] == current ? MapHudPalette.Cyan : MapHudPalette.InkSecondary;
             }
 
             _painted = current;
@@ -1837,30 +1649,62 @@ namespace LogistiCore.UI
                 label.text = text;
         }
 
-        /// <summary>An Account row button like the other rows: the row plate, an icon on the left, a bold label.</summary>
-        void AccountRowButton(Transform parent, int index, string name, string icon, Font font, UnityEngine.Events.UnityAction tap)
+        /// <summary>An Account row, shown only for a player who has it (<see cref="PaintAccount"/>).</summary>
+        void AccountRowButton(Transform parent, int index, string name, string icon, UnityEngine.Events.UnityAction tap)
         {
-            var rowRect = Box(parent, name, Row);
-            Place(rowRect, 24f, 24f, 136f + AudioRowCount * 76f + 12f, 64f);
-            var button = rowRect.gameObject.AddComponent<Button>();
-            button.targetGraphic = rowRect.GetComponent<Image>();
-            button.onClick.AddListener(tap);
-            _account[index] = button;
-            _accountIcons[index] = RowIcon(rowRect, icon);
-            _accountLabels[index] = Label(rowRect, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-            Pin(_accountLabels[index].rectTransform, 64f, 0f, -20f, 64f, true);
-            rowRect.gameObject.SetActive(false);
+            _account[index] = RowButton(parent, name, icon, true, tap, out _accountIcons[index], out _accountLabels[index]);
+            _accountRules[index] = _rules[_rules.Count - 1];
+            _account[index].gameObject.SetActive(false);
         }
 
-        Image RowIcon(RectTransform rowRect, string icon)
+        /// <summary>A row on its column's plate that takes a tap.</summary>
+        Button RowButton(Transform parent, string name, string icon, bool rule, UnityEngine.Events.UnityAction tap, out Image glyph, out Text label)
         {
-            var glyph = Glyph(rowRect, "Icon", UiIcons.Get(icon), MapHudPalette.Accent);
-            var rect = glyph.rectTransform;
-            rect.anchorMin = new Vector2(0f, 0.5f);
-            rect.anchorMax = new Vector2(0f, 0.5f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = new Vector2(32f, 32f);
-            rect.anchoredPosition = new Vector2(20f, 0f);
+            var row = RowBox(parent, name, icon, rule, out glyph, out label);
+            var button = row.gameObject.AddComponent<Button>();
+            button.targetGraphic = row.GetComponent<Image>();
+            button.onClick.AddListener(tap);
+            return button;
+        }
+
+        /// <summary>A row on its column's plate: clear itself, an icon, a label and, under another row, a thin line over it.</summary>
+        RectTransform RowBox(Transform parent, string name, string icon, bool rule, out Image glyph, out Text label)
+        {
+            var row = Box(parent, name, OverlayWidgets.Clear);
+            if (rule)
+            {
+                var line = OverlayWidgets.Image(row, "Rule", MapHudPalette.LineQuiet, false, false);
+                line.rectTransform.anchorMin = new Vector2(0f, 1f);
+                line.rectTransform.anchorMax = Vector2.one;
+                _rules.Add(line);
+            }
+
+            glyph = RowIcon(row, icon);
+            label = Label(row, "Label", UiFonts.Regular, 24, FontStyle.Normal, MapHudPalette.Ink);
+            return row;
+        }
+
+        static Text Value(Transform row)
+        {
+            var value = Label(row, "Value", UiFonts.SemiBold, 24, FontStyle.Normal, MapHudPalette.Cyan);
+            value.alignment = TextAnchor.MiddleRight;
+            value.rectTransform.anchorMin = value.rectTransform.anchorMax = value.rectTransform.pivot = new Vector2(1f, 0.5f);
+            return value;
+        }
+
+        /// <summary>A section's header: its icon and its name in the quiet header style.</summary>
+        static Image Header(Transform parent, string iconName, string icon, string name, out Text text)
+        {
+            var glyph = Glyph(parent, iconName, UiIcons.Get(icon), MapHudPalette.Cyan);
+            glyph.rectTransform.anchorMin = glyph.rectTransform.anchorMax = glyph.rectTransform.pivot = new Vector2(0f, 1f);
+            text = Label(parent, name, UiFonts.SemiBold, 22, FontStyle.Normal, UiType.Section.Color);
+            return glyph;
+        }
+
+        static Image RowIcon(RectTransform row, string icon)
+        {
+            var glyph = Glyph(row, "Icon", UiIcons.Get(icon), MapHudPalette.InkSecondary);
+            glyph.rectTransform.anchorMin = glyph.rectTransform.anchorMax = glyph.rectTransform.pivot = new Vector2(0f, 0.5f);
             return glyph;
         }
 
