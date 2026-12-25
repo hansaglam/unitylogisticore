@@ -217,6 +217,9 @@ namespace LogistiCore.UI
                     break;
                 case FirstRunStep.Guide:
                     _guideChecked = true;
+                    // The first job is learnt by doing it; without a job to do the tour of the tabs opens instead.
+                    if (MapFirstJobGuide.Open(ScreenRoot, _bar) != null)
+                        break;
                     _tutorial = AppTutorial.Attach(ScreenRoot);
                     if (_tutorial != null && !_tutorial.IsOpen)
                         _tutorial.Open();

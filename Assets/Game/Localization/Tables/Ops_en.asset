@@ -1313,7 +1313,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301668
-    m_Localized: Open Contracts, pick a load, choose a truck and a driver, then accept.
+    m_Localized: Open Jobs, pick a load, choose its road, then send your truck off.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301669
@@ -1411,7 +1411,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309018
-    m_Localized: +{0} more in Contracts
+    m_Localized: +{0} more in Jobs
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309019
@@ -2876,6 +2876,59 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18218869664419840
     m_Localized: '{0} ready to collect'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212249423872
+    m_Localized: Your first job is ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978304
+    m_Localized: 'Open {0}: loads from {1} are waiting.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978305
+    m_Localized: Pick a job
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978306
+    m_Localized: The pay is on the right. Any of them will do.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978307
+    m_Localized: Choose the road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978308
+    m_Localized: "Pick a route, then tap \u201C{0}\u201D."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978309
+    m_Localized: The truck is loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978310
+    m_Localized: "Truck and driver are ready. Tap \u201C{0}\u201D."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978311
+    m_Localized: Your truck is on the road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978312
+    m_Localized: Tap {0} and watch it drive.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978313
+    m_Localized: It drives on even when you close the game. Collect your pay when
+      it arrives.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978314
+    m_Localized: A gift while you wait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978315
+    m_Localized: Your first daily reward is in {0}.
     m_Metadata:
       m_Items: []
   references:

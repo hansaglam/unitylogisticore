@@ -669,6 +669,9 @@ namespace LogistiCore.UI
             var guide = parent.Find(AppTutorial.ObjectName);
             if (guide != null && guide.gameObject.activeSelf)
                 guide.SetAsLastSibling();
+            var firstJob = parent.Find(MapFirstJobGuide.ObjectName);
+            if (firstJob != null && firstJob.gameObject.activeSelf)
+                firstJob.SetAsLastSibling();
         }
 
         void Paint()

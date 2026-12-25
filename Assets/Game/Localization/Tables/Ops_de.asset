@@ -1317,8 +1317,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301668
-    m_Localized: "\xD6ffne Auftr\xE4ge, w\xE4hle eine Ladung, einen Lkw und einen
-      Fahrer und nimm an."
+    m_Localized: "\xD6ffne Auftr\xE4ge, w\xE4hle eine Ladung und eine Route und schick
+      deinen Lkw los."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301669
@@ -2886,6 +2886,59 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18218869664419840
     m_Localized: '{0} abholbereit'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212249423872
+    m_Localized: Dein erster Auftrag ist bereit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978304
+    m_Localized: "\xD6ffne {0}: Ladungen aus {1} warten auf dich."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978305
+    m_Localized: "W\xE4hle einen Auftrag"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978306
+    m_Localized: Rechts steht der Lohn. Nimm, welchen du willst.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978307
+    m_Localized: "W\xE4hle die Route"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978308
+    m_Localized: "W\xE4hle eine Route und tippe auf \u201E{0}\u201C."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978309
+    m_Localized: Der Lkw ist beladen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978310
+    m_Localized: "Lkw und Fahrer sind bereit. Tippe auf \u201E{0}\u201C."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978311
+    m_Localized: Dein Lkw ist unterwegs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978312
+    m_Localized: Tippe auf {0} und sieh ihm zu.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978313
+    m_Localized: "Er f\xE4hrt weiter, auch wenn du das Spiel schlie\xDFt. Nach der
+      Ankunft wartet dein Lohn."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978314
+    m_Localized: "Ein Geschenk f\xFCrs Warten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978315
+    m_Localized: Deine erste Tagesbelohnung wartet unter {0}.
     m_Metadata:
       m_Items: []
   references:

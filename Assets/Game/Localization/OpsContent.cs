@@ -470,6 +470,21 @@ namespace LogistiCore.Localization
         public const string TutorialCompanyTitle = "ops.tutorial.company.title";
         public const string TutorialCompanyBody = "ops.tutorial.company.body";
 
+        // The first job, learnt by doing it (MapFirstJobGuide).
+        public const string FirstJobOpenTitle = "ops.firstjob.open.title";
+        public const string FirstJobOpenBody = "ops.firstjob.open.body";
+        public const string FirstJobPickTitle = "ops.firstjob.pick.title";
+        public const string FirstJobPickBody = "ops.firstjob.pick.body";
+        public const string FirstJobAcceptTitle = "ops.firstjob.accept.title";
+        public const string FirstJobAcceptBody = "ops.firstjob.accept.body";
+        public const string FirstJobDepartTitle = "ops.firstjob.depart.title";
+        public const string FirstJobDepartBody = "ops.firstjob.depart.body";
+        public const string FirstJobWatchTitle = "ops.firstjob.watch.title";
+        public const string FirstJobRoadBody = "ops.firstjob.road.body";
+        public const string FirstJobWatchBody = "ops.firstjob.watch.body";
+        public const string FirstJobRewardTitle = "ops.firstjob.reward.title";
+        public const string FirstJobRewardBody = "ops.firstjob.reward.body";
+
         // İ4 city panel and job card route flow; İ3 route choice, road events and reroute.
         public const string CityPlate = "ops.city.plate";
         public const string CityRegionMarmara = "ops.city.region.marmara";
@@ -1254,6 +1269,19 @@ namespace LogistiCore.Localization
             TutorialFleetBody,
             TutorialCompanyTitle,
             TutorialCompanyBody,
+            FirstJobOpenTitle,
+            FirstJobOpenBody,
+            FirstJobPickTitle,
+            FirstJobPickBody,
+            FirstJobAcceptTitle,
+            FirstJobAcceptBody,
+            FirstJobDepartTitle,
+            FirstJobDepartBody,
+            FirstJobWatchTitle,
+            FirstJobRoadBody,
+            FirstJobWatchBody,
+            FirstJobRewardTitle,
+            FirstJobRewardBody,
             CityPlate,
             CityRegionMarmara,
             CityRegionEge,
@@ -1975,13 +2003,26 @@ namespace LogistiCore.Localization
             new Line(TutorialMapTitle, "World map", "Dünya haritası", "Weltkarte"),
             new Line(TutorialMapBody, "Your headquarters is {0}. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied.", "Şirketinin merkezi {0}. Sözleşmeler merkezinden çıkar ve açık şehirlere gider. Yeni şehir açtıkça işlerin çeşitlenir.", "Dein Hauptsitz ist {0}. Aufträge starten an deinem Hauptsitz und gehen in offene Städte. Mit jeder neuen Stadt werden deine Aufträge vielfältiger."),
             new Line(TutorialContractsTitle, "Accept a contract", "Sözleşme al", "Auftrag annehmen"),
-            new Line(TutorialContractsBody, "Open Contracts, pick a load, choose a truck and a driver, then accept.", "Sözleşmeler'i aç, bir yük seç, tır ve şoför belirle, sonra kabul et.", "Öffne Aufträge, wähle eine Ladung, einen Lkw und einen Fahrer und nimm an."),
+            new Line(TutorialContractsBody, "Open Jobs, pick a load, choose its road, then send your truck off.", "İşler'i aç, bir yük seç, rotanı belirle, sonra tırını yola çıkar.", "Öffne Aufträge, wähle eine Ladung und eine Route und schick deinen Lkw los."),
             new Line(TutorialFacilityTitle, "Facility", "Tesis", "Anlage"),
             new Line(TutorialFacilityBody, "Your facility starts with {0} ramps. Build more ramps (up to {1}) and a cold room.", "Tesisin {0} rampayla başlar. Ek rampa (en fazla {1}) ve soğuk oda inşa et.", "Deine Anlage startet mit {0} Rampen. Baue weitere Rampen (bis {1}) und einen Kühlraum."),
             new Line(TutorialFleetTitle, "Fleet", "Filo", "Flotte"),
             new Line(TutorialFleetBody, "See your trucks and drivers and follow each delivery on the map.", "Tırlarını ve şoförlerini gör, her teslimatı haritada takip et.", "Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte."),
             new Line(TutorialCompanyTitle, "Company and daily rewards", "Şirket ve günlük ödüller", "Firma und Tagesbelohnungen"),
             new Line(TutorialCompanyBody, "Claim your daily reward, finish daily quests and grow your Company Score.", "Günlük ödülünü al, günlük görevleri bitir ve Şirket Puanını büyüt.", "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte."),
+            new Line(FirstJobOpenTitle, "Your first job is ready", "İlk işin hazır", "Dein erster Auftrag ist bereit"),
+            new Line(FirstJobOpenBody, "Open {0}: loads from {1} are waiting.", "{0} ekranını aç: {1} çıkışlı yükler seni bekliyor.", "Öffne {0}: Ladungen aus {1} warten auf dich."),
+            new Line(FirstJobPickTitle, "Pick a job", "Bir iş seç", "Wähle einen Auftrag"),
+            new Line(FirstJobPickBody, "The pay is on the right. Any of them will do.", "Kazancın sağda yazıyor. İstediğini seçebilirsin.", "Rechts steht der Lohn. Nimm, welchen du willst."),
+            new Line(FirstJobAcceptTitle, "Choose the road", "Yolunu seç", "Wähle die Route"),
+            new Line(FirstJobAcceptBody, "Pick a route, then tap “{0}”.", "Rotanı seç, sonra “{0}” düğmesine bas.", "Wähle eine Route und tippe auf „{0}“."),
+            new Line(FirstJobDepartTitle, "The truck is loaded", "Tırın yüklendi", "Der Lkw ist beladen"),
+            new Line(FirstJobDepartBody, "Truck and driver are ready. Tap “{0}”.", "Tır ve şoför hazır. “{0}” düğmesine bas.", "Lkw und Fahrer sind bereit. Tippe auf „{0}“."),
+            new Line(FirstJobWatchTitle, "Your truck is on the road", "Tırın yolda", "Dein Lkw ist unterwegs"),
+            new Line(FirstJobRoadBody, "Tap {0} and watch it drive.", "{0} sekmesine dokun, yolculuğunu izle.", "Tippe auf {0} und sieh ihm zu."),
+            new Line(FirstJobWatchBody, "It drives on even when you close the game. Collect your pay when it arrives.", "Oyunu kapatsan da yoluna devam eder. Varınca ödülünü alırsın.", "Er fährt weiter, auch wenn du das Spiel schließt. Nach der Ankunft wartet dein Lohn."),
+            new Line(FirstJobRewardTitle, "A gift while you wait", "Beklerken bir hediye", "Ein Geschenk fürs Warten"),
+            new Line(FirstJobRewardBody, "Your first daily reward is in {0}.", "İlk günlük ödülün {0} ekranında.", "Deine erste Tagesbelohnung wartet unter {0}."),
             new Line(CityPlate, "Plate {0}", "Plaka {0}", "Kennzeichen {0}"),
             new Line(CityRegionMarmara, "Marmara Region", "Marmara Bölgesi", "Marmararegion"),
             new Line(CityRegionEge, "Aegean Region", "Ege Bölgesi", "Ägäisregion"),
@@ -1999,7 +2040,7 @@ namespace LogistiCore.Localization
             new Line(CityOffers, "Jobs from this city", "Bu şehirden çıkan işler", "Aufträge von hier"),
             new Line(CityOffersEmpty, "No open jobs from this city right now.", "Şu an bu şehirden çıkan açık iş yok.", "Gerade gibt es keine offenen Aufträge aus dieser Stadt."),
             new Line(CityOffersUnavailable, "Jobs aren't loaded.", "İşler yüklenmedi.", "Aufträge sind nicht geladen."),
-            new Line(CityOffersMore, "+{0} more in Contracts", "+{0} iş daha Sözleşmeler'de", "+{0} weitere unter Aufträge"),
+            new Line(CityOffersMore, "+{0} more in Jobs", "+{0} iş daha İşler'de", "+{0} weitere unter Aufträge"),
             new Line(RouteTitle, "Choose a route", "Rota seç", "Route wählen"),
             new Line(RouteStepRoute, "Route", "Rota", "Route"),
             new Line(RouteStepAssign, "Truck & driver", "Araç ve şoför", "Lkw & Fahrer"),

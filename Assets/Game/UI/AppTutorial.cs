@@ -1,4 +1,5 @@
 using LogistiCore.Localization;
+using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -45,9 +46,6 @@ namespace LogistiCore.UI
             new Step(AppTab.Company, UiIcons.Daily, OpsContent.TutorialCompanyTitle, OpsContent.TutorialCompanyBody)
         };
 
-        static readonly Color CardFace = new Color(0.035f, 0.075f, 0.11f, 0.98f);
-        static readonly Color SkipFace = new Color(0.07f, 0.13f, 0.18f, 1f);
-
         /// <summary>
         /// False turns off the automatic first-run open (play-mode test runs set it so a guide never covers
         /// the screens they drive). Opening from Settings is not affected.
@@ -67,7 +65,7 @@ namespace LogistiCore.UI
 
         Image _blocker;
         readonly Image[] _dims = new Image[4];
-        readonly Image[] _frame = new Image[4];
+        RectTransform _ring;
         RectTransform _card;
         AppTabBar _tabBar;
         Image _icon;
@@ -87,7 +85,7 @@ namespace LogistiCore.UI
         /// A guide is open on any screen. The first run asks this, not one screen's own reference, so the welcome
         /// never opens over an open guide (device bug, 22 Dec).
         /// </summary>
-        public static bool AnyOpen => _shown != null && _shown._open && _shown.gameObject.activeInHierarchy;
+        public static bool AnyOpen => (_shown != null && _shown._open && _shown.gameObject.activeInHierarchy) || MapFirstJobGuide.AnyOpen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetShown()
@@ -254,11 +252,7 @@ namespace LogistiCore.UI
                 OverlayWidgets.Place(_dims[i].rectTransform, m.Dim(i), scale);
 
             var hole = m.Hole;
-            var line = AppTutorialLayout.FramePoints * m.Point;
-            OverlayWidgets.Place(_frame[0].rectTransform, new Rect(hole.xMin, hole.yMin, hole.width, line), scale);
-            OverlayWidgets.Place(_frame[1].rectTransform, new Rect(hole.xMin, hole.yMax - line, hole.width, line), scale);
-            OverlayWidgets.Place(_frame[2].rectTransform, new Rect(hole.xMin, hole.yMin, line, hole.height), scale);
-            OverlayWidgets.Place(_frame[3].rectTransform, new Rect(hole.xMax - line, hole.yMin, line, hole.height), scale);
+            OverlayWidgets.Place(_ring, hole, scale);
 
             var card = m.Card;
             OverlayWidgets.Place(_card, card, scale);
@@ -273,6 +267,7 @@ namespace LogistiCore.UI
             _body.fontSize = m.CanvasFont(AppTutorialLayout.BodyTextPoints);
             _skipLabel.fontSize = m.CanvasFont(AppTutorialLayout.ButtonTextPoints, false);
             _nextLabel.fontSize = _skipLabel.fontSize;
+            UiButtons.FillHeight(_next);
         }
 
         void LateUpdate()
@@ -289,6 +284,9 @@ namespace LogistiCore.UI
 
             var culture = LocaleService.CurrentCulture;
             var name = culture != null ? culture.Name : string.Empty;
+            // The tabs are as wide as their words: another language moves the one pointed at.
+            if (name != _culture)
+                Apply(_screen.x, _screen.y, _safe);
             if (_copyPending || name != _culture)
                 PresentCopy();
         }
@@ -363,7 +361,7 @@ namespace LogistiCore.UI
                 return;
 
             _built = true;
-            var font = ShellWidgets.Builtin();
+            var unit = UiScale.Unit(Screen.height, ShellFrameLayout.CanvasScale(Screen.width, Screen.height));
             var root = (RectTransform)transform;
             OverlayWidgets.Stretch(root);
             // A clear full-screen blocker: the highlighted tab is shown, not pressed, while the guide is open.
@@ -372,22 +370,22 @@ namespace LogistiCore.UI
             _blocker.raycastTarget = true;
             for (var i = 0; i < _dims.Length; i++)
                 _dims[i] = OverlayWidgets.Image(root, "TutorialDim" + i, OverlayWidgets.Dim, false, false);
-            for (var i = 0; i < _frame.Length; i++)
-                _frame[i] = OverlayWidgets.Image(root, "TutorialFrame" + i, ShellPalette.Accent, false, false);
+            _ring = OverlayWidgets.Node(root, "TutorialRing");
+            UiGlass.Outline(_ring, MapHudPalette.Cyan, UiMetrics.RadiusCard, 2f, unit);
 
-            var face = OverlayWidgets.Image(root, "TutorialCard", CardFace, true, true);
-            _card = face.rectTransform;
-            LogistiCore.Map.MapPanelCover.Mark(_card);
-            var outline = face.gameObject.AddComponent<Outline>();
-            outline.effectColor = ShellPalette.BorderStrong;
-            outline.effectDistance = new Vector2(2f, -2f);
-            _icon = OverlayWidgets.Icon(_card, "TutorialIcon", UiIcons.Map, ShellPalette.Accent);
-            _step = OverlayWidgets.Label(_card, "TutorialStep", font, FontStyle.Normal, ShellPalette.TextMuted, TextAnchor.MiddleRight);
-            _title = OverlayWidgets.Label(_card, "TutorialTitle", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleLeft);
-            _body = OverlayWidgets.Label(_card, "TutorialBody", font, FontStyle.Normal, ShellPalette.TextSecondary, TextAnchor.UpperLeft);
-            _skip = OverlayWidgets.Button(_card, "TutorialSkip", font, SkipFace, ShellPalette.TextSecondary, out _skipLabel);
+            // The same glass, letters and buttons as the strip of the first job (MapFirstJobGuide).
+            _card = UiGlass.Panel(root, "TutorialCard", unit, out var fill);
+            fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
+            MapPanelCover.Mark(_card);
+            _icon = OverlayWidgets.Icon(_card, "TutorialIcon", UiIcons.Map, MapHudPalette.Cyan);
+            _step = OverlayWidgets.Label(_card, "TutorialStep", UiFonts.For(false), FontStyle.Normal, MapHudPalette.InkMuted, TextAnchor.MiddleRight);
+            _title = OverlayWidgets.Label(_card, "TutorialTitle", UiFonts.For(true), FontStyle.Normal, UiType.CardTitleStrong.Color, TextAnchor.MiddleLeft);
+            _body = OverlayWidgets.Label(_card, "TutorialBody", UiFonts.For(false), FontStyle.Normal, MapHudPalette.InkSecondary, TextAnchor.UpperLeft);
+            _skip = UiButtons.Link(_card, "TutorialSkip", unit);
+            _skipLabel = _skip.GetComponent<UiButtonFace>().Label;
             _skip.onClick.AddListener(Skip);
-            _next = OverlayWidgets.Button(_card, "TutorialNext", font, ShellPalette.Accent, ShellPalette.Background, out _nextLabel);
+            _next = UiButtons.Secondary(_card, "TutorialNext", unit);
+            _nextLabel = _next.GetComponent<UiButtonFace>().Label;
             _next.onClick.AddListener(Next);
         }
 

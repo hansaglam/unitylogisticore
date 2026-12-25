@@ -2867,6 +2867,58 @@ MonoBehaviour:
     m_Key: ops.company.daily.ready
     m_Metadata:
       m_Items: []
+  - m_Id: 18230212249423872
+    m_Key: ops.firstjob.open.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978304
+    m_Key: ops.firstjob.open.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978305
+    m_Key: ops.firstjob.pick.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978306
+    m_Key: ops.firstjob.pick.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978307
+    m_Key: ops.firstjob.accept.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978308
+    m_Key: ops.firstjob.accept.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978309
+    m_Key: ops.firstjob.depart.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978310
+    m_Key: ops.firstjob.depart.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978311
+    m_Key: ops.firstjob.watch.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978312
+    m_Key: ops.firstjob.road.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978313
+    m_Key: ops.firstjob.watch.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978314
+    m_Key: ops.firstjob.reward.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978315
+    m_Key: ops.firstjob.reward.body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

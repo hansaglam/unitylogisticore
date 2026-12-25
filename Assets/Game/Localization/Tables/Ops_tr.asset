@@ -1318,8 +1318,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301668
-    m_Localized: "S\xF6zle\u015Fmeler'i a\xE7, bir y\xFCk se\xE7, t\u0131r ve \u015Fof\xF6r
-      belirle, sonra kabul et."
+    m_Localized: "\u0130\u015Fler'i a\xE7, bir y\xFCk se\xE7, rotan\u0131 belirle,
+      sonra t\u0131r\u0131n\u0131 yola \xE7\u0131kar."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301669
@@ -1420,7 +1420,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309018
-    m_Localized: "+{0} i\u015F daha S\xF6zle\u015Fmeler'de"
+    m_Localized: "+{0} i\u015F daha \u0130\u015Fler'de"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067309019
@@ -2898,6 +2898,61 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18218869664419840
     m_Localized: "{0} \xF6d\xFCl seni bekliyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212249423872
+    m_Localized: "\u0130lk i\u015Fin haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978304
+    m_Localized: "{0} ekran\u0131n\u0131 a\xE7: {1} \xE7\u0131k\u0131\u015Fl\u0131
+      y\xFCkler seni bekliyor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978305
+    m_Localized: "Bir i\u015F se\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978306
+    m_Localized: "Kazanc\u0131n sa\u011Fda yaz\u0131yor. \u0130stedi\u011Fini se\xE7ebilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978307
+    m_Localized: "Yolunu se\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978308
+    m_Localized: "Rotan\u0131 se\xE7, sonra \u201C{0}\u201D d\xFC\u011Fmesine bas."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978309
+    m_Localized: "T\u0131r\u0131n y\xFCklendi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978310
+    m_Localized: "T\u0131r ve \u015Fof\xF6r haz\u0131r. \u201C{0}\u201D d\xFC\u011Fmesine
+      bas."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978311
+    m_Localized: "T\u0131r\u0131n yolda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978312
+    m_Localized: "{0} sekmesine dokun, yolculu\u011Funu izle."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978313
+    m_Localized: "Oyunu kapatsan da yoluna devam eder. Var\u0131nca \xF6d\xFCl\xFCn\xFC
+      al\u0131rs\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978314
+    m_Localized: Beklerken bir hediye
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18230212282978315
+    m_Localized: "\u0130lk g\xFCnl\xFCk \xF6d\xFCl\xFCn {0} ekran\u0131nda."
     m_Metadata:
       m_Items: []
   references:
