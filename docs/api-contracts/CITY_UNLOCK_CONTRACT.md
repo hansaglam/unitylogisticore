@@ -106,7 +106,7 @@ Başarıda tek transaction: `planEconomyMutation` ile `-price` delta (XP 0), led
 {"cityId":"tr-04-agri","payWith":"gold","goldPrice":10,"goldBalance":40,"operationId":"<sha256>","openCityCount":12}
 ```
 
-LGC ile açmanın sonucu değişmez, yalnız `"payWith":"lgc"` eklenir. Altın, tam sayıdır.
+LGC ile açmanın sonucu hiç değişmez. Altın, tam sayıdır.
 
 Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denemez**; istemcide `LIVE_HOLD` arkasındadır, canlıda `LIVE_CLOSED_CALLABLES` içindedir.
 
@@ -122,7 +122,7 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
  ]}
 ```
 
-- **`goldPrice` (25 Aralık, additive):** `price`'ı olan her satırda Altın fiyatı da gelir (`10`), başlangıç şehirlerinde `null`. Kilitli şehir panelinde iki fiyat yan yana gösterilir; istemcide sabit yoktur. Altın bakiyesi `getMyEconomyState.gold`'dadır.
+- **`cityGoldPrice` (25 Aralık, additive):** sonucun tepesinde tek alan, `"cityGoldPrice":10`: her kilitli şehrin Altın fiyatı. Şehir satırlarına alan eklenmez. Kilitli şehir panelinde iki fiyat yan yana gösterilir; istemcide sabit yoktur. Altın bakiyesi `getMyEconomyState.gold`'dadır.
 - `cities` 81 il, id sırasıyla. Başlangıç şehirlerinde `ring/price/requiredLevel/firstDeliveryBonus` `null`; diğerlerinde merkez ya da açık olsalar da katalog değerleri gelir (görüntü için; ödenmez).
 - `headquartersCityId: null` = merkez yok (merkez seçmemiş oyuncular); açık şehirler 8 başlangıç şehridir.
 - **Merkez önizlemesi (akış bulgusu 7, 21 Aralık):** `headquartersCityId: null` iken sonuçta `headquartersOptions` da gelir: 81 il, id sırasıyla, her biri `{"cityId":"tr-NN-ad","freeNeighbourCityIds":["tr-…","tr-…"]}`. Liste `selectHeadquarters`'ın kullandığı aynı §5 hesabıyla (`cityUnlockModel.freeNeighbourCityIds`) üretilir; o şehir seçilirse komutun döndürdüğü `freeNeighbourCityIds` ile birebir aynıdır (sıra dahil). Merkez seçildikten sonra alan **hiç gelmez** (`null` değil, yok). İstemci merkez ekranında seçilen şehrin iki ücretsiz komşusunu onaydan önce bu alandan gösterir, kendisi hesaplamaz.
@@ -203,4 +203,4 @@ SETTLEMENT_CONTRACT "Gün 5" kuralı değişmez (`warehouse_bonus_v1`: %15, 2'ni
 
 ## 12. Durum
 
-IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4; merkez önizlemesi `headquartersOptions`, akış bulgusu 7), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). §11 (Ş12) istemcide IMPLEMENTED. İstemci ekranları: Ş9 merkez seçimi (`MapHeadquartersPanel`, ilk açılışta) ve Ş10 kilitli şehir (haritada soluk nokta, şehir panelinde "Kilitli · N. seviye", "Aç · fiyat", onay ve kutlama: `MapCityUnlockDialog`); fiyat, seviye ve bonus yalnız §7 okumasından gelir, açılıştan sonra şehir durumu ve bakiye yeniden okunur. §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD` (sahip kararı 22 Aralık (a): istemci `selectHeadquarters`'ı yalnız doğrulanmış yerel emülatör bağlantısında gönderir; backend değişmedi). Altınla açma ve satış paketi şehirleri (25 Aralık) **sözleşmede yazılı, henüz uygulanmadı**. Production/deploy BLOCK.
+IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4; merkez önizlemesi `headquartersOptions`, akış bulgusu 7), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). §11 (Ş12) istemcide IMPLEMENTED. İstemci ekranları: Ş9 merkez seçimi (`MapHeadquartersPanel`, ilk açılışta) ve Ş10 kilitli şehir (haritada soluk nokta, şehir panelinde "Kilitli · N. seviye", "Aç · fiyat", onay ve kutlama: `MapCityUnlockDialog`); fiyat, seviye ve bonus yalnız §7 okumasından gelir, açılıştan sonra şehir durumu ve bakiye yeniden okunur. §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD` (sahip kararı 22 Aralık (a): istemci `selectHeadquarters`'ı yalnız doğrulanmış yerel emülatör bağlantısında gönderir; backend değişmedi). Altınla açma, `cityGoldPrice` ve satış paketi şehirleri (25 Aralık) sunucuda IMPLEMENTED (emülatör); istemci ekranı satış planının 3–4. adımında. Production/deploy BLOCK.

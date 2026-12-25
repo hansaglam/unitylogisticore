@@ -105,9 +105,9 @@ Yalnız Kurucu ödülü almış şirkette `hasCompany:true` result'una eklenir; 
 
 - Kaynak, ödülün defter satırıdır (`ledger`, reason `founder_reward`; [ECONOMY_CONTRACT](ECONOMY_CONTRACT.md) "Kurucu ödülü"). Şirket belgesine alan eklenmez. Satır bozuksa okuma fail-closed olur.
 - Unity: alan varsa Şirket ekranında adın yanında Kurucu rozeti görünür ve ilk açılışta bir kez karşılama ekranı çıkar; tutar buradan gelir, istemcide sabit yoktur.
-- `gold` (25 Aralık 2026, additive; henüz uygulanmadı): ödülün Altın'ı, tam sayı; kaynağı Altın defterindeki `gold_founder` satırıdır. Satır yoksa `0`.
+- `gold` (25 Aralık 2026, additive; IMPLEMENTED, emülatör): ödülün Altın'ı, tam sayı; kaynağı Altın defterindeki `gold_founder` satırıdır. Satır yoksa alan **yoktur**.
 
-### `packBadge` ek alanı (25 Aralık 2026, additive; henüz uygulanmadı)
+### `packBadge` ek alanı (25 Aralık 2026, additive; IMPLEMENTED, emülatör)
 
 Yalnız **rozetli** paketi (v2.0'da Anadolu Hattı) etkin olan şirkette `hasCompany:true` result'una eklenir ([STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5b); Ege ve Karadeniz Hattı'nda, diğer herkeste ve tam iadeden sonra alan **yoktur**:
 

@@ -1,6 +1,6 @@
 # STORE_PURCHASE_CONTRACT — mağaza, paketler ve Altın (v2.0)
 
-Durum: **kapsam sahip onaylı (25 Aralık 2026): Altın v2.0'da, üç paket, üç Altın ürünü.** "ÖNERİ" yazan yerler (Ö1, Ö2, Ö3, Ö5) sahip kararı bekler ve onaydan önce kodlanmaz; numaralar [satis-paketi-plani](../design/satis-paketi-plani.md) bölüm 11 ile aynıdır. Bu sözleşme aynı gün yazılan tek paketli sürümün (`store_pack_v1`, `getMyStorePack`) yerini alır; o sürüm hiç commit edilmedi ve yayımlanmadı.
+Durum: **sahip onaylı (25 Aralık 2026) ve yerel emülatörde uygulandı:** Altın v2.0'da, üç paket, üç Altın ürünü. Planın altı önerisi (Ö1–Ö6) aynı gün onaylandı; gerekçeleri [satis-paketi-plani](../design/satis-paketi-plani.md) bölüm 11'dedir. Bu sözleşme aynı gün yazılan tek paketli sürümün (`store_pack_v1`, `getMyStorePack`) yerini alır; o sürüm hiç commit edilmedi ve yayımlanmadı.
 
 Uygulama yalnız yerel emülatörde ve **mağaza taklidiyle** yapılır; Apple ve Google'ın gerçek doğrulaması planın 6. adımıdır. Canlıda komutlar `LIVE_CLOSED_CALLABLES` içindedir; tek proje `demo-logisticore-local`, **production/deploy/migration BLOCK.**
 
@@ -29,8 +29,8 @@ Bütün ürün içerikleri ve şehrin Altın fiyatı server'da **tek sürümlü 
 | `productId` | Altın |
 |---|---|
 | `altin_kucuk` | 20 |
-| `altin_orta` | 45 |
-| `altin_buyuk` | 125 |
+| `altin_orta` | 50 |
+| `altin_buyuk` | 130 |
 
 Kimliklerde miktar yazmaz: mağazada açılan kimlik bir daha değişmez, miktar ise yeni katalog sürümüyle değişebilir.
 
@@ -38,8 +38,8 @@ Kimliklerde miktar yazmaz: mağazada açılan kimlik bir daha değişmez, miktar
 
 ## 2. Altın
 
-- Altın **yalnız iki işe yarar**: satın alınır ve şehir açar. Hızlandırma, süs ve tır özelleştirme yoktur (sonraki sürümler). LGC'ye çevrilmez, LGC ile alınmaz, oyuncular arasında aktarılmaz.
-- Kaynakları: Altın ürünleri, Karadeniz Hattı (20) ve Kurucu ödülü (50; ECONOMY_CONTRACT "Kurucu ödülü"). Başka kaynak yoktur; genel bir "Altın ver" komutu yazılmaz.
+- Altın'ın v2.0'daki **tek kullanımı şehir açmaktır**. Hızlandırma, süs ve tır özelleştirme yoktur (sonraki sürümler). LGC'ye çevrilmez, LGC ile alınmaz, oyuncular arasında aktarılmaz.
+- **Dört kaynağı vardır:** Altın ürünleri, Karadeniz Hattı (20), Kurucu ödülü (50; ECONOMY_CONTRACT "Kurucu ödülü") ve giriş ödülünün 7. günü (5; DAILY_QUESTS_CONTRACT §3.3). Her biri tek sefer ödenir ve Altın defterine yazılır. Beşinci bir kaynak ancak sahip kararıyla eklenir; genel bir "Altın ver" komutu yazılmaz.
 - LGC cüzdanından **ayrı cüzdan ve ayrı defter**: `planEconomyMutation` Altın'a, `planGoldMutation` LGC'ye dokunmaz. Tam sayıdır, küsuratı yoktur. Bakiye eksiye düşmez.
 - Altın Şirket Puanı vermez, net değere girmez (COMPANY_SCORE_CONTRACT §1.4).
 
@@ -48,24 +48,26 @@ Kimliklerde miktar yazmaz: mağazada açılan kimlik bir daha değişmez, miktar
 ```text
 schemaVersion: 1, rulesVersion: "store_catalog_v1"
 balance: tam sayı ≥ 0
+received, takenBack                     bugüne kadar gelen ve iadede geri alınan toplam Altın
 openedCities: [{cityId, paidGold}]     Altınla açılan şehirler, açılış sırasıyla, tekrarsız
 entries                                 defter kaynağı sayacı
 updatedAt
 ```
 
-Defter `goldLedger/{operationId}` (create-only) ve tek kullanımlık kayıt `goldClaims/{source}`; alanlar LGC defteriyle aynı mantıktadır (`reason, delta, balanceAfter, source, committedAt`).
+Defter `goldLedger/{operationId}` (create-only) ve tek kullanımlık kayıt `goldClaims/{source}`; alanlar LGC defteriyle aynı mantıktadır (`reason, delta, balanceAfter, source, committedAt`). Kaynak adları: Kurucu `founder_v2`, giriş ödülü `login_reward_{dayKey}`, diğer satırlar `gold_{n}` (`n` sayaçtan, hiç tekrarlanmaz).
 
 | reason | delta |
 |---|---|
 | `gold_purchase` | + Altın ürünü |
 | `gold_pack` | + paketin Altın'ı |
 | `gold_founder` | + Kurucu ödülü |
+| `gold_login` | + giriş ödülünün 7. günü |
 | `gold_city_unlock` | − şehir açma |
-| `gold_city_return` | + Altınla açılmış şehir pakete geçti ya da iade yüzünden kilitlendi (Ö1, Ö3) |
+| `gold_city_return` | + Altınla açılmış şehir pakete geçti (§5c) ya da iade yüzünden kilitlendi (§7) |
 | `gold_deduction` | − önceki iadeden kalan Altın borcu |
-| `gold_refund` | − iade |
+| `gold_refund` | − iade; iade geri çevrilirse aynı reason ile + |
 
-**Değişmez kural (testle korunur):** bakiye + Altınla açık şehirlere ödenen Altın = gelen Altın − iadede geri alınan Altın.
+**Değişmez kural:** bakiye + Altınla açık şehirlere ödenen Altın = gelen Altın − iadede geri alınan Altın (`received − takenBack`). Server bunu her okumada ve her yazmada yeniden hesaplar; tutmazsa `FAILED_PRECONDITION`, hiçbir şey yazılmaz.
 
 Şehir açma komutu ayrı değildir: `unlockCity` isteğe `payWith` alır (CITY_UNLOCK_CONTRACT §6b).
 
@@ -75,7 +77,7 @@ Defter `goldLedger/{operationId}` (create-only) ve tek kullanımlık kayıt `gol
 
 ```json
 {"hasCompany":true,"economyReady":true,"rulesVersion":"store_catalog_v1","accountToken":"5f0c…-uuid",
- "headquartersRequired":false,"currency":"LGC","scale":2,"goldBalance":50,"cityGoldPrice":10,
+ "headquartersRequired":false,"currency":"LGC","scale":2,"goldBalance":50,"cityGoldPrice":10,"lockedCityCount":71,
  "packs":[
   {"packId":"karadeniz_hatti_v1","productId":"karadeniz_hatti_pack","featured":true,"badgeId":null,"status":"available",
    "cityIds":["tr-28-giresun","…"],
@@ -94,11 +96,11 @@ Defter `goldLedger/{operationId}` (create-only) ve tek kullanımlık kayıt `gol
 | `refunded` | İade edilmiş; yeniden alınabilir | `offer` |
 
 - `headquartersRequired: true` iken hiçbir ürün satılmaz ve `offer` gelmez.
-- `offer` satın almadan **önce** gösterilir. `outcome`: `open` = açılacak; `credit` = zaten açık, karşılığı LGC açma fiyatı; `gold_return` = Altınla açılmış, 10 Altın'ı geri gelir (**ÖNERİ Ö3**, §5).
+- `offer` satın almadan **önce** gösterilir. `outcome`: `open` = açılacak; `credit` = zaten açık, karşılığı LGC açma fiyatı; `gold_return` = Altınla açılmış, 10 Altın'ı geri gelir (`"goldReturn":10`, §5c). `totalGold` = paketin Altın'ı + geri gelen − borç.
 - `deductionLgc` / `deductionGold` = önceki iadeden kalan borcun bu alımda düşülecek kısmı. Toplamlar 0'ın altına inmez. LGC borcu yalnız LGC'den, Altın borcu yalnız Altın'dan düşülür.
 - Ödeme anındaki durum geçerlidir: teklif gösterildikten sonra bir şehir açılırsa o şehrin karşılığı verilir.
-- Altın ürünü `status`: `available`. **ÖNERİ Ö5:** cüzdandaki Altın kalan bütün kilitli şehirlere yetiyorsa `nothing_to_open`; düğme kapanır ve nedeni yazar. Ödemesi yapılmış satın alma bu durumda da işlenir.
-- `refunds`: oyuncuya gösterilecek iadeler: `{productId, refundedAt, full, takenLgc, owedLgc, takenGold, owedGold, closedCityIds}`. `owed…` = yetmediği için alınamayan, sonraki alımdan düşülecek tutar.
+- Altın ürünü `status`: `available`, ya da satış kapalıysa nedeni: `nothing_to_open` = kilitli şehir kalmadı; `gold_covers_all` = cüzdandaki Altın kalan `lockedCityCount` şehrin hepsine yetiyor. İkisinde de düğme kapanır ve neden yazar. **Bu yalnız satış düğmesini kapatır:** ödemesi yapılmış satın alma (`claimStorePurchase`) bu yüzden asla reddedilmez.
+- `refunds`: oyuncuya gösterilecek son iadeler, en çok 5, eskiden yeniye: `{productId, refundedAt, full, takenLgc, owedLgc, takenGold, owedGold, closedCityIds}`. `owed…` = yetmediği için alınamayan, sonraki alımdan düşülecek tutar. Aynı paket yeniden alınınca borcu bitmiş eski satırı kalkar.
 - `accountToken`: şirkete ait takma kimlik (UUID biçiminde, server'da şirketten türetilir; e-posta ya da UID taşımaz). İstemci bunu mağazaya ekler (Apple `appAccountToken`, Google `obfuscatedAccountId`). Eşleşme **şart değildir**: yarıda kalan satın alma ve paket geri yükleme başka şirkette tamamlanabilir.
 - LGC decimal minor-unit string, Altın JSON tam sayıdır.
 
@@ -126,23 +128,24 @@ Sıra: kanıt mağazayla doğrulanır (transaction **dışında**, çünkü ağ 
 | 8 | Paket: satın alma 3 kez geri yüklenmiş | `STORE_RESTORE_LIMIT` | resource-exhausted |
 | 9 | Altın ürünü: Altın'ı daha önce başka (ya da silinmiş) bir şirkete verilmiş | `STORE_PURCHASE_USED` | already-exists |
 
-Başarı sonucu (paket; Altın ürününde `packId` ve `badgeId` `null`, şehir dizileri boş, `lgc` `"0"`):
+Başarı sonucu (paket; Altın ürününde `packId` ve `badgeId` `null`, şehir dizileri boş, `lgc` `"0"`). `lgc` ve `gold` borç düşülmüş tutardır, `goldReturn` pakete geçen şehirlerden dönen Altın'dır:
 
 ```json
 {"outcome":"granted","productId":"karadeniz_hatti_pack","packId":"karadeniz_hatti_v1","badgeId":null,"grantedAt":"2026-12-25T10:00:00.000Z",
  "openedCityIds":["tr-28-giresun","…"],"creditedCityIds":["tr-67-zonguldak"],"goldReturnedCityIds":[],
  "lgc":"4360000","deductionLgc":"0","balance":"5860000","currency":"LGC","scale":2,
- "gold":20,"deductionGold":0,"goldBalance":70,"openCityCount":16}
+ "gold":20,"deductionGold":0,"goldReturn":0,"goldBalance":70,"openCityCount":16}
 ```
 
 | `outcome` | Ne zaman | LGC ve Altın |
 |---|---|---|
 | `granted` | Bu satın alma ilk kez işlendi | Katalogdaki tutar + karşılıklar − borç |
-| `restored` | Yalnız paket: satın alma daha önce başka şirkete verilmişti | **0**; kapalı şehirler açılır, varsa rozet gelir. Karadeniz'in 20 Altın'ı da gelmez |
+| `restored` | Yalnız paket: satın alma daha önce başka şirkete verilmişti | **0**; kapalı şehirler açılır, varsa rozet gelir. Karadeniz'in 20 Altın'ı da gelmez. Oyuncunun kendi Altın'ıyla açtığı paket şehri varsa onun 10 Altın'ı yine döner (§5c) |
 | `already_applied` | Bu şirkette zaten işlenmiş | Yeni bir şey yok; ilk işlemin bilgileri döner |
 
 - **Adet:** mağaza bir işlemde birden çok adet bildirirse (Apple `quantity`, Google `quantity`; 1–10) Altın adetle çarpılır. Çoklu adet mağaza ayarında kapalı tutulur; pakette adet 1'den farklıysa kanıt geçersizdir.
 - **İstemci mağazaya ne zaman "teslim edildi" der:** bu üç başarıdan sonra ve `STORE_PURCHASE_USED` yanıtında (Altın zaten verilmiştir). Diğer hatalarda demez; satın alma bekler ve mağaza yeniden bildirir. `STORE_PACK_ALREADY_OWNED`'da da demez: Google onaylanmayan ödemeyi 3 gün sonra kendisi iade eder, Apple'da oyuncuya iade yolu gösterilir.
+- **Kanıt gelmeden kısmi iade yapılmışsa** iade edilen oran baştan düşülür; satın alma yine işlenir.
 - Altın ürünü mağazaya teslim edildi denmeden yeniden alınamaz. Google'da tüketme çağrısını kimin yapacağı (server ya da Unity paketi) 6. adımda gerçek mağazayla belirlenir.
 
 ## 5. Yazılanlar
@@ -163,10 +166,10 @@ refundMilli: 0 … 100000                             iade oranı, yüzdenin bin
 lgcMinor, lgcReturnedMinor                          verilen brüt LGC (borç düşülmeden) ve geri alınan kısmı
 goldAmount, goldReturned                            verilen brüt Altın ve geri alınan kısmı
 restoreCount: 0 … 3
-createdAt, refundChangedAt | null, checkedAt, updatedAt
+createdAt, refundChangedAt | null, updatedAt       refundChangedAt: oranı değiştiren mağaza cevabının zamanı
 ```
 
-Kayıtta UID, şirket kimliği, ad, e-posta ve mağaza numarasının kendisi **yoktur**. Hesap silinince kalır; nedeni ve süresi ACCOUNT_CONTRACT "Saklanan veri". Borç ayrı saklanmaz: `floor(verilen × refundMilli / 100000) − geri alınan`.
+Kayıtta UID, şirket kimliği, ad, e-posta ve mağaza numarasının kendisi **yoktur**. Hesap silinince kalır; nedeni ve süresi ACCOUNT_CONTRACT "Saklanan veri". Borç ayrı saklanmaz: `floor(verilen × refundMilli / 100000) − geri alınan`. Kayıttakinden eski bir mağaza cevabı oranı değiştiremez.
 
 ### 5b. Şirketin kaydı
 
@@ -174,19 +177,19 @@ Kayıtta UID, şirket kimliği, ad, e-posta ve mağaza numarasının kendisi **y
 
 ```text
 schemaVersion: 1, rulesVersion
-packs: { packId: {purchaseKey, restored, openedCityIds, creditedCityIds,
-                  grantMinor, deductionMinor, grantGold, deductionGold, grantedAt, closedAt | null} }   en çok 3
+packs: { packId: {purchaseKey, openedCityIds, grantedAt, closedAt | null} }   en çok 3
 purchasedMinor           mağazadan gelip geri alınmamış toplam LGC (Şirket Puanı bunu düşer)
-debtKeys: […]            borcu kalmış iadeli satın almalar
+debtKeys: […]            borcu kalmış iadeli satın almalar, eskiden yeniye
+refunds: [{purchaseKey, closedCityIds, at}]   gösterilecek son iadeler, en çok 5
 entries                  LGC defter kaynağı sayacı
 refundCheckedAt, updatedAt
 ```
 
-`v2Companies/{companyId}/storePurchases/{purchaseKey}`: şirketin satın almaları. `{schemaVersion:1, productId, store, storeRef, granted, addedAt}`; `storeRef` iade sorusu için gereken mağaza numarası, `granted` LGC ve Altın bu şirkete verildi demektir. İkisi de şirketle birlikte silinir.
+`v2Companies/{companyId}/storePurchases/{purchaseKey}`: şirketin satın almaları ve bu satın almanın şirkete verdikleri. `{schemaVersion:1, productId, store, storeRef, granted, creditedCityIds, goldReturnedCityIds, grantMinor, deductionMinor, grantGold, deductionGold, addedAt}`; `storeRef` iade sorusu için gereken mağaza numarası, `granted` LGC ve Altın bu şirkete verildi demektir (geri yüklenen pakette `false`). İkisi de şirketle birlikte silinir.
 
 Bütün belgeler strict şemadır, her okumada yeniden doğrulanır; bozuk belge `FAILED_PRECONDITION`, onarılmaz. İstemci hiçbirini okuyamaz (Rules default-deny).
 
-**Paket ne zaman etkindir:** şirketin paket kaydı açık **ve** satın alma kaydında `refundMilli < 100000`. Şehirler ve rozet buna bakar. Bu yüzden tam iade bir kez yazılınca paket, geri yüklendiği bütün şirketlerde aynı anda kapanır; o şirketlerin oyuna girmesi beklenmez.
+**Paket ne zaman etkindir:** şirketin paket kaydı açık (`closedAt: null`) **ve** satın alma kaydında `refundMilli < 100000`. Şehirler ve rozet buna bakar. Bu yüzden tam iade bir kez yazılınca paket, geri yüklendiği bütün şirketlerde aynı anda kapanır; o şirketlerin oyuna girmesi beklenmez.
 
 ### 5c. Şehirler, LGC ve puan
 
@@ -198,12 +201,12 @@ Bütün belgeler strict şemadır, her okumada yeniden doğrulanır; bozuk belge
 | `store_pack` | + paketin LGC'si |
 | `store_pack_city` | + açık şehirlerin karşılığı, toplam tek satır |
 | `store_pack_deduction` | − önceki iadeden kalan LGC borcu |
-| `store_pack_refund` | − iadede kasadan alınan |
+| `store_pack_refund` | − iadede kasadan alınan; iade geri çevrilirse aynı reason ile + |
 
 - **LGC ve Altın yalnız bir kez:** aynı satın almanın LGC'si ve Altın'ı tek şirkete verilir.
 - **Şirket Puanı:** `purchasedMinor` net değerden düşülür; Altın net değere hiç girmez.
 - **Zaten açık şehrin karşılığı** o şehrin LGC açma fiyatıdır (CITY_UNLOCK_CONTRACT §3): merkez, ücretsiz komşu ve LGC ile açılmış şehir.
-- **ÖNERİ Ö3, şehir Altınla açılmışsa:** şehir pakete geçer (`openedCityIds`), `state/gold.openedCities`'ten çıkar ve ödenen 10 Altın cüzdana döner. LGC verilmez. Gerekçe: yoksa 10 Altın'la açılan 21.700 LGC'lik şehir paketle LGC'ye çevrilirdi; Altın LGC'ye çevrilemez.
+- **Şehir Altınla açılmışsa (Ö3):** şehir pakete geçer (`openedCityIds`), `state/gold.openedCities`'ten çıkar ve ödenen 10 Altın cüzdana döner. LGC verilmez. Gerekçe: yoksa 10 Altın'la açılan 21.700 LGC'lik şehir paketle LGC'ye çevrilirdi; Altın LGC'ye çevrilemez.
 
 ## 6. Mağaza bağlantısı ve taklit mağaza
 
@@ -217,7 +220,7 @@ Server mağazayı tek arayüzle görür: `verify(store, evidence)` ve `state(sto
 
 ## 7. İade
 
-**Ne zaman öğrenilir.** Mağazadan alımı olan şirket için `getMyStore` ve `claimDeliveryReward` çağrılarında, **24 saatte en çok bir** soru (`refundCheckedAt`); şirketin bütün satın almalarını kapsar. Mağazaya ulaşılamazsa çağrı normal sürer, sonraki çağrıda yeniden denenir. Aynı paketi **başka** bir satın almayla gönderen şirkette etkin paketin durumu 24 saat beklenmeden sorulur; iade edip hemen yeniden alan oyuncu "zaten sende var" yanıtı almaz.
+**Ne zaman öğrenilir.** Mağazadan alımı olan şirket için `getMyStore` ve `claimDeliveryReward` çağrılarında, **24 saatte en çok bir** soru (`refundCheckedAt`); şirketin bütün satın almalarını kapsar. Mağaza bir satın almaya bile cevap vermezse çağrı normal sürer, gelen cevaplar işlenir ve sonraki çağrıda yeniden sorulur. Aynı paketi **başka** bir satın almayla gönderen şirkette etkin paketin durumu 24 saat beklenmeden sorulur; iade edip hemen yeniden alan oyuncu "zaten sende var" yanıtı almaz.
 
 **Anlık bildirim v2.0'da şart değildir** (resmi belgelerden doğrulandı, 25 Aralık; kaynaklar planda):
 
@@ -233,14 +236,14 @@ v2.0'da Altın yalnız şehir açar ve bu geri alınabilir; bir günlük gecikme
 1. Satın alma kaydının `refundMilli` alanı yazılır. Tam iadede paket bütün şirketlerde kapanır (§5b): şehirler kilitlenir, rozet kalkar.
 2. LGC'si bu şirkete verilmişse `min(bakiye, LGC borcu)` geri alınır. Bakiye eksiye düşmez.
 3. Altın'ı bu şirkete verilmişse Altın borcu cüzdandan alınır.
-4. **ÖNERİ Ö1, cüzdandaki Altın yetmezse:** Altınla **en son açılan** şehir kilitlenir, ona ödenen Altın cüzdana döner ve borca gider; borç bitene kadar bir önceki şehirle sürer. Artan Altın cüzdanda kalır.
+4. **Cüzdandaki Altın yetmezse (Ö1):** Altınla **en son açılan** şehir kilitlenir, ona ödenen Altın cüzdana döner ve borca gider; borç bitene kadar bir önceki şehirle sürer. Artan Altın cüzdanda kalır.
 5. Hâlâ alınamayan kısım borçtur (`debtKeys`), sonraki satın almada aynı birimden düşülür ve satın almadan önce gösterilir. Ö1 ile v2.0'da Altın borcu kalmaz, çünkü Altın yalnız cüzdanda ya da açık şehirdedir (§2 değişmez kuralı); kural yine de yazılır ve denenir.
 
 LGC'yi ya da Altın'ı almamış (geri yüklenmiş) şirketlerden bir şey alınmaz. Alan şirket o sırada oyunda değilse 2–5 onun ilk çağrısında yapılır.
 
 Kilitlenen şehirde yoldaki teslimatlar ve verilmiş teklifler biter ve ödenir. O şehre yeni iş gelmez, ilk sevkiyat bonusu ödenmez; daha önce ödenmiş bonus oyuncuda kalır ve şehir yeniden açılsa da ikinci kez ödenmez. Oyuncunun kendi LGC'siyle açtığı şehirler hiçbir iadeden etkilenmez.
 
-**ÖNERİ Ö2, kısmi iade (yalnız Apple):** geri alınacak miktar `floor(verilen × oran)`; yuvarlama oyuncunun lehinedir. Pakette şehirler ve rozet kalır, yalnız LGC ve Altın'ın o oranı alınır. Paketi yalnız tam iade kapatır.
+**Kısmi iade (Ö2; yalnız Apple):** geri alınacak miktar `floor(verilen × oran)`; yuvarlama oyuncunun lehinedir. Pakette şehirler ve rozet kalır, yalnız LGC ve Altın'ın o oranı alınır. Paketi yalnız tam iade kapatır.
 
 **Borç nasıl düşülür:**
 
@@ -274,4 +277,4 @@ Hesap silme penceresi, hesapta Altın ya da mağaza alımı varsa bunu silmeden 
 
 ## 10. Açık
 
-Ö1, Ö2, Ö3, Ö5 (sahip). Altın miktarlarının 10'a bölünmesi (Ö4) ve 7. gün girişinde Altın (Ö6): plan bölüm 11. Gerçek mağaza doğrulaması (6. adım). Anlık iade bildirimleri (v2.1). Gizlilik metni, saklama süresi ve Altın'ın iade kuralının yazımı (hukukçu; plan bölüm 10).
+Sahipten bekleyen karar yok. Gerçek mağaza doğrulaması (6. adım). Anlık iade bildirimleri (v2.1). Gizlilik metni, saklama süresi ve Altın'ın iade kuralının yazımı (hukukçu; plan bölüm 10).

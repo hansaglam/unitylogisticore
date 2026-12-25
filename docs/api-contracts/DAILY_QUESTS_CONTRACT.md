@@ -8,10 +8,10 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "bugünün 
 
 | | v2.0 | Sonra |
 |---|---|---|
-| 7 günlük giriş ödülü serisi (LGC) | VAR | 7. gün Altın: **açık karar** (25 Aralık: Altın v2.0'a girdi ama bu tablonun Altın vermesi ayrıca onaylanacak; [satis-paketi-plani](../design/satis-paketi-plani.md) Ö6). Verilirse yeni kurallar sürümü gerekir |
+| 7 günlük giriş ödülü serisi (LGC; 7. günde 10.000 LGC'nin yanında 5 Altın) | VAR (Altın: 25 Aralık sahip kararı, §3.3) | — |
 | Günde 3 görev (kolay/orta/zor) | VAR | haftalık zincir, reroll |
 | Görev türleri `delivery`, `city`, `build`, `staff`, `fleet` | VAR | — |
-| Ödül türleri LGC + XP | VAR | Altın, hızlandırma, kozmetik |
+| Ödül türleri LGC + XP; Altın yalnız 7. gün girişinde | VAR | Görevlerde Altın, hızlandırma, kozmetik |
 | Giriş ödülünü reklamla 2 kat | **DEFERRED / gizli** (v2.0'da `UiFeatures.RewardedAds` kapalı, reklam düğmesi yok) | v2.1 (SSV doğrulaması) |
 | İlk inşa ödülü | **YOK** (9 Aralık kararı; geri gelmez) | — |
 | Bildirim | YOK | v2.1 |
@@ -33,7 +33,7 @@ schemaVersion:1, version, approval:"synthetic_emulator_only", economyVersion, ec
 dayOffsetMs: 10800000 (sabit)        streakGraceDays: 0 (sabit)
 slots: ["easy","medium","hard"]
 quests: [{questId, type, difficulty, requiredLevel, target, rewardMinor, rewardXp, params}]  1..32
-loginRewards: [{day:1..7, rewardMinor, rewardXp:0, altin:0}]  tam 7 kayıt
+loginRewards: [{day:1..7, rewardMinor, rewardXp:0, altin:0}]  tam 7 kayıt; schemaVersion 2'de 7. gün altin 1..100 (§3.3)
 ```
 
 - `params` türe göre strict: `delivery {minDistanceKm}`, `city {cityId}`, `build {}`, `staff {}`, `fleet {}`.
@@ -56,7 +56,7 @@ loginRewards: [{day:1..7, rewardMinor, rewardXp:0, altin:0}]  tam 7 kayıt
 | `dq_hard_long_2` | hard | delivery | 2 | `minDistanceKm:450` | 1 |
 | `dq_hard_fleet_1` | hard | fleet | 1 | — | 3 |
 
-Giriş ödülü (9 Aralık owner kararı), XP 0, Altın 0:
+Giriş ödülü (9 Aralık owner kararı), XP 0, Altın 0 (7. günün Altın'ı `v4`'tedir, §3.3):
 
 | Seri günü | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
@@ -162,18 +162,19 @@ Genel kodlar (`INVALID_ARGUMENT`, `FAILED_PRECONDITION`, `IDEMPOTENCY_CONFLICT`,
 
 ## 10. Seed
 
-- `npm run seed:emulator` dev dünyası `v2DailyQuestRules/lc_dev_daily_quests_v1`, `lc_dev_daily_quests_v2` ve (İ10) `lc_dev_daily_quests_v3`'ü yazar (v1 ve v2 değişmez; yeni günler en yeni seed'li sürümle açılır, §3.2).
+- `npm run seed:emulator` dev dünyası `v2DailyQuestRules/lc_dev_daily_quests_v1`, `lc_dev_daily_quests_v2`, (İ10) `lc_dev_daily_quests_v3` ve (25 Aralık) `lc_dev_daily_quests_v4`'ü yazar (eski sürümler değişmez; yeni günler en yeni seed'li sürümle açılır, §3.2).
 - `npm run seed:emulator-player` gerçek komutlarla oynar (teslimat, işe alım, rampa): bugünün görev belgesi oluşur, kolay slot çok adımlı bir teslimat görevi (**devam eden**, ör. 1/2 veya 2/3) ya da v3'ten beri tesis görevi (`dq_easy_facility_3`, seed an çözmediği için 0/3) olabilir; giriş ödülü claim edilmez, **alınabilir** görünür. Gün UTC+3 21:00Z'de döndüğü için ertesi gün görevler yeniden 0'dan başlar.
 
 ## 11. Durum
 
-IMPLEMENTED (emülatör, 11 Aralık): kurallar seed'i, gün/seri modeli, ilerleme kancaları, `getMyDailyState`, `claimLoginReward`, `claimQuestReward`, unit + emülatör testleri. DEFERRED: reklamla 2 kat, Altın, haftalık zincir, reroll, bildirim. **Production/deploy BLOCK.**
+IMPLEMENTED (emülatör, 11 Aralık): kurallar seed'i, gün/seri modeli, ilerleme kancaları, `getMyDailyState`, `claimLoginReward`, `claimQuestReward`, unit + emülatör testleri. 7. günün Altın'ı (`v4`, §3.3) IMPLEMENTED (emülatör, 25 Aralık). DEFERRED: reklamla 2 kat, haftalık zincir, reroll, bildirim. **Production/deploy BLOCK.**
 
 ## 12. Karar geçmişi
 
 - 8 Aralık: gün sınırı UTC+3, seri kırılınca gün 1 (grace 0), 7. gün Altın gelene kadar LGC.
 - 9 Aralık: giriş ödülü 1000/1500/2000/2500/3000/4000/10000 LGC; 7. günden sonra döngü baştan; ilk inşa ödülü kaldırıldı; reklamla 2 kat (doğrulamayla).
 - 10 Aralık: ödüllü reklam doğrulaması v2.1'e kaydı → v2.0'da 2 kat gizli/DEFERRED.
+- 25 Aralık: 7. günde 10.000 LGC'nin yanında 5 Altın (`v4`, §3.3).
 
 ## 13. PROPOSED taslaktan farklar
 
@@ -232,7 +233,7 @@ Biçim değişmez. `quests[].type` artık `road` ya da `facility` olabilir; `par
 
 ### Dev kataloğu: `lc_dev_daily_quests_v3`
 
-Aktif sürüm `lc_dev_daily_quests_v3` olur (seed edilmemişse `v2`, o da yoksa `v1`; §3.2 geçişi aynen: belgesi açılmış gün kendi sürümüyle biter, pinli sürüm `v1`, `v2` ya da `v3` olabilir). `v3` = `v2`'nin bütün görevleri, giriş ödülü tablosu ve ekonomi bağı aynen + dört yeni görev (ödüller §3.2 v2 değerleri: LGC kolay 500 / orta 1500 / zor 3000, XP 10 / 20 / 40):
+Aktif sürüm `lc_dev_daily_quests_v3` olur (`v4` seed edilmişse o, §3.3; `v3` seed edilmemişse `v2`, o da yoksa `v1`; §3.2 geçişi aynen: belgesi açılmış gün kendi sürümüyle biter, pinli sürüm `v1`, `v2` ya da `v3` olabilir). `v3` = `v2`'nin bütün görevleri, giriş ödülü tablosu ve ekonomi bağı aynen + dört yeni görev (ödüller §3.2 v2 değerleri: LGC kolay 500 / orta 1500 / zor 3000, XP 10 / 20 / 40):
 
 | questId | zorluk | tür | hedef | params | min. seviye |
 | --- | --- | --- | --- | --- | --- |
@@ -242,3 +243,16 @@ Aktif sürüm `lc_dev_daily_quests_v3` olur (seed edilmemişse `v2`, o da yoksa 
 | `dq_hard_road_winter_1` | hard | road | 1 | `kind:"winter_pass"` | 1 |
 
 Sayılar adaydır (ekonomi turu ayarlar).
+
+## 25 Aralık eki — `lc_dev_daily_quests_v4`: 7. günde 5 Altın (sahip kararı)
+
+### 3.3 Kural ve yazı
+
+`v4` = `v3`'ün bütün görevleri, hedefleri, ödülleri ve LGC giriş tablosu aynen + giriş ödülünün 7. gününde `altin: 5`. Seri kuralı değişmez: her gün giren oyuncu haftada bir kez, ayda yaklaşık 20 Altın (iki şehir) alır; seri kırılırsa 1. güne döner.
+
+- **Şema:** Altın taşıyan belge `schemaVersion: 2`'dir. 1–6. günlerde `altin` 0, 7. günde 1..100 olmalıdır; başka her değer FAILED_PRECONDITION. `schemaVersion: 1` belgelerde (`v1`–`v3`) `altin` her gün 0 kalır; belgeleri ve `rulesHash`'leri değişmez.
+- **Aktif sürüm:** seed edilmişse `v4`, yoksa `v3`, `v2`, `v1` (§3.2 geçişi aynen: belgesi açılmış gün kendi sürümüyle biter; giriş ödülü her zaman aktif sürümden ödenir). `v4` dev dünyasının seed'indedir (25 Aralık, sahip onaylı); daha önce seed edilmiş bir emülatör, seed yeniden çalıştırılınca `v4`'ü alır. Görev seçimi kural sürümüne bağlı olduğu için aynı günün görevleri `v3`'tekinden farklı çıkabilir.
+- **Yazı:** `claimLoginReward` aynı transaction'da LGC satırının yanında Altın defterine de yazar: reason `gold_login`, kaynak `login_reward_{dayKey}` (`goldClaims` ve `goldLedger`, create-only), `state/gold` ([STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §2). LGC ve Altın birlikte yazılır ya da hiçbiri; aynı gün ikinci kez alınamaz. LGC defterine Altın yazılmaz.
+- **Sonuç:** Altın verilen günde iki alan eklenir: `"altin":5,"goldBalance":55`. Diğer günlerde alanlar **yoktur**.
+- **Okuma:** `getMyDailyState.login.rewards[6].altin` = 5. Yeni alan yoktur; istemci Altın'ı buradan gösterir, sabit yazmaz.
+- Giriş ödülünün Altın'ı satın alma değildir: iadeyle geri alınacak bir şey yoktur, hesap silinince gider, Şirket Puanı vermez.

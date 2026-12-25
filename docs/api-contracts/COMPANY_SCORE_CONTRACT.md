@@ -85,7 +85,7 @@ cashCurve(M) = floor(7 × sqrtMilli(min(M, 80000)) / 1000) + floor(2 × sqrtMill
 finance = min(8000, max(0, cashCurve(peakNetWorthMajor) − cashCurve(startingBalanceMajor)))
 ```
 
-- **Net değer** = cüzdan bakiyesi − açık banka borcu (kalan anapara + kalan ücret) − Kurucu ödülü (varsa; 23 Aralık 2026: ödül puan vermez, `founder_reward` defter satırından okunur) − satın alınmış LGC (varsa; 25 Aralık 2026: `state/store.purchasedMinor`, üç paketin toplamı, iadede geri alınan kısım çıkmış hâliyle; [STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5). **Altın** (satın alınan ve Kurucu'nun 50 Altın'ı) ayrı cüzdandadır, net değere hiç girmez. Paketle ya da Altınla açılan şehirlerin ilk sevkiyat bonusu oyunda kazanıldığı için sayılır. Kredi çekmek net değeri artırmaz (anti-abuse).
+- **Net değer** = cüzdan bakiyesi − açık banka borcu (kalan anapara + kalan ücret) − Kurucu ödülü (varsa; 23 Aralık 2026: ödül puan vermez, `founder_reward` defter satırından okunur) − satın alınmış LGC (varsa; 25 Aralık 2026: `state/store.purchasedMinor`, üç paketin toplamı, iadede geri alınan kısım çıkmış hâliyle; [STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5). **Altın** (satın alınan, Kurucu'nun 50 Altın'ı ve 7. gün girişinin 5 Altın'ı) ayrı cüzdandadır, net değere hiç girmez. Paketle ya da Altınla açılan şehirlerin ilk sevkiyat bonusu oyunda kazanıldığı için sayılır. Kredi çekmek net değeri artırmaz (anti-abuse).
 - Yalnız `claimDeliveryReward` sonrasında (bakiye ve banka geri ödemesi uygulanmış hâliyle) ölçülür; en yüksek görülen net değer (`peakNetWorth`) saklanır. Harcama (inşaat, araç) finansı düşürmez; varlık bileşeni artar.
 - Başlangıç bakiyesi (15 000 LGC) baseline'dır: yeni oyuncu 0 alır.
 

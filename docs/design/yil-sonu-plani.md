@@ -76,7 +76,7 @@ v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriy
 | 10 | Tesis Anları (20 Aralık kararı) | Tesiste devrilen palet, kapıdaki tır, mola isteyen çalışan; dokunarak (palet el hareketiyle) çözülür, küçük LGC + XP; ekranda en fazla 3, günde 6 ödüllü. Backend `facility_moments_v1` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §7, FACILITY_MOMENTS_CONTRACT). İkisi de günlük görevlere (`road`, `facility`) bağlanır |
 | 11 | Tesis gelişimi (24 Aralık; bitti, `5425d31`) | Toplam teslimat sayısıyla avluya beş görsel parça eklenir (3, 10, 25, 60, 150 teslimat). Para, bonus ya da puan vermez. v2.0'da Tesis'e başka süs eklenmez |
 | 12 | Şehir karakteri (24 Aralık kararı) | Her şehirden kendine uygun yükler daha sık çıkar (%50); ödeme değişmez. Yeni yük türü "Kuru gıda" ([sehir-karakteri-plani.md](sehir-karakteri-plani.md)) |
-| 13 | Mağaza: üç paket ve Altın (25 Aralık'ta değişti; 24 Aralık'ta Altın'sız tek paketti) | Ege, Karadeniz ve Anadolu Hattı; 20/45/125 Altın; şehir başına 10 Altın; Kurucu'ya 50 Altın ("25 Aralık kararları") |
+| 13 | Mağaza: üç paket ve Altın (25 Aralık'ta değişti; 24 Aralık'ta Altın'sız tek paketti) | Ege, Karadeniz ve Anadolu Hattı; 20/50/130 Altın; şehir başına 10 Altın; Kurucu'ya 50, 7. gün girişine 5 Altın ("25 Aralık kararları") |
 
 ### Personel sistemi (v2.0'ın temeli)
 
@@ -120,12 +120,12 @@ Takvim etkisi: Personel sistemi 5–6. günlerde Backend ajanına, işe alım ek
 
 - **Başlangıç şehri:** v2.0'da herkes Ankara'dan başlar (tesis Ankara'da). Şehir seçimi v2.2'ye kalır.
 - **İnşaat süreleri (gerçek zaman, sunucu saatiyle):** ek rampa 1. kademe 3 dk, 2. kademe 15 dk, 3. kademe 45 dk; soğuk oda 24.800 LGC ve 20 dk. Fiyatlar değişmez.
-- **Günlük giriş ödülü:** 1.000 / 1.500 / 2.000 / 2.500 / 3.000 / 4.000 / 10.000 LGC (1–7. gün). Seri kırılırsa 1. güne döner, 7. günden sonra döngü baştan başlar. Ödüllü reklamla o günün ödülü 2 katına çıkar. Altın gelince 7. gün ödülü Altın'a geçer. *(25 Aralık: Altın v2.0'a girdi, ama 7. günün Altın vermesi ayrı karar bekliyor.)*
+- **Günlük giriş ödülü:** 1.000 / 1.500 / 2.000 / 2.500 / 3.000 / 4.000 / 10.000 LGC (1–7. gün). Seri kırılırsa 1. güne döner, 7. günden sonra döngü baştan başlar. Ödüllü reklamla o günün ödülü 2 katına çıkar. Altın gelince 7. gün ödülü Altın'a geçer. *(25 Aralık kararı: 7. gün 10.000 LGC'nin yanında 5 Altın verir; LGC'nin yerine geçmez.)*
 - **Soğuk yükte rampa payı:** Soğuk yüklü sözleşmelerde de 2'nin üstündeki her rampa +%2 ekler.
 - **Tesis görseli düzeltmeleri:** Rampa yerleri arasında en az bir tır genişliği boşluk; yükleme yüzdesi her rampa kapısının üstünde sabit gösterge ("Rampa 1 · %78"); giriş ve çıkış için ayrı şerit, kuyrukta sabit güvenli mesafe, rampaya yanaşmayı aynı anda tek tır yapar, hiçbir tır başka tırın ya da yapının içinden geçmez; şerit arsa girişinde biter, dışarıda ana yol görünür.
 - **İnşa modu düzeltmeleri:** Hayalet yapı atanan yerde yarı saydam görünür; döndürme yok; süren inşaat sahnede şantiye görseli, ilerleme yüzdesi ve kalan süreyle görünür; "inşaat kuyruğu dolu" yerine kalan süreyi söyleyen açıklayıcı mesaj; demo modunda inşaat yerel olarak simüle edilir.
 
-**Günlük görevler.** Gün sınırı UTC+3. Seri kırılırsa 1. güne döner. 7. gün ödülü, Altın sistemi gelene kadar büyük bir LGC ödülüdür *(25 Aralık: 7. günde Altın ayrı karar bekliyor)*.
+**Günlük görevler.** Gün sınırı UTC+3. Seri kırılırsa 1. güne döner. 7. gün ödülü, Altın sistemi gelene kadar büyük bir LGC ödülüdür *(25 Aralık: yanında 5 Altın da var)*.
 
 **Canlı ortam.** İstemcide canlı komutlar (LIVE_HOLD) şimdilik kapalı kalır; canlı ortama geçişte birlikte açılır.
 
@@ -228,11 +228,13 @@ Genel görsel işine not: Almanca 1080'de kilitli şehir panelinde "Tüm işler"
 
 ### 25 Aralık kararları
 
-Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değişti.** Eski metinlerin değişen yerleri kendi bölümlerinde "25 Aralık'ta değişti" diye işaretlendi. Ayrıntı, fiyatlar, denge hesabı ve bekleyen öneriler: [satis-paketi-plani.md](satis-paketi-plani.md); teknik kurallar: [STORE_PURCHASE_CONTRACT](../api-contracts/STORE_PURCHASE_CONTRACT.md).
+Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değişti.** Eski metinlerin değişen yerleri kendi bölümlerinde "25 Aralık'ta değişti" diye işaretlendi. Ayrıntı, fiyatlar ve denge hesabı: [satis-paketi-plani.md](satis-paketi-plani.md); teknik kurallar: [STORE_PURCHASE_CONTRACT](../api-contracts/STORE_PURCHASE_CONTRACT.md).
 
-**Altın v2.0'da, yalnız iki işe yarar:** satın alınır ve şehir açar. Hızlandırma, süsleme ve tır özelleştirme sonraya kalır.
+**Altın v2.0'da ve yalnız şehir açar.** Satın alınır; ayrıca Kurucu'ya 50, giriş ödülünün 7. gününde 5 Altın verilir. Hızlandırma, süsleme ve tır özelleştirme sonraya kalır.
 - Her kilitli şehir 10 Altın. Altınla açarken seviye şartı yok, ilk sevkiyat bonusu geçerli. LGC ile açma ve fiyatları aynen kalır; oyuncu ikisinden birini seçer.
-- Altın ürünleri: 20, 45 ve 125 Altın. Tekrar alınabilir, süresi dolmaz.
+- Altın ürünleri: 20, 50 ve 130 Altın (önce 20/45/125 idi; fiyatlar aynı). Tekrar alınabilir, süresi dolmaz.
+- Açacak şehir kalmayınca ya da cüzdandaki Altın kalan kilitli şehirlerin hepsine yetince Altın satışı kapanır ve nedeni yazar. Ödemesi yapılmış bir alım bu yüzden reddedilmez.
+- 7. gün girişi: 10.000 LGC'nin yanında 5 Altın.
 - Kurucu ödülü: 15.000 LGC + rozet + 50 Altın. Tek sefer, mevcut Kurucu hakkı kontrolüyle.
 
 **Üç paket**, her biri kalıcı ve şirket başına bir kez:
@@ -252,7 +254,7 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 
 **v2.1 listesine:** reklam izleyip şehri yarı LGC'ye açma; günde en çok bir şehir, sunucu doğrulamalı.
 
-**Karar bekleyen öneriler** (satış planı bölüm 11): Altın iade edilince Altınla açılan şehir, Apple'ın kısmi iadesi, Altınla açılmış şehrin pakette çıkması, 45 ve 125 Altın'ın 10'a bölünmemesi, açacak şehir kalmayınca Altın satışı, 7. gün girişinde Altın.
+**Aynı gün onaylanan ayrıntılar** (satış planı bölüm 11): Altın iadesinde önce cüzdan, yetmezse en son Altınla açılan şehirler kilitlenir. Apple'ın kısmi iadesinde LGC ve Altın aynı oranda alınır, şehirler ve rozet kalır. Altınla açılmış şehir pakette çıkarsa 10 Altın geri gelir ve şehir pakete geçer.
 
 ## Oyuncuyu tutacak sistemler
 
@@ -487,7 +489,7 @@ Oyunda iki ayrı birim olacak: oynayarak kazanılan **LGC** ve gerçek parayla s
 
 |  | LGC | Altın |
 | --- | --- | --- |
-| Nasıl elde edilir | Sevkiyat, çevrimdışı kazanç, görevler; satış paketlerinin içinde (24 Aralık) | v2.0: Altın ürünleri, Karadeniz Hattı paketi, Kurucu ödülü (25 Aralık). Başarı ve günlük ödülden az miktar: ayrı karar |
+| Nasıl elde edilir | Sevkiyat, çevrimdışı kazanç, görevler; satış paketlerinin içinde (24 Aralık) | v2.0: Altın ürünleri, Karadeniz Hattı paketi, Kurucu ödülü, 7. gün girişi (25 Aralık). Başarılardan az miktar: ayrı karar |
 | Neye harcanır | Araç, inşa, bakım, yakıt, maaş | v2.0: yalnız şehir açma, şehir başına 10 Altın (25 Aralık). Sonra: süre hızlandırma, özel kaplamalar |
 | Ekonomideki yeri | Sürekli döner, oyunun ana ekonomisi | Kıt ve değerli, gelir kaynağı |
 
@@ -556,5 +558,5 @@ Kararlı çalışma için:
 - [x] Şehir paketleri: fiyatlar ve paket sayısı, pakette zaten açık şehirlerin karşılığı, paketle açılan şehirlerde seviye şartı ve ilk sevkiyat bonusu (22 Aralık kararları) — 24 Aralık'ta v2.0 paketi için karara bağlandı; kalanlar aşağıdaki iki satırda
 - [x] v2.0 paketleri: üç paket, içerikleri ve başlangıç fiyatları (25 Aralık kararları, `satis-paketi-plani.md` bölüm 1)
 - [x] Altın'ın v2.0'daki yeri, şehir başına Altın ve Altın ürünleri (25 Aralık kararları)
-- [ ] Altın önerileri: iadede Altınla açılan şehir, kısmi iade, pakette çıkan Altın şehri, 45/125 yerine 50/130, açacak şehir kalmayınca satış, 7. gün girişinde Altın (`satis-paketi-plani.md` bölüm 11, Ö1–Ö6)
+- [x] Altın ayrıntıları: iadede Altınla açılan şehir, kısmi iade, pakette çıkan Altın şehri, 50/130 Altın, açacak şehir kalmayınca satış, 7. gün girişinde 5 Altın (25 Aralık, `satis-paketi-plani.md` bölüm 11, Ö1–Ö6)
 - [x] Şehir açma kararları (21 Aralık, onaylandı): eski Ankara tesisi, merkezin ilk sevkiyat bonusu, açık varışı olmayan mesafe kademesi, eski açık teklif/teslimatlar — önerilen varsayılanlar "21 Aralık kararları"nda

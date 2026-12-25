@@ -1,15 +1,15 @@
 # Mağaza planı: üç paket ve Altın
 
-24 Aralık 2026'da tek paket için yazıldı; **25 Aralık'ta kapsam değişti ve plan yeniden yazıldı.** v2.0'da Altın var, üç paket ve üç Altın ürünü satılır. Kararlar ve bekleyen öneriler bölüm 11'de. Paket kurulmadı, mağaza hesaplarına ve canlı projeye dokunulmadı. Teknik kurallar `docs/api-contracts/STORE_PURCHASE_CONTRACT.md` içinde; ikisi ayrışırsa sözleşme geçerlidir, fiyatlar yalnız burada yazar. Web kaynakları 24–25 Aralık 2026'da okundu; liste bölüm 12'de.
+24 Aralık 2026'da tek paket için yazıldı; **25 Aralık'ta kapsam değişti ve plan yeniden yazıldı.** v2.0'da Altın var, üç paket ve üç Altın ürünü satılır. Bütün kararlar bölüm 11'de; aynı gün yazılan altı öneri (Ö1–Ö6) de onaylandı. Paket kurulmadı, mağaza hesaplarına ve canlı projeye dokunulmadı. Teknik kurallar `docs/api-contracts/STORE_PURCHASE_CONTRACT.md` içinde; ikisi ayrışırsa sözleşme geçerlidir, fiyatlar yalnız burada yazar. Web kaynakları 24–25 Aralık 2026'da okundu; liste bölüm 12'de.
 
 ## Kısaca
 
 - Oyuncu **Filo → Mağaza**'da üç paket ve üç Altın ürünü görür. Almadan önce hangi şehrin açılacağı, kaç LGC ve Altın geleceği yazar.
-- **Altın yalnız iki işe yarar:** satın alınır ve kilitli şehir açar (her şehir 10 Altın, seviye şartı yok). LGC ile açma aynen kalır.
+- **Altın yalnız kilitli şehir açar** (her şehir 10 Altın, seviye şartı yok). Satın alınır; ayrıca Kurucu'ya 50, giriş ödülünün 7. gününde 5 Altın gelir. LGC ile açma aynen kalır.
 - Ödeme mağazada yapılır, **ürünü sunucu verir**. Paketler kalıcıdır ve geri yüklenir. LGC ve Altın yalnız bir kez verilir, geri yüklenmez.
 - **Denge:** satın almak erken günleri hızlandırır, seviye atlatmaz. 30. günde Şirket Puanı farkı ortalama oyuncuda binde 2'nin altında, az oynayanda yaklaşık %2.
 - **Altın iadesi iki mağazadan da sorulabiliyor;** anlık bildirim v2.0'da şart değil.
-- Hesapta bozuk bulduğum yerler için sayıları değiştirmedim, **altı öneri** yazdım (bölüm 11).
+- Hesapta bozuk çıkan yerler düzeltildi: Altın ürünleri 20 / 50 / 130, Altın'dan LGC'ye yol kapalı, işe yaramayacak Altın satılmaz (bölüm 11).
 - Gerekli Unity paketi: `com.unity.purchasing` **5.6.2**. Asıl kanıt ilk Android ve iOS build'i olur.
 
 ## 1. Ürünler
@@ -28,13 +28,15 @@
 
 ### Altın ürünleri (tekrar alınır, süresi dolmaz)
 
-| Altın | 20 | 45 | 125 |
+| Altın | 20 | 50 | 130 |
 |---|---|---|---|
 | **Başlangıç fiyatı** | **59,99 TL** | **119,99 TL** | **299,99 TL** |
 
 - **Zaten açık şehrin yerine** LGC açma fiyatı verilir. Bu sık görülür: 81 merkez seçeneğinin Ege için 12'sinde, Karadeniz için 9'unda, Anadolu için 32'sinde en az bir paket şehri baştan açık. Merkezi İzmir olan oyuncuda iki, Manisa olanda üç Ege şehri açık gelir.
 - Seviye şartı yoktur, ilk sevkiyat bonusu geçerlidir. Üç paketin şehirleri çakışmaz: 21 şehir.
 - **Kurucu ödülü:** 15.000 LGC + rozet + **50 Altın** (5 şehir). Tek sefer, mevcut Kurucu hakkı kontrolüyle.
+- **7. gün girişi:** 10.000 LGC'nin yanında **5 Altın**. Her gün giren oyuncuda ayda yaklaşık 20 Altın, yani iki şehir.
+- **Altın satışı ne zaman kapanır:** açacak şehir kalmayınca ya da cüzdandaki Altın kalan kilitli şehirlerin hepsine yetince. Düğme kapanır ve nedeni yazar. Ödemesi yapılmış bir alım bu yüzden asla reddedilmez.
 - Bütün içerikler sunucuda **tek sürümlü katalogda** durur (`store_catalog_v1`). Mağaza ürün kimlikleri: `ege_hatti_pack`, `karadeniz_hatti_pack`, `anadolu_hatti_pack`, `altin_kucuk`, `altin_orta`, `altin_buyuk`. Altın kimliklerine miktar yazmadım: kimlik mağazada bir kez açılınca değişmez, miktar ise değişebilir.
 
 ## 2. Oyuncu ne görür
@@ -130,11 +132,11 @@ Geri yükleme düğmesinin yeri: Ayarlar → Hesap.
 - Oyuncu tek ve sakin bir mesaj görür; Apple da değişikliği oyuncuya söylememizi istiyor [A4].
 - Apple iadeyi sonradan geri çevirebilir [A5]; o zaman alınanlar geri gelir.
 
-### Altınla açılmış şehir, o Altın iade edilince (Ö1)
+### Altınla açılmış şehir, o Altın iade edilince (Ö1, onaylandı)
 
-Kural olmazsa açık şu: 125 Altın al, 12 şehir aç, parayı geri iste. Cüzdanda Altın kalmadığı için şehirler bedava kalır.
+Kural olmasa açık şu olurdu: 130 Altın al, 13 şehir aç, parayı geri iste. Cüzdanda Altın kalmadığı için şehirler bedava kalırdı.
 
-**Önerim:**
+**Kural:**
 
 1. Önce cüzdandaki Altın alınır.
 2. Yetmezse **en son Altınla açılan şehir** kilitlenir ve 10 Altın'ı borca gider. Borç bitene kadar bir öncekiyle sürer. Artan Altın cüzdanda kalır.
@@ -143,11 +145,11 @@ Kural olmazsa açık şu: 125 Altın al, 12 şehir aç, parayı geri iste. Cüzd
 
 Bu yolla v2.0'da Altın borcu hiç kalmaz, çünkü Altın ya cüzdandadır ya açık bir şehirdedir. Borç kuralı yine yazılır ve denenir; Altın'a başka kullanım gelince gerekecek.
 
-Diğer yol: şehirler açık kalır, yalnız borç yazılır. Daha yumuşak ama borç ancak oyuncu yeniden satın alırsa kapanır; bir daha almayan 12 şehri bedava tutar. Google da iadede harcanmamışı geri almayı, harcanmışsa bakiyeyi eksiye düşürüp ilerlemeyi sınırlamayı öneriyor [G9].
+Seçilmeyen yol: şehirler açık kalır, yalnız borç yazılır. Daha yumuşak ama borç ancak oyuncu yeniden satın alırsa kapanır; bir daha almayan 13 şehri bedava tutardı. Google da iadede harcanmamışı geri almayı, harcanmışsa bakiyeyi eksiye düşürüp ilerlemeyi sınırlamayı öneriyor [G9].
 
-### Kısmi iade (Ö2)
+### Kısmi iade (Ö2, onaylandı)
 
-Apple paranın bir kısmını iade edebiliyor ve oranı bildiriyor [A11]. **Önerim:** LGC ve Altın'ın aynı oranı geri alınır, yuvarlama oyuncunun lehine yapılır. Pakette şehirler ve rozet kalır; paketi yalnız tam iade kapatır. Google'da kısmi iadeyi yalnız siz konsoldan yapabilirsiniz; yapmayın.
+Apple paranın bir kısmını iade edebiliyor ve oranı bildiriyor [A11]. **Kural:** LGC ve Altın'ın aynı oranı geri alınır, yuvarlama oyuncunun lehine yapılır. Pakette şehirler ve rozet kalır; paketi yalnız tam iade kapatır. Google'da kısmi iadeyi yalnız siz konsoldan yapabilirsiniz; yapmayın.
 
 ### İadeyi nasıl öğreniriz (resmi belgelerden, 25 Aralık)
 
@@ -215,9 +217,9 @@ KDV %20 [V1] düşülür, sonra %15 komisyon. Aralık: Google – Apple.
 | Mağaza fiyatı | Ürün | KDV'siz | Size kalan | %15 gelir vergisi kesintisi sonrası |
 |---|---|---|---|---|
 | 59,99 TL | 20 Altın | 50 | 42 – 41 TL | 36 – 35 TL |
-| 119,99 TL | Ege Hattı, 45 Altın | 100 | 85 – 82 TL | 72 – 70 TL |
+| 119,99 TL | Ege Hattı, 50 Altın | 100 | 85 – 82 TL | 72 – 70 TL |
 | 199,99 TL | Karadeniz Hattı | 167 | 142 – 137 TL | 120 – 117 TL |
-| 299,99 TL | Anadolu Hattı, 125 Altın | 250 | 212 – 206 TL | 181 – 175 TL |
+| 299,99 TL | Anadolu Hattı, 130 Altın | 250 | 212 – 206 TL | 181 – 175 TL |
 
 Üç paketi birden alan 619,97 TL öder; size vergi öncesi yaklaşık 439 – 426 TL kalır.
 
@@ -252,12 +254,13 @@ Altın, ortalama kilitli şehrin LGC fiyatıyla çevrildi: 10 Altın = 12.910 LG
 | **Karadeniz Hattı** | 99.400 LGC + 20 Altın | **626** (745) | 25,0 TL (8 şehir) + 25.000 LGC |
 | Anadolu Hattı | 185.000 LGC + rozet | 617 | 30,0 TL + 30.000 LGC + rozet |
 | 20 Altın | 2 şehir | 430 (827) | 30,0 TL |
-| 45 Altın | 4 şehir, **5 Altın artar** | 430 (775) | **30,0 TL** |
-| 125 Altın | 12 şehir, **5 Altın artar** | 516 (816) | 25,0 TL |
+| 50 Altın | 5 şehir | 538 (956) | 24,0 TL |
+| 130 Altın | 13 şehir | 559 (878) | 23,1 TL |
 | *Kurucu hediyesi: 50 Altın* | *5 şehir, en çok 114.700 LGC* | – | – |
 
-- **Tutarlı:** önerilen paket en iyi değeri veriyor. Paketler, ortalama şehirde Altın'dan daha hesaplı.
-- **Bozuk olan:** 45 Altın, 20 Altın'dan iki kat pahalı ama şehir başına hiç ucuz değil; 5 Altın da artıyor (Ö4).
+- **Önerilen paket en iyi değeri veriyor** (626). Paketler, ortalama şehirde Altın'dan daha hesaplı.
+- **Altın ürünleri büyüdükçe ucuzluyor:** şehir başına 30 → 24 → 23,1 TL. Hiçbirinde Altın artmıyor (25 Aralık'ta 45 ve 125, 50 ve 130 oldu; fiyatlar aynı kaldı).
+- Altın'ını en pahalı şehirlere harcayan oyuncu paketten çok LGC değeri çıkarabiliyor (parantez içi). Bu bilerek böyle: her şehir 10 Altın ve bu değer LGC'ye çevrilemiyor.
 
 ### Ürün açılırken bakılacaklar
 
@@ -328,12 +331,12 @@ Sunucunun kendi iş üreticisiyle ölçüldü (her durumda 300 iş):
 
 ### Yargım
 
-Dengeyi bozmuyor: ilk iki haftayı hızlandırıyor, seviyeyi atlatmıyor, uzun vadeli puanı değiştirmiyor. Düzeltilmesini önerdiğim yerler:
+Dengeyi bozmuyor: ilk iki haftayı hızlandırıyor, seviyeyi atlatmıyor, uzun vadeli puanı değiştirmiyor. Hesapta bulunan üç açık 25 Aralık kararlarıyla kapandı, biri duruyor:
 
-1. **Altın'dan LGC'ye kaçak (Ö3).** Paket şehrini önce 10 Altın'la açıp sonra paketi alan, o şehir için 21.700 LGC'ye kadar para alıyor. En uç durumda 21 şehirden 279.000 LGC çıkar; Kurucu hediyesiyle bile fazladan 96.100 LGC alınabilir.
-2. **5 Altın artıyor (Ö4).**
-3. **Şehirler bitince Altın'ın işi kalmıyor (Ö5).** Yoğun oyuncu bütün şehirleri 10. günde, ortalama oyuncu 18. günde açıyor. Sonrasında satılan Altın v2.0'da hiçbir işe yaramaz.
-4. **Bizimle ilgisiz ama gördüm:** yoğun oyuncu teslimat puanı tavanına (150.000) 11. günde varıyor; haftalık puanı ilk hafta 109.016 iken üçüncü hafta 1.045'e düşüyor. v2.1 sıralamasından önce çözülmeli.
+1. **Altın'dan LGC'ye kaçak (Ö3) — kapandı.** Paket şehrini önce 10 Altın'la açıp sonra paketi alan, o şehir için 21.700 LGC'ye kadar para alabilirdi; en uç durumda 21 şehirden 279.000 LGC çıkardı. Artık LGC değil, 10 Altın geri geliyor.
+2. **5 Altın artıyordu (Ö4) — kapandı.** Ürünler 50 ve 130 oldu.
+3. **Şehirler bitince Altın'ın işi kalmıyordu (Ö5) — kapandı.** Yoğun oyuncu bütün şehirleri 10. günde, ortalama oyuncu 18. günde açıyor. O andan sonra Altın satılmaz.
+4. **Duruyor, bizimle ilgisiz:** yoğun oyuncu teslimat puanı tavanına (150.000) 11. günde varıyor; haftalık puanı ilk hafta 109.016 iken üçüncü hafta 1.045'e düşüyor. v2.1 sıralamasından önce çözülmeli.
 
 İş havuzunun tır sayısıyla büyümesi ayrı bir iş olarak bekliyor. O kural değişirse bu hesap yenilenir.
 
@@ -368,7 +371,7 @@ Mağaza hesaplarının kurulu olduğunu 25 Aralık'ta söylediniz. Satış için
 | 4 | Play Console → **ödeme profili**, banka ve vergi bilgileri etkin mi | Hesap sahibi | |
 | 5 | Play Console → hesap grubu ve **düşük ücret kaydı** | Hesap sahibi | %15 için kayıt gerekiyor [G2]; 31 Aralık sonrası için konsola bakılır |
 
-### Ürün kurulumu (Altın miktarları kesinleşince)
+### Ürün kurulumu (Altın miktarları kesin: 20 / 50 / 130)
 
 | # | İş | Kim | Not |
 |---|---|---|---|
@@ -407,21 +410,25 @@ Her adımın sonunda durup size gösteririm. Canlı proje yalnız son adımda, s
 | # | Adım | Çıktı |
 |---|---|---|
 | 1 | Sözleşmeler yeni kapsamla | Belge (**bitti**) |
-| 2 | Sunucu: katalog ve üç paket; Altın cüzdanı, Altınla şehir açma, Kurucu'nun 50 Altın'ı; iade ve kısmi iade. Mağaza taklidiyle emülatör testleri | Kod, canlıda kapalı (**başladı, yeni kapsam için onay bekliyor**) |
+| 2 | Sunucu: katalog ve üç paket; Altın cüzdanı, Altınla şehir açma, Kurucu'nun 50 Altın'ı; iade ve kısmi iade. Mağaza taklidiyle emülatör testleri | Kod, canlıda kapalı (**bitti**, 25 Aralık; emülatörde denendi) |
 | 3 | Ekran tasarımı: mağaza, paket ayrıntısı, Altın, şehir panelinde iki fiyat, üst bar, kutlama, rozet, iade mesajı, misafir ve silme uyarıları. **Onayınız** | Gerçek oyun görüntüleri |
 | 4 | İstemci, taklit mağazayla: bütün durumlar ve üç dil | Kod |
 | 5 | Unity IAP'ı ayrı bir proje kopyasında kurmak, Android ve iOS build'i. **Önce** lisans ve disk alanı gösterilir | Build sonucu ve çakışma raporu |
-| 6 | Gerçek mağaza bağlantısı: Apple ve Google doğrulaması, iade sorguları | Kod, canlıda kapalı |
+| 6 | Gerçek mağaza bağlantısı: Apple ve Google doğrulaması, iade sorguları; mağaza çağrılarına süre sınırı (aşağıdaki not) | Kod, canlıda kapalı |
 | 7 | Telefonda test hesabıyla deneme (bölüm 9) | Deneme listesi |
 | 8 | Canlı geçişte açma: anahtarlar, izinler, komutlar, gerçek bir satın alma ve iadesi | Birlikte |
 
-**Yazılmış sunucu kodunun yaklaşık dörtte üçü kalır:** doğrulama kapısı, taklit mağaza ve canlıda reddi, tek kullanım, iade ve borç, geri yükleme sınırı, puan dışı tutma, rozet. Değişecek olan: tek paket yerine katalog, şirket kaydının birden çok alımı tutması. Yeni yazılacak: Altın cüzdanı ve defteri, Altınla açma, Kurucu Altın'ı, kısmi iade.
+**6. adım için not (25 Aralık, sahip):** iade kontrolü teslimat ödülü alınırken de çalışır, yani oyuncu ödülünü beklerken mağazaya sorulur. Taklit mağaza hemen cevap verir, gerçeği geç kalabilir ya da hiç vermeyebilir. Gerçek bağlantı yazılırken:
+
+- **Süre sınırı:** her mağaza çağrısına kısa bir süre sınırı konur. Süre dolarsa o alım "cevap yok" sayılır, teslimat ödülü beklemeden ödenir.
+- **Tek alım hepsini tutmaz:** bugün bir alım bile cevapsız kalırsa sonraki çağrıda bütün alımlar yeniden sorulur. Son sorulma zamanı alım başına tutulacak; cevap verenler 24 saat boyunca yeniden sorulmayacak, yalnız cevap vermeyen, o da aralığı açılarak yeniden denenecek.
+- İkisi de testle gösterilir: geç cevap, hiç cevap vermeyen tek alım ve hiç cevap vermeyen mağaza.
 
 **Hesap işleri yetişmezse:** mağaza kartları sunucu ayarıyla gizli kalır, v2.0 yine çıkabilir. LGC ile şehir açma ve Kurucu'nun Altın'ı satıştan bağımsız çalışır. iOS'ta ilk ürün yeni bir sürümle gönderilmek zorunda olduğu için satış o zaman 2.0.1'i bekler.
 
 ### v2.0'a eklenen işler (24 Aralık planına göre)
 
-Altın cüzdanı, defteri ve üst bardaki sayı · Altınla şehir açma ve panelde iki fiyat · üç Altın ürünü · Ege ve Karadeniz Hattı paketleri · Kurucu'ya 50 Altın · Altın iadesi ve kısmi iade · birden çok satın almanın iade kontrolü · mağazalarda bir yerine altı ürün ve denemeleri · silme penceresi ve silme sayfasında Altın uyarısı.
+Altın cüzdanı, defteri ve üst bardaki sayı · Altınla şehir açma ve panelde iki fiyat · 7. gün girişinde 5 Altın · üç Altın ürünü · Ege ve Karadeniz Hattı paketleri · Kurucu'ya 50 Altın · Altın iadesi ve kısmi iade · birden çok satın almanın iade kontrolü · mağazalarda bir yerine altı ürün ve denemeleri · silme penceresi ve silme sayfasında Altın uyarısı.
 
 ### Verilen kararlar (25 Aralık 2026)
 
@@ -431,7 +438,7 @@ Altın cüzdanı, defteri ve üst bardaki sayı · Altınla şehir açma ve pane
 | 2 | Altınla şehir | Her kilitli şehir **10 Altın**; seviye şartı yok, ilk sevkiyat bonusu geçerli. LGC ile açma aynen kalır |
 | 3 | Kurucu ödülü | 15.000 LGC + rozet + **50 Altın**, tek sefer |
 | 4 | Paketler | **Üç paket**, kalıcı, şirket başına bir kez; içerikleri bölüm 1'de. Karadeniz "Önerilen" |
-| 5 | Altın ürünleri | 20, 45 ve 125 Altın; tekrar alınır, süresi dolmaz |
+| 5 | Altın ürünleri | 20, **50** ve **130** Altın (Ö4: aynı fiyata 45 ve 125'in yerine; 5 Altın artmasın, büyük ürün gerçekten hesaplı olsun); tekrar alınır, süresi dolmaz |
 | 6 | Fiyatlar | Bölüm 1'deki başlangıç fiyatları; 30 gün sonra bakılır. Koda, oyun metnine ve sözleşmeye yazılmaz; mağaza fiyatı gelmezse düğme kapalı |
 | 7 | Şirket Puanı | Satın alınan LGC ve Altın eklenmez |
 | 8 | İade | Paketin şehirleri kilitlenir, rozet kalkar, LGC ve Altın geri alınır. Yetmeyen kaydedilir, sonraki alımda düşülür ve önceden gösterilir. Bütün şirketlerde geçerlidir |
@@ -442,16 +449,16 @@ Altın cüzdanı, defteri ve üst bardaki sayı · Altınla şehir açma ve pane
 | 13 | Unity IAP kurulumu | Evet, ama 5. adımda ve ayrı bir proje kopyasında |
 | 14 | Reklamla yarı fiyat | Reklam izleyip şehri yarı LGC'ye açma **v2.1** listesinde: günde en çok bir şehir, sunucu doğrulamalı |
 
-### Öneriler: sizin kararınız bekleniyor
+### Aynı gün onaylanan altı öneri
 
-| # | Konu | Önerim | Neden |
+| # | Konu | Karar | Neden |
 |---|---|---|---|
-| Ö1 | Altın iade edilince Altınla açılan şehir | Önce cüzdan; yetmezse **en son açılanlar kilitlenir** | Yoksa al, harca, iade et yoluyla 12 şehir bedava kalır (bölüm 4) |
+| Ö1 | Altın iade edilince Altınla açılan şehir | Önce cüzdan; yetmezse **en son açılanlar kilitlenir** | Yoksa al, harca, iade et yoluyla 13 şehir bedava kalırdı (bölüm 4) |
 | Ö2 | Apple'ın kısmi iadesi | LGC ve Altın'ın **aynı oranı** alınır, şehirler ve rozet kalır | Paranın yarısı döndü diye paketin tamamı kapanmasın |
 | Ö3 | Altınla açılmış şehir sonra pakette çıkarsa | LGC yerine **10 Altın geri gelir**, şehir pakete geçer | 10 Altın, 21.700 LGC'ye çevrilemesin (bölüm 8) |
-| Ö4 | 45 ve 125 Altın | Aynı fiyata **50 ve 130** | 5 Altın artmaz; şehir başına 30 → 24 → 23,1 TL olur, büyük ürün gerçekten daha hesaplı olur |
-| Ö5 | Açacak şehir kalmayınca | Altın düğmesi **kapansın**, nedeni yazsın | v2.0'da işe yaramayacak Altın satılmasın |
-| Ö6 | 7. gün girişinde Altın | **Ayrı karar.** Verilecekse 10.000 LGC'nin yanında 5 Altın | Yeni kapsam Altın'ı satın alınan birim diye tanımlıyor, giriş ödülünü saymıyor. 5 Altın ayda iki şehir eder; dengeyi bozmaz ve artan 5 Altın'ı da işe yarar kılar |
+| Ö4 | Altın ürünleri | Aynı fiyata **20, 50 ve 130** | Altın artmaz; şehir başına 30 → 24 → 23,1 TL |
+| Ö5 | Açacak şehir kalmayınca | Altın satışı **kapanır**, nedeni yazar. Cüzdandaki Altın kalan kilitli şehirlerin hepsine yetiyorsa da kapanır | İşe yaramayacak Altın satılmasın. Ödemesi yapılmış ama işlenmemiş alım bu yüzden asla reddedilmez |
+| Ö6 | 7. gün girişinde Altın | 10.000 LGC'nin yanında **5 Altın** | Ayda iki şehir; dengeyi bozmaz. Tek sefer ödeme ve ayrı defter kuralı geçerli |
 
 ## 12. Kaynaklar
 
