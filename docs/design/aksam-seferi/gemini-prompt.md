@@ -436,6 +436,10 @@ No text, no letters, no numbers, no logos, no license plates, no people.
 
 Dosya: `gemini/olay-2.png`.
 
+### Gelen iki resim (26 Aralık): `gemini/olay-1.png`, `gemini/olay-2.png`
+
+İkisi de ilk denemede oturdu, revize istenmedi. Kesilirken trafikteki arkadaki iki arabanın kırmızıya kaçan farları ilk arabanın sarı farına çevrildi. Dosyalar gelen hâlidir; asılları `LogistiCore-banner-kaynak` klasöründe. Oyunda on sahne tek sayfadadır: `Assets/Game/Map/Resources/MapRoad/MapEvents.png` (640×256, sahne başına 128 piksel, sıra `MapEventSheet`). Listede bekleyen resim kalmadı.
+
 ---
 
 # Eski metin (1., kullanılmadı)

@@ -234,7 +234,7 @@ namespace LogistiCore.Map
             Build();
             _world = world;
             var cell = MapEventSheet.IndexOf(type);
-            _tall = (cell < 0 ? 0.5f : 1f - MapEventSheet.RoadAt(cell).y) * (onRoute ? MapRoadEventLayer.OnRouteMultiplier : 1f);
+            _tall = (cell < 0 ? 0.5f : (1f - MapEventSheet.RoadAt(cell).y) * MapEventSheet.ScaleOf(type)) * (onRoute ? MapRoadEventLayer.OnRouteMultiplier : 1f);
             _text.text = Copy(type, extraMs, placeKey, edgeId);
             _icon.sprite = MapDispatchCopy.EventPicture(type);
             _icon.color = MapDispatchCopy.EventPictureTint(type);

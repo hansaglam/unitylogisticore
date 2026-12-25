@@ -85,7 +85,7 @@ namespace LogistiCore.Map
             return cell < 0 ? at : at + (Vector2.one * 0.5f - MapEventSheet.RoadAt(cell)) * (_iconWorld * SizeOf(index));
         }
 
-        float SizeOf(int index) => (_onRoute[index] ? OnRouteMultiplier : 1f) * (_types[index] == MapRoadEventType.ClearRoad ? 0.86f : 1f);
+        float SizeOf(int index) => (_onRoute[index] ? OnRouteMultiplier : 1f) * MapEventSheet.ScaleOf(_types[index]);
 
         internal MapRoadEventStretch Stretch => _stretch;
 

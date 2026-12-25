@@ -5,10 +5,11 @@ namespace LogistiCore.Map
 {
     /// <summary>
     /// The calm loop of each road event on the map (Canlı Yollar, design §6.1/§6.3), drawn on and round the event's
-    /// picture by <see cref="MapRoadEventLayer"/>: snow falls over the firs, a closed pass blinks its two lamps, an accident
-    /// sends out a ring, dust rises at the excavator's bucket, a clear road (the good surprise) sends light along its
-    /// corridor, fog drifts, a storm flashes, brake lights glow in a jam, confetti rises from the wedding car and the
-    /// flock hops (<see cref="Sways"/>). A type the client does not know has no loop.
+    /// picture by <see cref="MapRoadEventLayer"/>: snow falls over the firs, a closed pass lights its no-entry sign, an
+    /// accident sends out a ring, dust rises at the excavator's bucket while its engine trembles, a clear road (the good
+    /// surprise) sends light along its corridor, fog drifts round a car that floats in it, a storm flashes and shakes its
+    /// cloud, brake lights run down a jam, confetti rises from the wedding car and the flock hops (<see cref="Sways"/>).
+    /// A type the client does not know has no loop.
     /// <para>
     /// Look (serin cam): the warning pink for what slows a truck, the palette's cyan for the clear road, the cold-cargo
     /// ice and the ink white for snow, fog and dust; never amber. A part either stays inside its own picture, in front of
@@ -58,14 +59,17 @@ namespace LogistiCore.Map
         const float PulseTo = 1.4f;
         const float FlowSize = 0.62f;
 
-        // Places in the pictures, shares of the cell (MapEventSheet): the barrier's two lamps, the excavator's bucket,
-        // the bolt, and the brake lights of two cars in the jam.
-        static readonly Vector2 LampLeft = new Vector2(0.137f, 0.566f);
-        static readonly Vector2 LampRight = new Vector2(0.820f, 0.566f);
-        static readonly Vector2 Bucket = new Vector2(0.16f, 0.42f);
-        static readonly Vector2 Bolt = new Vector2(0.516f, 0.330f);
-        static readonly Vector2 BrakesNear = new Vector2(0.488f, 0.117f);
-        static readonly Vector2 BrakesFar = new Vector2(0.188f, 0.510f);
+        /// <summary>How long the storm's cloud shakes, as a share of its loop.</summary>
+        const float ThunderShare = 0.26f;
+
+        // Places in the pictures, shares of the cell (MapEventSheet): the no-entry sign, the excavator's bucket, the
+        // bolt, and the brake lights of the three cars in the jam, front to back.
+        static readonly Vector2 Sign = new Vector2(0.545f, 0.699f);
+        static readonly Vector2 Bucket = new Vector2(0.80f, 0.22f);
+        static readonly Vector2 Bolt = new Vector2(0.476f, 0.307f);
+        static readonly Vector2 BrakesFront = new Vector2(0.424f, 0.406f);
+        static readonly Vector2 BrakesMiddle = new Vector2(0.686f, 0.539f);
+        static readonly Vector2 BrakesBack = new Vector2(0.930f, 0.661f);
 
         static float _frameAspect = -1f;
         static float _frameSize = 1f;
@@ -176,13 +180,14 @@ namespace LogistiCore.Map
                 case MapRoadEventType.ClearRoad:
                 case MapRoadEventType.Convoy:
                 case MapRoadEventType.Storm:
+                case MapRoadEventType.Traffic:
                     return 3;
-                case MapRoadEventType.PassClosure:
                 case MapRoadEventType.Accident:
                 case MapRoadEventType.RoadWorks:
                 case MapRoadEventType.Fog:
-                case MapRoadEventType.Traffic:
                     return 2;
+                case MapRoadEventType.PassClosure:
+                    return 1;
                 default:
                     return 0;
             }
@@ -203,7 +208,8 @@ namespace LogistiCore.Map
             lift = 0f;
             turn = 0f;
             var type = _type[slot];
-            if (type != MapRoadEventType.Flock && type != MapRoadEventType.Convoy)
+            if (type != MapRoadEventType.Flock && type != MapRoadEventType.Convoy && type != MapRoadEventType.RoadWorks
+                && type != MapRoadEventType.Fog && type != MapRoadEventType.Storm)
                 return false;
             if (!Moving || !_inView[slot])
                 return true;
@@ -212,6 +218,30 @@ namespace LogistiCore.Map
             {
                 turn = Mathf.Sin(u * Mathf.PI * 2f) * 2.4f;
                 lift = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f)) * 0.02f;
+                return true;
+            }
+
+            if (type == MapRoadEventType.RoadWorks)
+            {
+                // The engine trembles while the bucket digs, then rests; whole beats, so the loop closes.
+                var dig = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI * 2f) * 2f);
+                turn = Mathf.Sin(u * Mathf.PI * 2f * 9f) * 0.9f * dig;
+                lift = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f * 9f)) * 0.012f * dig * _size[slot];
+                return true;
+            }
+
+            if (type == MapRoadEventType.Fog)
+            {
+                lift = Mathf.Sin(u * Mathf.PI * 2f) * 0.022f * _size[slot];
+                turn = Mathf.Cos(u * Mathf.PI * 2f) * 0.8f;
+                return true;
+            }
+
+            if (type == MapRoadEventType.Storm)
+            {
+                // The thunder after the first flash shakes the cloud, less and less.
+                if (u < ThunderShare)
+                    turn = Mathf.Sin(u / ThunderShare * Mathf.PI * 2f * 5f) * 2.2f * (1f - u / ThunderShare);
                 return true;
             }
 
@@ -394,14 +424,14 @@ namespace LogistiCore.Map
                 }
                 case MapRoadEventType.PassClosure:
                 {
-                    position = center + In(type, part == 0 ? LampLeft : LampRight) * icon;
-                    size = 0.46f * icon;
-                    alpha = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(u * Mathf.PI * 2f)), 0.6f);
+                    position = center + In(type, Sign) * icon;
+                    size = Mathf.Lerp(0.50f, 0.58f, Mathf.Clamp01(Mathf.Sin(u * Mathf.PI * 2f))) * icon;
+                    alpha = Mathf.Pow(Mathf.Clamp01(Mathf.Sin(u * Mathf.PI * 2f)), 0.6f) * 0.85f;
                     return;
                 }
                 case MapRoadEventType.RoadWorks:
                 {
-                    position = center + In(type, Bucket + new Vector2((part == 0 ? -0.03f : 0.05f) * u, 0.16f * u)) * icon;
+                    position = center + In(type, Bucket + new Vector2((part == 0 ? -0.05f : 0.04f) * u, 0.16f * u)) * icon;
                     size = Mathf.Lerp(0.14f, 0.30f, u) * icon;
                     alpha = Mathf.Sin(u * Mathf.PI) * 0.6f;
                     return;
@@ -423,7 +453,7 @@ namespace LogistiCore.Map
                 case MapRoadEventType.Fog:
                 {
                     var drift = Mathf.Sin(u * Mathf.PI * 2f);
-                    position = center + In(type, 0.5f + drift * 0.16f, part == 0 ? 0.42f : 0.62f) * icon;
+                    position = center + In(type, 0.5f + drift * 0.16f, part == 0 ? 0.36f : 0.60f) * icon;
                     size = 0.62f * icon;
                     alpha = 0.34f + 0.16f * Mathf.Cos(u * Mathf.PI * 2f);
                     return;
@@ -434,7 +464,7 @@ namespace LogistiCore.Map
                     {
                         // Rain between the drawn drops, three falls to a flash.
                         var fall = Fraction(time / period * 3f + part * 0.5f);
-                        position = center + In(type, (part == 1 ? 0.24f : 0.78f) - fall * 0.10f, Mathf.Lerp(0.42f, 0.10f, fall)) * icon;
+                        position = center + In(type, (part == 1 ? 0.32f : 0.86f) - fall * 0.06f, Mathf.Lerp(0.40f, 0.08f, fall)) * icon;
                         size = 0.055f * icon;
                         alpha = Mathf.Clamp01(Mathf.Sin(fall * Mathf.PI) * 1.6f);
                         return;
@@ -449,15 +479,17 @@ namespace LogistiCore.Map
                 }
                 case MapRoadEventType.Traffic:
                 {
-                    position = center + In(type, part == 0 ? BrakesNear : BrakesFar) * icon;
-                    size = 0.34f * icon;
-                    alpha = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI) * 1.4f);
+                    // The front car brakes first, the two behind it one after the other; then all three let go.
+                    u = Fraction(time / period - part * 0.12f);
+                    position = center + In(type, part == 0 ? BrakesFront : part == 1 ? BrakesMiddle : BrakesBack) * icon;
+                    size = 0.26f * icon;
+                    alpha = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI * 2f) * 2f);
                     return;
                 }
                 case MapRoadEventType.Convoy:
                 {
-                    var x = part == 0 ? 0.30f : part == 1 ? 0.50f : 0.68f;
-                    position = center + In(type, x + Mathf.Sin(u * 7f + part) * 0.03f, Mathf.Lerp(0.42f, 0.92f, u)) * icon;
+                    var x = part == 0 ? 0.26f : part == 1 ? 0.45f : 0.62f;
+                    position = center + In(type, x + Mathf.Sin(u * 7f + part) * 0.03f, Mathf.Lerp(0.50f, 0.96f, u)) * icon;
                     size = 0.075f * icon;
                     alpha = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI) * 1.5f);
                     return;

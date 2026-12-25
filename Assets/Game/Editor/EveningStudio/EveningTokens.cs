@@ -7,11 +7,14 @@ namespace LogistiCore.EditorTools
 {
     /// <summary>
     /// Editor only: draws the world map's small pictures in the evening studio, each alone on nothing: our truck seen
-    /// from above in every heading (<see cref="MapTruckSheet"/>), its cab and trailer apart, and the road events.
+    /// from above in every heading (<see cref="MapTruckSheet"/>), its cab and trailer apart, and the road events. The map
+    /// shows painted road events since 26 Dec; their drawing here goes to the design folder as a reference and never over
+    /// the map's sheet.
     /// </summary>
     public static class EveningTokens
     {
         public const string Folder = "Assets/Game/Map/Resources/";
+        const string EventsPath = "docs/design/aksam-seferi/olaylar/MapEvents.png";
         const int CabToken = 0;
         const int TrailerToken = 1;
         const int ColdToken = 2;
@@ -51,7 +54,7 @@ namespace LogistiCore.EditorTools
         // The scenes in the shader's order (EveningTokens.hlsl, from 10), matching the event types from 1 on.
         const int FirstEvent = 10;
 
-        /// <summary>Draws every road event's scene, each as large as its cell allows, and returns where its road runs.</summary>
+        /// <summary>Draws every road event's scene, each as large as its cell allows, and returns where this drawing's road runs.</summary>
         [MenuItem("LogistiCore/Map/Draw Evening Road Events")]
         public static void DrawRoadEvents() => Debug.Log(DrawEvents());
 
@@ -97,7 +100,7 @@ namespace LogistiCore.EditorTools
                     .Append((0.5f - middle.y / (half * 2f)).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)).Append("f),\n");
             }
 
-            Write(Folder + MapEventSheet.Resource + ".png", sheet, w, MapEventSheet.Height);
+            Write(EventsPath, sheet, w, MapEventSheet.Height);
             return table.ToString();
         }
 

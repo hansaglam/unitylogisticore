@@ -264,6 +264,48 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Owner, 26 Dec: the painted pictures move a little themselves too (the excavator trembles, the storm's cloud
+        /// shakes, the car floats in the fog); a small move that closes with its loop and stops on Effects Low.
+        /// </summary>
+        [Test]
+        public void Pictures_MoveALittle_CloseWithTheirLoop_AndRestOnEffectsLow()
+        {
+            var types = new[] { MapRoadEventType.RoadWorks, MapRoadEventType.Fog, MapRoadEventType.Storm };
+            Show(Event("ev-0", "e-68-50", types[0], 40), Event("ev-1", "e-57-55", types[1], 40), Event("ev-2", "e-07-33", types[2], 40));
+            var layer = Layer();
+            for (var i = 0; i < types.Length; i++)
+            {
+                var period = MapRoadEventFx.PeriodSeconds(types[i]);
+                var most = 0f;
+                for (var f = 0; f < 64; f++)
+                {
+                    Frame(layer, i, 1f, period * f / 64f);
+                    Assert.IsTrue(layer.Fx.Sways(i, out var lift, out var turn), types[i].ToString());
+                    Assert.Less(Mathf.Abs(lift), 0.06f, types[i] + " stays on its road");
+                    Assert.Less(Mathf.Abs(turn), 3f, types[i] + " never tips over");
+                    most = Mathf.Max(most, Mathf.Abs(turn));
+                }
+
+                Assert.Greater(most, 0.3f, types[i] + " moves");
+                Frame(layer, i, 1f, period * 0.1f);
+                layer.Fx.Sways(i, out var liftBefore, out var turnBefore);
+                Frame(layer, i, 1f, period * 1.1f);
+                layer.Fx.Sways(i, out var liftAfter, out var turnAfter);
+                Assert.AreEqual(liftBefore, liftAfter, 1e-3f, types[i] + " closes with its loop");
+                Assert.AreEqual(turnBefore, turnAfter, 1e-2f, types[i] + " closes with its loop");
+            }
+
+            layer.EffectsSettings = FeelQuality.Of(FacilityEffectsQuality.Low);
+            for (var i = 0; i < types.Length; i++)
+            {
+                Frame(layer, i, 1f, 0.3f);
+                Assert.IsTrue(layer.Fx.Sways(i, out var lift, out var turn));
+                Assert.AreEqual(0f, lift, types[i] + " rests on Effects Low");
+                Assert.AreEqual(0f, turn, types[i] + " rests on Effects Low");
+            }
+        }
+
         [Test]
         public void Loops_AreNeverAmber_AndStayInsideTheirPictureOrUnderTheRouteLines()
         {
