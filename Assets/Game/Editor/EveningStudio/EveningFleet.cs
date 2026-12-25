@@ -7,7 +7,8 @@ namespace LogistiCore.EditorTools
     /// <summary>
     /// Editor only: draws the Fleet screen's scenes (<see cref="FleetPictures"/>) in the evening studio: our truck on the road, at a
     /// dock, parked and in for service, a trailer on its legs, and the cab as its driver sees it. The words stand on the
-    /// pictures' left, so what matters is on their right.
+    /// pictures' left, so what matters is on their right. The screen shows painted pictures since 25 Dec; these drawings go
+    /// to the design folder as references and never over the screen's pictures.
     /// </summary>
     public static class EveningFleet
     {
@@ -141,7 +142,7 @@ namespace LogistiCore.EditorTools
             return Seat(shot, EveningStudio.Scene.CabinYard, width, height);
         }
 
-        const string Folder = "Assets/Game/Map/Resources/" + FleetPictures.Folder;
+        const string Folder = "docs/design/aksam-seferi/filo/";
 
         static EveningStudio.Shot Shot(string picture, int samples)
         {
@@ -166,7 +167,7 @@ namespace LogistiCore.EditorTools
             }
         }
 
-        [MenuItem("LogistiCore/UI/Draw Fleet Pictures")]
+        [MenuItem("LogistiCore/UI/Draw Fleet References")]
         public static void DrawAll()
         {
             foreach (var picture in FleetPictures.All)
@@ -176,17 +177,7 @@ namespace LogistiCore.EditorTools
         internal static void Draw(string picture, int samples)
         {
             System.IO.Directory.CreateDirectory(Folder);
-            var path = Folder + picture + ".jpg";
-            EveningPictures.Save(Shot(picture, samples), path, 90);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            // Drawn large in the detail and small in the list: with small copies, without holes.
-            importer.textureType = TextureImporterType.Default;
-            importer.npotScale = TextureImporterNPOTScale.None;
-            importer.wrapMode = TextureWrapMode.Clamp;
-            importer.alphaSource = TextureImporterAlphaSource.None;
-            importer.mipmapEnabled = true;
-            importer.SaveAndReimport();
+            EveningPictures.Save(Shot(picture, samples), Folder + picture + ".jpg", 90);
         }
     }
 }

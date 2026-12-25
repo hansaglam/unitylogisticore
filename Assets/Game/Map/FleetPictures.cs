@@ -58,15 +58,24 @@ namespace LogistiCore.Map
             switch (picture)
             {
                 case Road:
-                    return new Vector2(0.72f, 0.37f);
+                    high = 0.70f;
+                    return new Vector2(0.69f, 0.43f);
                 case Dock:
-                    return new Vector2(0.74f, 0.40f);
+                    high = 0.72f;
+                    return new Vector2(0.73f, 0.42f);
                 case Parked:
-                    return new Vector2(0.62f, 0.53f);
+                    high = 0.74f;
+                    return new Vector2(0.70f, 0.47f);
                 case Service:
-                    return new Vector2(0.62f, 0.48f);
+                    // Closer than the others: the open engine and the lamp tell it apart from a parked truck.
+                    high = 0.54f;
+                    return new Vector2(0.60f, 0.42f);
                 case Trailer:
-                    return new Vector2(0.68f, 0.52f);
+                    high = 0.64f;
+                    return new Vector2(0.74f, 0.48f);
+                case SeatRoad:
+                    high = 0.74f;
+                    return new Vector2(0.68f, 0.46f);
                 default:
                     high = 0.74f;
                     return new Vector2(0.72f, 0.48f);
