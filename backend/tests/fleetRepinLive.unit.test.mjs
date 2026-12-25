@@ -97,12 +97,12 @@ test('idempotent: two runs leave the same state; the same key replays the same r
   const s = await oldPlayer();
   assert.equal(await ensureContractOffers(s.db, s.uid, s.tick), 'generated');
   const after = s.snapshot();
-  // A second automatic run (next epoch) does not repin again: only the new pool and its receipt are added.
+  // A second automatic run (next epoch) does not repin again: only the new pool, its receipt and the list history change.
   s.next();
   const logs = await captureLogs(async () => assert.equal(await ensureContractOffers(s.db, s.uid, s.tick), 'generated'));
   assert.deepEqual(logs.filter(l => l.event === 'fleet_repin_applied'), []);
   const later = s.snapshot();
-  for (const [path, json] of after) assert.equal(later.get(path), json, path);
+  for (const [path, json] of after) if (!path.endsWith('/state/offerHistory')) assert.equal(later.get(path), json, path);
   // The repin command itself, twice with the automatic key: one effect, identical receipt.
   const first = await repinCompanyLogisticsCatalogCommand(s.db, s.auth, req(AUTO_REPIN_KEY));
   const again = await repinCompanyLogisticsCatalogCommand(s.db, s.auth, req(AUTO_REPIN_KEY));

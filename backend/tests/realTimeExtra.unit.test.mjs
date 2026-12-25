@@ -65,7 +65,7 @@ test('eventsOnRoute: the same events as eventIdsOnRoute, each with the extraMinu
 });
 
 test('road event summary: extraMs = extraMinutes × the new offers\' msPerDriveMinute, the catalog the offer generator uses', () => {
-  assert.equal(NEW_OFFER_CONTRACT_VERSION, 'lc_dev_contract_v10');
+  assert.equal(NEW_OFFER_CONTRACT_VERSION, 'lc_dev_contract_v11');
   assert.equal(world[`v2ContractCatalog/${NEW_OFFER_CONTRACT_VERSION}`].roadNetwork.msPerDriveMinute, NEW_OFFER_MS_PER_DRIVE_MINUTE,
     'the server constant follows the new offers\' catalog');
   const events = activeEvents(network, Date.UTC(2026, 11, 21, 12), 'road_events_v3');

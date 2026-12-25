@@ -56,11 +56,11 @@ test('İ6 economy on the emulator: v5 pools (v4 rules), single-route slot 0, spe
     for (let i = 0; i < 200 && !fast; i++) {
       const offers = (await generateCompanyContractOffersCommand(db, auth, req(`offers_${i}`), tick)).result;
       const pool = (await root.collection('contractPools').doc(`epoch_${Math.floor(clock.now / EPOCH)}`).get()).data();
-      assert.equal(pool.epochDurationMs, EPOCH); assert.equal(pool.configVersion, 'lc_dev_contract_v10'); assert.equal(offers.contractIds.length, 5);
+      assert.equal(pool.epochDurationMs, EPOCH); assert.equal(pool.configVersion, 'lc_dev_contract_v11'); assert.equal(offers.contractIds.length, 5);
       const items = (await allContracts(db, auth, tick)).filter(x => offers.contractIds.includes(x.contractId));
       for (const x of items) {
         const slot = offers.contractIds.indexOf(x.contractId);
-        assert.equal(x.configVersion, 'lc_dev_contract_v10');
+        assert.equal(x.configVersion, 'lc_dev_contract_v11');
         assert.ok(x.routeOptions.length >= 1 && x.routeOptions.length <= 3, `${slot} ${x.routeOptions.length}`);
         const shortest = x.routeOptions[0];
         assert.equal(shortest.kind, 'shortest'); assert.equal(shortest.settlement.speedPremium, '0'); assert.equal(shortest.settlement.speedPremiumBps, 0);

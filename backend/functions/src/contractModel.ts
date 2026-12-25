@@ -9,6 +9,7 @@ import { digest, LogisticsCatalog } from "./logisticsModel";
 import { CostCatalog, CostQuote, makeCostQuote, settlementDto, validateCostQuote } from "./operatingCosts";
 import { validateWarehouseQuote, WAREHOUSE_BONUS_POLICY, WarehouseInputs, WarehouseQuote, warehouseQuote } from "./warehouseBonus";
 import { CityAccess, makeRoadTerms, RoadContext, RoadContractConfig, routeDto, Routing, validateCityAccess, validateRoadContractConfig, validateRouting } from "./roadContractModel";
+import { MAX_POOL_SLOTS, RouteVariety, validateRouteVariety } from "./offerPoolModel";
 import { OPTION_ROUTE_ID, optionTerms, RouteChoice, validateRouteChoice } from "./routePlanModel";
 
 export const CONTRACT_STATUSES = ["offered", "accepted", "in_progress", "completed", "failed"] as const;
@@ -72,11 +73,11 @@ export function validateAnyContractConfig(data: DocumentData | undefined, versio
     : validateContractConfig(data, version, logistics, economy);
 }
 export function epochFor(now: number, duration: number) { safe(now); if (safe(duration,604800000) < 1) invalid();return Math.floor(now / duration); }
-export function contractIdFor(companyId: string, epoch: number, slot: number) { safe(epoch);safe(slot,4);return digest({companyId,epoch,slot}); }
+export function contractIdFor(companyId: string, epoch: number, slot: number) { safe(epoch);safe(slot,MAX_POOL_SLOTS-1);return digest({companyId,epoch,slot}); }
 /** warehouse: facility facts read at offer time (or the pinned ones on accept); required iff the catalog has a warehouse bonus policy. */
-export function makeTerms(config: AnyContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number, warehouse?:WarehouseInputs, road?:RoadContext, access?:CityAccess): ContractTerms {
-  if ("roadNetwork" in config) return makeRoadTerms(config, slot, assets, economy, costs, warehouse, road, access);
-  if (road) invalid();
+export function makeTerms(config: AnyContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number, warehouse?:WarehouseInputs, road?:RoadContext, access?:CityAccess, variety?:RouteVariety): ContractTerms {
+  if ("roadNetwork" in config) return makeRoadTerms(config, slot, assets, economy, costs, warehouse, road, access, variety);
+  if (road||variety) invalid();
   return makeTableTerms(config, slot, assets, economy, costs, market, marketEpoch, liveOps, selectedAt, warehouse);
 }
 function makeTableTerms(config: ContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number, warehouse?:WarehouseInputs) {
@@ -110,7 +111,7 @@ function makeTableTerms(config: ContractConfig, slot: number, assets: Selection,
     logisticsVersion: config.logisticsVersion, logisticsHash: config.logisticsHash, economyVersion: config.economyVersion, economyHash: config.economyHash };
 }
 /** Table terms, plus the İ2 network block on network-built contracts. */
-export type ContractTerms = ReturnType<typeof makeTableTerms> & { routing?: Routing; routeChoice?: RouteChoice };
+export type ContractTerms = ReturnType<typeof makeTableTerms> & { routing?: Routing; routeChoice?: RouteChoice; cityAccess?: CityAccess; routeVariety?: RouteVariety };
 /** Snapshot validation does not consult mutable current config: accepted terms never reprice. */
 export function validateContract(data: DocumentData | undefined, id: string, companyId: string) {
   if (!data) invalid();
@@ -122,7 +123,7 @@ export function validateContract(data: DocumentData | undefined, id: string, com
       !(data.createdAt instanceof Timestamp) || !(data.expiresAt instanceof Timestamp) || data.createdAt.toMillis() >= data.expiresAt.toMillis() ||
       (accepted && (!(data.acceptedAt instanceof Timestamp) || data.acceptedAt.toMillis() < data.createdAt.toMillis() || data.acceptedAt.toMillis() >= data.expiresAt.toMillis()))) invalid();
   const t = data.terms;
-  exact(t, "templateId,route,cargo,quantity,reward,currency,scale,minLevel,requirements,candidateAssets,configVersion,configHash,logisticsVersion,logisticsHash,economyVersion,economyHash"+(data.schemaVersion>=2?",settlement":"")+(data.schemaVersion>=3?",bankPolicy":"")+(data.schemaVersion>=4?",market":"")+(data.schemaVersion===5?",liveOps":"")+(t&&Object.hasOwn(t,"warehouse")?",coldChain,warehouse":"")+(t&&Object.hasOwn(t,"routing")?",routing":"")+(choice?",routeChoice":"")+(t&&Object.hasOwn(t,"cityAccess")?",cityAccess":""));
+  exact(t, "templateId,route,cargo,quantity,reward,currency,scale,minLevel,requirements,candidateAssets,configVersion,configHash,logisticsVersion,logisticsHash,economyVersion,economyHash"+(data.schemaVersion>=2?",settlement":"")+(data.schemaVersion>=3?",bankPolicy":"")+(data.schemaVersion>=4?",market":"")+(data.schemaVersion===5?",liveOps":"")+(t&&Object.hasOwn(t,"warehouse")?",coldChain,warehouse":"")+(t&&Object.hasOwn(t,"routing")?",routing":"")+(choice?",routeChoice":"")+(t&&Object.hasOwn(t,"cityAccess")?",cityAccess":"")+(t&&Object.hasOwn(t,"routeVariety")?",routeVariety":""));
   if(data.schemaVersion>=3)validateBankPolicy(t.bankPolicy);
   if(data.schemaVersion>=4){validateMarketQuote(t.market,data.schemaVersion===5?t.market?.adjustedGrossReward:t.reward,t.route?.destinationCityId,t.cargo?.id);
     if(data.createdAt.toMillis()<t.market.snapshot.startsAt||data.createdAt.toMillis()>=t.market.snapshot.endsAt)invalid();}
@@ -136,6 +137,7 @@ export function validateContract(data: DocumentData | undefined, id: string, com
   if (Object.hasOwn(t,"routing")) { if (data.schemaVersion !== 2 || !Object.hasOwn(t,"warehouse")) invalid(); validateRouting(t.routing, t.route, choice); }
   // Ş6 (CITY_UNLOCK_CONTRACT §8): only road terms carry the open cities pinned at offer time.
   if (Object.hasOwn(t,"cityAccess")) { if (!Object.hasOwn(t,"routing")) invalid(); validateCityAccess(t.cityAccess, t.route); }
+  if (Object.hasOwn(t,"routeVariety")) { if (!Object.hasOwn(t,"cityAccess")) invalid(); validateRouteVariety(t.routeVariety); }
   if (choice) {
     if (!Object.hasOwn(t,"routing")) invalid();
     const options = validateRouteChoice(t.routeChoice, t).options;

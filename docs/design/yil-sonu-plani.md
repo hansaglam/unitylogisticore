@@ -228,6 +228,11 @@ Genel görsel işine not: Almanca 1080'de kilitli şehir panelinde "Tüm işler"
 
 ### 25 Aralık kararları
 
+**İş listesi tır sayısıyla büyür ve kendini tekrar etmez.** (Sahip: "mantıklıysa evet", "sürekli herkese aynı işleri göstermeyelim". Sayılar gece çalışmasında simülasyonla seçildi, sabah raporunda sahibin onayına sunulur.)
+- 1 tırda 5, 2 tırda 7, 3 tırda 9, 4 ve üstünde 11 iş; hepsi alınabilir. Yeni tır alınca ek işler açık listeye hemen gelir.
+- Bir listede aynı yol iki kez çıkmaz; son üç listede çıkan yollar daha seyrek gelir. Şirketlerin listeleri birbirinden farklıdır.
+- Liste bitince ekranda yeni işlerin ne zaman geleceği yazar. Ayrıntı: CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki"; hesap: [v2-ekonomi-tablosu.md](v2-ekonomi-tablosu.md) son bölüm.
+
 Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değişti.** Eski metinlerin değişen yerleri kendi bölümlerinde "25 Aralık'ta değişti" diye işaretlendi. Ayrıntı, fiyatlar ve denge hesabı: [satis-paketi-plani.md](satis-paketi-plani.md); teknik kurallar: [STORE_PURCHASE_CONTRACT](../api-contracts/STORE_PURCHASE_CONTRACT.md).
 
 **Altın v2.0'da ve yalnız şehir açar.** Satın alınır; ayrıca Kurucu'ya 50, giriş ödülünün 7. gününde 5 Altın verilir. Hızlandırma, süsleme ve tır özelleştirme sonraya kalır.

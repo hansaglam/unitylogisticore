@@ -50,7 +50,7 @@ test('İ2 network contracts on the emulator: offers, accept, timed delivery, cla
     const contracts = await Promise.all(offers.contractIds.map(async id => (await root.collection('contracts').doc(id).get()).data()));
     contracts.forEach((c, slot) => {
       const t = c.terms;
-      assert.equal(t.configVersion, 'lc_dev_contract_v10'); assert.equal(c.slot, slot);
+      assert.equal(t.configVersion, 'lc_dev_contract_v11'); assert.equal(c.slot, slot);
       assert.match(t.route.originCityId, /^tr-\d{2}-[a-z]+$/); assert.match(t.route.destinationCityId, /^tr-\d{2}-[a-z]+$/);
       assert.equal(t.route.verification, 'tr_road_network'); assert.equal(t.routing.networkVersion, TR_ROAD_NETWORK_VERSION);
       if (slot < 3) assert.equal(t.route.originCityId, 'tr-06-ankara');

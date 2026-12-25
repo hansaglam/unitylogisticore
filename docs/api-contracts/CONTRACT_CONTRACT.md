@@ -65,6 +65,10 @@ Sentetik accept result:
 
 Auth zorunlu, LOCAL-only `us-central1`, maxInstances 1. Request `{protocolVersion:1,limit?:1..20,after?:safeDocumentId}`. Default 20. Status filter bu sürümde kabul edilmez: composite index eklenmedi; Unity bounded sayfaları filtreleyebilir, tüm database scan yapılmaz. Order document ID ascending; limit+1 lookahead; nextCursor son dönen ID veya null. Her sayfa ayrı snapshot, eşzamanlı değişiklikte refresh gerekir. Cursor başka company path'i açamaz.
 
+**Açık kayıtlar ilk sayfada (25 Aralık 2026).** Belge kimlikleri özet (hash) olduğu için kimlik sırasındaki ilk sayfa, geçmişi 20 kaydı aşan bir şirkette rastgele bir örnektir; oyun yalnız ilk sayfayı okuduğundan güncel işler listeden düşüyordu. Bu yüzden `limit` ve `after` **ikisi de yokken** (oyunun okuması) sayfa önce açık kayıtları taşır: `in_progress` ve `accepted` sözleşmeler, sonra o an açık havuzun (uzamış önceki havuz dahil) `offered` teklifleri; kalan yer kimlik sırasındaki yürüyüşle dolar, toplam yine en çok 20'dir ve öğeler sayfa içinde kimlik sırasındadır. `nextCursor` yürüyüşü sürdürür (sayfa açık kayıtlarla dolduysa `"0"`), bu yüzden sonraki sayfa açık bir kaydı tekrar verebilir ama hiçbir kaydı atlamaz. `limit` ya da `after` taşıyan istek eskisi gibidir. `getMyDeliveries` aynı kuralı `active` teslimatlar için uygular. İstek ve DTO değişmez. Ek okuma: iki eşitlik sorgusu ve en çok iki havuz.
+
+**`nextOffersAt` (25 Aralık 2026, ek alan).** Aynı okumanın `result`'ı `nextOffersAt` taşır: açık havuzun bitişi (ISO UTC), yani yeni işlerin geleceği an; açık havuz yoksa (merkez seçilmemiş) `null`. İstemci listede iş kalmayınca bu ana sunucu saatine göre geri sayar ("Yeni işler 7 dk sonra") ve an geçince **bir kez** yeniden okur; tekrar tekrar sormaz.
+
 Envelope `{protocolVersion:1,serverTime,result:{items,nextCursor}}`. Item:
 ```json
 {"contractId":"<sha256>","status":"offered","expired":false,"originCityId":"synthetic_city","destinationCityId":"synthetic_destination","routeId":"synthetic_route","cargoId":"synthetic_cargo","quantity":"2","unit":"synthetic_units","reward":"6","currency":"TST","scale":2,"requirements":{"truck":"synthetic_vehicle","driver":"synthetic_license","trailer":null},"candidateAssets":[{"assetId":"starter_driver","kind":"driver"},{"assetId":"starter_truck","kind":"truck"}],"minLevel":1,"configVersion":"synthetic_fixture","logisticsVersion":"synthetic_fixture","economyVersion":"synthetic_fixture","expiresAt":"2026-10-20T12:10:00.000Z","acceptedAt":null}
@@ -194,7 +198,7 @@ Durum: IMPLEMENTED, yalnız emülatör (`docs/design/sehir-karakteri-plani.md`).
 
 ### Katalog
 
-`NEW_OFFER_CONTRACT_VERSION` = `lc_dev_contract_v10`: geliştirici komutu ve sunucunun kendi üretimi yeni havuzları bununla kurar. Katalog `lc_dev_contract_v9` ile aynıdır (rota, kazanç, XP, gider, süre, havuz, `route_choice_v3`, `road_events_v3`, depo bonusu, slotların kuru/soğuk ayrımı); şablon kimlikleri `_v10` sonekini alır. Farklar:
+`NEW_OFFER_CONTRACT_VERSION` = `lc_dev_contract_v10` (25 Aralık'tan beri `lc_dev_contract_v11`): geliştirici komutu ve sunucunun kendi üretimi yeni havuzları bununla kurar. Katalog `lc_dev_contract_v9` ile aynıdır (rota, kazanç, XP, gider, süre, havuz, `route_choice_v3`, `road_events_v3`, depo bonusu, slotların kuru/soğuk ayrımı); şablon kimlikleri `_v10` sonekini alır. Farklar:
 
 - Yeni yük **`lc_cargo_dry_food_v1`** (kuru gıda): `kg`, `road_freight`, 1.500–5.000 kg. Kuru slotların (0, 2, 3) `cargoOptions` listesinin **sonuna** eklenir. Ödeme tabanı (ilk seçenek `lc_cargo_general_v1` ve `quantity` 1000) değişmez, bu yüzden kuru gıdanın ücreti diğer kuru yüklerle aynı kuraldadır. Yük sınıfı da aynıdır (`road_freight`, Şirket Puanı "genel").
 - **`cargoDraw`** yeni biçimi:
@@ -317,6 +321,49 @@ Doğrulama (bozuk katalog `FAILED_PRECONDITION`; `cargo_draw_v1` kuralları ayne
 
 Neden bu yükler: `docs/design/sehir-karakteri-plani.md`.
 
+## Tır sayısıyla büyüyen havuz eki — `lc_dev_contract_v11` (25 Aralık 2026, sahibin kararı)
+
+Durum: IMPLEMENTED, yalnız emülatör. İki sorun: (1) havuz tır sayısından bağımsız 5 işti, ikinci tır yarı boş, dördüncü tır %70 boş duruyordu; (2) aynı rotalar listelerde sık tekrarlanıyordu.
+
+### Katalog
+
+`NEW_OFFER_CONTRACT_VERSION` = `lc_dev_contract_v11`. Slot 0–4 `lc_dev_contract_v10` ile aynıdır (ödeme, XP, gider, süre, km aralığı, yük, şehir karakteri); şablon kimlikleri `_v11` sonekini alır. Eklenen alan:
+
+```json
+"offerPool":{"policy":"offer_pool_v1","baseOffers":5,"offersPerExtraTruck":2,"recentPools":3,"freshWeight":6}
+```
+
+`offerPool` taşıyan katalogda en çok 12 şablon olur; `templates.length = maxOffers = maxAcceptedPerEpoch` (v11'de 11). `offerPool` yoksa eski sınır (5) geçerlidir.
+
+- **Havuzun büyüklüğü** = `min(maxOffers, baseOffers + offersPerExtraTruck × (tır sayısı − 1))`: 1 tır 5, 2 tır 7, 3 tır 9, 4 ve üstü 11. Tır sayısı şirketin `assets` altındaki tırlarıdır, üretim transaction'ında okunur. Havuz ilk N şablondan kurulur; marker'ın `maxAcceptedPerEpoch` değeri N'dir, yani listedeki her iş alınabilir.
+- **Ek slotlar:** 5 yakın (merkez, kuru), 6 bölgesel (her yer, soğuk), 7 bölgesel (merkez, kuru), 8 uzun (her yer, kuru), 9 bölgesel (merkez, soğuk), 10 bölgesel (her yer, kuru). Her büyüklükte işlerin en az yarısı merkezden çıkar (3/5, 4/7, 5/9, 6/11), yaklaşık dörtte biri–beşte ikisi soğuktur (2/5, 3/7, 3/9, 4/11). Bir ek slot kendi kademesinin ödeme, XP ve km kuralını kullanır; iş başına kazanç değişmez.
+
+### Rota çeşitliliği (`route_variety_v1`, yalnız merkezi olan şirkette)
+
+1. Yeni şehir garantisinin rotaları (CITY_UNLOCK_CONTRACT §8a) önce ayrılır, değişmez.
+2. **Bir listede aynı rota iki kez çıkmaz.** Slotun km aralığında listede olmayan aday kalmadıysa aralığa en yakın, listede olmayan üç açık rotadan biri aynı ağırlıklarla çekilir; o da yoksa (çok az açık şehir) tekrar serbesttir. İş sayısı hiçbir zaman düşmez.
+3. **Son 3 listenin rotaları seyrekleşir:** adayın şehir ağırlığı `freshWeight^k` ile çarpılır; `k` rotanın en son görüldüğü listenin yaşıdır (en yeni liste 0, hiçbirinde yoksa 3).
+
+Seçim özeti `sha256({domain:"road_route_pick_v3",companyId,epoch,slot})`; şirket kimliğine bağlı olduğundan aynı merkezdeki iki oyuncunun listeleri farklıdır.
+
+Girdi teklifte sabitlenir ve kabul aynı girdiyle yeniden hesaplar: `terms.routeVariety = {"policy":"route_variety_v1","listed":["rt-06-34-shortest",…],"recent":[{"routeIds":[…]},…]}` (`recent` en yeni liste önce; her liste sıralı ve tekrarsız). İstemciye gitmez. Son listeler `state/offerHistory` belgesindedir (`{schemaVersion:1,companyId,pools:[{epoch,routeIds}],updatedAt}`, en çok 3 havuz, yalnız sunucu). Maliyet: havuz başına bir okuma, bir yazma ve tırların sorgusu. Belge yoksa (ilk havuz, v10'dan geçiş) ağırlık etkisizdir; bozuk belge havuzu reddeder.
+
+### Yeni tır, açık havuz
+
+`buyTruckWithDriver` ve `buyVehicle` başarılı olunca sunucu, o an açık havuza (uzamış önceki havuz dahil) yeni tırın işlerini hemen ekler (`extendContractOffers`, anahtar `auto_extend_e{epoch}_t{tır}`; callable değildir). Eklenen teklifler havuzun kuruluş ve bitiş zamanını taşır, listedeki rotaları tekrarlamaz ve `maxAcceptedPerEpoch` birlikte artar. Ekleme satın almanın sonucunu hiçbir zaman değiştirmez; hata `offer_refresh_failed` (`step: "extend"`) olarak loglanır ve sonraki havuz zaten doğru büyüklükte kurulur. v10 ve eski havuzlara ekleme yapılmaz. İstemci satın almadan sonra `getMyContracts`'ı bir kez yeniden okur.
+
+### Ölçüm (25 Aralık, 30 günlük benzetim ve 24 havuz)
+
+| | v10 | v11 |
+|---|---|---|
+| Tırların yolda olduğu süre, 4 tır (son hafta; hafif / ortalama / yoğun oyuncu) | %40 / %32 / %49 | %81 / %62 / %79 |
+| Aktif LGC/saat, son hafta | 73.800 / 58.700 / 89.600 | 153.900 / 117.600 / 153.500 |
+| 2. tır günü | 6 / 3 / 2 | 6 / 3 / 2 |
+| 4. tır günü | 17 / 8 / 5 | 15 / 7 / 4 |
+| Önceki listeden tekrar (1 tır, dört merkez) | %28–46 | %13–23 |
+
+Tır sayısı arttıkça tekrar doğal olarak artar (4 tırda, 11 açık şehirle %45–53): merkezden çıkan 6 işin ancak 10 varışı vardır. Yeni şehir açmak çeşidi büyütür.
+
 ## Sunucunun kendi teklif üretimi (22 Aralık sahip kararı)
 
 Bu ek, yukarıdaki "public generator/refresh endpoint yoktur", "internal scheduler/activation yoktur" ve getMyContracts'taki "generation/repair/write yoktur" cümlelerini daraltır: istemci hâlâ teklif üretemez ve yeni bir komut yoktur, ama **sunucu** iki yerde kendisi üretir. İkisi de aynı iç fonksiyonu (`ensureContractOffers`, `offerRefresh.ts`) ve mevcut `generateContractOffers` havuz kurallarını kullanır (epoch, sabit marker yolu, atomik create, deterministik slot).
@@ -330,7 +377,7 @@ Bu ek, yukarıdaki "public generator/refresh endpoint yoktur", "internal schedul
 3. **Merkez seçilmiş** (`state/cities`, CITY_UNLOCK_CONTRACT §6a). Teklifler yalnız açık şehirler arasında olur: çıkış ve varış açık şehirlerdendir (8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ parayla açılanlar), kademe yedeği en yakın açık şehirdir ve açık küme terms'e pinlenir (§8). Merkezi olmayan oyuncuya otomatik teklif üretilmez (§8 merkezsiz teklifleri 81 ile sınırsız bırakır; bunu otomatik yapmamak için). İstemci ilk açılışta merkez seçtirir (Ş9).
 4. Şirketin **güncel epoch'unda havuzu yok**. Havuz 20 dakikalık epoch'a bağlıdır ve TTL epoch süresine eşittir (`DEV_CONTRACT_V4_POOL`), yani önceki epoch'ların teklifleri epoch sonunda biter. "Açık teklif eşiği" bu yüzden **1**'dir: güncel epoch'ta havuz yoksa açık teklif 0'dır ve üretilir. Havuz varken (içindeki teklifler kabul edilmiş olsa da) aynı epoch'ta ikinci havuz kurulamaz; yeni teklif en geç bir sonraki epoch'ta (≤ 20 dk) gelir. Daha yüksek bir eşik bu tasarımda daha erken üretim yapamaz. İstisna: önceki epoch'un havuzu geç kurulduğu için uzamışsa (aşağıda "Geç kurulan havuz uzar") bu epoch'ta havuz kurulmaz.
 
-Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (24 Aralık kararıyla `lc_dev_contract_v10`, "Şehir karakteri eki"; öncesinde `lc_dev_contract_v9`; `generateCompanyContractOffers` ile aynı katalog). Yurt içi karayolu kuralı korunur: ağ yalnız Türkiye'nin 81 ilidir.
+Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (25 Aralık kararıyla `lc_dev_contract_v11`, "Tır sayısıyla büyüyen havuz eki"; öncesinde `lc_dev_contract_v10`; `generateCompanyContractOffers` ile aynı katalog). Yurt içi karayolu kuralı korunur: ağ yalnız Türkiye'nin 81 ilidir.
 
 **Filo kataloğu geçişi:** `lc_dev_contract_v2`+ katalogları filonun `lc_dev_fleet_v2`'ye geçirilmiş olmasını ister (`assertLogisticsRepinComplete`). İstemcinin ilk kurulum zinciri bu geçişi yapamaz (`repinCompanyLogisticsCatalog` callable değildir). Bu yüzden `ensureContractOffers`, başlangıç filosu hazır ve geçiş işareti (`provisioning/logisticsCatalogRepin`) yokken önce mevcut iç geçiş komutunu sabit anahtarla çalıştırır, sonra havuzu kurar. Geçiş kendi BACKEND-03 receipt'iyle idempotenttir ve yalnız aynı iki başlangıç varlığının katalog sürümünü değiştirir (`seed:emulator-player` bugün aynı komutu çalıştırır).
 

@@ -8,7 +8,7 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_V10, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1, DEV_GENERAL_CARGO_V2 } from "./devContractIds";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_V10, LOCAL_DEV_CONTRACT_V11, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1, DEV_GENERAL_CARGO_V2 } from "./devContractIds";
 import { CITY_CARGO_V1, TYPICAL_CARGO_SHARE_BPS } from "./cityCargo";
 import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, ROAD_EVENT_POLICY_V3, roadEventPolicyHash } from "./roadEventsModel";
 import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3 } from "./routePlanModel";
@@ -142,6 +142,21 @@ export const DEV_ROAD_JOBS_V9 = DEV_ROAD_JOBS_V8.map(j => ({ ...j, id: j.id.repl
 /** City character (24 Dec): pool slots of lc_dev_contract_v10, the v9 slots under new ids; the dry slots can also draw dry food. */
 export const DEV_ROAD_JOBS_V10 = DEV_ROAD_JOBS_V9.map(j => ({ ...j, id: j.id.replace(/_v9$/, "_v10"),
   cargoOptions: (j.coldChain ? DEV_COLD_CARGO_V1 : DEV_GENERAL_CARGO_V2).map(o => ({ ...o })) }));
+
+/** Growing pools (25 Dec): lc_dev_contract_v11, the v10 slots under new ids, then the slots a 2nd, 3rd and 4th truck open (two each).
+ * Every size keeps at least half of the jobs leaving the HQ and about 4 cold jobs in 10. */
+const v11 = (from: number, id: string, change: { originCityId?: string; coldChain?: boolean; tier?: keyof typeof ROAD_TIERS_V5 } = {}) => {
+  const coldChain = change.coldChain ?? DEV_ROAD_JOBS_V10[from]!.coldChain;
+  return { ...DEV_ROAD_JOBS_V10[from]!, ...change, id: `lc_tr_job_${id}_v11`, from, coldChain,
+    cargoOptions: (coldChain ? DEV_COLD_CARGO_V1 : DEV_GENERAL_CARGO_V2).map(o => ({ ...o })) };
+};
+export const DEV_ROAD_JOBS_V11 = [
+  ...DEV_ROAD_JOBS_V10.map((j, slot) => v11(slot, j.id.slice("lc_tr_job_".length, -"_v10".length))),
+  v11(0, "near_ankara_2"), v11(3, "regional_any_cold", { coldChain: true }),
+  v11(0, "regional_ankara", { tier: "regional" }), v11(2, "long_any", { originCityId: "any" }),
+  v11(1, "regional_ankara_cold_2"), v11(3, "regional_any_2"),
+];
+export const DEV_OFFER_POOL_V11 = { policy: "offer_pool_v1", baseOffers: 5, offersPerExtraTruck: 2, recentPools: 3, freshWeight: 6 } as const;
 
 export type SeedDocument = { path: string; data: Record<string, unknown> };
 
@@ -290,6 +305,15 @@ export function devWorldDocuments(): SeedDocument[] {
   assertRoadConfigOnNetwork(configV10, road, costsV3, economy.maxXp);
   const rulesV10Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V10, contractConfigHash: digest(configV10) };
   validateRoutingDeliveryRules(rulesV10Doc, { configVersion: configV10.version, configHash: digest(configV10), logisticsHash: configV10.logisticsHash, economyHash: configV10.economyHash });
+  // Growing pools (25 Dec): v10 with offer_pool_v1 and six more slots; the slots of a tier keep that tier's range, pay and XP.
+  const contractV11Doc = { ...contractV10Doc, version: LOCAL_DEV_CONTRACT_V11, maxOffers: DEV_ROAD_JOBS_V11.length, maxAcceptedPerEpoch: DEV_ROAD_JOBS_V11.length,
+    offerPool: { ...DEV_OFFER_POOL_V11 },
+    templates: DEV_ROAD_JOBS_V11.map(j => ({ ...contractV10Doc.templates[j.from]!, ...ROAD_TIERS_V5[j.tier], id: j.id, originCityId: j.originCityId,
+      coldChain: j.coldChain, cargoId: j.cargoOptions[0]!.cargoId, cargoOptions: j.cargoOptions })) };
+  const configV11 = validateRoadContractConfig(contractV11Doc, LOCAL_DEV_CONTRACT_V11, logistics, economy);
+  assertRoadConfigOnNetwork(configV11, road, costsV3, economy.maxXp);
+  const rulesV11Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V11, contractConfigHash: digest(configV11) };
+  validateRoutingDeliveryRules(rulesV11Doc, { configVersion: configV11.version, configHash: digest(configV11), logisticsHash: configV11.logisticsHash, economyHash: configV11.economyHash });
   // İ6b: 2nd–4th truck and driver prices (COMMERCE_CONTRACT "İ6b eki").
   const commerceDoc = devCommerceCatalogDocument(economy, logistics);
   validateCommerceCatalog(commerceDoc, LOCAL_DEV_COMMERCE_VERSION, logistics, economy);
@@ -347,6 +371,8 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2CommerceCatalog/${LOCAL_DEV_COMMERCE_V2}`, data: commerceV2Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V10}`, data: contractV10Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V10}`, data: rulesV10Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V11}`, data: contractV11Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V11}`, data: rulesV11Doc },
     // 25 Dec: 5 Altın on login day 7 (DAILY_QUESTS_CONTRACT §3.3); active over v3 once seeded.
     { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V4}`, data: dailyV4Doc },
   ];

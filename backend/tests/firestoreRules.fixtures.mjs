@@ -63,16 +63,20 @@ export function documentPath(name, uid) {
 export const QUERIES = Object.freeze([
   { file: 'commerce.ts', collection: 'acquisitionOffers', shape: 'orderBy(__name__) startAfter limit', calls: ['orderBy', 'startAfter'], index: 'built-in __name__ (no index entry)' },
   { file: 'contracts.ts', collection: 'contracts', shape: 'orderBy(__name__) startAfter limit', calls: ['orderBy', 'startAfter'], index: 'built-in __name__ (no index entry)' },
+  { file: 'contracts.ts', collection: 'contracts', shape: 'where(status ==) limit', calls: ['where'], index: 'automatic single-field index on status' },
   { file: 'deliveries.ts', collection: 'deliveries', shape: 'orderBy(__name__) startAfter limit', calls: ['orderBy', 'startAfter'], index: 'built-in __name__ (no index entry)' },
   { file: 'deliveries.ts', collection: 'deliveries', shape: 'where(status ==) limit', calls: ['where'], index: 'automatic single-field index on status' },
+  { file: 'deliveries.ts', collection: 'deliveries', shape: 'where(status ==) limit (getMyDeliveries)', calls: ['where'], index: 'automatic single-field index on status' },
   { file: 'logisticsReads.ts', collection: 'assets | warehouses', shape: 'orderBy(__name__) startAfter limit', calls: ['orderBy', 'startAfter'], index: 'built-in __name__ (no index entry)' },
   { file: 'fleet.ts', collection: 'assets', shape: 'where(kind ==) limit', calls: ['where'], index: 'automatic single-field index on kind' },
+  { file: 'offerRefresh.ts', collection: 'assets', shape: 'where(kind ==) limit', calls: ['where'], index: 'automatic single-field index on kind' },
   { file: 'store.ts', collection: 'storePurchases', shape: 'orderBy(__name__) startAfter limit', calls: ['orderBy', 'startAfter'], index: 'built-in __name__ (no index entry)' },
   { file: 'account.ts', collection: 'v2Companies, users, v2MigrationRecords, v2Players trees', shape: 'recursiveDelete', calls: ['recursiveDelete'], index: 'built-in __name__ (no index entry)' },
 ]);
 
 // The fields equality filters run on: a fieldOverride must never remove their single-field index.
 export const QUERIED_FIELDS = Object.freeze([
+  { collectionGroup: 'contracts', fieldPath: 'status' },
   { collectionGroup: 'deliveries', fieldPath: 'status' },
   { collectionGroup: 'assets', fieldPath: 'kind' },
 ]);

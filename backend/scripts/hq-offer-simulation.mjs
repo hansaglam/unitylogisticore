@@ -75,7 +75,10 @@ export async function simulateHeadquarters({ epochs = 24, cityIds } = {}) {
         const km = d.terms.route.distance, [lo, hi] = band[d.slot];
         // The guarantee job of a pending city: the first slot (slot order) going there (an HQ slot, or a variety slot under v3).
         const forced = bonus.includes(d.terms.route.destinationCityId) && docs.filter(x => x.terms.route.destinationCityId === d.terms.route.destinationCityId).sort((a, b) => a.slot - b.slot)[0] === d;
-        if (!forced && (km < lo || km > hi)) { fallbacks++; if (hqSlots.includes(d.slot)) hqFallbacks++; }
+        // lc_dev_contract_v11: no route twice in a list, so a slot may leave its band when every route of the band is in the list already.
+        const spare = () => R.openRouteCandidates(network, hq, lo, hi, open, () => true).some(c => !docs.some(x =>
+          x.terms.route.originCityId === c.originCityId && x.terms.route.destinationCityId === c.destinationCityId));
+        if (!forced && (km < lo || km > hi)) { fallbacks++; if (hqSlots.includes(d.slot) && spare()) hqFallbacks++; }
         if (forced && d.terms.route.originCityId !== hq) moved.add(`${d.terms.route.originCityId} → ${d.terms.route.destinationCityId} (${km} km)`);
         if (d.terms.route.originCityId === hq) maxHqKm = Math.max(maxHqKm, km);
         const earn = d.terms.settlement.netReward + d.terms.warehouse.bonus;
@@ -90,7 +93,7 @@ export async function simulateHeadquarters({ epochs = 24, cityIds } = {}) {
 }
 
 const lgc = minor => (minor / SCALE).toLocaleString('en-US', { maximumFractionDigits: 0 });
-/** Weak: a missing pool, an offer outside the open set, a missed guarantee, or an HQ slot that fell back out of its km band. */
+/** Weak: a missing pool, an offer outside the open set, a missed guarantee, or an HQ slot out of its km band while the band had a route to spare. */
 export const weakReasons = r => [r.minOffers < 5 && 'missing offers', r.outside > 0 && 'offer outside open cities',
   r.guaranteeMissed > 0 && 'new-city guarantee missed', r.hqFallbacks > 0 && 'HQ slot out of its km band'].filter(Boolean);
 

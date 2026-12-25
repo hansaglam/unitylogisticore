@@ -98,7 +98,7 @@ test('fleet jobs: every owned free truck and driver can take a job', { timeout: 
       const epochs = async () => (await me.root.collection('contractPools').get()).size, before = await epochs();
       clock.now += EPOCH;
       const open = await me.open();
-      assert.equal(open.length, 5); assert.equal(await epochs(), before + 1);
+      assert.equal(open.length, 7, 'two trucks: offer_pool_v1'); assert.equal(await epochs(), before + 1);
       for (const job of open) assert.deepEqual(job.eligibleAssets, []);
       await assert.rejects(me.accept(open[0]), code('NO_AVAILABLE_TRUCK'));
     });

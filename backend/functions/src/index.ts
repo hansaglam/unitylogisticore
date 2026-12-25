@@ -14,6 +14,7 @@ import { Firestore } from "firebase-admin/firestore";
 import { CallableOptions, HttpsError, onCall } from "firebase-functions/v2/https";
 import { assertLocalEnvironment, LOCAL_PROJECT } from "./localEnvironment";
 import { createLocalFirestore, initializeIdentity } from "./identity";
+import { extendOffersForNewTruck } from "./offerRefresh";
 import { acceptContractCommand, readMyContracts } from "./contracts";
 import { generateCompanyContractOffersCommand } from "./devContract";
 import { provisionCompanyStarterFleetCommand } from "./fleet";
@@ -142,8 +143,14 @@ export const getMyDeliveries = read("getMyDeliveries", (db, auth, data) => readM
 export const rerouteDelivery = command((db, auth, data) => rerouteDeliveryCommand(db, auth, data));
 export const getMyRoadEvents = read("getMyRoadEvents", (db, auth, data) => readMyRoadEvents(db, auth, data));
 
-export const buyVehicle = command((db, auth, data) => acquisitionCommand(db, auth, data, "buyVehicle"));
-export const buyTruckWithDriver = command((db, auth, data) => acquisitionCommand(db, auth, data, "buyTruckWithDriver"));
+/** CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki": the open job list grows with the new truck; the purchase result never changes. */
+const truckPurchase = async (db: Firestore, auth: { uid: string } | undefined, data: unknown, kind: "buyVehicle" | "buyTruckWithDriver") => {
+  const result = await acquisitionCommand(db, auth, data, kind);
+  await extendOffersForNewTruck(db, auth!.uid);
+  return result;
+};
+export const buyVehicle = command((db, auth, data) => truckPurchase(db, auth, data, "buyVehicle"));
+export const buyTruckWithDriver = command((db, auth, data) => truckPurchase(db, auth, data, "buyTruckWithDriver"));
 export const refreshMyAcquisitionOffers = command((db, auth, data) => refreshMyAcquisitionOffersCommand(db, auth, data));
 export const hireDriver = command((db, auth, data) => acquisitionCommand(db, auth, data, "hireDriver"));
 export const acquireTrailer = command((db, auth, data) => acquisitionCommand(db, auth, data, "acquireTrailer"));

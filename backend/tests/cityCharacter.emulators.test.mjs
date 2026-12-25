@@ -1,5 +1,5 @@
 // City character (CONTRACT_CONTRACT "Şehir karakteri eki", 24 Dec) against the real Firestore emulator: a v9 contract accepted before
-// the switch keeps its cargo and terms and is delivered and paid as pinned, while the server issues lc_dev_contract_v10 pools: 2 of 5
+// the switch keeps its cargo and terms and is delivered and paid as pinned, while the server issues lc_dev_contract_v11 pools: 2 of 5
 // cold, every cargo the deterministic cargo_draw_v2 draw of its origin city. A v10 job is delivered and paid its own settlement, and
 // getMyCityState names both typical cargos of all 81 cities, before a headquarters is chosen too.
 import test from 'node:test';
@@ -73,14 +73,14 @@ test('city character on the emulator: v9 contract paid as pinned beside v10 pool
     await acceptContractCommand(db, auth, req('v9_accept', { contractId: oldItem.contractId }), tick);
     const oldTerms = canonicalJson((await stored(oldItem.contractId)).terms, 65536);
 
-    // Next epochs: the server issues v10. Every cargo is the pinned catalog's draw for the city the job leaves; the cold slots stay 1 and 4.
-    const v10Catalog = (await db.doc('v2ContractCatalog/lc_dev_contract_v10').get()).data();
+    // Next epochs: the server issues v11 (slots 0-4 are v10's). Every cargo is the pinned catalog's draw for the city the job leaves; the cold slots stay 1 and 4.
+    const v10Catalog = (await db.doc('v2ContractCatalog/lc_dev_contract_v11').get()).data();
     let pick = null;
     for (let i = 0; i < 4; i++) {
       clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
       const pool = (await generateCompanyContractOffersCommand(db, auth, req(`v10_offers_${i}`), tick)).result;
       const docs = (await Promise.all(pool.contractIds.map(stored))).sort((a, b) => a.slot - b.slot);
-      assert.deepEqual(docs.map(d => d.terms.configVersion), Array(5).fill('lc_dev_contract_v10'));
+      assert.deepEqual(docs.map(d => d.terms.configVersion), Array(5).fill('lc_dev_contract_v11'));
       assert.deepEqual(docs.map(d => d.terms.coldChain), [false, true, false, false, true]);
       for (const { terms, slot, epoch } of docs) {
         assert.deepEqual({ cargoId: terms.cargo.id, quantity: terms.quantity }, drawCargo(v10Catalog, slot, cid, epoch, terms.route.originCityId));
@@ -91,7 +91,7 @@ test('city character on the emulator: v9 contract paid as pinned beside v10 pool
     assert.equal(canonicalJson((await stored(oldItem.contractId)).terms, 65536), oldTerms, 'the accepted v9 contract is untouched');
     let item, after;
     do { const page = (await readMyContracts(db, auth, { protocolVersion: 1, ...(after ? { after } : {}) }, tick)).result; item = page.items.find(x => x.contractId === pick); after = page.nextCursor; } while (!item && after);
-    assert.equal(item.configVersion, 'lc_dev_contract_v10');
+    assert.equal(item.configVersion, 'lc_dev_contract_v11');
     await acceptContractCommand(db, auth, req('v10_accept', { contractId: item.contractId }), tick);
     await deliverAndClaim('v9', oldItem, oldItem.routeOptions[0]);
     await deliverAndClaim('v10', item, item.routeOptions[0]);

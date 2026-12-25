@@ -11,7 +11,11 @@ function clone(value, now) {
     throw Error('unsupported FieldValue in fake');
   }
   if (value instanceof Timestamp || value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map(v => clone(v, now));
+  if (Array.isArray(value)) {
+    // The real Firestore refuses the whole write.
+    if (value.some(Array.isArray)) throw Error('Nested arrays are not allowed');
+    return value.map(v => clone(v, now));
+  }
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v, now)]));
 }
 
@@ -41,6 +45,7 @@ class Query {
   }
   limit(n) { return new Query(this.db, this.path, n, this.after, this.filters); }
   startAfter(id) { return new Query(this.db, this.path, this.max, id, this.filters); }
+  async get() { return this.run(); }
   run() {
     const prefix = `${this.path}/`;
     const ids = [...this.db.docs.keys()].filter(k => k.startsWith(prefix) && !k.slice(prefix.length).includes('/'))

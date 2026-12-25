@@ -40,7 +40,7 @@ test('v9 and v8 catalogs and delivery rules are byte-identical (issued offers ke
 });
 
 test('catalog: v10 = v9 with cargo_draw_v2, dry food in the dry slots and _v10 template ids; new pools use it', () => {
-  assert.equal(LOCAL_DEV_CONTRACT_V10, 'lc_dev_contract_v10'); assert.equal(NEW_OFFER_CONTRACT_VERSION, 'lc_dev_contract_v10');
+  assert.equal(LOCAL_DEV_CONTRACT_V10, 'lc_dev_contract_v10'); assert.equal(NEW_OFFER_CONTRACT_VERSION, 'lc_dev_contract_v11');
   assert.equal(v10Doc.roadNetwork.msPerDriveMinute, NEW_OFFER_MS_PER_DRIVE_MINUTE);
   const rest = d => ({ ...d, version: undefined, cargo: undefined, cargoDraw: undefined, templates: undefined });
   assert.deepEqual(rest(v10Doc), rest(v9Doc));

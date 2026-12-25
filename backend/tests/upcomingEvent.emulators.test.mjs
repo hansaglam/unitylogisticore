@@ -64,12 +64,12 @@ test('İ10 upcomingEvent on the emulator: event ahead, reroute preview = result,
     // event is active on an edge of that route the truck has not entered and that an alternative route avoids. Searched purely
     // from the pinned terms (the server shows the same values); the offer is accepted while its pool is open.
     let picked = null, start = null;
-    for (let i = 0; i < 6 && !picked; i++) {
+    for (let i = 0; i < 24 && !picked; i++) { // random pools: six were sometimes not enough
       clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
       const pool = (await generateCompanyContractOffersCommand(db, auth, req(`offers_${i}`), tick)).result;
       for (const id of pool.contractIds) {
         const t = await terms(id), [o, ...others] = t.routeChoice.options;
-        assert.equal(t.configVersion, 'lc_dev_contract_v10');
+        assert.equal(t.configVersion, 'lc_dev_contract_v11');
         if (!others.length) continue;
         for (let s0 = clock.now; s0 < clock.now + 20 * 24 * 3600000; s0 += 10 * 60000) {
           const p = preview(t.routeChoice, o.routeId, s0, s0 + 1000);

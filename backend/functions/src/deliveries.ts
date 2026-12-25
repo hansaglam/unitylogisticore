@@ -17,6 +17,7 @@ import { deliveryScoreDelta, outstandingDebt, prepareCompanyScore } from "./comp
 import { readFounder } from "./founder";
 import { purchasedLgcMinor } from "./storeState";
 import { deliveryPoints } from "./companyScoreModel";
+import { isGamePage, openFirstPage } from "./openFirstPage";
 import { prepareDailyQuestProgress } from "./dailyQuests";
 import { routeDto } from "./roadContractModel";
 import { arrivalTime, claimPayload, deliveryIdFor, MAX_TIMESTAMP, reroutePayload, startPayload, startSelection, validateDelivery, validateDeliveryRules } from "./deliveryModel";
@@ -160,14 +161,17 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
   });
 }
 export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
-  assertLocalEnvironment(process.env,true);const uid=requireUid(auth),page=pageRequest(data);
+  assertLocalEnvironment(process.env,true);const uid=requireUid(auth),page=pageRequest(data),gamePage=isGamePage(data);
   try{
     const result=await db.runTransaction(async tx=>{
       const state=await readFoundation(tx,db,uid);if(!state.companyData)invalid();
       let query=state.companyRef.collection("deliveries").orderBy(FieldPath.documentId()).limit(page.limit+1);if(page.after)query=query.startAfter(page.after);
       const docs=await tx.get(query);if(!state.economy && !docs.empty)invalid();
+      // CONTRACT_CONTRACT "Açık kayıtlar ilk sayfada": every truck on the road is on the page the game reads.
+      const shown=gamePage?openFirstPage((await tx.get(state.companyRef.collection("deliveries").where("status","==","active").limit(page.limit))).docs,docs,page.limit):
+        {docs:docs.docs.slice(0,page.limit),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};
       const rows=[];
-      for(const doc of docs.docs.slice(0,page.limit)){
+      for(const doc of shown.docs){
         const loaded=await deliveryState(tx,db,state,doc.id);const {delivery,contract}=loaded;
         // Read-only preparation verifies active reservations but never applies release.
         if(delivery.status==="active")await prepareAssignment(tx,db,state,delivery.assets,delivery.deliveryId,"release");
@@ -183,7 +187,7 @@ export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,
         quantity:String(t.quantity),unit:t.cargo.unit,assets:d.assets,startedAt:d.startedAt.toDate().toISOString(),expectedArrivalAt:new Date(shown).toISOString(),
         arrivalReady:d.status==="active"&&now>=full,completedAt:d.completedAt?.toDate().toISOString()??null,
         reward:String(t.reward),currency:t.currency,scale:t.scale,companyScoreDelta:scoreDelta,
-        ...(road?{plan:planDto(road,c.terms,costs,d.status==="active",now)}:{}),...(road&&d.status==="active"?upcomingField(road,now):{})};}),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};
+        ...(road?{plan:planDto(road,c.terms,costs,d.status==="active",now)}:{}),...(road&&d.status==="active"?upcomingField(road,now):{})};}),nextCursor:shown.nextCursor};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
   }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyDeliveries");}

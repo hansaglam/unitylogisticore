@@ -1,4 +1,5 @@
 import { DocumentData } from "firebase-admin/firestore";
+import { MAX_POOL_SLOTS } from "./offerPoolModel";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 import {
@@ -291,10 +292,43 @@ export function pickRoute(network: RoadNetwork, origin: string, minKm: number, m
   const candidates = open ? openRouteCandidates(network, origin, minKm, maxKm, open, accept) : routeCandidates(network, origin, minKm, maxKm).filter(accept);
   if (candidates.length < 1) invalid();
   const total = candidates.reduce((sum, c) => sum + c.weight, 0);
-  let ticket = Number(BigInt(`0x${digest({ domain: filter?.domain ?? "road_route_pick_v1", companyId, epoch: safe(epoch), slot: safe(slot, 4) }).slice(0, 13)}`) % BigInt(total));
+  let ticket = Number(BigInt(`0x${digest({ domain: filter?.domain ?? "road_route_pick_v1", companyId, epoch: safe(epoch), slot: safe(slot, MAX_POOL_SLOTS - 1) }).slice(0, 13)}`) % BigInt(total));
   for (const c of candidates) {
     if (ticket < c.weight) return shortestRoute(network, c.originCityId, c.destinationCityId);
     ticket -= c.weight;
+  }
+  invalid();
+}
+
+/** CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki": pickRoute over the open cities without a route already in this list
+ * (`listed`). `recent` holds the last lists, newest first: a route of the newest list has weight 1, one list further back
+ * freshWeight times more, and a route in none of them the most. When the slot's band has no
+ * unlisted route left, one of the three unlisted open pairs closest to the band is drawn; only when there is none can a route repeat. */
+export function pickFreshRoute(network: RoadNetwork, origin: string, minKm: number, maxKm: number, companyId: string, epoch: number, slot: number,
+  filter: { domain: string; accept(originCityId: string, destinationCityId: string): boolean } | undefined, open: ReadonlySet<string>,
+  variety: { listed: readonly string[]; recent: readonly { routeIds: readonly string[] }[] }, freshWeight: number): RoadRoute {
+  const accept = (c: { originCityId: string; destinationCityId: string }) => !filter || filter.accept(c.originCityId, c.destinationCityId);
+  const plate = new Map(network.cities.map(c => [c.id, c.plate]));
+  const idOf = (c: { originCityId: string; destinationCityId: string }) => `rt-${plate.get(c.originCityId)}-${plate.get(c.destinationCityId)}-shortest`;
+  const listed = new Set(variety.listed), recent = variety.recent.map(list => new Set(list.routeIds));
+  const freshness = (id: string) => { const age = recent.findIndex(list => list.has(id)); return safe(freshWeight, 10) ** (age < 0 ? recent.length : age); };
+  const band = openRouteCandidates(network, origin, minKm, maxKm, open, accept);
+  let candidates = band.filter(c => !listed.has(idOf(c)));
+  if (candidates.length < 1) {
+    const gap = (km: number) => Math.max(minKm - km, km - maxKm, 0);
+    const wide = openRouteCandidates(network, origin, 1, Number.MAX_SAFE_INTEGER, open, accept).filter(c => !listed.has(idOf(c)))
+      .map(c => ({ c, id: idOf(c), gap: gap(treeFrom(network, c.originCityId).get(c.destinationCityId)!.km) }))
+      .sort((a, b) => a.gap - b.gap || (a.id < b.id ? -1 : 1));
+    // The three nearest to the band, so a headquarters with few near cities does not show the same one in every list.
+    candidates = wide.length > 0 ? wide.slice(0, 3).map(w => w.c) : band;
+  }
+  if (candidates.length < 1) invalid();
+  const weighted = candidates.map(c => ({ c, weight: c.weight * freshness(idOf(c)) }));
+  const total = weighted.reduce((sum, w) => sum + w.weight, 0);
+  let ticket = Number(BigInt(`0x${digest({ domain: "road_route_pick_v3", companyId, epoch: safe(epoch), slot: safe(slot, MAX_POOL_SLOTS - 1) }).slice(0, 13)}`) % BigInt(total));
+  for (const w of weighted) {
+    if (ticket < w.weight) return shortestRoute(network, w.c.originCityId, w.c.destinationCityId);
+    ticket -= w.weight;
   }
   invalid();
 }

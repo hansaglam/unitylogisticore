@@ -27,7 +27,9 @@ const EPOCH = DEV_CONTRACT_V4_POOL.epochDurationMs;
 const START = new Set(startCityIds(network));
 const req = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, payload });
 const catalog = devWorldDocuments().find(d => d.path === `v2ContractCatalog/${NEW_OFFER_CONTRACT_VERSION}`).data;
-const HQ_SLOTS = catalog.templates.flatMap((t, slot) => t.originCityId === 'any' ? [] : [slot]);
+// Every slot that leaves the HQ; a one-truck company's list has the first five slots (offer_pool_v1).
+const ALL_HQ_SLOTS = catalog.templates.flatMap((t, slot) => t.originCityId === 'any' ? [] : [slot]);
+const HQ_SLOTS = ALL_HQ_SLOTS.filter(slot => slot < catalog.offerPool.baseOffers);
 let n = 0;
 
 /** A fresh company through the client's first-setup chain; selectHeadquarters builds the first pool. */
@@ -103,10 +105,10 @@ test('cityAccess v2/v3 pin: HQ open, 0–2 distinct open non-start non-HQ bonus 
   assert.deepEqual(validateCityAccess(v3, route), v3);
   // v2 and v3 move a fixed origin to the HQ; v1 and the "any" slots keep the catalog.
   const config = { templates: catalog.templates }; // headquartersSlot reads the templates only
-  assert.deepEqual(HQ_SLOTS, [0, 1, 2]);
+  assert.deepEqual(HQ_SLOTS, [0, 1, 2]); assert.deepEqual(ALL_HQ_SLOTS, [0, 1, 2, 5, 7, 9]);
   for (let slot = 0; slot < catalog.templates.length; slot++) {
     assert.equal(headquartersSlot(config, slot, v1), undefined);
-    for (const access of [ok, v3]) assert.deepEqual(headquartersSlot(config, slot, access), HQ_SLOTS.includes(slot) ? { origin: 'tr-01-adana' } : undefined);
+    for (const access of [ok, v3]) assert.deepEqual(headquartersSlot(config, slot, access), ALL_HQ_SLOTS.includes(slot) ? { origin: 'tr-01-adana' } : undefined);
   }
 });
 

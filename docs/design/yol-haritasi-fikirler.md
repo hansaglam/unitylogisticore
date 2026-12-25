@@ -103,6 +103,7 @@ Ayrıntı: [harita-genisleme.md](harita-genisleme.md).
 | Fiyatlara yeniden bakma | Öneri | Yayından 30 gün sonra | Gerçek satış verisiyle |
 | Oyuncuya göre farklı teklif | Öneri | v2.1 | Az oynayan ya da çok oynayan gibi gruplar. Önce ölçüm verisi birikmeli |
 | Gerçek markalarla reklam anlaşması | Fikir | Uzun vade | Ayrı sözleşme ve lisans ister |
+| Oyunun ilerisinde LGC harcanacak yeni şeyler | Öneri | v2.1 | Hesaba göre ortalama oyuncu 30. günde yaklaşık 3 milyon LGC biriktiriyor (iş listesi büyümeden önce 2 milyondu). Paranın anlamı kalsın diye pahalı ama isteğe bağlı hedefler gerek |
 
 **Değişmeyen kural:** Altınla ya da parayla alınan hiçbir şey doğrudan Şirket Puanı vermez.
 

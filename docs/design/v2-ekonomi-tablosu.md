@@ -799,3 +799,26 @@ Etki (yorum, simülasyon değil): Gün 1 kasası 4.845 LGC (8a) ile 1. halkanın
 | 3 | tr-60-tokat | ankara | 440 | 3 | 6 | 18.600 | 4.650 | 6 |
 | 4 | tr-04-agri | trabzon | 455 | 4 | 8 | 24.800 | 6.200 | 8 |
 | 4 | tr-76-igdir | trabzon | 528 | 3 | 8 | 24.800 | 6.200 | 8 |
+
+## Tır sayısıyla büyüyen iş listesi — `lc_dev_contract_v11` (25 Aralık 2026)
+
+Sorun: tır sayısı ne olursa olsun 20 dakikada 5 iş vardı; ikinci tırdan sonrası çoğunlukla boş duruyordu. Kural: 5 iş + her ek tır için 2 iş, en çok 11. Ücret, süre ve gider kuralları v10 ile aynıdır; ek slotlar mevcut kademelerin ücretini kullanır.
+
+| Tır | Tırların dolu olduğu süre, 5 iş | Yeni iş sayısı | Yeni dolu süre |
+| --- | --- | --- | --- |
+| 1 | %95 | 5 | %95 |
+| 2 | %59 | 7 | %73 |
+| 3 | %39 | 9 | %67 |
+| 4 | %30 | 11 | %63 |
+
+30 günlük simülasyon (az / ortalama / çok oynayan):
+
+| Ölçü | v10 | v11 |
+| --- | --- | --- |
+| 2. tır, gün | 6 / 3 / 2 | 6 / 3 / 2 |
+| 4. tır, gün | 17 / 8 / 5 | 15 / 7 / 4 |
+| Son hafta tırların yolda olma payı | %40 / %32 / %49 | %81 / %62 / %79 |
+| Oynanan saat başına LGC | 73.800 / 58.700 / 89.600 | 153.900 / 117.600 / 153.500 |
+| 30. gün kasası | 537 bin / 1,96 M / 4,57 M | 926 bin / 3,04 M / 6,77 M |
+
+Okuma: ilk günler değişmiyor, kazanç tır sayısı arttıkça artıyor; yani tır almak artık gerçekten işe yarıyor. Açık nokta: oyunun ilerisinde para birikiyor (v10'da da birikiyordu); yeni harcama yerleri fikir defterinde. Çok oynayan oyuncu teslimat puanı sınırına (150.000) 11. günde ulaşıyor.

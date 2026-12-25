@@ -64,7 +64,7 @@ Arrival yalnız derived readiness; backend timer/scheduler yoktur. Countdown sı
 
 ## getMyDeliveries
 
-Auth LOCAL-only; request `{protocolVersion:1,limit?:1..20,after?:safeDocumentId}` (default20). UID/company/path/status-filter yok. Document-ID ascending order, limit+1 lookahead, nextCursor son dönen ID veya null; farklı sayfalar ayrı snapshot, concurrent değişimde refresh gerekebilir. Read hiçbir finalize/claim/reward/release/repair yapmaz. Active records için prepareAssignment release kontrolü okunur ama apply çağrılmaz. Tamamlanan asset'ler daha sonra başka delivery'ye atanabilir; history read onları available olmaya zorlamaz.
+Auth LOCAL-only; request `{protocolVersion:1,limit?:1..20,after?:safeDocumentId}` (default20). UID/company/path/status-filter yok. Document-ID ascending order, limit+1 lookahead, nextCursor son dönen ID veya null; farklı sayfalar ayrı snapshot, concurrent değişimde refresh gerekebilir. `limit` ve `after` yokken ilk sayfa bütün `active` teslimatları taşır (CONTRACT_CONTRACT "Açık kayıtlar ilk sayfada"). Read hiçbir finalize/claim/reward/release/repair yapmaz. Active records için prepareAssignment release kontrolü okunur ama apply çağrılmaz. Tamamlanan asset'ler daha sonra başka delivery'ye atanabilir; history read onları available olmaya zorlamaz.
 
 DTO item:
 ```json

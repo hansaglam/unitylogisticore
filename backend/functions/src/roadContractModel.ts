@@ -5,11 +5,12 @@ import { digest, LogisticsCatalog } from "./logisticsModel";
 import type { CityCargo } from "./cityCargo";
 import type { CostCatalog } from "./operatingCosts";
 import { makeCostQuote } from "./operatingCosts";
-import { canonicalCityId, legacyCityId, pathByKind, pickForcedRoute, pickRoute, ROAD_ROUTE_KIND, ROAD_ROUTE_VERIFICATION, RoadNetwork, routeCandidates } from "./roadNetworkModel";
+import { canonicalCityId, legacyCityId, pathByKind, pickForcedRoute, pickFreshRoute, pickRoute, ROAD_ROUTE_KIND, ROAD_ROUTE_VERIFICATION, RoadNetwork, routeCandidates } from "./roadNetworkModel";
 import { RoadEventPolicy, requireRoadEventPolicy } from "./roadEventsModel";
 import { ChoiceParams, makeRouteChoice, MAX_REROUTES_LIMIT, MAX_ROUTE_NODES, offerablePaths, ROUTE_CHOICE_PICK_DOMAIN, ROUTE_CHOICE_POLICIES,
   RouteChoice, RouteChoicePolicy } from "./routePlanModel";
 import { premiumPolicy } from "./speedPremium";
+import { MAX_POOL_SLOTS, OfferPool, RecentList, RouteVariety, ROUTE_VARIETY_POLICY, sortedIds, validateOfferPool } from "./offerPoolModel";
 import { WAREHOUSE_BONUS_POLICY, WarehouseInputs, warehouseQuote } from "./warehouseBonus";
 
 /**
@@ -39,13 +40,15 @@ function rewardFor(quantity: number, perUnitPerKmMilli: number, km: number, maxi
 
 export function validateRoadContractConfig(data: DocumentData | undefined, version: string, logistics: LogisticsCatalog, economy: EconomyConfig) {
   exact(data, "schemaVersion,version,approval,logisticsVersion,logisticsHash,economyVersion,economyHash,epochDurationMs,offerTtlMs,maxOffers,maxAcceptedPerEpoch,roadNetwork,cargo,templates,costCatalogVersion,costCatalogHash,warehouseBonusPolicy" +
-    (data && Object.hasOwn(data, "cargoDraw") ? ",cargoDraw" : ""));
+    (data && Object.hasOwn(data, "cargoDraw") ? ",cargoDraw" : "") + (data && Object.hasOwn(data, "offerPool") ? ",offerPool" : ""));
+  // "Tır sayısıyla büyüyen havuz eki": a catalog with offerPool holds one template per slot of its largest pool.
+  const grows = Object.hasOwn(data, "offerPool"), maxTemplates = grows ? MAX_POOL_SLOTS : 5;
   const draw = Object.hasOwn(data, "cargoDraw");
   if (data.schemaVersion !== 2 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
       logistics.schemaVersion !== 2 || data.logisticsVersion !== logistics.version || data.logisticsHash !== digest(logistics) ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.warehouseBonusPolicy !== WAREHOUSE_BONUS_POLICY) invalid();
   if (safe(data.epochDurationMs, 604800000) < 1 || safe(data.offerTtlMs, data.epochDurationMs) < 1 ||
-      safe(data.maxOffers, 5) < 1 || safe(data.maxAcceptedPerEpoch, data.maxOffers) < 1) invalid();
+      safe(data.maxOffers, maxTemplates) < 1 || safe(data.maxAcceptedPerEpoch, data.maxOffers) < 1) invalid();
   const r = data.roadNetwork;
   // İ3 (ROUTE_CHOICE_CONTRACT §1): a route-choice catalog adds routePolicy, eventPolicy, eventPolicyHash and maxReroutes.
   const choice = r && Object.hasOwn(r, "routePolicy");
@@ -65,7 +68,9 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
       minDurationMs: number; maxDurationMs: number; routePolicy?: RouteChoicePolicy; eventPolicy?: RoadEventPolicy; eventPolicyHash?: string; maxReroutes?: number };
   // FB12: a cargo-draw catalog lists up to 16 cargo types (templates stay 1..5).
   if (!Array.isArray(data.cargo) || data.cargo.length < 1 || data.cargo.length > (draw ? MAX_DRAW_CARGO : 5) ||
-      !Array.isArray(data.templates) || data.templates.length < 1 || data.templates.length > 5) invalid();
+      !Array.isArray(data.templates) || data.templates.length < 1 || data.templates.length > maxTemplates) invalid();
+  const offerPool = grows ? validateOfferPool(data.offerPool, data.maxOffers) : undefined;
+  if (offerPool && (data.templates.length !== data.maxOffers || data.maxAcceptedPerEpoch !== data.maxOffers)) invalid();
   const cargo = (data.cargo as DocumentData[]).map(c => {
     exact(c, "id,unit,capability"); return { id: versionId(c.id), unit: versionId(c.unit), capability: versionId(c.capability) };
   });
@@ -100,11 +105,11 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
     version, approval: "synthetic_emulator_only" as const, logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     economyVersion: economy.version, economyHash: configHash(economy), epochDurationMs: data.epochDurationMs as number,
     offerTtlMs: data.offerTtlMs as number, maxOffers: data.maxOffers as number, maxAcceptedPerEpoch: data.maxAcceptedPerEpoch as number,
-    roadNetwork, cargo, templates, ...(cargoDraw ? { cargoDraw } : {}) } as {
+    roadNetwork, cargo, templates, ...(cargoDraw ? { cargoDraw } : {}), ...(offerPool ? { offerPool } : {}) } as {
       schemaVersion: 2; costCatalogVersion: string; costCatalogHash: string; warehouseBonusPolicy: typeof WAREHOUSE_BONUS_POLICY; version: string;
       approval: "synthetic_emulator_only"; logisticsVersion: string; logisticsHash: string; economyVersion: string; economyHash: string;
       epochDurationMs: number; offerTtlMs: number; maxOffers: number; maxAcceptedPerEpoch: number; roadNetwork: typeof roadNetwork;
-      cargo: typeof cargo; templates: typeof templates; cargoDraw?: CargoDraw };
+      cargo: typeof cargo; templates: typeof templates; cargoDraw?: CargoDraw; offerPool?: OfferPool };
 }
 type CargoDraw = { policy: typeof CARGO_DRAW_POLICY; stepQuantity: number; coldCargoIds: string[] } |
   { policy: typeof CARGO_DRAW_POLICY_V2; stepQuantity: number; coldCargoIds: string[]; typicalShareBps: number; cityCargo: CityCargo[] };
@@ -158,7 +163,7 @@ export function drawCargo(config: RoadContractConfig, slot: number, companyId: s
   if (!d) return { cargoId: t.cargoId, quantity: t.quantity };
   if (!t.cargoOptions) invalid();
   const v2 = d.policy === CARGO_DRAW_POLICY_V2;
-  const h = digest({ domain: v2 ? CARGO_DRAW_DOMAIN_V2 : CARGO_DRAW_DOMAIN, companyId, epoch: safe(epoch), slot: safe(slot, 4) });
+  const h = digest({ domain: v2 ? CARGO_DRAW_DOMAIN_V2 : CARGO_DRAW_DOMAIN, companyId, epoch: safe(epoch), slot: safe(slot, MAX_POOL_SLOTS - 1) });
   const pick = (from: number, n: number) => Number(BigInt(`0x${h.slice(from, from + 13)}`) % BigInt(n));
   let options = t.cargoOptions, index = 0;
   if (v2) {
@@ -268,19 +273,40 @@ export function guaranteeAssignment(config: Pick<RoadContractConfig, "templates"
   return new Map([...out].sort((a, b) => a[0] - b[0]));
 }
 
+/** §8a: the new-city guarantee's route in this slot, if the slot carries one. */
+function forcedRoute(config: RoadContractConfig, slot: number, economy: EconomyConfig, costs: CostCatalog, road: RoadContext, access?: CityAccess) {
+  const filterOf = (s: number) => choiceFilter(config, s, road.network, costs, economy.maxXp);
+  const city = guaranteeAssignment(config, access, (s, id) => { const f = filterOf(s); return !f || f.accept(access!.headquartersCityId!, id); }).get(slot);
+  return city ? pickForcedRoute(road.network, access!.headquartersCityId!, city, new Set(access!.openCityIds), filterOf(slot)) : undefined;
+}
+/** Slots `from`..`to - 1` of a growing pool in order: no route twice in the list (`listed` = the slots already published), the
+ * guaranteed new-city routes reserved first, the routes of the last lists less often. */
+export function makeRoadPool(config: RoadContractConfig, from: number, to: number, listed: string[], recent: RecentList[], assets: Selection,
+  economy: EconomyConfig, costs: CostCatalog | undefined, warehouse: WarehouseInputs | undefined, road: RoadContext | undefined, access?: CityAccess) {
+  if (!config.offerPool || !road || !costs || to > config.templates.length) invalid();
+  const used = new Set(listed), out = [];
+  for (let slot = from; slot < to; slot++) { const f = forcedRoute(config, slot, economy, costs, road, access); if (f) used.add(f.routeId); }
+  for (let slot = from; slot < to; slot++) {
+    const terms = makeRoadTerms(config, slot, assets, economy, costs, warehouse, road, access,
+      access ? { policy: ROUTE_VARIETY_POLICY, listed: sortedIds(used), recent } : undefined);
+    used.add(terms.route.id); out.push(terms);
+  }
+  return out;
+}
+
 export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: Selection, economy: EconomyConfig,
-  costs: CostCatalog | undefined, warehouse: WarehouseInputs | undefined, road: RoadContext | undefined, access?: CityAccess) {
+  costs: CostCatalog | undefined, warehouse: WarehouseInputs | undefined, road: RoadContext | undefined, access?: CityAccess,
+  variety?: RouteVariety) {
   const template = config.templates[slot];
   if (!template || !road || !costs || !warehouse || road.networkHash !== config.roadNetwork.hash ||
       costs.version !== config.costCatalogVersion || digest(costs) !== config.costCatalogHash) invalid();
   const filter = choiceFilter(config, slot, road.network, costs, economy.maxXp), open = access ? new Set(access.openCityIds) : undefined;
   const hq = headquartersSlot(config, slot, access);
-  const bonusCityId = guaranteeAssignment(config, access, (s, city) => {
-    const f = s === slot ? filter : choiceFilter(config, s, road.network, costs, economy.maxXp);
-    return !f || f.accept(access!.headquartersCityId!, city);
-  }).get(slot);
-  const forced = bonusCityId ? pickForcedRoute(road.network, access!.headquartersCityId!, bonusCityId, open!, filter) : undefined;
-  const route = forced ?? pickRoute(road.network, hq?.origin ?? template.originCityId, template.minKm, template.maxKm, road.companyId, road.epoch, slot,
+  // Variety needs the open cities, so a pool made without an HQ (developer command only) keeps the plain pick.
+  if (!variety !== !(config.offerPool && access)) invalid();
+  const forced = forcedRoute(config, slot, economy, costs, road, access);
+  const route = forced ?? (variety ? pickFreshRoute(road.network, hq?.origin ?? template.originCityId, template.minKm, template.maxKm, road.companyId,
+    road.epoch, slot, filter, open!, variety, config.offerPool!.freshWeight) : undefined) ?? pickRoute(road.network, hq?.origin ?? template.originCityId, template.minKm, template.maxKm, road.companyId, road.epoch, slot,
     filter, open);
   const reward = rewardFor(template.quantity, template.rewardPerUnitPerKmMilli, route.distanceKm, economy.maxBalance);
   if (reward < 1) invalid();
@@ -315,6 +341,7 @@ export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: 
     ...(access ? { cityAccess: hqRules(access.rulesVersion)
       ? { rulesVersion: access.rulesVersion, openCityIds: [...access.openCityIds], headquartersCityId: access.headquartersCityId!, bonusCityIds: [...access.bonusCityIds!] }
       : { rulesVersion: CITY_ACCESS_RULES, openCityIds: [...access.openCityIds] } } : {}),
+    ...(variety ? { routeVariety: { policy: variety.policy, listed: [...variety.listed], recent: variety.recent.map(list => ({ routeIds: [...list.routeIds] })) } } : {}),
   };
 }
 export type RoadTerms = ReturnType<typeof makeRoadTerms>;

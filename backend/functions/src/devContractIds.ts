@@ -26,8 +26,12 @@ export const LOCAL_DEV_CONTRACT_V9 = "lc_dev_contract_v9";
  * it) and dry food in the dry slots, _v10 template ids (CONTRACT_CONTRACT "Şehir karakteri eki"). Pay, XP, costs, durations,
  * ranges, pools, routes, events and the cold slots unchanged; v1–v9 keep working. */
 export const LOCAL_DEV_CONTRACT_V10 = "lc_dev_contract_v10";
+/** Growing pools (25 Dec, owner decision "jobs grow with trucks"): lc_dev_contract_v10 with offer_pool_v1: 5 offers for one truck and 2
+ * more for each further truck (11 at most), no route twice in a list and the routes of the last 3 lists drawn less often
+ * (CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki"). Slots 0–4, pay, XP, costs and durations unchanged; v1–v10 keep working. */
+export const LOCAL_DEV_CONTRACT_V11 = "lc_dev_contract_v11";
 /** The catalog new offer pools come from (generateCompanyContractOffers). */
-export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V10;
+export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V11;
 /** Görev 8 (ROUTE_CHOICE_CONTRACT "Görev 8 eki"): the msPerDriveMinute of NEW_OFFER_CONTRACT_VERSION's roadNetwork. getMyRoadEvents
  * gives each event's extraMs with it ("for new jobs"); a unit test keeps it equal to the catalog's value. */
 export const NEW_OFFER_MS_PER_DRIVE_MINUTE = 800;
