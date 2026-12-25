@@ -122,7 +122,7 @@ Dosya: `gemini/altin-gemini-1.png`.
 3. Mağaza: şoför, tır + şoför (2 resim).
 4. Şirket: depo (boş ve dört tırla), dört simge tek karede (3 resim); günlük ödül ve görevler (16 küçük resim, 4 kare); başarım rozetleri (12 rozet, 3 kare).
 
-Kalan (Filo, altın ikonu, Mağaza 1, Şirket 1 ve 3 bitti): altın yığınları 1, Mağaza 1, Şirket 1, günlük 4, rozet 3 = 10 kare. Sahip 25 Aralık'ta ilk üç Filo resmi için "güzel gibi oldu, kalanlarını da bu şekilde oluşturabiliriz" dedi.
+Kalan (Filo, altın, Mağaza, Şirket ve Günlük 1 bitti): günlük 3, rozet 3 = 6 kare. Sahip 25 Aralık'ta ilk üç Filo resmi için "güzel gibi oldu, kalanlarını da bu şekilde oluşturabiliriz" dedi.
 
 Filo resimlerinin ortak kuralı: oyunda 1200×600, solda yazı durur (solun %45'i sakin), konu sağ yarıdadır; listede konunun yakın kesiti görünür. Kabinde şoför gösterilmez: her şoförün adı ayrı, tek yüz hepsine uymaz. Yer Tuz Gölü yolu (Ankara-Aksaray).
 
@@ -256,6 +256,12 @@ No text, no letters, no numbers, no logos, no currency symbols, no people. No co
 
 Dosya: `gemini/altin-yiginlar-1.png`.
 
+### Sonra gelen dört resim (25 Aralık akşamı): `gemini/altin-yiginlar-1.png`, `gemini/magaza-tir-sofor-1.jpg`, `gemini/sirket-depo-dort-tir-1.jpg`, `gemini/gunluk-1.png`
+
+Dördü de ilk denemede oturdu. Tırların önündeki ince "V" izi elle silindi, yığınların altını külçeyle aynı ölçüde açıldı. Orta yığında sekiz yerine altı külçe var, okunuşu bozmuyor. Dört tırlı depo, boş depoyla piksel piksel örtüşür; bir, iki ve üç tırlı hâller ondan kesilir. Kalan metinlerin örneği `gunluk-1.png` yapıldı ki dördü aynı anda üretilebilsin.
+
+Altın, Mağaza ve Şirket resimleri aynı akşam deneme kopyasında oyuna yerleştirildi; ana projeye sahibin onayıyla girer. Şirket resmi kırpılmaz: sağındaki boş duvar kesilince tabela, "Başarımlar" düğmesinin altında kalıyor.
+
 # Şirket sayfası resimleri
 
 Kural: küçük resimler dörderli tek karede üretilir (stil bir tutar, iş azalır); zemin düz lacivert olur, resimleri ben keserim. Yazı ve sayı istenmez: şirket adı, "30" ve "5" oyunun kendi yazısıyla sonradan konur.
@@ -321,7 +327,7 @@ Dosya: `gemini/gunluk-1.png`.
 ```text
 Same painting style, light, flat background and exactly the same turquoise banknote bundles as in the first attached image, but four new objects.
 Square 1:1 picture with four separate objects in a clean 2 by 2 grid, one in the middle of each quarter, all about the same size, each with free space around it: nothing touches another object or the edge of the picture. All four are seen from the same three-quarter angle, a little from above, lit from the left by warm orange evening light, with a thin cool blue rim light on their dark right side.
-Top left: an open navy blue metal case full of neat rows of bundles. Top right: a wooden pallet with a big square block of bundles, tied with thin blue straps. Bottom left: a small open navy blue shipping container full of bundles, with three of the gold bars from the second attached image lying in front of it. Bottom right: one red truck with its white trailer, exactly the truck from the third attached image, without a road.
+Top left: an open navy blue metal case full of neat rows of bundles. Top right: a wooden pallet with a big square block of bundles, tied with thin blue straps. Bottom left: a small open navy blue shipping container full of bundles, with three of the gold bars from the second attached image lying in front of it. Bottom right: one red truck with its white trailer, exactly the truck from the third attached image, its red front plain, without any badge, without a road.
 Stylized semi-realistic digital painting with soft visible brushwork, slightly chunky shapes and simple strong silhouettes that are easy to read at a very small size. Not a 3D render, not low-poly, not flat vector art.
 Background: one perfectly flat dark navy color (#0E1826) everywhere: no gradient, no floor, no shadow on the background, no glow, no frames, no grid lines.
 No text, no letters, no numbers, no logos, no currency symbols, no people.
@@ -329,10 +335,10 @@ No text, no letters, no numbers, no logos, no currency symbols, no people.
 
 Dosya: `gemini/gunluk-2.png`.
 
-### Günlük 3: görevler. Yeni sohbet, görseller `gemini/gunluk-2.png`, `gemini/filo-tir-park-1.jpg`
+### Günlük 3: görevler. Yeni sohbet, görseller `gemini/gunluk-1.png`, `gemini/filo-tir-park-1.jpg`
 
 ```text
-Same painting style, light and flat background as in the first attached image, but four new objects. The truck is always the red truck with the white trailer from the second attached image.
+Same painting style, light and flat background as in the first attached image, but four new objects. The truck is always the red truck with the white trailer from the second attached image, its red front plain, without any badge.
 Square 1:1 picture with four separate objects in a clean 2 by 2 grid, one in the middle of each quarter, all about the same size, each with free space around it: nothing touches another object or the edge of the picture. All four are seen from the same three-quarter angle, a little from above, lit from the left by warm orange evening light, with a thin cool blue rim light on their dark right side.
 Top left: a short straight piece of grey road like a small model, the truck driving on it, and a big turquoise map pin standing at the far end of the road. Top right: two of the trucks parked side by side. Bottom left: a yellow safety helmet with a small turquoise lamp on its front. Bottom right: a signpost with two empty arrow boards pointing in opposite directions, the upper one turquoise, the lower one yellow, with nothing written on them.
 Stylized semi-realistic digital painting with soft visible brushwork, slightly chunky shapes and simple strong silhouettes that are easy to read at a very small size. Not a 3D render, not low-poly, not flat vector art.
@@ -342,7 +348,7 @@ No text, no letters, no numbers, no logos, no currency symbols, no people.
 
 Dosya: `gemini/gunluk-3.png`.
 
-### Günlük 4: görevler. Yeni sohbet, tek görsel `gemini/gunluk-3.png`
+### Günlük 4: görevler. Yeni sohbet, tek görsel `gemini/gunluk-1.png`
 
 ```text
 Same painting style, light and flat background as in the attached image, but four new objects.
@@ -357,12 +363,12 @@ Dosya: `gemini/gunluk-4.png`.
 
 # Başarım rozetleri (12 rozet, 3 kare: bronz, gümüş, altın)
 
-### Rozet 1: bronz. Yeni sohbet, görseller `gemini/gunluk-3.png`, `gemini/filo-tir-park-1.jpg`
+### Rozet 1: bronz. Yeni sohbet, görseller `gemini/gunluk-1.png`, `gemini/filo-tir-park-1.jpg`
 
 ```text
 Same painting style, light and flat background as in the first attached image, but four new objects: achievement badges of a mobile game.
 Square 1:1 picture with four separate round badges in a clean 2 by 2 grid, one in the middle of each quarter, exactly the same size and shape, seen straight from the front, with free space around each: nothing touches another badge or the edge of the picture. Each badge is a round dark blue enamel plate in a thick bronze rim with soft waves along its outer edge. A small scene stands on the plate and may reach a little over the rim. Warm orange evening light from the left, a thin cool blue rim light on the right.
-The four scenes: top left, one closed cardboard box with a turquoise star on it. Top right, two of the red trucks with white trailers from the second attached image, side by side. Bottom left, a few small city buildings with warm lit windows and one big turquoise map pin above them. Bottom right, one big light blue ice crystal in the shape of a snowflake.
+The four scenes: top left, one closed cardboard box with a turquoise star on it. Top right, two of the red trucks with white trailers from the second attached image, side by side, their red fronts plain, without any badge. Bottom left, a few small city buildings with warm lit windows and one big turquoise map pin above them. Bottom right, one big light blue ice crystal in the shape of a snowflake.
 Stylized semi-realistic digital painting with soft visible brushwork, slightly chunky shapes and simple strong silhouettes that are easy to read at a very small size. Not a 3D render, not low-poly, not flat vector art.
 Background: one perfectly flat dark navy color (#0E1826) everywhere: no gradient, no floor, no shadow on the background, no glow, no frames, no grid lines.
 No text, no letters, no numbers, no logos, no currency symbols, no people.

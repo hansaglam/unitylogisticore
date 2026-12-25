@@ -442,7 +442,30 @@ Unity IAP 5.6.2, sahibin şartları kabul etmesinden sonra **yalnız ayrı bir p
 | **B. 5.3.1 (önerim)** | Unity'ye satın alma verisi göndermiyor | Ödeme kütüphanesi 8.3.0: Ağustos 2027'den önce yükseltmek gerekir. Sonradan düzeltilen üç hata var; bizde sunucu her alımı kendisi doğruladığı için etkileri sınırlı, 6. adımda tek tek denenir |
 | C. Kendi köprümüz | Üçüncü taraf yok | En çok iş ve bakım; iki mağazayı ayrı ayrı yazmak gerekir |
 
-B seçilirse aynı kopyada 5.3.1 ile kısa bir derleme daha alınır; yukarıdaki sonuçlar 5.6.2 içindir.
+Yukarıdaki sonuçlar 5.6.2 içindir. Sahip aynı gün 5.3.1'in de denenmesini istedi ("Evet, dene"); sonucu:
+
+#### 5.3.1 ile ikinci deneme (25 Aralık akşamı)
+
+Yine yalnız deneme kopyasında. Ana projenin paket listesi değişmedi.
+
+| Konu | Sonuç |
+|---|---|
+| Android derlemesi | Başarılı, 0 hata, 5 uyarı |
+| APK içeriği (Development) | 110,0 MB (5.6.2 ile 109,7). Arada oyunun resimleri değiştiği için birebir karşılaştırılmaz; kod tarafında pakete düşen pay yaklaşık 1 MB, 5.6.2'dekinden 0,9 MB az. Dosyanın kendisi 118,3 MB görünüyor: 8,1 MB'ı, yeni derlemenin eskisinin üstüne yazılmasından kalan boşluk |
+| İzinler | 16; paketsiz hâle göre yalnız `com.android.vending.BILLING` eklendi |
+| Ödeme kütüphanesi | `billing` 8.3.0 |
+| iOS Xcode projesi | Üretildi. Aynı üç hata satırı: kopyaya bilerek konmayan Firebase ve Google giriş dosyaları. StoreKit bağlı, Firebase ve Google satırları ile bildirim ve Apple ile giriş izinleri yerinde |
+| Lisans | Metni 5.6.2'ninkiyle aynı; yeni şart kabul edilmedi |
+| Yanında gelen paketler | Yalnız `services.core`. 5.6.2'nin getirdiği `services.deployment` ve `deployment.api` yok |
+
+**Gizlilik, iki yerden bakıldı:**
+
+- **Kaynak kod:** Unity'ye veri gönderebilecek iki yol var ve ikisi de ancak ek bir Unity paketi kurulunca derlenir: satın alma analizi (`com.unity.services.analytics`) ve işlem doğrulama (`com.unity.services.authentication` ile elle açılan bir ayar). İkisi de bizde yok ve kurulmayacak.
+- **Çıkan dosyalar:** APK'nın içinde 5.6.2'de görülen satın alma ve analiz adresleri yok, analizin yalnız boş hâli var. Xcode projesindeki gizlilik dosyası 0 tür veri beyan ediyor (5.6.2'de 6).
+
+Ağ trafiği telefonda ölçülmedi. Denenmeyenler ilk denemedekiyle aynı: telefonda açılmadı, satın alma yapılmadı, Xcode derlemesi Ethem'in Mac'ini bekliyor.
+
+**Durum:** teknik engel çıkmadı, önerim B (5.3.1). Ana projeye kurmak ayrı bir onay ister.
 
 **6. adım için not (25 Aralık, sahip):** iade kontrolü teslimat ödülü alınırken de çalışır, yani oyuncu ödülünü beklerken mağazaya sorulur. Taklit mağaza hemen cevap verir, gerçeği geç kalabilir ya da hiç vermeyebilir. Gerçek bağlantı yazılırken:
 
