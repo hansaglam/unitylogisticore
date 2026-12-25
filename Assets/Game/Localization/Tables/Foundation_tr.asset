@@ -382,6 +382,10 @@ MonoBehaviour:
     m_Localized: "Google ile oturum a\u00E7\u0131n"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236428
+    m_Localized: "Ma\u011Faza"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

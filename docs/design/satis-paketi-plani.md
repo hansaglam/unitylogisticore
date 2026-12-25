@@ -4,7 +4,7 @@
 
 ## Kısaca
 
-- Oyuncu **Filo → Mağaza**'da üç paket ve üç Altın ürünü görür. Almadan önce hangi şehrin açılacağı, kaç LGC ve Altın geleceği yazar.
+- Oyuncu alt menüdeki **Mağaza** sekmesinde üç paket ve üç Altın ürünü görür. Almadan önce hangi şehrin açılacağı, kaç LGC ve Altın geleceği yazar.
 - **Altın yalnız kilitli şehir açar** (her şehir 10 Altın, seviye şartı yok). Satın alınır; ayrıca Kurucu'ya 50, giriş ödülünün 7. gününde 5 Altın gelir. LGC ile açma aynen kalır.
 - Ödeme mağazada yapılır, **ürünü sunucu verir**. Paketler kalıcıdır ve geri yüklenir. LGC ve Altın yalnız bir kez verilir, geri yüklenmez.
 - **Denge:** satın almak erken günleri hızlandırır, seviye atlatmaz. 30. günde Şirket Puanı farkı ortalama oyuncuda binde 2'nin altında, az oynayanda yaklaşık %2.
@@ -43,7 +43,7 @@
 
 ### Nerede
 
-1. **Mağaza (Filo → Mağaza):** paketler ve Altın listenin üstünde. Karadeniz Hattı "Önerilen" etiketiyle öne çıkar. Bugünkü iki satır (tır + şoför, şoför) kalır.
+1. **Mağaza (alt menüde kendi sekmesi; 25 Aralık, sahip):** Paketler, Altın, Tır ve şoför; her biri kaydırmadan ekrana sığan ayrı sayfa. Filo'daki "Satın al" doğrudan Tır ve şoför sayfasını açar. Karadeniz Hattı "Önerilen" etiketiyle öne çıkar. Bugünkü iki satır (tır + şoför, şoför) kalır.
 2. **Kilitli şehir paneli:** iki fiyat yan yana. "15.500 LGC · 4. seviye" ve "10 Altın · seviye şartı yok". Şehir bir paketteyse altında tek satır: "Bu şehir Anadolu Hattı paketinde".
 3. **Üst bar:** LGC'nin yanında Altın sayısı.
 4. **Kurucu karşılaması:** 15.000 LGC ve rozetin yanında 50 Altın.
@@ -413,10 +413,36 @@ Her adımın sonunda durup size gösteririm. Canlı proje yalnız son adımda, s
 | 2 | Sunucu: katalog ve üç paket; Altın cüzdanı, Altınla şehir açma, Kurucu'nun 50 Altın'ı; iade ve kısmi iade. Mağaza taklidiyle emülatör testleri | Kod, canlıda kapalı (**bitti**, 25 Aralık; emülatörde denendi) |
 | 3 | Ekran tasarımı: mağaza, paket ayrıntısı, Altın, şehir panelinde iki fiyat, üst bar, kutlama, rozet, iade mesajı, misafir ve silme uyarıları. **Onayınız** | Gerçek oyun görüntüleri (**bitti**, 25 Aralık; onaylandı) |
 | 4 | İstemci, taklit mağazayla: bütün durumlar ve üç dil | Kod (**bitti**, 25 Aralık; editörde yerel sunucuyla denendi, telefonda denenmedi) |
-| 5 | Unity IAP'ı ayrı bir proje kopyasında kurmak, Android ve iOS build'i. **Önce** lisans ve disk alanı gösterilir | Build sonucu ve çakışma raporu |
+| 5 | Unity IAP'ı ayrı bir proje kopyasında kurmak, Android ve iOS build'i. **Önce** lisans ve disk alanı gösterilir | Build sonucu ve çakışma raporu (**kopyada bitti**, 25 Aralık; sürüm kararı ve Mac adımı bekliyor) |
 | 6 | Gerçek mağaza bağlantısı: Apple ve Google doğrulaması, iade sorguları; mağaza çağrılarına süre sınırı (aşağıdaki not) | Kod, canlıda kapalı |
 | 7 | Telefonda test hesabıyla deneme (bölüm 9) | Deneme listesi |
 | 8 | Canlı geçişte açma: anahtarlar, izinler, komutlar, gerçek bir satın alma ve iadesi | Birlikte |
+
+### 5. adımın sonucu (25 Aralık): deneme kopyasında kurulum
+
+Unity IAP 5.6.2, sahibin şartları kabul etmesinden sonra **yalnız ayrı bir proje kopyasında** kuruldu. Ana projede hiçbir şey değişmedi. Önce paketsiz, sonra paketli derleme alındı ve ikisi karşılaştırıldı.
+
+| Konu | Paketsiz | Paketli | Sonuç |
+|---|---|---|---|
+| Android derlemesi | Başarılı, 0 hata, 4 uyarı | Başarılı, 0 hata, 4 uyarı | Çakışma çıkmadı |
+| APK boyutu (Development) | 107,6 MB | 109,9 MB | **+2,3 MB** |
+| İzinler | 15 | 16 | Yalnız `com.android.vending.BILLING` eklendi |
+| Ödeme kütüphanesi | yok | `billing` 9.0.0 | Google'ın son tarihi 31 Ağustos 2028 [G5] |
+| İki bağımlılık çözücü | EDM4U | EDM4U ve Unity IAP'ın kendi bölümü | Aynı Gradle dosyasında yan yana; AndroidX ve Jetifier satırları iki kez yazılıyor, değerleri aynı |
+| iOS Xcode projesi | alınmadı | Üretildi, 3 hata satırı | Üçü de kopyaya bilerek konmayan Firebase ve Google giriş dosyalarının eksikliği; paketten gelen hata yok |
+| iOS içeriği | | StoreKit bağlandı, paketin Swift dosyaları eklendi | Firebase ve Google giriş satırları (Podfile), bildirim ve Apple ile giriş izinleri yerinde |
+
+**Denenmeyenler:** iki APK da telefona kurulmadı, satın alma ekranı açılmadı. Xcode projesi Windows'ta derlenemez; son adım Ethem'in Mac'inde (`pod install`, sonra derleme). Projede "In-App Purchase" yeteneği satırını göremedim; Xcode'da "Signing & Capabilities" bölümünde bakılacak, yoksa elle eklenecek.
+
+**Karar bekleyen konu: gizlilik.** Unity'nin kendi sayfasına göre 5.4 ve sonrası kişisel veri toplar ve satın alma olaylarını **oyuncunun izin durumuna bakmadan** gönderir. 5.6.2'nin kodunda da bunu okudum: proje Unity hesabına bağlı olmasa bile işlem numarası, ürün, fiyat, mağaza kanıtı ve cihaz bilgisi Unity'nin analiz adresine gidiyor. Paket ayrıca Firebase Analytics'in cihaz için verdiği numarayı okuyabiliyor. Ağ trafiğini ölçmedim. Aynı sayfaya göre 5.4'ten önceki sürümler kişisel veri toplamıyor; iki sürümün Apple gizlilik dosyası da bunu gösteriyor: 5.6.2 altı tür veri beyan ediyor (satın alma geçmişi, kullanıcı ve cihaz kimliği, kullanım ve tanılama verileri), 5.3.1 hiçbirini.
+
+| Seçenek | İyi yanı | Kötü yanı |
+|---|---|---|
+| A. 5.6.2 | En yeni sürüm, Google son tarihi 2028 | Oyuncunun satın alma verisi Unity'ye gider, kapatılamaz; gizlilik politikasına ve mağaza formlarına yazılır |
+| **B. 5.3.1 (önerim)** | Unity'ye satın alma verisi göndermiyor | Ödeme kütüphanesi 8.3.0: Ağustos 2027'den önce yükseltmek gerekir. Sonradan düzeltilen üç hata var; bizde sunucu her alımı kendisi doğruladığı için etkileri sınırlı, 6. adımda tek tek denenir |
+| C. Kendi köprümüz | Üçüncü taraf yok | En çok iş ve bakım; iki mağazayı ayrı ayrı yazmak gerekir |
+
+B seçilirse aynı kopyada 5.3.1 ile kısa bir derleme daha alınır; yukarıdaki sonuçlar 5.6.2 içindir.
 
 **6. adım için not (25 Aralık, sahip):** iade kontrolü teslimat ödülü alınırken de çalışır, yani oyuncu ödülünü beklerken mağazaya sorulur. Taklit mağaza hemen cevap verir, gerçeği geç kalabilir ya da hiç vermeyebilir. Gerçek bağlantı yazılırken:
 
@@ -445,7 +471,7 @@ Altın cüzdanı, defteri ve üst bardaki sayı · Altınla şehir açma ve pane
 | 9 | Geri yükleme | Paketlerin şehirleri ve rozeti gelir; LGC ve Altın gelmez. Misafire ve hesabını silene önceden yazılır |
 | 10 | Misafir | Satın alabilir; önce hesabını bağlaması önerilir |
 | 11 | Hesap silinince kalan kayıt | Kişisel bilgi içermeyen, işlem numarasının özeti; nedeni ve süresi bölüm 5'te |
-| 12 | Yer | Mağaza'nın üstü ve kilitli şehir paneli; kendiliğinden açılan pencere yok |
+| 12 | Yer | Alt menüdeki Mağaza sekmesi ve kilitli şehir paneli; kendiliğinden açılan pencere yok |
 | 13 | Unity IAP kurulumu | Evet, ama 5. adımda ve ayrı bir proje kopyasında |
 | 14 | Reklamla yarı fiyat | Reklam izleyip şehri yarı LGC'ye açma **v2.1** listesinde: günde en çok bir şehir, sunucu doğrulamalı |
 

@@ -196,6 +196,8 @@ namespace LogistiCore.Tests
                 // "Vibration" (day 14, 881069b) is the German word too, as on iOS and Android; every other line differs.
                 if (line.Key == ShellContent.SettingsVibration)
                     Assert.AreEqual("Vibration", line.German, line.Key);
+                else if (line.Key == ShellContent.TabShop)
+                    Assert.AreEqual("Shop", line.German, "German says Shop too, as the Shop's own title does");
                 else
                     Assert.AreNotEqual(line.English, line.German, line.Key);
             }

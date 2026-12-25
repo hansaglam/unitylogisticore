@@ -33,7 +33,7 @@ namespace LogistiCore.Tests
 
         static readonly AppTab[] Tabs =
         {
-            AppTab.WorldMap, AppTab.Facility, AppTab.Contracts, AppTab.Fleet, AppTab.Company
+            AppTab.WorldMap, AppTab.Facility, AppTab.Contracts, AppTab.Fleet, AppTab.Company, AppTab.Shop
         };
 
         GameObject _root;
@@ -148,15 +148,15 @@ namespace LogistiCore.Tests
             var w = 844f;
             var h = 390f;
             var safe = new Rect(0f, 0f, w, h);
-            var even = AppTabBarLayout.Evaluate(w, h, safe, new[] { 30f, 30f, 30f, 30f, 30f });
-            var one = AppTabBarLayout.Evaluate(w, h, safe, new[] { 30f, 30f, 120f, 30f, 30f });
+            var even = AppTabBarLayout.Evaluate(w, h, safe, new[] { 30f, 30f, 30f, 30f, 30f, 30f });
+            var one = AppTabBarLayout.Evaluate(w, h, safe, new[] { 30f, 30f, 120f, 30f, 30f, 30f });
             Assert.AreEqual(even.CellWidth(0), even.CellWidth(2), 0.01f, "equal labels share the bar equally");
             Assert.Greater(one.CellWidth(2), one.CellWidth(0) + 50f, "the long label's cell is the wider one");
             Assert.AreEqual(one.CellWidth(0), one.CellWidth(4), 0.01f);
             Assert.AreEqual(safe.center.x, one.Bar.center.x, 0.01f, "still centred");
 
             // Labels too long for the default bar widen it, up to 8 pt inside the safe area and no further.
-            var wide = AppTabBarLayout.Evaluate(w, h, safe, new[] { 150f, 150f, 150f, 150f, 150f });
+            var wide = AppTabBarLayout.Evaluate(w, h, safe, new[] { 150f, 150f, 150f, 150f, 150f, 150f });
             Assert.Greater(wide.Bar.width, even.Bar.width + 1f);
             Assert.LessOrEqual(wide.Bar.width, safe.width - UiMetrics.Edge * 2f + 0.01f);
         }
@@ -461,7 +461,7 @@ namespace LogistiCore.Tests
             var w = 844f;
             var h = 390f;
             var safe = new Rect(0f, 0f, w, h);
-            var tabs = AppTabBarLayout.Evaluate(w, h, safe, new[] { 90f, 30f, 120f, 30f, 30f });
+            var tabs = AppTabBarLayout.Evaluate(w, h, safe, new[] { 90f, 30f, 120f, 30f, 30f, 30f });
             var plain = AppTabBarLayout.Evaluate(w, h, safe);
             Assert.Greater(Mathf.Abs(tabs.Tab(3).xMin - plain.Tab(3).xMin), 4f, "the two bars place this tab differently");
 

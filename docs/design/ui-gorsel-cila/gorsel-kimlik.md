@@ -265,7 +265,7 @@ Not (17 Aralık): bu alt bölüm 16 Aralık taslağının kaydıdır. Şehir iş
 
 **Üst.** Tek bir bar yok; 8 pt içeride ayrı cam kutular: marka ("Logisti" beyaz, "Core" camgöbeği), bölge kutusu, seviye kutusu (rozet, ince camgöbeği çubuk, XP); sağda para kutusu (cüzdan ikonu, tutar, "LGC", demo etiketi), bildirim ve ayar. Altın kutusu v2.0'da gizli olduğu için yok. Kutuların arasından harita görünür.
 
-**Alt menü.** Ortada yüzen kompakt cam çubuk (316 × 48 pt), beş sekme, ikon ve 12 pt yazı. Seçili sekme camgöbeği çerçeveli açık hücre. Şehir paneli açıkken çubuk, haritanın boş kalan bölümüne ortalanır (panelle birlikte kayar).
+**Alt menü.** Ortada yüzen kompakt cam çubuk (344 × 48 pt; uzun adlarda genişler), altı sekme (en sonda Mağaza; 25 Aralık, sahip), ikon ve 12 pt yazı. Seçili sekme camgöbeği çerçeveli açık hücre. Şehir paneli açıkken çubuk, haritanın boş kalan bölümüne ortalanır (panelle birlikte kayar).
 
 **Ulaşım ve durum (17 Aralık kararları).** Ulaşım düğmesi yalnız karayolu açıkken haritada yoktur; ikinci mod (demiryolu) açılınca sol altta, alt menünün üstünde cam stille geri gelir: küçük etiket ve seçili mod adı, açılan listede kilitli modlar ve "Yakında". Kodu yerinde durur (`MapTransportMenu.HasChoice`). Durum kutusu operasyon bağlı değilken hiçbir sürümde görünmez ("Canlı operasyon bağlantısı yok" yazısı kalktı); yalnız söyleyecek bir şey olduğunda çıkar: yoldaki teslimat, süren okuma ya da okuma gerçekten başarısız olduğunda sade uyarı.
 

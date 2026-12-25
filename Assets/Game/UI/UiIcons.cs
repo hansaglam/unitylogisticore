@@ -18,6 +18,8 @@ namespace LogistiCore.UI
         /// <summary>A driver (the job screen's truck &amp; driver rows).</summary>
         public const string Driver = "person";
         public const string Company = "apartment";
+        /// <summary>The Shop tab.</summary>
+        public const string Shop = "storefront";
         public const string Market = "trending_up";
         public const string Road = "road";
         public const string Train = "train";

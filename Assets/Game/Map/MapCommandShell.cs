@@ -314,7 +314,9 @@ namespace LogistiCore.Map
         /// <summary>
         /// The bottom tab that owns what the map shows now.
         /// </summary>
-        public AppTab CurrentTab => ManagementOpen ? AppNavigation.TabFor(_management.Module) : AppTab.WorldMap;
+        public AppTab CurrentTab => !ManagementOpen ? AppTab.WorldMap : ShopShown ? AppTab.Shop : AppNavigation.TabFor(_management.Module);
+
+        bool ShopShown => _management.Module == MapModule.Fleet && _management.FleetIfMade != null && _management.FleetIfMade.ShopOpen;
 
         internal AppTabBar TabBar => _tabBar;
 
@@ -482,6 +484,7 @@ namespace LogistiCore.Map
         {
             if (!AppNavigation.TryTakeMapRequest(out var module))
                 return;
+            var shop = AppNavigation.TryTakeShopRequest();
 
             if (module == MapModule.None)
             {
@@ -500,6 +503,15 @@ namespace LogistiCore.Map
             // shows the list and the selected item side by side. The other tabs keep the compact panel.
             if (ManagementOpen)
                 SetManagementExpanded(module == MapModule.Jobs || module == MapModule.Fleet);
+
+            // Fleet and the Shop share a panel: the tab says which of its two pages is shown.
+            var fleet = ManagementOpen && module == MapModule.Fleet ? _management.Fleet : null;
+            if (fleet == null || fleet.ShopOpen == shop)
+                return;
+            if (shop)
+                fleet.OpenShop(MapFleetView.PacksPart);
+            else
+                fleet.OpenFleet();
         }
 
         void Awake()

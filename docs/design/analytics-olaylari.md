@@ -23,7 +23,7 @@ Kod: `Assets/Game/UI/Analytics/` — `IAnalyticsSink`, `AnalyticsEvent`/`Analyti
 | --- | --- | --- |
 | `session_start` | Uygulama her açılışta bir kez (ilk sahne yüklendikten sonra) | `first_session` (1 = bu cihazda ilk oturum) |
 | `session_return` | `session_start` ile, cihazda önceki oturum varsa | `days_since_last`: son oturumdan bu yana tam gün, UTC+3 gün sınırıyla (0 = aynı gün; saat geri alınırsa 0) |
-| `tutorial_step` | İlk oyun rehberinde bir adım görünür olunca | `step` (1'den), `step_count`, `tab` (`world_map`/`facility`/`contracts`/`fleet`/`company`), `replay` (Ayarlar'dan yeniden açıldıysa 1), `flow` (`first_job` = oynanan ilk rehber, `tour` = sekme turu) |
+| `tutorial_step` | İlk oyun rehberinde bir adım görünür olunca | `step` (1'den), `step_count`, `tab` (`world_map`/`facility`/`contracts`/`fleet`/`company`/`shop`), `replay` (Ayarlar'dan yeniden açıldıysa 1), `flow` (`first_job` = oynanan ilk rehber, `tour` = sekme turu) |
 | `tutorial_complete` | Son adımda "Başlayalım"; oynanan rehberde Şirket sekmesine geçilince | `step_count`, `replay`, `flow` |
 | `tutorial_skip` | "Geç" ile kapatılınca | `step` (1'den), `step_count`, `replay`, `flow` |
 | `contract_accept_intent` | Sözleşme ayrıntısında Kabul'e basılınca | `cargo_id`, `cold_chain` (0/1), `reward_minor`, `sent` (komut gönderildiyse 1; LIVE_HOLD/oturumsuz/işlem sürerken 0) |

@@ -5,8 +5,8 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// Screen-pixel geometry for the shared bottom tab bar (visual identity, 16 Dec): a compact glass bar that
-    /// floats centred at the bottom, 316 × 48 pt, 8 pt above the safe area's lower edge; what is behind shows
-    /// to its sides. Five tab cells sit 4 pt inside it. A cell is as wide as its label needs and never
+    /// floats centred at the bottom, 344 × 48 pt, 8 pt above the safe area's lower edge; what is behind shows
+    /// to its sides. Six tab cells sit 4 pt inside it. A cell is as wide as its label needs and never
     /// narrower than one touch target; a tab takes touches over the bar's whole height. Sizes are design points
     /// times <see cref="UiScale.Screen"/>. Canvas units come from the shared 1920×1080, match 0.5 reference.
     /// </summary>
@@ -20,7 +20,7 @@ namespace LogistiCore.UI
         /// Cell widths in points when the labels are not known yet: the first tab ("Dünya Haritası") is the long
         /// one, as drawn in the approved layout.
         /// </summary>
-        static readonly float[] DefaultCells = { 100f, 52f, 52f, 52f, 52f };
+        static readonly float[] DefaultCells = { 96f, 48f, 48f, 48f, 48f, 48f };
 
         public readonly struct Metrics
         {
@@ -46,6 +46,7 @@ namespace LogistiCore.UI
             readonly float _w2;
             readonly float _w3;
             readonly float _w4;
+            readonly float _w5;
 
             public Metrics(
                 Rect bar,
@@ -60,7 +61,8 @@ namespace LogistiCore.UI
                 float w1,
                 float w2,
                 float w3,
-                float w4)
+                float w4,
+                float w5)
             {
                 Bar = bar;
                 Band = band;
@@ -76,6 +78,7 @@ namespace LogistiCore.UI
                 _w2 = w2;
                 _w3 = w3;
                 _w4 = w4;
+                _w5 = w5;
             }
 
             /// <summary>
@@ -94,7 +97,8 @@ namespace LogistiCore.UI
                     case 1: return _w1;
                     case 2: return _w2;
                     case 3: return _w3;
-                    default: return _w4;
+                    case 4: return _w4;
+                    default: return _w5;
                 }
             }
 
@@ -122,8 +126,8 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// The bar with its cells shared out by the labels: <paramref name="labelPixels"/> holds each tab label's
-        /// drawn width in screen pixels (five values; null for the default shares). Every cell gets its label,
-        /// the label's side gaps and an equal part of what is left; a set of labels too long for 316 pt widens the
+        /// drawn width in screen pixels (six values; null for the default shares). Every cell gets its label,
+        /// the label's side gaps and an equal part of what is left; a set of labels too long for 344 pt widens the
         /// bar, up to the safe area less the edge gaps.
         /// </summary>
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, float[] labelPixels)
@@ -162,6 +166,7 @@ namespace LogistiCore.UI
             var w2 = 0f;
             var w3 = 0f;
             var w4 = 0f;
+            var w5 = 0f;
             if (labelPixels == null || labelPixels.Length < count)
             {
                 var total = 0f;
@@ -173,6 +178,7 @@ namespace LogistiCore.UI
                 w2 = DefaultCells[2] * k;
                 w3 = DefaultCells[3] * k;
                 w4 = DefaultCells[4] * k;
+                w5 = DefaultCells[5] * k;
             }
             else
             {
@@ -195,6 +201,7 @@ namespace LogistiCore.UI
                 w2 = (Mathf.Max(minCell, labelPixels[2] + side * 2f) + spare) * squeeze;
                 w3 = (Mathf.Max(minCell, labelPixels[3] + side * 2f) + spare) * squeeze;
                 w4 = (Mathf.Max(minCell, labelPixels[4] + side * 2f) + spare) * squeeze;
+                w5 = (Mathf.Max(minCell, labelPixels[5] + side * 2f) + spare) * squeeze;
             }
 
             // 8 pt above the screen's lower edge; where the safe area's inset is larger (a home indicator),
@@ -215,7 +222,8 @@ namespace LogistiCore.UI
                 w1,
                 w2,
                 w3,
-                w4);
+                w4,
+                w5);
         }
 
         /// <summary>

@@ -503,6 +503,8 @@ namespace LogistiCore.UI
                     return "fleet";
                 case AppTab.Company:
                     return "company";
+                case AppTab.Shop:
+                    return "shop";
                 default:
                     return "none";
             }

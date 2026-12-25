@@ -66,6 +66,11 @@ namespace LogistiCore.Map
         const float NarrowShopRow = 330f;
         const float ShopTextFloor = 12f;
 
+        /// <summary>From this width the Shop's trucks and drivers are picture cards side by side.</summary>
+        const float WideShop = 560f;
+        const float OfferCardHeight = 208f;
+        const float StateHeight = 150f;
+
         // Built again on every change.
         RectTransform _content;
         RectTransform _head;
@@ -101,20 +106,20 @@ namespace LogistiCore.Map
 
         Page _page = Page.Fleet;
         Tab _tab = Tab.Trucks;
-        // The Shop's packs and Gold (25 Dec design round): the open pack window, where the list is scrolled to, and the
-        // tops of its three parts. Without packs in MapPackShopStore the Shop page is the trucks and drivers alone.
+        // The Shop's packs and Gold (25 Dec design round): the open pack window, the part shown (packs, Gold, trucks and
+        // drivers; each a page of its own) and where it is scrolled to. Without packs in MapPackShopStore the Shop page
+        // is the trucks and drivers alone.
         string _openPack = "";
         RectTransform _packWindow;
         MapPackDetail _packDetail;
         MapPackShelf _shelf;
         ScrollRect _shopScroll;
         float _shopScrolled;
-        bool _keepShopScroll;
-        int _shopStart;
-        readonly float[] _shopParts = new float[3];
+        int _shopPart = TrucksPart;
+        // Opened by Fleet's own "Buy": the Shop shows the way back there. From the Shop tab there is none.
+        bool _shopFromFleet;
         readonly Image[] _partFill = new Image[3];
         readonly Text[] _partLabel = new Text[3];
-        int _shopPart = -1;
         MapShopOffer _confirmOffer;
         bool _confirming;
         RectTransform _receipt;
@@ -400,16 +405,20 @@ namespace LogistiCore.Map
         public void OpenShop()
         {
             OpenShop(TrucksPart);
+            _shopFromFleet = true;
         }
+
+        /// <summary>The Shop page is what this panel shows (the Shop tab is lit then, not Fleet's).</summary>
+        public bool ShopOpen => _page == Page.Shop;
 
         public void OpenShop(int part)
         {
             _page = Page.Shop;
-            _shopStart = part;
+            _shopPart = part;
+            _shopFromFleet = false;
             _confirming = false;
             _openPack = "";
             _shopScrolled = 0f;
-            _keepShopScroll = false;
             MapAcquisitionOffersRead.OpenShop();
             MapPackCheckout.ShopOpened();
             AppAnalytics.Events.ShopView(part == PacksPart ? "packs" : part == GoldPart ? "gold" : "trucks");
@@ -436,18 +445,16 @@ namespace LogistiCore.Map
         internal MapPackShelf PackShelf { get { EnsureBuilt(); return _shelf; } }
         internal ScrollRect ShopScroll { get { EnsureBuilt(); return _shopScroll; } }
 
-        /// <summary>The parts of the Shop: packs, Gold, trucks and drivers. Goes to one at once.</summary>
+        internal int ShopPart => _shopPart;
+
+        /// <summary>The parts of the Shop: packs, Gold, trucks and drivers. Each is a page of its own.</summary>
         public void ShowShopPart(int part)
         {
-            EnsureBuilt();
-            if (_shopScroll == null || part < 0 || part >= _shopParts.Length)
+            if (_page != Page.Shop || part == _shopPart || part < PacksPart || part > TrucksPart)
                 return;
-            _shopScroll.StopMovement();
-            var most = Mathf.Max(0f, _shopScroll.content.sizeDelta.y - _shopScroll.viewport.rect.height);
-            _shopScroll.content.anchoredPosition = new Vector2(0f, Mathf.Min(most, _shopParts[part] * _unit));
-            _shopScrolled = _shopScroll.content.anchoredPosition.y;
-            _shopStart = part;
-            PaintShopPart(part);
+            _shopPart = part;
+            _shopScrolled = 0f;
+            Rebuild();
         }
 
         /// <summary>"‹ Fleet": back from the Shop page.</summary>
@@ -611,6 +618,7 @@ namespace LogistiCore.Map
         readonly struct BuildKey : System.IEquatable<BuildKey>
         {
             readonly Page _page;
+            readonly int _part;
             readonly Tab _tab;
             readonly string _confirm;
             readonly int _purchase;
@@ -633,6 +641,7 @@ namespace LogistiCore.Map
             public BuildKey(MapFleetView view, MapFleetSnapshot fleet, bool demo, Vector2 size)
             {
                 _page = view._page;
+                _part = view._shopPart * 2 + (view._shopFromFleet ? 1 : 0);
                 _tab = view._tab;
                 _confirm = view._confirming ? view._confirmOffer.OfferId : "";
                 _purchase = MapShopPurchase.Version;
@@ -657,7 +666,7 @@ namespace LogistiCore.Map
 
             public bool Equals(BuildKey other)
             {
-                return _page == other._page && _tab == other._tab && _confirm == other._confirm && _purchase == other._purchase && _refreshing == other._refreshing && _detailPage == other._detailPage
+                return _page == other._page && _part == other._part && _tab == other._tab && _confirm == other._confirm && _purchase == other._purchase && _refreshing == other._refreshing && _detailPage == other._detailPage
                     && _expanded == other._expanded && _size == other._size && _frame == other._frame && _locale == other._locale
                     && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleetAssets, other._fleetAssets) && _selected == other._selected
                     && ReferenceEquals(_road, other._road) && _shopStatus == other._shopStatus && ReferenceEquals(_offers, other._offers)
@@ -774,7 +783,6 @@ namespace LogistiCore.Map
             _shopButtons.Clear();
             _shelf = null;
             _shopScroll = null;
-            _shopPart = -1;
             for (var i = 0; i < _partFill.Length; i++)
             {
                 _partFill[i] = null;
@@ -1502,24 +1510,29 @@ namespace LogistiCore.Map
         {
             // "‹ Fleet" and the title where the module title sits (it steps aside while the Shop is open).
             var headH = ((RectTransform)_head).rect.height / _unit;
-            var back = UiButtons.Link(_content, "ShopBack", _unit);
-            var backFace = back.GetComponent<UiButtonFace>();
-            backFace.Label.text = "\u2039 " + Line(OpsContent.TitleFleet);
-            backFace.Label.alignment = TextAnchor.MiddleLeft;
-            back.onClick.AddListener(OpenFleet);
-            var backW = backFace.Label.preferredWidth / _unit + 8f;
             var headTop = _bandLeft >= 0f ? -(_top - _pad) / _unit : 0f;
-            Put((RectTransform)back.transform, 0f, headTop, Mathf.Max(UiMetrics.MinTouch, backW), headH);
+            var titleX = 2f;
+            if (_shopFromFleet)
+            {
+                var back = UiButtons.Link(_content, "ShopBack", _unit);
+                var backFace = back.GetComponent<UiButtonFace>();
+                backFace.Label.text = "\u2039 " + Line(OpsContent.TitleFleet);
+                backFace.Label.alignment = TextAnchor.MiddleLeft;
+                back.onClick.AddListener(OpenFleet);
+                var backW = Mathf.Max(UiMetrics.MinTouch, backFace.Label.preferredWidth / _unit + 8f);
+                Put((RectTransform)back.transform, 0f, headTop, backW, headH);
+                titleX = backW + 18f;
+            }
+
             var title = UiGlass.Label(_content, "ShopTitle", UiType.PanelTitle, _unit);
             title.text = Line(OpsContent.ShopTitle);
-            var titleX = Mathf.Max(UiMetrics.MinTouch, backW) + 18f;
             var titleW = title.preferredWidth / _unit + 2f;
             Put(title.rectTransform, titleX, headTop, titleW, headH);
 
             var bodyH = h - bodyTop;
             var shop = CurrentShop();
             var packs = MapPackShopStore.Current;
-            if (packs.Ready || packs.Status == MapPackShopStatus.Error)
+            if (packs.Status != MapPackShopStatus.Unconfigured)
             {
                 BuildPackShop(w, bodyTop, bodyH, new Rect(titleX + titleW + 16f, headTop, headRight - titleX - titleW - 24f, headH), packs, shop);
                 return;
@@ -1543,84 +1556,93 @@ namespace LogistiCore.Map
             }
 
             var scroll = ShopList(w, bodyTop, bodyH, out var rows);
-
-            // Three rows fill a phone's panel; more scroll.
-            var count = Mathf.Min(MaxRows, shop.Offers.Length);
-            var rowH = Mathf.Clamp((bodyH - CardGap * 2f) / 3f, UiMetrics.MinTouch + 8f, ShopRowHeight + 6f);
-            for (var i = 0; i < count; i++)
-                OfferRow(rows, i * (rowH + CardGap), w, rowH, shop.Offers[i], i);
-            var height = count * (rowH + CardGap) - CardGap;
+            var height = BuildOffers(rows, w, bodyH, shop.Offers);
             rows.sizeDelta = new Vector2(0f, height * _unit);
             scroll.vertical = height > bodyH + 0.5f;
         }
 
         /// <summary>
-        /// The Shop with packs: the packs and the Gold products (<see cref="MapPackShelf"/>), then the trucks and drivers in
-        /// the rows they have today. The title row holds the way to each of the three.
+        /// The trucks and drivers: picture cards side by side on a phone's full panel, else one wide row each. Returns
+        /// where they end, in points.
+        /// </summary>
+        float BuildOffers(RectTransform rows, float w, float bodyH, MapShopOffer[] offers)
+        {
+            var count = Mathf.Min(MaxRows, offers.Length);
+            if (w < WideShop)
+            {
+                // Three rows fill the panel; more scroll.
+                var rowH = Mathf.Clamp((bodyH - CardGap * 2f) / 3f, UiMetrics.MinTouch + 8f, ShopRowHeight + 6f);
+                for (var i = 0; i < count; i++)
+                    OfferRow(rows, i * (rowH + CardGap), w, rowH, offers[i], i);
+                return count * (rowH + CardGap) - CardGap;
+            }
+
+            const float gap = 8f;
+            var columns = Mathf.Clamp(count, 2, 3);
+            var cardW = (w - gap * (columns - 1)) / columns;
+            var cardH = Mathf.Clamp(bodyH, 160f, OfferCardHeight);
+            var reasons = false;
+            for (var i = 0; i < count; i++)
+                reasons |= !offers[i].LevelLocked && ReasonKey(offers[i]).Length > 0;
+            for (var i = 0; i < count; i++)
+                OfferCard(rows, i % columns * (cardW + gap), i / columns * (cardH + gap), cardW, cardH, reasons ? 64f : 54f, offers[i], i);
+            return (count + columns - 1) / columns * (cardH + gap) - gap;
+        }
+
+        /// <summary>
+        /// The Shop with packs, one part at a time: the packs, the Gold products (both <see cref="MapPackShelf"/>) or the
+        /// trucks and drivers. The title row holds the way to each of the three.
         /// </summary>
         void BuildPackShop(float w, float bodyTop, float bodyH, Rect head, MapPackShopSnapshot packs, MapShopSnapshot shop)
         {
-            _shopScroll = ShopList(w, bodyTop, bodyH, out var rows);
-            _shopParts[0] = 0f;
-            float y;
-            if (packs.Ready)
+            // A compact panel's title row has no room for the parts: they take a row of their own under it.
+            if (!BuildShopParts(head, false))
             {
-                _shelf = MapPackShelf.Build(rows, w, bodyH, _unit, packs, OpenPack, BuyFromStore);
-                _shopParts[1] = _shelf.GoldTop;
-                y = _shelf.Bottom;
-            }
-            else
-            {
-                // The store is out of reach: its part says so with a way to ask again; the trucks and drivers stay.
-                const float lost = 122f;
-                StateBlock(0f, 0f, w, lost, UiIcons.Offline, MapHudPalette.Warn, Line(OpsContent.StoreError), Line(OpsContent.FleetRetry), true, MapPackShopStore.Retry, rows);
-                _shopParts[1] = lost * 0.9f;
-                y = lost + CardGap * 2f;
+                const float row = TabsHeight + 8f;
+                BuildShopParts(new Rect(0f, bodyTop, w, TabsHeight), true);
+                bodyTop += row;
+                bodyH -= row;
             }
 
-            _shopParts[2] = y;
-            var title = UiGlass.Label(rows, "ShopFleetTitle", UiType.Section, _unit);
-            title.color = MapHudPalette.Ink;
-            title.text = Line(OpsContent.StoreTabFleet);
-            Put(title.rectTransform, 2f, y, w - 2f, 20f);
-            y += 24f;
-            if (shop.Status == MapShopStatus.Ready && shop.Offers.Length > 0)
+            _shopScroll = ShopList(w, bodyTop, bodyH, out var rows);
+            var y = Mathf.Min(bodyH, StateHeight);
+            if (_shopPart == TrucksPart)
             {
-                var count = Mathf.Min(MaxRows, shop.Offers.Length);
-                var rowH = Mathf.Clamp((bodyH - CardGap * 2f) / 3f, UiMetrics.MinTouch + 8f, ShopRowHeight + 6f);
-                for (var i = 0; i < count; i++)
-                    OfferRow(rows, y + i * (rowH + CardGap), w, rowH, shop.Offers[i], i);
-                y += count * (rowH + CardGap) - CardGap;
+                // The trucks' own read is on its way, failed or empty: it says so on its page; the packs stay.
+                if (shop.Status == MapShopStatus.Loading)
+                    StateBlock(0f, 0f, w, y, UiIcons.Duration, MapHudPalette.InkSecondary, Line(OpsContent.ShopLoading), "", false, null, rows);
+                else if (shop.Status != MapShopStatus.Ready)
+                    StateBlock(0f, 0f, w, y, UiIcons.Offline, MapHudPalette.Warn, Line(OpsContent.ShopError), Line(OpsContent.FleetRetry), true, RetryShop, rows);
+                else if (shop.Offers.Length == 0)
+                    StateBlock(0f, 0f, w, y, UiIcons.Truck, MapHudPalette.InkSecondary, Line(OpsContent.ShopEmpty), "", false, null, rows);
+                else
+                    y = BuildOffers(rows, w, bodyH, shop.Offers);
             }
+            else if (packs.Ready)
+            {
+                _shelf = MapPackShelf.Build(rows, w, bodyH, _unit, packs, _shopPart == GoldPart, OpenPack, BuyFromStore);
+                y = _shelf.Bottom;
+            }
+            else if (packs.Status == MapPackShopStatus.Loading)
+                StateBlock(0f, 0f, w, y, UiIcons.Duration, MapHudPalette.InkSecondary, Line(OpsContent.ShopLoading), "", false, null, rows);
             else
             {
-                // The trucks' own read is on its way, failed or empty: it says so in its part; the packs stay.
-                const float blockH = 122f;
-                if (shop.Status == MapShopStatus.Loading)
-                    StateBlock(0f, y, w, blockH, UiIcons.Duration, MapHudPalette.InkSecondary, Line(OpsContent.ShopLoading), "", false, null, rows);
-                else if (shop.Status == MapShopStatus.Error || shop.Status == MapShopStatus.Unconfigured)
-                    StateBlock(0f, y, w, blockH, UiIcons.Offline, MapHudPalette.Warn, Line(OpsContent.ShopError), Line(OpsContent.FleetRetry), true, RetryShop, rows);
-                else
-                    StateBlock(0f, y, w, blockH, UiIcons.Truck, MapHudPalette.InkSecondary, Line(OpsContent.ShopEmpty), "", false, null, rows);
-                y += blockH;
+                // The store is out of reach: its pages say so with a way to ask again; the trucks and drivers stay.
+                StateBlock(0f, 0f, w, y, UiIcons.Offline, MapHudPalette.Warn, Line(OpsContent.StoreError), Line(OpsContent.FleetRetry), true, MapPackShopStore.Retry, rows);
             }
 
             rows.sizeDelta = new Vector2(0f, y * _unit);
             _shopScroll.vertical = y > bodyH + 0.5f;
-            BuildShopParts(head);
-            // Until the player scrolls, the part the Shop was opened at stays in view, also when its rows arrive later.
-            var most = Mathf.Max(0f, (y - bodyH) * _unit);
-            if (_keepShopScroll && _shopStart < 0)
-                rows.anchoredPosition = new Vector2(0f, Mathf.Clamp(_shopScrolled, 0f, most));
-            else
-                rows.anchoredPosition = new Vector2(0f, Mathf.Min(most, _shopParts[Mathf.Clamp(_shopStart, 0, _shopParts.Length - 1)] * _unit));
-            _keepShopScroll = true;
-            _shopScroll.onValueChanged.AddListener(_ => OnShopScrolled());
-            OnShopScrolled();
+            // The rows arriving again keep the page where the player left it.
+            rows.anchoredPosition = new Vector2(0f, Mathf.Clamp(_shopScrolled, 0f, Mathf.Max(0f, (y - bodyH) * _unit)));
+            _shopScroll.onValueChanged.AddListener(_ => _shopScrolled = _shopScroll != null ? _shopScroll.content.anchoredPosition.y : 0f);
         }
 
-        /// <summary>"Packs | Gold | Trucks and drivers" in the title row: one tap to each part, the open one lit.</summary>
-        void BuildShopParts(Rect head)
+        /// <summary>
+        /// "Packs | Gold | Trucks and drivers": one tap to each part, the open one lit. False when <paramref name="head"/>
+        /// has no room for them; with <paramref name="squeeze"/> they share what there is.
+        /// </summary>
+        bool BuildShopParts(Rect head, bool squeeze)
         {
             var keys = new[] { OpsContent.StoreTabPacks, OpsContent.HudGold, OpsContent.StoreTabFleet };
             var widths = new float[keys.Length];
@@ -1634,9 +1656,15 @@ namespace LogistiCore.Map
             }
 
             Discard(probe.gameObject);
-            // A compact panel's title row has no room for them; its list scrolls.
             if (total > head.width)
-                return;
+            {
+                if (!squeeze)
+                    return false;
+                for (var i = 0; i < widths.Length; i++)
+                    widths[i] *= (head.width - 4f) / (total - 4f);
+                total = head.width;
+            }
+
             var segment = UiGlass.Badge(_content, "ShopParts", _unit, out _);
             Put(segment, head.x + (head.width - total) * 0.5f, head.y + (head.height - TabsHeight) * 0.5f, total, TabsHeight);
             var x = 2f;
@@ -1658,41 +1686,19 @@ namespace LogistiCore.Map
                 label.fontSize = UiType.Secondary.FontSize(_unit);
                 label.alignment = TextAnchor.MiddleCenter;
                 label.text = Line(keys[i]);
-                Stretch(label.rectTransform);
+                Put(label.rectTransform, 4f, 0f, widths[i] - 8f, TabsHeight - 4f);
+                MapTextFit.Line(label, label.text, label.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
                 _partFill[i] = cell;
                 _partLabel[i] = label;
                 x += widths[i];
             }
-        }
 
-        /// <summary>The part in view is lit: the last one whose top has come up to the list's upper half, or the last at the end.</summary>
-        void OnShopScrolled()
-        {
-            if (_shopScroll == null)
-                return;
-            _shopScrolled = _shopScroll.content.anchoredPosition.y;
-            var visible = _shopScroll.viewport.rect.height;
-            var most = Mathf.Max(0f, _shopScroll.content.sizeDelta.y - visible);
-            // Moved by the player: from here the list stays where it is left.
-            if (_shopStart >= 0 && Mathf.Abs(_shopScrolled - Mathf.Min(most, _shopParts[_shopStart] * _unit)) > 1f)
-                _shopStart = -1;
-            var part = 0;
-            for (var i = 1; i < _shopParts.Length; i++)
-            {
-                if (_shopParts[i] * _unit <= _shopScrolled + visible * 0.3f)
-                    part = i;
-            }
-
-            if (most > 0f && _shopScrolled >= most - 1f)
-                part = _shopParts.Length - 1;
-            PaintShopPart(part);
+            PaintShopPart(_shopPart);
+            return true;
         }
 
         void PaintShopPart(int part)
         {
-            if (_shopPart == part)
-                return;
-            _shopPart = part;
             for (var i = 0; i < _partFill.Length; i++)
             {
                 if (_partFill[i] == null)
@@ -1778,6 +1784,30 @@ namespace LogistiCore.Map
             Put(price.rectTransform, textX, top + (stacked ? 19f : 21f), textW, 20f);
             MapTextFit.Line(price, price.text, price.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
             OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW, stacked ? new Rect(textX, top + 38f, textW, 16f) : default);
+        }
+
+        /// <summary>A picture card: what is sold on top, its name and price at the foot with the button beside them.</summary>
+        void OfferCard(RectTransform rows, float x, float y, float w, float h, float footH, MapShopOffer offer, int index)
+        {
+            const float pad = 12f;
+            var card = OverlayWidgets.Node(rows, "ShopOffer");
+            Put(card, x, y, w, h);
+            OfferPicture(card, offer, 0f, 0f, w, h, h - footH, UiMetrics.RadiusPanel, MapPackWidgets.Base);
+            UiGlass.Outline(card, MapHudPalette.Line, UiMetrics.RadiusPanel, UiMetrics.LineWidth, _unit).fillCenter = false;
+            var foot = Node(card, "Foot");
+            Put(foot, 0f, h - footH, w, footH);
+            var actionW = Mathf.Clamp(w * 0.36f, 104f, 132f);
+            var textW = w - pad * 2f - actionW - 10f;
+            var name = UiGlass.Label(foot, "Name", UiType.CardTitleStrong, _unit);
+            name.text = OfferName(offer);
+            Put(name.rectTransform, pad, 2f, textW, 20f);
+            MapTextFit.Line(name, name.text, name.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
+            var price = UiGlass.Label(foot, "Price", UiType.Balance, _unit);
+            price.text = PriceCopy(offer);
+            price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
+            Put(price.rectTransform, pad, 22f, textW, 20f);
+            MapTextFit.Line(price, price.text, price.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
+            OfferAction(foot, w - pad - actionW, footH - 6f, actionW, offer, index, 0f, new Rect(pad, 42f, textW, 16f));
         }
 
         /// <summary>

@@ -275,7 +275,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(43f, UiMetrics.PrimaryHeight, "the primary button always takes 43 pt");
             Assert.AreEqual(36f, UiMetrics.SecondaryHeight);
             Assert.AreEqual(30f, UiMetrics.IconButtonBox);
-            Assert.AreEqual(316f, UiMetrics.TabBarWidth);
+            Assert.AreEqual(344f, UiMetrics.TabBarWidth);
             Assert.AreEqual(48f, UiMetrics.TabBarHeight);
             Assert.AreEqual(6f, UiMetrics.StatusDot);
             Assert.AreEqual(12f, UiMetrics.IconInline);

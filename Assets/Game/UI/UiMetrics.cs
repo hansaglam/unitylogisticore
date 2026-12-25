@@ -54,7 +54,7 @@ namespace LogistiCore.UI
         public const float ActionHeight = MinTouch;
         public const float IconButtonBox = 30f;
 
-        public const float TabBarWidth = 316f;
+        public const float TabBarWidth = 344f;
         public const float TabBarHeight = 48f;
 
         /// <summary>

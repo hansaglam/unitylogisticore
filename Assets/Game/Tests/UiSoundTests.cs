@@ -286,18 +286,19 @@ namespace LogistiCore.Tests
         public void EveryTab_UsesTheTabSwitchCue_AndPlaysItOnTheRightScreen()
         {
             var tabs = AppNavigation.Tabs;
-            Assert.AreEqual(5, tabs.Length);
+            Assert.AreEqual(6, tabs.Length);
             foreach (var tab in tabs)
                 Assert.AreEqual(UiSoundCue.TabSwitch, AppTabBar.TabCue(tab), tab.ToString());
 
             try
             {
                 AppNavigation.SceneAvailableOverride = name => name == AppNavigation.FacilitySceneName;
-                // On the map: World Map, Contracts and Fleet stay (their panels open here), so the sound plays here;
+                // On the map: World Map, Contracts, Fleet and Shop stay (their panels open here), so the sound plays here;
                 // Facility and Company load their scene, which plays it as it starts.
                 Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.WorldMap, AppNavigation.MapSceneName));
                 Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Contracts, AppNavigation.MapSceneName));
                 Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Fleet, AppNavigation.MapSceneName));
+                Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Shop, AppNavigation.MapSceneName));
                 Assert.IsFalse(AppTabBar.TabSoundHere(AppTab.Facility, AppNavigation.MapSceneName));
                 Assert.IsFalse(AppTabBar.TabSoundHere(AppTab.Company, AppNavigation.MapSceneName));
                 // On the Facility and Company screens only their own tab stays.

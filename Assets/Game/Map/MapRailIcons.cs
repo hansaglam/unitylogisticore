@@ -20,7 +20,8 @@ namespace LogistiCore.Map
         public const int Plane = 8;
         public const int Company = 9;
         public const int Lock = 10;
-        public const int Count = 11;
+        public const int Shop = 11;
+        public const int Count = 12;
 
         public static Sprite Get(int kind)
         {
@@ -43,6 +44,7 @@ namespace LogistiCore.Map
                 case Plane: return UiIcons.Plane;
                 case Company: return UiIcons.Company;
                 case Lock: return UiIcons.Lock;
+                case Shop: return UiIcons.Shop;
                 default: return null;
             }
         }

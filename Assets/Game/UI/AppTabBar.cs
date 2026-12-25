@@ -31,7 +31,8 @@ namespace LogistiCore.UI
             "TabFacility",
             "TabContracts",
             "TabFleet",
-            "TabCompany"
+            "TabCompany",
+            "TabShop"
         };
 
         static readonly int[] TabIcons =
@@ -40,7 +41,8 @@ namespace LogistiCore.UI
             MapRailIcons.Warehouse,
             MapRailIcons.Clipboard,
             MapRailIcons.Truck,
-            MapRailIcons.Company
+            MapRailIcons.Company,
+            MapRailIcons.Shop
         };
 
         public const string CellName = "Cell";
@@ -211,7 +213,7 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// A tab tap: exactly one tab sound, then the switch. A tab that stays in this scene (the map's World Map,
-        /// Contracts and Fleet, or the tab of the screen already open) plays it here, before the panels it opens or
+        /// Contracts, Fleet and Shop, or the tab of the screen already open) plays it here, before the panels it opens or
         /// closes, whose sounds the tab sound then holds back. A tab that loads another scene plays it as that
         /// screen starts (<see cref="AppMoments"/>), because this screen's sounds stop with it.
         /// That tab is lit and the veil shown at once, and the switch itself is made on the next frame

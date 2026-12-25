@@ -26,6 +26,7 @@ namespace LogistiCore.Localization
         public const string TabContracts = "shell.tab.contracts";
         public const string TabFleet = "shell.tab.fleet";
         public const string TabCompany = "shell.tab.company";
+        public const string TabShop = "shell.tab.shop";
         public const string SettingsTitle = "shell.settings.title";
         public const string SettingsLanguage = "shell.settings.language";
 
@@ -45,7 +46,8 @@ namespace LogistiCore.Localization
             TabFacility,
             TabContracts,
             TabFleet,
-            TabCompany
+            TabCompany,
+            TabShop
         };
 
         public const string CompanySoon = "shell.company.soon";
@@ -138,6 +140,7 @@ namespace LogistiCore.Localization
             TabContracts,
             TabFleet,
             TabCompany,
+            TabShop,
             SettingsTitle,
             SettingsLanguage,
             CompanySoon,
@@ -239,6 +242,7 @@ namespace LogistiCore.Localization
             new Line(TabContracts, "Jobs", "İşler", "Aufträge"),
             new Line(TabFleet, "Fleet", "Filo", "Flotte"),
             new Line(TabCompany, "Company", "Şirket", "Unternehmen"),
+            new Line(TabShop, "Shop", "Mağaza", "Shop"),
             new Line(SettingsTitle, "Settings", "Ayarlar", "Einstellungen"),
             new Line(SettingsLanguage, "Language", "Dil", "Sprache"),
             new Line(CompanySoon, "Coming soon", "Yakında", "Demnächst"),

@@ -375,6 +375,10 @@ MonoBehaviour:
     m_Key: shell.account.google_button
     m_Metadata:
       m_Items: []
+  - m_Id: 372236428
+    m_Key: shell.tab.shop
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

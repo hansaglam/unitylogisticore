@@ -146,6 +146,7 @@ namespace LogistiCore.Tests
             for (var i = 0; i < DebugAnalyticsSink.Capacity + 10; i++)
                 events.ScreenView(AppTab.Fleet);
             events.ScreenView(AppTab.Company);
+            Assert.AreEqual("shop", AnalyticsEvents.TabName(AppTab.Shop));
             events.ScreenView(AppTab.None);
 
             Assert.AreEqual(DebugAnalyticsSink.Capacity, sink.Count);

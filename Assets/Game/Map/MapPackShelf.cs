@@ -8,10 +8,10 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// The Shop's top: the packs as picture cards, the recommended one large (owner, 25 Dec), and the Altın products as
+    /// The Shop's packs and Gold, a page each: the packs as picture cards, the recommended one large (owner, 25 Dec), and the Altın products as
     /// growing piles. A card shows only what is read at once: the region's picture, its name, how many
     /// cities, the LGC, the Altın and the badge it brings, and the store's price; a tap opens the city by city window
-    /// (<see cref="MapPackDetail"/>). The Shop's trucks and drivers follow under it (<see cref="MapFleetView"/>).
+    /// (<see cref="MapPackDetail"/>). The Shop's trucks and drivers are the third page (<see cref="MapFleetView"/>).
     /// Every number is the snapshot's. Sizes are design points.
     /// </summary>
     internal sealed class MapPackShelf
@@ -22,9 +22,6 @@ namespace LogistiCore.Map
 
         /// <summary>Narrower than this (the panel that is not opened to full size) the cards stand one under another.</summary>
         const float NarrowPoints = 560f;
-
-        /// <summary>How much of the next section shows under the first look, so the player sees there is more.</summary>
-        public const float Peek = 24f;
 
         /// <summary>From where the picture starts to go dark to the pack's name: the name stands clear of the picture.</summary>
         const float NameAir = 7f;
@@ -41,18 +38,23 @@ namespace LogistiCore.Map
         public readonly List<Button> GoldButtons = new List<Button>(3);
         public readonly List<RectTransform> Cards = new List<RectTransform>(6);
 
-        /// <summary>Where the Altın products and what comes after them start, from the top of the list.</summary>
-        public float GoldTop { get; private set; }
+        /// <summary>Where the page ends, from the top of the list.</summary>
         public float Bottom { get; private set; }
 
-        public static MapPackShelf Build(RectTransform rows, float w, float visible, float unit, MapPackShopSnapshot shop,
+        /// <summary>
+        /// One page of the Shop: the packs, or with <paramref name="gold"/> the Altın products. On a phone's full panel
+        /// a page fits <paramref name="visible"/> without scrolling.
+        /// </summary>
+        public static MapPackShelf Build(RectTransform rows, float w, float visible, float unit, MapPackShopSnapshot shop, bool gold,
             Action<string> onPack, Action<string> onGold)
         {
             var shelf = new MapPackShelf { _rows = rows, _shop = shop, _unit = unit, _onPack = onPack, _onGold = onGold };
             shelf._probe = UiGlass.Label(rows, "Probe", UiType.Secondary, unit);
             shelf._probe.text = "";
             shelf.Notice(w);
-            if (w < NarrowPoints)
+            if (gold)
+                shelf.GoldPage(w, visible);
+            else if (w < NarrowPoints)
                 shelf.Stack(w);
             else
                 shelf.Showcase(w, visible);
@@ -88,7 +90,7 @@ namespace LogistiCore.Map
 
         void Showcase(float w, float visible)
         {
-            var h = Mathf.Clamp(visible - _top - Peek - Gap, 176f, 216f);
+            var h = Mathf.Clamp(visible - _top, 176f, 236f);
             var featured = 0;
             for (var i = 0; i < _shop.Packs.Length; i++)
             {
@@ -117,15 +119,27 @@ namespace LogistiCore.Map
                 x += cardW + Gap;
             }
 
-            GoldTop = _top + h + Gap;
+            Bottom = _top + h;
+        }
+
+        /// <summary>What Altın does in one line, then its products: side by side, or one under another in a narrow panel.</summary>
+        void GoldPage(float w, float visible)
+        {
             GoldTitle(w);
-            var y = GoldTop + TitleRow + 4f;
+            var y = _top + TitleRow + 6f;
+            var narrow = w < NarrowPoints;
             var count = Mathf.Max(1, _shop.Products.Length);
-            var goldW = (w - Gap * (count - 1)) / count;
-            const float goldH = 128f;
+            var cardW = narrow ? w : (w - Gap * (count - 1)) / count;
+            var cardH = narrow ? 54f : Mathf.Clamp(visible - y, 128f, 188f);
             for (var i = 0; i < _shop.Products.Length; i++)
-                GoldTall(_shop.Products[i], i * (goldW + Gap), y, goldW, goldH);
-            Bottom = y + goldH + Gap;
+            {
+                if (narrow)
+                    GoldWide(_shop.Products[i], 0f, y + i * (cardH + Gap), cardW, cardH);
+                else
+                    GoldTall(_shop.Products[i], i * (cardW + Gap), y, cardW, cardH);
+            }
+
+            Bottom = y + (narrow ? count * (cardH + Gap) - Gap : cardH);
         }
 
         /// <summary>The recommended pack: a wide picture, the name over its foot, the values and the amber price.</summary>
@@ -156,10 +170,24 @@ namespace LogistiCore.Map
         {
             var card = GoldCard(product, x, y, w, h);
             const float foot = 44f;
-            var pileH = h - foot - 4f;
-            MapPackWidgets.Picture(card, "GoldPile", MapPackPictures.Pile(product.Gold), (w - pileH * 1.5f) * 0.5f, 4f, pileH * 1.5f, pileH, 0.5f, 0.5f, _unit);
+            const float reason = 16f;
+            // A refund's reason has the card's whole width, over the amount and the price: beside the button it would be cut.
+            var less = product.DeductionGold > 0;
+            var room = h - foot - 4f - (less ? reason : 0f);
+            var pileH = Mathf.Min(room, (w - 8f) / 1.5f);
+            MapPackWidgets.Picture(card, "GoldPile", MapPackPictures.Pile(product.Gold), (w - pileH * 1.5f) * 0.5f, 4f + (room - pileH) * 0.5f, pileH * 1.5f, pileH, 0.5f, 0.5f, _unit);
             var buttonW = Mathf.Clamp(w * 0.48f, 84f, 116f);
-            Amount(card, product, Pad, h - foot, w - Pad * 2f - buttonW - 6f, UiMetrics.SecondaryHeight);
+            var amountW = w - Pad * 2f - buttonW - 6f;
+            if (less)
+            {
+                Reason(card, product, Pad, h - foot - reason, w - Pad * 2f);
+                AmountLine(card, product.TotalGold, Pad, h - foot, amountW, UiMetrics.SecondaryHeight);
+            }
+            else
+            {
+                AmountLine(card, product.Gold, Pad, h - foot, amountW, UiMetrics.SecondaryHeight);
+            }
+
             BuyGold(card, product, w - 8f - buttonW, h - foot, buttonW);
         }
 
@@ -186,17 +214,7 @@ namespace LogistiCore.Map
                 }
             }
 
-            GoldTop = y;
-            GoldTitle(w);
-            y += TitleRow + 4f;
-            const float goldH = 54f;
-            for (var i = 0; i < _shop.Products.Length; i++)
-            {
-                GoldWide(_shop.Products[i], 0f, y, w, goldH);
-                y += goldH + Gap;
-            }
-
-            Bottom = y;
+            Bottom = y - Gap;
         }
 
         void Wide(MapPack pack, float x, float y, float w, float h)
@@ -230,19 +248,33 @@ namespace LogistiCore.Map
         /// <summary>What the product brings; after a refund, what is left of it and why, in a small line under it.</summary>
         void Amount(RectTransform card, MapGoldProduct product, float x, float y, float w, float h)
         {
-            var less = product.DeductionGold > 0;
-            var name = UiGlass.Label(card, "GoldAmount", UiType.CardTitleStrong, _unit);
-            name.text = MapPackCopy.Gold(less ? product.TotalGold : product.Gold);
-            const float line = 18f;
-            const float small = 14f;
-            var top = less ? y + (h - line - small) * 0.5f : y;
-            MapPackWidgets.Put(name.rectTransform, x, top, w, less ? line : h, _unit);
-            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
-            if (!less)
+            if (product.DeductionGold <= 0)
+            {
+                AmountLine(card, product.Gold, x, y, w, h);
                 return;
+            }
+
+            const float line = 18f;
+            var top = y + (h - line - ReasonHeight) * 0.5f;
+            AmountLine(card, product.TotalGold, x, top, w, line);
+            Reason(card, product, x, top + line, w);
+        }
+
+        const float ReasonHeight = 14f;
+
+        void AmountLine(RectTransform card, int gold, float x, float y, float w, float h)
+        {
+            var name = UiGlass.Label(card, "GoldAmount", UiType.CardTitleStrong, _unit);
+            name.text = MapPackCopy.Gold(gold);
+            MapPackWidgets.Put(name.rectTransform, x, y, w, h, _unit);
+            MapPackWidgets.FitLine(name, UiType.MinPoints, _unit);
+        }
+
+        void Reason(RectTransform card, MapGoldProduct product, float x, float y, float w)
+        {
             var why = UiGlass.Label(card, "GoldLess", UiType.Secondary, _unit);
             why.text = MapPackCopy.Fill(OpsContent.StoreGoldLess, MapPackCopy.Number(product.DeductionGold));
-            MapPackWidgets.Put(why.rectTransform, x, top + line, w, small, _unit);
+            MapPackWidgets.Put(why.rectTransform, x, y, w, ReasonHeight, _unit);
             MapPackWidgets.FitLine(why, UiType.MinPoints, _unit);
         }
 
@@ -377,12 +409,11 @@ namespace LogistiCore.Map
             title.color = MapHudPalette.Ink;
             title.text = MapPackCopy.Line(OpsContent.HudGold);
             var titleW = MapTextFit.Width(title, title.text) / _unit + 2f;
-            // Its own bar before the word: the piles are under the first look, the sign is in it.
             const float sign = 18f;
-            MapPackWidgets.Gold(_rows, "GoldTitleSign", 2f, GoldTop + (TitleRow - sign) * 0.5f, sign, _unit);
+            MapPackWidgets.Gold(_rows, "GoldTitleSign", 2f, _top + (TitleRow - sign) * 0.5f, sign, _unit);
             var from = 2f + sign + 5f;
-            MapPackWidgets.Put(title.rectTransform, from, GoldTop, titleW, TitleRow, _unit);
-            GoldUse(from + titleW + 10f, GoldTop, w - from - titleW - 10f);
+            MapPackWidgets.Put(title.rectTransform, from, _top, titleW, TitleRow, _unit);
+            GoldUse(from + titleW + 10f, _top, w - from - titleW - 10f);
         }
 
         void GoldUse(float x, float y, float w)

@@ -59,7 +59,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Tabs_RouteToTheirScreensAndMapPanels()
         {
-            Assert.AreEqual(5, AppNavigation.TabCount);
+            Assert.AreEqual(6, AppNavigation.TabCount);
             Assert.AreEqual(AppNavigation.TabCount, AppNavigation.Tabs.Length);
             Assert.AreEqual(AppNavigation.TabCount, ShellContent.TabKeys.Length);
             Assert.AreEqual(AppNavigation.TabCount, AppTabBar.TabNames.Length);
@@ -68,6 +68,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(AppTab.Contracts, AppNavigation.Tabs[2]);
             Assert.AreEqual(AppTab.Fleet, AppNavigation.Tabs[3]);
             Assert.AreEqual(AppTab.Company, AppNavigation.Tabs[4]);
+            Assert.AreEqual(AppTab.Shop, AppNavigation.Tabs[5]);
 
             AppNavigation.BlockSceneLoad = true;
             AppNavigation.SceneAvailableOverride = _ => false;
@@ -75,6 +76,20 @@ namespace LogistiCore.Tests
             ExpectMapTab(AppTab.WorldMap, MapModule.None);
             ExpectMapTab(AppTab.Contracts, MapModule.Jobs);
             ExpectMapTab(AppTab.Fleet, MapModule.Fleet);
+            Assert.IsFalse(AppNavigation.TryTakeShopRequest(), "Fleet's tab does not ask for the Shop");
+
+            // The Shop is a page of the Fleet panel; the request says which of the two is meant, once.
+            AppNavigation.ShowTab(AppTab.Shop);
+            Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
+            Assert.AreEqual(AppTab.Shop, AppNavigation.LastTab);
+            Assert.IsTrue(AppNavigation.TryTakeMapRequest(out var shop));
+            Assert.AreEqual(MapModule.Fleet, shop);
+            Assert.IsTrue(AppNavigation.TryTakeShopRequest());
+            Assert.IsFalse(AppNavigation.TryTakeShopRequest());
+            AppNavigation.ShowTab(AppTab.Shop);
+            AppNavigation.ShowTab(AppTab.Fleet);
+            Assert.IsFalse(AppNavigation.TryTakeShopRequest(), "the next request replaces the Shop's");
+            AppNavigation.ClearMapRequest();
 
             // Facility is not in the build on this branch: the warehouse panel stands in for it.
             Assert.IsFalse(AppNavigation.FacilityAvailable);
@@ -334,7 +349,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void TabBar_BuildsFiveTabsThatTakeTouchesOnlyOnTheTab()
+        public void TabBar_BuildsSixTabsThatTakeTouchesOnlyOnTheTab()
         {
             var root = new GameObject("TabRoot", typeof(RectTransform), typeof(Canvas));
             try

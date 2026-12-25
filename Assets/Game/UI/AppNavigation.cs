@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// The five bottom tabs, in bar order.
+    /// The six bottom tabs, in bar order.
     /// </summary>
     public enum AppTab
     {
@@ -17,7 +17,8 @@ namespace LogistiCore.UI
         Facility = 1,
         Contracts = 2,
         Fleet = 3,
-        Company = 4
+        Company = 4,
+        Shop = 5
     }
 
     /// <summary>
@@ -36,7 +37,7 @@ namespace LogistiCore.UI
     /// When the map is not loaded (a test or an editor session that starts on another scene) the old route is
     /// used: one synchronous Single load.
     /// </para>
-    /// Tabs that live inside the map (Contracts, Fleet, and Facility while its scene is missing)
+    /// Tabs that live inside the map (Contracts, Fleet, Shop, and Facility while its scene is missing)
     /// leave one pending map panel request that the map command shell takes when it is enabled.
     /// There is no persistent navigation object.
     /// </summary>
@@ -50,7 +51,7 @@ namespace LogistiCore.UI
         public const string FacilityScenePath = "Assets/Game/Scenes/Facility.unity";
         /// <summary>How Company and Facility load: next to the map, which is never unloaded by a route.</summary>
         public const LoadSceneMode NavigationMode = LoadSceneMode.Additive;
-        public const int TabCount = 5;
+        public const int TabCount = 6;
 
         public static readonly AppTab[] Tabs =
         {
@@ -58,7 +59,8 @@ namespace LogistiCore.UI
             AppTab.Facility,
             AppTab.Contracts,
             AppTab.Fleet,
-            AppTab.Company
+            AppTab.Company,
+            AppTab.Shop
         };
 
         public readonly struct Destination
@@ -113,6 +115,7 @@ namespace LogistiCore.UI
         static bool _hasMapRequest;
         static MapModule _mapRequest;
         static bool _regionMenuRequest;
+        static bool _shopRequest;
         // What hiding the map switched off, so showing it switches exactly those on again.
         static readonly List<GameObject> _mapOff = new List<GameObject>(8);
         // The screen loaded next to the map, the one a new screen replaces, and the one being unloaded.
@@ -219,16 +222,26 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
+        /// The map with the Shop open. The Shop is a page of the Fleet panel, so the panel request is Fleet's and the
+        /// shell asks for the page with <see cref="TryTakeShopRequest"/>.
+        /// </summary>
+        public static void ShowShop()
+        {
+            RequestMap(MapModule.Fleet, false, true);
+        }
+
+        /// <summary>
         /// Every map request replaces the previous one, so a region-menu request never outlives the
         /// navigation that made it.
         /// </summary>
-        static void RequestMap(MapModule module, bool regionMenu)
+        static void RequestMap(MapModule module, bool regionMenu, bool shop = false)
         {
             if (_loading)
                 return;
 
             _regionMenuRequest = regionMenu;
-            LastTab = TabFor(module);
+            _shopRequest = shop;
+            LastTab = shop ? AppTab.Shop : TabFor(module);
             _mapRequest = module;
             _hasMapRequest = true;
             Go(MapDestination);
@@ -269,6 +282,10 @@ namespace LogistiCore.UI
                 case AppTab.Company:
                     ShowCompany();
                     break;
+
+                case AppTab.Shop:
+                    ShowShop();
+                    break;
             }
         }
 
@@ -298,6 +315,7 @@ namespace LogistiCore.UI
                 case AppTab.Contracts:
                     return MapModule.Jobs;
                 case AppTab.Fleet:
+                case AppTab.Shop:
                     return MapModule.Fleet;
                 case AppTab.Facility:
                     return FacilityAvailable ? MapModule.None : MapModule.Warehouses;
@@ -363,6 +381,16 @@ namespace LogistiCore.UI
             return true;
         }
 
+        /// <summary>
+        /// The map shell calls this with its panel request: true when the Fleet panel was asked for as the Shop.
+        /// </summary>
+        public static bool TryTakeShopRequest()
+        {
+            var shop = _shopRequest;
+            _shopRequest = false;
+            return shop;
+        }
+
         internal static bool HasMapRequest => _hasMapRequest;
 
         internal static void ClearMapRequest()
@@ -370,6 +398,7 @@ namespace LogistiCore.UI
             _hasMapRequest = false;
             _mapRequest = MapModule.None;
             _regionMenuRequest = false;
+            _shopRequest = false;
         }
 
         public static void Go(Destination destination)

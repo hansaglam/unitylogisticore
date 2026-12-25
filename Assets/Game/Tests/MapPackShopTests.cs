@@ -60,11 +60,11 @@ namespace LogistiCore.Tests
             return shell;
         }
 
-        static MapFleetView Shop(MapCommandShell shell, bool expanded = true)
+        static MapFleetView Shop(MapCommandShell shell, bool expanded = true, int part = MapFleetView.PacksPart)
         {
             shell.OpenManagement(MapModule.Fleet);
             shell.SetManagementExpanded(expanded);
-            shell.Management.Fleet.OpenShop();
+            shell.Management.Fleet.OpenShop(part);
             return shell.Management.Fleet;
         }
 
@@ -75,6 +75,11 @@ namespace LogistiCore.Tests
                 new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false, "", ""),
                 new ClientCityTerms(Rize, false, 1, "620000", level, false, "155000", false, "lc_cargo_dry_food_v1", "lc_cargo_frozen_food_v1")
             })));
+        }
+
+        static void Tap(MapCommandShell shell, int part)
+        {
+            Find(shell.transform, "ShopPart" + part).GetComponent<Button>().onClick.Invoke();
         }
 
         static Transform Find(Transform root, string name)
@@ -168,17 +173,35 @@ namespace LogistiCore.Tests
                         var where = locale + " " + Screens[s] + (expanded ? "" : " small panel");
                         var shelf = fleet.PackShelf;
                         Assert.IsNotNull(shelf, where);
-                        Assert.AreEqual(6, shelf.Cards.Count, where);
+                        Assert.AreEqual(3, shelf.Cards.Count, where);
                         foreach (var card in shelf.Cards)
                             AssertClean(card, where + " " + card.name);
                         Assert.AreEqual(3, shelf.PackButtons.Count, where);
-                        Assert.AreEqual(3, shelf.GoldButtons.Count, where);
+                        Assert.IsFalse(expanded && fleet.ShopScroll.vertical, where + " the packs are all in sight on the full panel");
                         var unit = MapJobsLayout.CanvasPerPoint(Touch(s));
                         foreach (var button in shelf.PackButtons)
                             AssertTouch(button, unit, where);
+                        for (var part = 0; part < 3; part++)
+                        {
+                            var hit = ((RectTransform)Find(shell.transform, "ShopPart" + part).Find("Hit")).rect;
+                            Assert.GreaterOrEqual(Mathf.Min(hit.width, hit.height), UiMetrics.MinTouch * unit - 0.6f, where + " part " + part);
+                        }
+
+                        fleet.ShowShopPart(MapFleetView.GoldPart);
+                        shelf = fleet.PackShelf;
+                        Assert.AreEqual(3, shelf.Cards.Count, where + " gold");
+                        foreach (var card in shelf.Cards)
+                            AssertClean(card, where + " " + card.name);
+                        Assert.AreEqual(3, shelf.GoldButtons.Count, where);
+                        Assert.IsFalse(expanded && fleet.ShopScroll.vertical, where + " the Gold is all in sight");
                         foreach (var button in shelf.GoldButtons)
                             AssertTouch(button, unit, where);
+
+                        fleet.ShowShopPart(MapFleetView.TrucksPart);
+                        Assert.IsNull(fleet.PackShelf, where);
                         Assert.Greater(fleet.ShopRowCount, 0, where + " trucks and drivers stay");
+                        Assert.IsFalse(expanded && fleet.ShopScroll.vertical, where + " the trucks and drivers are all in sight");
+                        AssertClean(fleet.ShopScroll.content, where + " trucks");
                     }
                 }
 
@@ -191,19 +214,63 @@ namespace LogistiCore.Tests
         {
             var shell = Shell(0);
             MapPackShopStore.Override(MapPackShopFixtures.Sample());
-            var fleet = Shop(shell);
-            var trucks = fleet.ShopScroll.content.anchoredPosition.y;
-            fleet.ShowShopPart(MapFleetView.TrucksPart);
-            Assert.Greater(trucks, 0f);
-            Assert.AreEqual(fleet.ShopScroll.content.anchoredPosition.y, trucks, 0.5f, "opened at the trucks and drivers");
+            shell.OpenManagement(MapModule.Fleet);
+            shell.SetManagementExpanded(true);
+            var fleet = shell.Management.Fleet;
+            Assert.AreEqual(AppTab.Fleet, shell.CurrentTab);
+            fleet.OpenShop();
+            Assert.Greater(fleet.ShopRowCount, 0, "opened at the trucks and drivers");
+            Assert.IsNull(fleet.PackShelf);
+            Assert.AreEqual(AppTab.Shop, shell.CurrentTab, "the Shop's own tab is lit");
+            Assert.IsNotNull(Find(shell.transform, "ShopBack"), "back to Fleet, where the player came from");
 
             // The rows of the store arriving again keep the part the player came for.
             MapPackShopStore.Override(MapPackShopFixtures.Sample());
-            Assert.AreEqual(trucks, fleet.ShopScroll.content.anchoredPosition.y, 0.5f);
+            Assert.Greater(fleet.ShopRowCount, 0);
+            Find(shell.transform, "ShopBack").GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(0, fleet.ShopRowCount);
+            Assert.AreEqual(AppTab.Fleet, shell.CurrentTab);
 
             shell.OpenPack("karadeniz_hatti_v1");
             Assert.IsNotNull(fleet.PackWindow);
-            Assert.AreEqual(0f, fleet.ShopScroll.content.anchoredPosition.y, "the packs are under the pack's window");
+            Assert.IsNotNull(fleet.PackShelf, "the packs are under the pack's window");
+            Assert.AreEqual(3, fleet.PackShelf.PackButtons.Count);
+        }
+
+        [Test]
+        public void TheShopTab_OpensThePacks_AndFleetsTabGoesBackToTheFleet()
+        {
+            AppNavigation.BlockSceneLoad = true;
+            try
+            {
+                var shell = Shell(0);
+                MapPackShopStore.Override(MapPackShopFixtures.Sample());
+                AppNavigation.ShowTab(AppTab.Shop);
+                shell.TakeNavigationRequest();
+                var fleet = shell.Management.Fleet;
+                Assert.IsTrue(shell.ManagementExpanded);
+                Assert.AreEqual(AppTab.Shop, shell.CurrentTab);
+                Assert.AreEqual(3, fleet.PackShelf.PackButtons.Count);
+                Assert.IsNull(Find(shell.transform, "ShopBack"), "nobody came from Fleet");
+
+                // Its own tab again keeps the page the player is on.
+                fleet.ShowShopPart(MapFleetView.GoldPart);
+                AppNavigation.ShowTab(AppTab.Shop);
+                shell.TakeNavigationRequest();
+                Assert.AreEqual(3, fleet.PackShelf.GoldButtons.Count);
+
+                AppNavigation.ShowTab(AppTab.Fleet);
+                shell.TakeNavigationRequest();
+                Assert.IsFalse(fleet.ShopOpen);
+                Assert.AreEqual(AppTab.Fleet, shell.CurrentTab);
+                Assert.AreEqual(0, fleet.ShopRowCount, "the Fleet page is built again");
+                Assert.IsNull(Find(shell.transform, "ShopTitle"));
+            }
+            finally
+            {
+                AppNavigation.ClearMapRequest();
+                AppNavigation.BlockSceneLoad = false;
+            }
         }
 
         [Test]
@@ -215,15 +282,16 @@ namespace LogistiCore.Tests
             // The page is laid out when it is first asked for.
             Assert.IsNotNull(fleet.ShopScroll);
             Assert.IsNotNull(Find(shell.transform, "ShopParts"));
-            fleet.ShowShopPart(0);
-            Assert.AreEqual(0f, fleet.ShopScroll.content.anchoredPosition.y);
-            fleet.ShowShopPart(1);
-            var gold = fleet.ShopScroll.content.anchoredPosition.y;
-            Assert.Greater(gold, 0f);
-            fleet.ShowShopPart(2);
-            Assert.Greater(fleet.ShopScroll.content.anchoredPosition.y, gold);
-            fleet.ShowShopPart(0);
-            Assert.AreEqual(0f, fleet.ShopScroll.content.anchoredPosition.y);
+            Assert.AreEqual(3, fleet.PackShelf.PackButtons.Count);
+            Tap(shell, 1);
+            Assert.AreEqual(3, fleet.PackShelf.GoldButtons.Count);
+            Assert.AreEqual(0, fleet.PackShelf.PackButtons.Count);
+            Tap(shell, 2);
+            Assert.IsNull(fleet.PackShelf);
+            Assert.Greater(fleet.ShopRowCount, 0);
+            Tap(shell, 0);
+            Assert.AreEqual(3, fleet.PackShelf.PackButtons.Count);
+            Assert.AreEqual(0, fleet.ShopRowCount);
         }
 
         // ----- The pack window -----
@@ -394,6 +462,9 @@ namespace LogistiCore.Tests
                     var fleet = Shop(shell, expanded);
                     foreach (var card in fleet.PackShelf.Cards)
                         AssertClean(card, Screens[s] + " " + card.name);
+                    fleet.ShowShopPart(MapFleetView.GoldPart);
+                    foreach (var card in fleet.PackShelf.Cards)
+                        AssertClean(card, Screens[s] + " " + card.name);
                     fleet.OpenPack("karadeniz_hatti_v1");
                     AssertClean(fleet.PackWindow.Window, Screens[s] + " window", fleet.PackWindow.Scroll.content);
                 }
@@ -461,6 +532,8 @@ namespace LogistiCore.Tests
                         var shell = Shell(screen);
                         var shop = Shop(shell);
                         AssertClean(shop.ShopScroll.content, where);
+                        shop.ShowShopPart(MapFleetView.GoldPart);
+                        AssertClean(shop.ShopScroll.content, where + " gold");
                         foreach (var pack in snapshot.Packs)
                         {
                             shop.OpenPack(pack.PackId);
@@ -496,11 +569,13 @@ namespace LogistiCore.Tests
             MapPackShopStore.Override(MapPackShopFixtures.State("error"));
             var asked = 0;
             MapPackShopStore.Retried += () => asked++;
-            var shop = Shop(Shell(0)).ShopScroll.content;
+            var fleet = Shop(Shell(0));
+            var shop = fleet.ShopScroll.content;
             Assert.AreEqual(MapPackCopy.Line(OpsContent.StoreError), Shown(Find(shop, "FleetState"), "Title"));
             Find(shop, "FleetState").GetComponentInChildren<Button>().onClick.Invoke();
             Assert.AreEqual(1, asked);
-            Assert.IsNotNull(Find(shop, "ShopFleetTitle"));
+            fleet.ShowShopPart(MapFleetView.TrucksPart);
+            Assert.Greater(fleet.ShopRowCount, 0);
         }
 
         [Test]

@@ -382,6 +382,10 @@ MonoBehaviour:
     m_Localized: "\u00DCber Google anmelden"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236428
+    m_Localized: Shop
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

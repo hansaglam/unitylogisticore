@@ -78,7 +78,8 @@ namespace LogistiCore.Tests
             Assert.AreSame(UiIcons.Get(UiIcons.Plane), MapRailIcons.Get(MapRailIcons.Plane));
             Assert.AreSame(UiIcons.Get(UiIcons.Company), MapRailIcons.Get(MapRailIcons.Company));
             Assert.AreSame(UiIcons.Get(UiIcons.Lock), MapRailIcons.Get(MapRailIcons.Lock));
-            Assert.AreEqual(11, MapRailIcons.Count);
+            Assert.AreSame(UiIcons.Get(UiIcons.Shop), MapRailIcons.Get(MapRailIcons.Shop));
+            Assert.AreEqual(12, MapRailIcons.Count);
             Assert.IsNull(MapRailIcons.Get(-1));
             Assert.IsNull(MapRailIcons.Get(MapRailIcons.Count));
 
@@ -171,7 +172,7 @@ namespace LogistiCore.Tests
             try
             {
                 var bar = AppTabBar.Attach((RectTransform)root.transform);
-                var expected = new[] { UiIcons.Map, UiIcons.Warehouse, UiIcons.Contracts, UiIcons.Truck, UiIcons.Company };
+                var expected = new[] { UiIcons.Map, UiIcons.Warehouse, UiIcons.Contracts, UiIcons.Truck, UiIcons.Company, UiIcons.Shop };
                 Assert.AreEqual(AppNavigation.TabCount, expected.Length);
                 for (var i = 0; i < expected.Length; i++)
                 {
