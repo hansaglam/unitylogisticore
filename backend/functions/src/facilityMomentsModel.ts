@@ -5,11 +5,11 @@ import { exact, invalid, safe } from "./economyModel";
 import { DAY_OFFSET_MS, dayWindow } from "./dailyQuestsModel";
 import { digest } from "./logisticsModel";
 
-/** FACILITY_MOMENTS_CONTRACT facility_moments_v1 pure model. Deterministic: no Firestore, clock or randomness.
+/** FACILITY_MOMENTS_CONTRACT facility_moments_v2 pure model. Deterministic: no Firestore, clock or randomness.
  * Moments are never stored: one sha256 roll per 20-minute bucket of trusted server time and company id.
  */
-export const FACILITY_MOMENT_POLICY = "facility_moments_v1";
-export const MOMENT_TYPES = ["pallet_tipped", "truck_at_gate", "staff_break"] as const;
+export const FACILITY_MOMENT_POLICY = "facility_moments_v2";
+export const MOMENT_TYPES = ["pallet_tipped", "truck_at_gate", "staff_break", "door_stuck", "forklift_fault"] as const;
 export type MomentType = typeof MOMENT_TYPES[number];
 export type AnchorKind = "ramp" | "gate" | "staff";
 
@@ -21,6 +21,8 @@ export const FACILITY_MOMENT_RULES = Object.freeze({
     Object.freeze({ type: "pallet_tipped" as MomentType, anchor: "ramp" as AnchorKind, rewardMinor: 15000, rewardXp: 5 }),
     Object.freeze({ type: "truck_at_gate" as MomentType, anchor: "gate" as AnchorKind, rewardMinor: 10000, rewardXp: 3 }),
     Object.freeze({ type: "staff_break" as MomentType, anchor: "staff" as AnchorKind, rewardMinor: 10000, rewardXp: 3 }),
+    Object.freeze({ type: "door_stuck" as MomentType, anchor: "ramp" as AnchorKind, rewardMinor: 15000, rewardXp: 5 }),
+    Object.freeze({ type: "forklift_fault" as MomentType, anchor: "ramp" as AnchorKind, rewardMinor: 15000, rewardXp: 5 }),
   ]),
 });
 export function facilityMomentRulesHash(): string { return digest(FACILITY_MOMENT_RULES); }
@@ -37,17 +39,49 @@ export type FacilityMoment = {
 };
 
 function eligible(type: MomentType, f: MomentFacility): boolean {
-  if (type === "pallet_tipped") return f.loadingDocks >= 1 && f.forkliftOperators >= 1;
+  if (type === "pallet_tipped" || type === "forklift_fault") return f.loadingDocks >= 1 && f.forkliftOperators >= 1;
+  if (type === "door_stuck") return f.loadingDocks >= 1;
   if (type === "staff_break") return f.staff >= 1;
   return true;
+}
+
+function words(companyId: string, key: string): Buffer {
+  return createHash("sha256").update(`${FACILITY_MOMENT_POLICY}|${companyId}|${key}`).digest();
+}
+
+/** §2.2: the n types in the company's own order for one block of n buckets (Fisher-Yates over sha256 words). */
+function shuffled(companyId: string, n: number, block: number): number[] {
+  const h = words(companyId, `types|${n}|${block}`), order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = h.readUInt32BE((n - 1 - i) * 4) % (i + 1), at = order[i]!;
+    order[i] = order[j]!; order[j] = at;
+  }
+  return order;
+}
+
+/** §2.2: which of the n eligible types bucket b gets. Up to three moments are active at once, and with three or more eligible
+ * types they are always different ones: fewer than five types come round in the company's one fixed order; five come in blocks
+ * of five, each block its own order, whose first two places keep clear of the last two of the block before. */
+function typeIndex(companyId: string, n: number, bucket: number): number {
+  if (n < 5) return shuffled(companyId, n, 0)[bucket % n]!;
+  const block = Math.floor(bucket / n), order = shuffled(companyId, n, block);
+  if (block > 0) {
+    const [older, last] = shuffled(companyId, n, block - 1).slice(-2) as [number, number];
+    // The last two places never move, so the block before is read as it was shuffled.
+    const head = order.slice(0, n - 2);
+    const first = head.find(t => t !== older && t !== last)!;
+    const rest = head.filter(t => t !== first), second = rest.find(t => t !== last)!;
+    order.splice(0, n - 2, first, second, ...rest.filter(t => t !== second));
+  }
+  return order[bucket % n]!;
 }
 
 /** §2.2: the moment of bucket b under the facility's current state. truck_at_gate is always eligible, so every bucket has one. */
 export function momentInBucket(companyId: string, facility: MomentFacility, bucket: number): FacilityMoment {
   safe(bucket); safe(facility.loadingDocks); safe(facility.forkliftOperators); safe(facility.staff);
-  const h = createHash("sha256").update(`${FACILITY_MOMENT_POLICY}|${companyId}|${bucket}`).digest();
+  const h = words(companyId, String(bucket));
   const types = FACILITY_MOMENT_RULES.types.filter(t => eligible(t.type, facility));
-  const rule = types[h.readUInt32BE(0) % types.length]!;
+  const rule = types[typeIndex(companyId, types.length, bucket)]!;
   const startsAt = bucket * FACILITY_MOMENT_RULES.bucketMs + (h.readUInt32BE(4) % START_MINUTES) * MINUTE_MS;
   const count = rule.anchor === "ramp" ? facility.loadingDocks : rule.anchor === "staff" ? facility.staff : 1;
   return { momentId: `fm-${bucket}`, bucket, type: rule.type, anchor: { kind: rule.anchor, index: h.readUInt32BE(8) % count },

@@ -1,4 +1,4 @@
-// FACILITY_MOMENTS_CONTRACT facility_moments_v1 pure model: one sha256 roll per 20-minute bucket of server time and company id,
+// FACILITY_MOMENTS_CONTRACT facility_moments_v2 pure model: one sha256 roll per 20-minute bucket of server time and company id,
 // moments active 30 minutes (at most 3 at once), the state filter (§2.1), the Turkish day boundary at 21:00Z, the stored daily
 // counter and the payload. Pure: no emulator.
 import test from 'node:test';
@@ -17,32 +17,52 @@ const T0 = Date.parse('2026-12-20T09:00:00.000Z');
 const b0 = Math.floor(T0 / BUCKET);
 const buckets = (n, facility, companyId = 'co_moments') => Array.from({ length: n }, (_, i) => momentInBucket(companyId, facility, b0 + i));
 
-test('policy facility_moments_v1: rules are code constants pinned by their hash', () => {
-  assert.equal(FACILITY_MOMENT_POLICY, 'facility_moments_v1');
+test('policy facility_moments_v2: rules are code constants pinned by their hash', () => {
+  assert.equal(FACILITY_MOMENT_POLICY, 'facility_moments_v2');
   assert.deepEqual(FACILITY_MOMENT_RULES, {
-    policy: 'facility_moments_v1', bucketMs: 1200000, activeMs: 1800000, maxActive: 3, dailyLimit: 6, dayOffsetMs: 10800000,
+    policy: 'facility_moments_v2', bucketMs: 1200000, activeMs: 1800000, maxActive: 3, dailyLimit: 6, dayOffsetMs: 10800000,
     currency: 'LGC', scale: 2,
     types: [
       { type: 'pallet_tipped', anchor: 'ramp', rewardMinor: 15000, rewardXp: 5 },
       { type: 'truck_at_gate', anchor: 'gate', rewardMinor: 10000, rewardXp: 3 },
       { type: 'staff_break', anchor: 'staff', rewardMinor: 10000, rewardXp: 3 },
+      { type: 'door_stuck', anchor: 'ramp', rewardMinor: 15000, rewardXp: 5 },
+      { type: 'forklift_fault', anchor: 'ramp', rewardMinor: 15000, rewardXp: 5 },
     ],
   });
   assert.ok(Object.isFrozen(FACILITY_MOMENT_RULES));
-  assert.equal(facilityMomentRulesHash(), 'ff765df6db9387a565a1cfd8fdd44661d5262940e107308504c3b2a75ed3f9f1');
+  assert.equal(facilityMomentRulesHash(), 'aa423ca9fef453c0c4d87902a20d04b2f1486b990845b1e417ee977a81ebe209');
 });
 
-test('one roll per bucket: sha256("facility_moments_v1|" + companyId + "|" + bucket), big-endian words', () => {
+const REWARD = { pallet_tipped: [15000, 5, 'ramp'], truck_at_gate: [10000, 3, 'gate'], staff_break: [10000, 3, 'staff'], door_stuck: [15000, 5, 'ramp'], forklift_fault: [15000, 5, 'ramp'] };
+
+test('one roll per bucket: sha256("facility_moments_v2|" + companyId + "|" + bucket) gives the start and the anchor', () => {
   for (const b of [b0, b0 + 1, b0 + 77]) {
-    const h = createHash('sha256').update(`facility_moments_v1|co_moments|${b}`).digest();
-    const m = momentInBucket('co_moments', FULL, b);
-    const eligible = ['pallet_tipped', 'truck_at_gate', 'staff_break'];
-    const type = eligible[h.readUInt32BE(0) % 3];
+    const h = createHash('sha256').update(`facility_moments_v2|co_moments|${b}`).digest();
+    const m = momentInBucket('co_moments', FULL, b), [rewardMinor, rewardXp, kind] = REWARD[m.type];
     const startsAt = b * BUCKET + (h.readUInt32BE(4) % 20) * MIN;
-    const index = type === 'pallet_tipped' ? h.readUInt32BE(8) % FULL.loadingDocks : type === 'staff_break' ? h.readUInt32BE(8) % FULL.staff : 0;
-    assert.deepEqual(m, { momentId: `fm-${b}`, bucket: b, type, anchor: { kind: { pallet_tipped: 'ramp', truck_at_gate: 'gate', staff_break: 'staff' }[type], index },
-      startsAt, endsAt: startsAt + 30 * MIN, rewardMinor: type === 'pallet_tipped' ? 15000 : 10000, rewardXp: type === 'pallet_tipped' ? 5 : 3 });
+    const index = h.readUInt32BE(8) % { ramp: FULL.loadingDocks, staff: FULL.staff, gate: 1 }[kind];
+    assert.deepEqual(m, { momentId: `fm-${b}`, bucket: b, type: m.type, anchor: { kind, index }, startsAt, endsAt: startsAt + 30 * MIN, rewardMinor, rewardXp });
   }
+});
+
+test('moments that can be active together are never of the same type once three types are possible', () => {
+  const states = [[FULL, 5], [{ loadingDocks: 2, forkliftOperators: 0, staff: 3 }, 3]];
+  for (const [facility, n] of states) {
+    for (const company of ['co_moments', 'co_other', 'co_third']) {
+      const types = buckets(3000, facility, company).map(m => m.type);
+      assert.equal(new Set(types).size, n);
+      for (let i = 2; i < types.length; i++) assert.equal(new Set(types.slice(i - 2, i + 1)).size, 3, `${company} ${n} at ${i}: ${types.slice(i - 2, i + 1)}`);
+      // Every type comes equally often.
+      for (const t of new Set(types)) assert.ok(Math.abs(types.filter(x => x === t).length / types.length - 1 / n) < 0.01, t);
+    }
+  }
+  // The first blocks after the epoch have no block before them, or one.
+  for (let b = 0; b < 40; b++) assert.ok(momentInBucket('co_moments', FULL, b).type);
+  // Five types do not come round in one fixed order.
+  const blocks = new Set();
+  for (let i = 0; i < 100; i++) blocks.add([0, 1, 2, 3, 4].map(k => momentInBucket('co_moments', FULL, (Math.floor(b0 / 5) + i) * 5 + k).type).join());
+  assert.ok(blocks.size > 20, String(blocks.size));
 });
 
 test('same input gives the same moments; another company or another time gives others', () => {
@@ -70,9 +90,19 @@ test('pallet_tipped needs a claimed ramp and a forklift operator', () => {
   assert.ok(tipped.every(m => m.anchor.kind === 'ramp' && m.anchor.index < FULL.loadingDocks && m.rewardMinor === 15000 && m.rewardXp === 5));
 });
 
-test('truck_at_gate is always eligible: every bucket of a bare facility has a gate moment', () => {
+test('a bare facility has gate and door moments in turn, never one that needs staff', () => {
   const all = buckets(500, BARE);
-  assert.ok(all.every(m => m.type === 'truck_at_gate' && m.anchor.kind === 'gate' && m.anchor.index === 0 && m.rewardMinor === 10000 && m.rewardXp === 3));
+  for (let i = 0; i < all.length; i++) {
+    const m = all[i];
+    if (m.type === 'truck_at_gate') assert.deepEqual([m.anchor.kind, m.anchor.index, m.rewardMinor, m.rewardXp], ['gate', 0, 10000, 3]);
+    else assert.deepEqual([m.type, m.anchor.kind, m.anchor.index < BARE.loadingDocks, m.rewardMinor, m.rewardXp], ['door_stuck', 'ramp', true, 15000, 5]);
+    if (i > 0) assert.notEqual(m.type, all[i - 1].type);
+  }
+});
+
+test('a broken forklift needs a forklift operator', () => {
+  assert.ok(buckets(2000, { loadingDocks: 4, forkliftOperators: 0, staff: 2 }).every(m => m.type !== 'forklift_fault'));
+  assert.ok(buckets(200, FULL).some(m => m.type === 'forklift_fault'));
 });
 
 test('a moment starts inside its bucket and lasts 30 minutes; at most 3 are active at once, ordered by start', () => {

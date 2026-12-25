@@ -1,4 +1,4 @@
-// FACILITY_MOMENTS_CONTRACT facility_moments_v1 against the real Firestore/Auth/Functions emulators (run by npm run test:emulators):
+// FACILITY_MOMENTS_CONTRACT facility_moments_v2 against the real Firestore/Auth/Functions emulators (run by npm run test:emulators):
 // the read follows the server's facility and staff state, a moment pays once (same key → same receipt, other key →
 // MOMENT_ALREADY_RESOLVED), an expired moment is MOMENT_NOT_ACTIVE, the 7th resolution of a Turkish day is MOMENT_DAILY_LIMIT
 // (the read then gives moments:[]), a failed command leaves the balance alone, and the day turns at 21:00Z.
@@ -80,7 +80,7 @@ test('facility moments on the emulators', { timeout: 300000 }, async t => {
 
     await t.test('before the facility is provisioned: the read has no moments and the command is FACILITY_NOT_READY', async () => {
       const r = await read();
-      assert.deepEqual(r, { policy: 'facility_moments_v1', dayKey: day(), resolvedToday: 0, dailyLimit: 6, moments: [] });
+      assert.deepEqual(r, { policy: 'facility_moments_v2', dayKey: day(), resolvedToday: 0, dailyLimit: 6, moments: [] });
       await assert.rejects(resolve('early', `fm-${Math.floor(now / (20 * MIN))}`), code('FACILITY_NOT_READY'));
     });
 
@@ -90,9 +90,9 @@ test('facility moments on the emulators', { timeout: 300000 }, async t => {
       assert.equal(state.loadingDocks, 2);
       const r = await read();
       assert.deepEqual(Object.keys(r).sort(), ['dailyLimit', 'dayKey', 'moments', 'policy', 'resolvedToday']);
-      assert.equal(r.policy, 'facility_moments_v1'); assert.equal(r.dayKey, day()); assert.equal(r.resolvedToday, 0); assert.equal(r.dailyLimit, 6);
+      assert.equal(r.policy, 'facility_moments_v2'); assert.equal(r.dayKey, day()); assert.equal(r.resolvedToday, 0); assert.equal(r.dailyLimit, 6);
       assert.deepEqual(r.moments, expected());
-      assert.ok(r.moments.every(m => m.type === 'truck_at_gate'));
+      assert.ok(r.moments.every(m => m.type === 'truck_at_gate' || m.type === 'door_stuck'));
       assert.equal(await counter(), undefined);
       const seq = (await root.collection('staff').doc('state').get()).data()?.staffSeq ?? 0;
       await S.hireStaffCommand(db, auth, req('hire_forklift', { role: 'forklift_operator', level: 1, staffSeq: seq }), clock);
@@ -198,7 +198,7 @@ test('facility moments on the emulators', { timeout: 300000 }, async t => {
     await t.test('callables over HTTP: authenticated read works; unauthenticated, extra fields and bad ids are refused', async () => {
       const r = await post(endpoint('getMyFacilityMoments'), { data: { protocolVersion: 1 } }, token);
       assert.equal(r.status, 200, JSON.stringify(r.body));
-      assert.equal(r.body.result.protocolVersion, 1); assert.equal(r.body.result.result.policy, 'facility_moments_v1');
+      assert.equal(r.body.result.protocolVersion, 1); assert.equal(r.body.result.result.policy, 'facility_moments_v2');
       assert.equal((await post(endpoint('getMyFacilityMoments'), { data: { protocolVersion: 1 } })).status, 401);
       assert.equal((await post(endpoint('getMyFacilityMoments'), { data: { protocolVersion: 1, uid: 'other' } }, token)).status, 400);
       const bad = await post(endpoint('resolveFacilityMoment'), { data: req('http_bad', { momentId: 'moment-1' }) }, token);
