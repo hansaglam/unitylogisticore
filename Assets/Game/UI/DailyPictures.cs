@@ -6,8 +6,9 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// The Daily screen's pictures: the week's rewards (LGC that grows from one bundle to a full container) and what each
-    /// quest asks for. Drawn once in the editor's evening studio (<c>EveningPrizes</c>) into one sheet, in the same line
-    /// as the map's truck and road events; the game cuts a sprite from it the first time it is shown.
+    /// quest asks for. Painted pictures in the line of the city pictures (25 Dec, prompts in
+    /// <c>docs/design/aksam-seferi/gemini-prompt.md</c>) on one sheet; the game cuts a sprite from it the first time it is
+    /// shown.
     /// </summary>
     public static class DailyPictures
     {

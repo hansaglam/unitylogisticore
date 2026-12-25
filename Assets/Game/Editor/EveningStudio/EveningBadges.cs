@@ -6,11 +6,12 @@ namespace LogistiCore.EditorTools
 {
     /// <summary>
     /// Editor only: draws the badges' sheet (<see cref="AchievementPictures"/>) in the evening studio: one of three enamel
-    /// plates, and on it the thing the company did.
+    /// plates, and on it the thing the company did. The game shows painted badges since 25 Dec; these drawings go to the
+    /// design folder as references and never over the game's pictures.
     /// </summary>
     public static class EveningBadges
     {
-        const string Path = "Assets/Game/UI/Resources/" + AchievementPictures.Sheet + ".png";
+        const string Path = "docs/design/aksam-seferi/rozetler/" + AchievementPictures.Sheet + ".png";
 
         /// <summary>The plates' tokens in the shader, by metal.</summary>
         const int Plate = 59;
@@ -55,7 +56,7 @@ namespace LogistiCore.EditorTools
             Make(2, 58, 0.10f, 6f, 0.86f)
         };
 
-        [MenuItem("LogistiCore/UI/Draw Badges")]
+        [MenuItem("LogistiCore/UI/Draw Badge References")]
         public static void DrawAll() => Draw(0, Badges.Length, 96);
 
         /// <summary>Draws the badges <paramref name="from"/>…<paramref name="to"/> again; the others stay as they are.</summary>

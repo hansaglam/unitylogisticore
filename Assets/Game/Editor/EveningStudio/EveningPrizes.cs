@@ -6,11 +6,12 @@ namespace LogistiCore.EditorTools
 {
     /// <summary>
     /// Editor only: draws the Daily screen's sheet (<see cref="DailyPictures"/>) in the evening studio: the week's money,
-    /// from one bundle to a full container, and one picture for each kind of daily quest.
+    /// from one bundle to a full container, and one picture for each kind of daily quest. The screen shows painted
+    /// pictures since 25 Dec; these drawings go to the design folder as references and never over the screen's pictures.
     /// </summary>
     public static class EveningPrizes
     {
-        public const string Path = "Assets/Game/UI/Resources/" + DailyPictures.Resource + ".png";
+        const string Path = "docs/design/aksam-seferi/gunluk/" + DailyPictures.Resource + ".png";
 
         internal struct Picture
         {
@@ -59,7 +60,7 @@ namespace LogistiCore.EditorTools
             return shot;
         }
 
-        [MenuItem("LogistiCore/UI/Draw Daily Pictures")]
+        [MenuItem("LogistiCore/UI/Draw Daily References")]
         public static void DrawAll() => Draw(0, Pictures.Length, 96);
 
         /// <summary>Draws the cells <paramref name="from"/>…<paramref name="to"/> again; the others stay as they are.</summary>

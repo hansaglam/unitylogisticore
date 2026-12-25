@@ -4,7 +4,8 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// The badges' pictures (25 Dec), in our own line: an enamel plate in a bronze, silver or gold rim with a small scene
-    /// on it. Drawn once in the editor's evening studio (<c>EveningBadges</c>).
+    /// on it. Painted pictures in the line of the city pictures (prompts in
+    /// <c>docs/design/aksam-seferi/gemini-prompt.md</c>).
     /// </summary>
     public static class AchievementPictures
     {
