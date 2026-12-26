@@ -29,7 +29,8 @@ async function allContracts(db, auth, tick) {
   const items = [];
   for (let after; ;) {
     const page = (await readMyContracts(db, auth, { protocolVersion: 1, ...(after ? { after } : {}) }, tick)).result;
-    items.push(...page.items); if (!page.nextCursor) return items; after = page.nextCursor;
+    // A later page may repeat an open job of the first one (CONTRACT_CONTRACT "Açık kayıtlar ilk sayfada").
+    items.push(...page.items.filter(x => !items.some(y => y.contractId === x.contractId))); if (!page.nextCursor) return items; after = page.nextCursor;
   }
 }
 
@@ -60,7 +61,7 @@ test('Görev 8 on the emulator: route options carry activeEvents with the contra
     for (const x of offered) ms.set(x.contractId, (await root.collection('contracts').doc(x.contractId).get()).data().terms.routeChoice.msPerDriveMinute);
 
     // Move the clock to a minute at which some option of the pool has an active event (the offers are read, expired or not).
-    const policy = 'road_events_v4', options = offered.flatMap(x => x.routeOptions);
+    const policy = 'road_events_v5', options = offered.flatMap(x => x.routeOptions);
     let at = null;
     for (let t = clock.now; !at && t < clock.now + 30 * 24 * 3600000; t += 15 * 60000)
       if (options.some(o => o.edgeIds.some(id => activeEventAt(network.version, edge(id), t, policy)))) at = t;

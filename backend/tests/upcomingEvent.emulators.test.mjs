@@ -69,7 +69,7 @@ test('İ10 upcomingEvent on the emulator: event ahead, reroute preview = result,
       const pool = (await generateCompanyContractOffersCommand(db, auth, req(`offers_${i}`), tick)).result;
       for (const id of pool.contractIds) {
         const t = await terms(id), [o, ...others] = t.routeChoice.options;
-        assert.equal(t.configVersion, 'lc_dev_contract_v11');
+        assert.equal(t.configVersion, 'lc_dev_contract_v12');
         if (!others.length) continue;
         for (let s0 = clock.now; s0 < clock.now + 20 * 24 * 3600000; s0 += 10 * 60000) {
           const p = preview(t.routeChoice, o.routeId, s0, s0 + 1000);
@@ -134,7 +134,8 @@ test('İ10 upcomingEvent on the emulator: event ahead, reroute preview = result,
     clock.now = quiet + 1000;
     const r8 = await item(s8.deliveryId);
     assert.ok(!Object.hasOwn(r8, 'upcomingEvent'));
-    assert.deepEqual(Object.keys(r8), Object.keys(done).filter(k => k !== 'upcomingEvent'), 'same item shape as before İ10');
+    const plain = o => Object.keys(o).filter(k => k !== 'upcomingEvent' && k !== 'roadMoment'); // a road moment may come on any delivery (26 Dec)
+    assert.deepEqual(plain(r8), plain(done), 'same item shape as before İ10');
     assert.deepEqual(Object.keys(r8.plan), PLAN_KEYS);
     await finish('v8', s8.deliveryId);
   } finally {

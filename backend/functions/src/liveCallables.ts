@@ -29,6 +29,7 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   localHealth: "Emulator health check only.",
   deleteMyAccount: "İ7: opens at İ9 together with the client sign-in flag (AccountFeatures.SignIn). Both stores require it at launch.",
   rerouteDelivery: "İ3 reroute (ROUTE_CHOICE_CONTRACT §5): opens at İ9 once the client offers route changes.",
+  resolveRoadMoment: "26 Dec road moments (ROAD_MOMENTS_CONTRACT): opens in live together with rerouteDelivery and getMyRoadEvents, with the owner.",
   getMyRoadEvents: "İ3 road events (ROUTE_CHOICE_CONTRACT §4): opens at İ9 once the client draws road events.",
   getMyFacilityMoments: "İ10 facility moments (FACILITY_MOMENTS_CONTRACT §9): opened in live together with the owner.",
   resolveFacilityMoment: "İ10 facility moments (FACILITY_MOMENTS_CONTRACT §9): opened in live together with the owner.",

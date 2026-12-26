@@ -21,7 +21,7 @@ test('v3 is untouched: its hash and a year of events; v4 is a new pinned policy 
   assert.equal(h.digest('hex'), '4eb4f8dbc05cf765f31e2e509f0872be59a941b1ec7d5f1b6573a19665cb90ae');
   assert.equal(requireRoadEventPolicy(V4, roadEventPolicyHash(V4)), V4);
   assert.throws(() => requireRoadEventPolicy(V4, roadEventPolicyHash(V3)), code('FAILED_PRECONDITION'));
-  assert.equal(ROAD_EVENT_POLICY, V4);
+  assert.equal(ROAD_EVENT_POLICY, 'road_events_v5', 'the world summary moved on to v5');
 });
 
 test('v4 rules: the winter rows and the clear road are v3\'s, the bad events stay under one roll', () => {

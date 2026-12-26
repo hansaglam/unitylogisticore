@@ -62,10 +62,10 @@ test('İ6b on the emulator: v4 contract paid as pinned beside v5 pools; 2nd truc
     clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
     const v5 = (await generateCompanyContractOffersCommand(db, auth, req('v5_offers'), tick)).result;
     const fresh = await Promise.all(v5.contractIds.map(async id => (await root.collection('contracts').doc(id).get()).data()));
-    assert.deepEqual(fresh.map(c => c.terms.templateId), byPath['v2ContractCatalog/lc_dev_contract_v11'].templates.slice(0, 5).map(t => t.id), 'one truck: the base slots');
+    assert.deepEqual(fresh.map(c => c.terms.templateId), byPath['v2ContractCatalog/lc_dev_contract_v12'].templates.slice(0, 5).map(t => t.id), 'one truck: the base slots');
     for (const c of fresh) {
-      const t = byPath['v2ContractCatalog/lc_dev_contract_v11'].templates[c.slot];
-      assert.equal(c.terms.configVersion, 'lc_dev_contract_v11');
+      const t = byPath['v2ContractCatalog/lc_dev_contract_v12'].templates[c.slot];
+      assert.equal(c.terms.configVersion, 'lc_dev_contract_v12');
       assert.equal(c.terms.routing.xp, t.xpBase + Math.floor(c.terms.route.distance * t.xpPer100Km / 100));
       assert.ok(c.terms.route.distance >= t.minKm && c.terms.route.distance <= t.maxKm);
     }

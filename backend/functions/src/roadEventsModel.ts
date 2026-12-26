@@ -3,6 +3,7 @@ import { invalid, safe } from "./economyModel";
 import { digest } from "./logisticsModel";
 import type { RoadEdge, RoadNetwork } from "./roadNetworkModel";
 import { placeKeyForEdge } from "./roadPlaceNames";
+import { frontOver } from "./roadWeatherModel";
 
 /**
  * İ3 road events (ROUTE_CHOICE_CONTRACT §4). Nothing is stored: an event is a pure function of the network version, the edge
@@ -17,8 +18,11 @@ export const ROAD_EVENT_POLICY_V3 = "road_events_v3";
 /** 25 Dec: ten kinds of events (ROUTE_CHOICE_CONTRACT "Olay çeşitleri eki"): fog, storm, flock, traffic and wedding_convoy beside v3's; road
  * works and accidents rarer, so roads are not slower than under v3. lc_dev_contract_v11 pins it. */
 export const ROAD_EVENT_POLICY_V4 = "road_events_v4";
+/** 26 Dec: v4's ten kinds in a world that makes sense (ROUTE_CHOICE_CONTRACT "Mantıklı dünya eki"): chances follow the Turkish hour and
+ * day, snow, fog and storm cover an area, a road does not get the same kind again within noRepeatBuckets. lc_dev_contract_v12 pins it. */
+export const ROAD_EVENT_POLICY_V5 = "road_events_v5";
 /** The policy of new world summaries (getMyRoadEvents). Contracts and deliveries always use the policy they pinned. */
-export const ROAD_EVENT_POLICY = ROAD_EVENT_POLICY_V4;
+export const ROAD_EVENT_POLICY = ROAD_EVENT_POLICY_V5;
 export const ROAD_EVENT_RULES_V1 = {
   policy: ROAD_EVENT_POLICY_V1, bucketMs: 3600000, rollScale: 10000, utcOffsetMinutes: 180, winterMonths: [12, 1, 2, 3],
   types: [
@@ -65,16 +69,59 @@ export const ROAD_EVENT_RULES_V4 = {
     { type: "clear_road", mountainPassOnly: false, motorwayOnly: true, stateRoadOnly: false, winterOnly: false, chanceBps: 270, durationMinutes: [60, 120], extraMinutes: [-25, -10] },
   ],
 } as const;
+/** v5: hoursPct weighs chanceBps per Turkish hour (0–23) on weekdays, on Friday (when given) and at the weekend; weather rows are fronts. */
+const EVERY_HOUR = [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100] as const;
+export const ROAD_EVENT_RULES_V5 = {
+  policy: ROAD_EVENT_POLICY_V5, bucketMs: 3600000, rollScale: 10000, utcOffsetMinutes: 180, winterMonths: [12, 1, 2, 3], minEdgeDurationPct: 50, noRepeatBuckets: 6,
+  weather: [
+    { type: "snow", winterOnly: true, chanceBps: 50, hoursPct: EVERY_HOUR,
+      regionPct: { dogu_anadolu: 300, ic_anadolu: 130, karadeniz: 110, marmara: 40, guneydogu_anadolu: 40, ege: 20, akdeniz: 10 },
+      radiusKm: 120, joinPct: 85, durationMinutes: [120, 240], extraMinutes: [10, 25], passExtraMinutes: [40, 75] },
+    { type: "fog", winterOnly: false, chanceBps: 35, hoursPct: [180, 200, 220, 260, 300, 320, 320, 280, 200, 100, 40, 10, 0, 0, 0, 10, 30, 60, 100, 130, 150, 160, 170, 180],
+      regionPct: null, radiusKm: 90, joinPct: 85, durationMinutes: [60, 180], extraMinutes: [8, 15], passExtraMinutes: [15, 25] },
+    { type: "storm", winterOnly: false, chanceBps: 35, hoursPct: [60, 50, 50, 50, 50, 50, 50, 60, 60, 70, 80, 100, 130, 160, 180, 190, 190, 180, 160, 140, 120, 100, 80, 70],
+      regionPct: null, radiusKm: 110, joinPct: 85, durationMinutes: [45, 120], extraMinutes: [10, 20], passExtraMinutes: [15, 30] },
+  ],
+  types: [
+    { type: "pass_closure", mountainPassOnly: true, motorwayOnly: false, stateRoadOnly: false, winterOnly: true, chanceBps: 150, durationMinutes: [60, 150], extraMinutes: [120, 180],
+      hoursPct: { weekday: EVERY_HOUR, friday: EVERY_HOUR, weekend: EVERY_HOUR } },
+    { type: "accident", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: false, winterOnly: false, chanceBps: 45, durationMinutes: [20, 45], extraMinutes: [20, 45],
+      hoursPct: { weekday: [130, 130, 130, 120, 100, 80, 80, 130, 150, 110, 80, 80, 80, 80, 80, 90, 110, 150, 160, 140, 120, 120, 130, 130],
+        friday: [130, 130, 130, 120, 100, 80, 80, 130, 150, 110, 80, 80, 80, 80, 80, 90, 120, 170, 180, 160, 140, 130, 130, 130],
+        weekend: [150, 150, 140, 130, 110, 90, 70, 60, 60, 70, 80, 90, 100, 100, 110, 120, 130, 140, 150, 150, 140, 140, 150, 150] } },
+    { type: "road_works", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: false, winterOnly: false, chanceBps: 45, durationMinutes: [90, 180], extraMinutes: [20, 45],
+      hoursPct: { weekday: [40, 40, 40, 30, 20, 20, 60, 120, 190, 200, 200, 190, 140, 180, 200, 190, 150, 80, 40, 40, 60, 70, 60, 50],
+        friday: [40, 40, 40, 30, 20, 20, 60, 120, 190, 200, 200, 190, 140, 180, 180, 150, 90, 40, 20, 20, 20, 20, 20, 20],
+        weekend: [10, 10, 10, 10, 10, 10, 20, 40, 60, 70, 70, 70, 60, 70, 70, 60, 40, 20, 10, 10, 10, 10, 10, 10] } },
+    { type: "flock", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: true, winterOnly: false, chanceBps: 45, durationMinutes: [30, 60], extraMinutes: [10, 20],
+      hoursPct: { weekday: [0, 0, 0, 0, 0, 60, 200, 260, 240, 160, 90, 60, 50, 50, 60, 90, 170, 250, 280, 200, 60, 0, 0, 0],
+        friday: [0, 0, 0, 0, 0, 60, 200, 260, 240, 160, 90, 60, 50, 50, 60, 90, 170, 250, 280, 200, 60, 0, 0, 0],
+        weekend: [0, 0, 0, 0, 0, 60, 200, 260, 240, 160, 90, 60, 50, 50, 60, 90, 170, 250, 280, 200, 60, 0, 0, 0] } },
+    { type: "wedding_convoy", mountainPassOnly: false, motorwayOnly: false, stateRoadOnly: true, winterOnly: false, chanceBps: 70, durationMinutes: [30, 60], extraMinutes: [10, 20],
+      hoursPct: { weekday: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        friday: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 180, 260, 300, 300, 260, 200, 120, 40],
+        weekend: [0, 0, 0, 0, 0, 0, 0, 0, 20, 80, 160, 240, 300, 320, 320, 320, 320, 320, 320, 300, 260, 200, 120, 40] } },
+    { type: "traffic", mountainPassOnly: false, motorwayOnly: true, stateRoadOnly: false, winterOnly: false, chanceBps: 150, durationMinutes: [45, 90], extraMinutes: [15, 35],
+      hoursPct: { weekday: [10, 0, 0, 0, 0, 20, 120, 320, 360, 220, 110, 90, 100, 100, 100, 130, 220, 360, 400, 300, 160, 90, 50, 20],
+        friday: [10, 0, 0, 0, 0, 20, 120, 320, 360, 220, 120, 110, 120, 140, 180, 240, 320, 420, 450, 380, 260, 160, 90, 40],
+        weekend: [40, 20, 0, 0, 0, 0, 10, 30, 60, 110, 160, 180, 180, 170, 170, 180, 210, 240, 260, 240, 180, 110, 70, 50] } },
+    { type: "clear_road", mountainPassOnly: false, motorwayOnly: true, stateRoadOnly: false, winterOnly: false, chanceBps: 450, durationMinutes: [60, 120], extraMinutes: [-25, -10],
+      hoursPct: { weekday: [170, 170, 170, 170, 170, 150, 80, 30, 30, 60, 110, 120, 110, 110, 110, 90, 50, 30, 30, 60, 120, 160, 170, 170],
+        friday: [170, 170, 170, 170, 170, 150, 80, 30, 30, 60, 100, 110, 100, 90, 70, 50, 30, 20, 20, 30, 70, 120, 150, 160],
+        weekend: [150, 160, 170, 170, 170, 170, 170, 150, 120, 100, 80, 80, 80, 80, 80, 80, 70, 60, 60, 70, 100, 130, 150, 150] } },
+  ],
+} as const;
 /** Kept for callers of İ3: the v1 rule set. */
 export const ROAD_EVENT_RULES = ROAD_EVENT_RULES_V1;
-type Rules = typeof ROAD_EVENT_RULES_V1 | typeof ROAD_EVENT_RULES_V2 | typeof ROAD_EVENT_RULES_V3 | typeof ROAD_EVENT_RULES_V4;
+type Rules = typeof ROAD_EVENT_RULES_V1 | typeof ROAD_EVENT_RULES_V2 | typeof ROAD_EVENT_RULES_V3 | typeof ROAD_EVENT_RULES_V4 | typeof ROAD_EVENT_RULES_V5;
 export type RoadEventPolicy = Rules["policy"];
 const RULES: Record<string, Rules> = { [ROAD_EVENT_POLICY_V1]: ROAD_EVENT_RULES_V1, [ROAD_EVENT_POLICY_V2]: ROAD_EVENT_RULES_V2,
-  [ROAD_EVENT_POLICY_V3]: ROAD_EVENT_RULES_V3, [ROAD_EVENT_POLICY_V4]: ROAD_EVENT_RULES_V4 };
-/** v1/v2 read only the id and the pass flag; v3 and v4 also need the road class (clear_road) and the base drive (its clamp). */
+  [ROAD_EVENT_POLICY_V3]: ROAD_EVENT_RULES_V3, [ROAD_EVENT_POLICY_V4]: ROAD_EVENT_RULES_V4, [ROAD_EVENT_POLICY_V5]: ROAD_EVENT_RULES_V5 };
+/** v1/v2 read only the id and the pass flag; v3 and later also need the road class (clear_road) and the base drive (its clamp). */
 export type EventEdge = Pick<RoadEdge, "id" | "mountainPass"> & Partial<Pick<RoadEdge, "roadClass" | "driveMinutes">>;
 export type RoadEventType = Rules["types"][number]["type"];
-export type RoadEvent = { eventId: string; edgeId: string; type: RoadEventType; extraMinutes: number; startsAt: number; endsAt: number };
+/** areaCityId: the province a v5 weather event lies around (snow, fog, storm); absent on every other event. */
+export type RoadEvent = { eventId: string; edgeId: string; type: RoadEventType; extraMinutes: number; startsAt: number; endsAt: number; areaCityId?: string };
 
 const hashes = new Map<string, string>();
 function rulesOf(policy: string): Rules {
@@ -95,7 +142,8 @@ export function requireRoadEventPolicy(policy: unknown, hash: unknown): RoadEven
 
 /** Buckets before the current one whose events can still be running: start ≤ bucket + 59 min, end ≤ start + max duration. */
 function lookbackBuckets(R: Rules): number {
-  return Math.floor((59 + Math.max(...R.types.map(t => t.durationMinutes[1]))) * 60000 / R.bucketMs);
+  const longest = [...R.types, ...("weather" in R ? R.weather : [])].map(t => t.durationMinutes[1]);
+  return Math.floor((59 + Math.max(...longest)) * 60000 / R.bucketMs);
 }
 
 /** Türkiye time (UTC+3, no DST since 2016) month of the bucket start. */
@@ -107,21 +155,48 @@ export function isWinter(timeMs: number, policy: string = ROAD_EVENT_POLICY_V1):
 function word(h: Buffer, i: number): number { return h.readUInt32BE(i * 4); }
 function between(range: readonly [number, number], value: number): number { return range[0] + value % (range[1] - range[0] + 1); }
 
-/** The (at most one) event an edge rolls in one hour bucket. */
+/** The (at most one) event an edge rolls in one hour bucket. v5: none when one of the noRepeatBuckets hours before rolled the same kind. */
 export function eventInBucket(networkVersion: string, edge: EventEdge, bucket: number,
   policy: string = ROAD_EVENT_POLICY_V1): RoadEvent | null {
+  const R = rulesOf(policy), event = rolledEvent(networkVersion, edge, bucket, policy);
+  if (!event || !("noRepeatBuckets" in R)) return event;
+  for (let b = Math.max(0, bucket - R.noRepeatBuckets); b < bucket; b++) if (rolledEvent(networkVersion, edge, b, policy)?.type === event.type) return null;
+  return event;
+}
+/** Pure results kept for speed only (v5 looks back over several hours); dropped all at once when the table is full. */
+const rolled = new Map<string, RoadEvent | null>();
+function rolledEvent(networkVersion: string, edge: EventEdge, bucket: number, policy: string): RoadEvent | null {
+  if (policy !== ROAD_EVENT_POLICY_V5) return rollEvent(networkVersion, edge, bucket, policy);
+  const key = `${networkVersion}|${edge.id}|${edge.mountainPass}|${edge.roadClass}|${edge.driveMinutes}|${bucket}`, cached = rolled.get(key);
+  if (cached !== undefined) return cached;
+  const event = rollEvent(networkVersion, edge, bucket, policy);
+  if (rolled.size > 50000) rolled.clear();
+  rolled.set(key, event);
+  return event;
+}
+/** Türkiye time of a bucket: the hour and which of the three day tables applies. */
+function localHour(R: Rules, bucket: number) {
+  const at = new Date(bucket * R.bucketMs + R.utcOffsetMinutes * 60000), day = at.getUTCDay();
+  return { hour: at.getUTCHours(), day: day === 0 || day === 6 ? "weekend" as const : day === 5 ? "friday" as const : "weekday" as const };
+}
+function rollEvent(networkVersion: string, edge: EventEdge, bucket: number, policy: string): RoadEvent | null {
   safe(bucket);
   const R = rulesOf(policy);
   const floorPct = "minEdgeDurationPct" in R ? R.minEdgeDurationPct : null;
   if (floorPct !== null && (edge.roadClass === undefined || edge.driveMinutes === undefined)) invalid();
-  const winter = isWinter(bucket * R.bucketMs, policy);
+  const winter = isWinter(bucket * R.bucketMs, policy), local = localHour(R, bucket);
+  if ("weather" in R) {
+    const front = frontOver(R, networkVersion, edge, bucket, winter, local.hour);
+    if (front) return { eventId: `ev-${bucket}-${edge.id}`, edgeId: edge.id, type: front.type, extraMinutes: front.extraMinutes, startsAt: front.startsAt, endsAt: front.endsAt,
+      areaCityId: front.areaCityId };
+  }
   const h = createHash("sha256").update(`${R.policy}|${networkVersion}|${edge.id}|${bucket}`).digest();
   const roll = word(h, 0) % R.rollScale;
   let threshold = 0;
   for (const t of R.types) {
     if ((t.mountainPassOnly && !edge.mountainPass) || ("motorwayOnly" in t && t.motorwayOnly && edge.roadClass !== "motorway") ||
       ("stateRoadOnly" in t && t.stateRoadOnly && edge.roadClass === "motorway") || (t.winterOnly && !winter)) continue;
-    threshold += t.chanceBps;
+    threshold += "hoursPct" in t ? Math.floor(t.chanceBps * t.hoursPct[local.day][local.hour]! / 100) : t.chanceBps;
     if (roll >= threshold) continue;
     const startsAt = bucket * R.bucketMs + (word(h, 1) % 60) * 60000;
     let extraMinutes = between(t.extraMinutes, word(h, 3));
@@ -164,7 +239,8 @@ function placeKeyField(edgeId: string): { placeKey?: string } {
 export function roadEventDto(e: RoadEvent, msPerDriveMinute?: number) {
   return { eventId: e.eventId, edgeId: e.edgeId, type: e.type, extraMinutes: e.extraMinutes,
     ...(msPerDriveMinute === undefined ? {} : { extraMs: e.extraMinutes * msPerDriveMinute }),
-    startsAt: new Date(e.startsAt).toISOString(), endsAt: new Date(e.endsAt).toISOString(), ...placeKeyField(e.edgeId) };
+    startsAt: new Date(e.startsAt).toISOString(), endsAt: new Date(e.endsAt).toISOString(), ...placeKeyField(e.edgeId),
+    ...(e.areaCityId === undefined ? {} : { areaCityId: e.areaCityId }) };
 }
 
 /** getMyDeliveries plan.delays[] item (ROUTE_CHOICE_CONTRACT §5; İ10 adds the optional placeKey). */

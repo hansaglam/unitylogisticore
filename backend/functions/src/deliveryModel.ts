@@ -72,7 +72,7 @@ export function claimPayload(value:unknown) {
 export function validateDelivery(raw:DocumentData|undefined,id:string,companyId:string,terms:ContractTerms) {
   if(!raw)invalid();
   exact(raw,"schemaVersion,deliveryId,companyId,contractId,status,assignmentId,assets,termsHash,routeId,cargoId,startedAt,expectedArrivalAt,deliveryRulesVersion,deliveryRulesHash,rewardState"+
-    (raw.status==="completed"?",completedAt":"")+(terms.settlement?",settlement":"")+(terms.routeChoice?",plan":""));
+    (raw.status==="completed"?",completedAt":"")+(terms.settlement?",settlement":"")+(terms.routeChoice?",plan":"")+(terms.routeChoice&&raw.roadMoment!==undefined?",roadMoment":""));
   if(raw.schemaVersion!==(terms.liveOps?5:terms.market?4:terms.bankPolicy?3:terms.settlement?2:1) || (terms.settlement && digest(raw.settlement)!==digest(terms.settlement)) || raw.companyId!==companyId || raw.deliveryId!==id || id!==deliveryIdFor(companyId,raw.contractId) ||
     raw.assignmentId!==assignmentId(companyId,id) || !["active","completed"].includes(raw.status) ||
     raw.termsHash!==digest(terms) || raw.routeId!==terms.route.id || raw.cargoId!==terms.cargo.id ||

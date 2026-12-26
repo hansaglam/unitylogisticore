@@ -8,9 +8,9 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_V10, LOCAL_DEV_CONTRACT_V11, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1, DEV_GENERAL_CARGO_V2 } from "./devContractIds";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_V10, LOCAL_DEV_CONTRACT_V11, LOCAL_DEV_CONTRACT_V12, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1, DEV_GENERAL_CARGO_V2 } from "./devContractIds";
 import { CITY_CARGO_V1, TYPICAL_CARGO_SHARE_BPS } from "./cityCargo";
-import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, ROAD_EVENT_POLICY_V3, ROAD_EVENT_POLICY_V4, roadEventPolicyHash } from "./roadEventsModel";
+import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, ROAD_EVENT_POLICY_V3, ROAD_EVENT_POLICY_V4, ROAD_EVENT_POLICY_V5, roadEventPolicyHash } from "./roadEventsModel";
 import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3 } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, validateRoadContractConfig } from "./roadContractModel";
@@ -156,6 +156,8 @@ export const DEV_ROAD_JOBS_V11 = [
   v11(0, "regional_ankara", { tier: "regional" }), v11(2, "long_any", { originCityId: "any" }),
   v11(1, "regional_ankara_cold_2"), v11(3, "regional_any_2"),
 ];
+/** 26 Dec: pool slots of lc_dev_contract_v12, the v11 slots under new ids. */
+export const DEV_ROAD_JOBS_V12 = DEV_ROAD_JOBS_V11.map(j => ({ ...j, id: j.id.replace(/_v11$/, "_v12"), cargoOptions: j.cargoOptions.map(o => ({ ...o })) }));
 export const DEV_OFFER_POOL_V11 = { policy: "offer_pool_v1", baseOffers: 5, offersPerExtraTruck: 2, recentPools: 3, freshWeight: 6 } as const;
 
 export type SeedDocument = { path: string; data: Record<string, unknown> };
@@ -316,6 +318,14 @@ export function devWorldDocuments(): SeedDocument[] {
   assertRoadConfigOnNetwork(configV11, road, costsV3, economy.maxXp);
   const rulesV11Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V11, contractConfigHash: digest(configV11) };
   validateRoutingDeliveryRules(rulesV11Doc, { configVersion: configV11.version, configHash: digest(configV11), logisticsHash: configV11.logisticsHash, economyHash: configV11.economyHash });
+  // 26 Dec: v11 pinned to road_events_v5 (hours, days, weather areas), _v12 template ids; everything else unchanged.
+  const contractV12Doc = { ...contractV11Doc, version: LOCAL_DEV_CONTRACT_V12,
+    roadNetwork: { ...contractV11Doc.roadNetwork, eventPolicy: ROAD_EVENT_POLICY_V5, eventPolicyHash: roadEventPolicyHash(ROAD_EVENT_POLICY_V5) },
+    templates: contractV11Doc.templates.map((t, slot) => ({ ...t, id: DEV_ROAD_JOBS_V12[slot]!.id })) };
+  const configV12 = validateRoadContractConfig(contractV12Doc, LOCAL_DEV_CONTRACT_V12, logistics, economy);
+  assertRoadConfigOnNetwork(configV12, road, costsV3, economy.maxXp);
+  const rulesV12Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V12, contractConfigHash: digest(configV12) };
+  validateRoutingDeliveryRules(rulesV12Doc, { configVersion: configV12.version, configHash: digest(configV12), logisticsHash: configV12.logisticsHash, economyHash: configV12.economyHash });
   // İ6b: 2nd–4th truck and driver prices (COMMERCE_CONTRACT "İ6b eki").
   const commerceDoc = devCommerceCatalogDocument(economy, logistics);
   validateCommerceCatalog(commerceDoc, LOCAL_DEV_COMMERCE_VERSION, logistics, economy);
@@ -375,6 +385,8 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V10}`, data: rulesV10Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V11}`, data: contractV11Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V11}`, data: rulesV11Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V12}`, data: contractV12Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V12}`, data: rulesV12Doc },
     // 25 Dec: 5 Altın on login day 7 (DAILY_QUESTS_CONTRACT §3.3); active over v3 once seeded.
     { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V4}`, data: dailyV4Doc },
   ];

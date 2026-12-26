@@ -429,3 +429,7 @@ Her ilk sayfa okumasında ön kontrol 5 belge okur (güncel ve önceki epoch'un 
 ### Canlıda
 
 Bugün canlıda teklifleri yenileyen başka bir mekanizma yoktur (zamanlanmış fonksiyon, worker, trigger yok; eski repo `logisticoreyeni` teklifleri istemcide üretiyordu ve zamanlayıcıları piyasa/sıralama içindir). Canlı geçişte teklif kataloğu, yol ağı ve filo v2 kataloğu canlı Firestore'da bulunmalıdır; bu ve bu ek canlı geçiş kontrol listesinde **zorunlu** maddedir (`docs/release/canli-gecis-kontrol-listesi.md`).
+
+## Mantıklı dünya eki — `lc_dev_contract_v12` (26 Aralık 2026)
+
+`lc_dev_contract_v11`'in aynısı, yalnız `eventPolicy: road_events_v5` (ROUTE_CHOICE_CONTRACT "Mantıklı dünya eki"). Fiyat, havuz boyu, rota çeşitliliği ve şehir karakteri değişmez. Verilmiş v11 teklifleri ve teslimatları `road_events_v4` ile biter.

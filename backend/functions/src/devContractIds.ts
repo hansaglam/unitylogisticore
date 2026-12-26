@@ -30,8 +30,11 @@ export const LOCAL_DEV_CONTRACT_V10 = "lc_dev_contract_v10";
  * more for each further truck (11 at most), no route twice in a list and the routes of the last 3 lists drawn less often
  * (CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki"), under road_events_v4 (ten kinds of events). Slots 0–4, pay, XP, costs and durations unchanged; v1–v10 keep working. */
 export const LOCAL_DEV_CONTRACT_V11 = "lc_dev_contract_v11";
+/** A world that makes sense (26 Dec): lc_dev_contract_v11 pinned to road_events_v5 (hours, days and weather areas; ROUTE_CHOICE_CONTRACT
+ * "Mantıklı dünya eki"), _v12 template ids. Pay, XP, costs, durations, ranges, pools, routes and cargo unchanged; v1–v11 keep working. */
+export const LOCAL_DEV_CONTRACT_V12 = "lc_dev_contract_v12";
 /** The catalog new offer pools come from (generateCompanyContractOffers). */
-export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V11;
+export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V12;
 /** Görev 8 (ROUTE_CHOICE_CONTRACT "Görev 8 eki"): the msPerDriveMinute of NEW_OFFER_CONTRACT_VERSION's roadNetwork. getMyRoadEvents
  * gives each event's extraMs with it ("for new jobs"); a unit test keeps it equal to the catalog's value. */
 export const NEW_OFFER_MS_PER_DRIVE_MINUTE = 800;

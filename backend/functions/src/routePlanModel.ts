@@ -5,6 +5,7 @@ import { exact, invalid, safe, versionId } from "./economyModel";
 import type { CostCatalog, CostQuote } from "./operatingCosts";
 import { costTotal, makeCostQuote, rateCosts, routeProfitable, validateCostQuote } from "./operatingCosts";
 import { activeEventAt, isWinter, RoadEvent, RoadEventPolicy, requireRoadEventPolicy, roadEventPolicyHash } from "./roadEventsModel";
+import type { RoadHalt } from "./roadMomentsModel";
 import { placeKeyForEdge } from "./roadPlaceNames";
 import { meaningfulOption, premiumPolicy, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3, withinDetourCap } from "./speedPremium";
 import { edgeIndexOf, nodeKey, pathByKind, pathFacts, RoadNetwork, RoadPath, ROUTE_KINDS, RouteKind, TR_ROAD_NETWORK_VERSION, trRoadNetwork,
@@ -165,10 +166,13 @@ export function firstLeg(routeId: string, startedAtMs: number): Plan {
 export type Delay = { edgeIndex: number; event: RoadEvent; appliedAt: number; extraMs: number };
 export type Schedule = { nodeTimes: number[]; delays: Delay[]; arrival: number };
 /** Timing of a node sequence driven in legs. Each edge takes driveMinutes × msPerDriveMinute, plus the extra minutes of the event
- * active on it at the server time the vehicle enters it. Events on edges entered after `knownAt` are not applied (not known yet). */
+ * active on it at the server time the vehicle enters it. Events on edges entered after `knownAt` are not applied (not known yet).
+ * halt (ROAD_MOMENTS_CONTRACT): an answered moment's time goes on the first edge entered after the answer; time made up is taken from
+ * the following edges, none of which then takes less than half its base drive. */
 export function schedule(network: RoadNetwork, nodeIds: string[], edgeIds: string[], legs: PlanLeg[], msPerDriveMinute: number, knownAt: number,
-  eventPolicy: RoadEventPolicy = "road_events_v1"): Schedule {
+  eventPolicy: RoadEventPolicy = "road_events_v1", halt: RoadHalt | null = null): Schedule {
   const byId = edgeIndexOf(network), nodeTimes = new Array<number>(nodeIds.length).fill(0), delays: Delay[] = [];
+  let pending = halt?.extraMs ?? 0;
   legs.forEach((leg, k) => {
     const end = k + 1 < legs.length ? legs[k + 1]!.fromNodeIndex : nodeIds.length - 1;
     if (end < leg.fromNodeIndex || end > nodeIds.length - 1) invalid();
@@ -179,7 +183,13 @@ export function schedule(network: RoadNetwork, nodeIds: string[], edgeIds: strin
       const event = t <= knownAt ? activeEventAt(network.version, edge, t, eventPolicy) : null;
       const extraMs = event ? event.extraMinutes * msPerDriveMinute : 0;
       if (event) delays.push({ edgeIndex: i, event, appliedAt: t, extraMs });
-      t = safe(t + edge.driveMinutes * msPerDriveMinute + extraMs, 253402300799999);
+      const drive = edge.driveMinutes * msPerDriveMinute;
+      let wait = 0;
+      if (pending !== 0 && t > halt!.atMs) {
+        wait = pending > 0 ? pending : 0 - Math.min(-pending, Math.max(0, drive + extraMs - Math.ceil(drive / 2)));
+        pending -= wait;
+      }
+      t = safe(t + drive + extraMs + wait, 253402300799999);
       nodeTimes[i + 1] = t;
     }
   });
@@ -248,6 +258,11 @@ export function winterPassDelivery(route: { facts: Pick<RoadPath, "mountainPass"
   return route.facts.mountainPass && isWinter(route.legs[0]!.startedAtMs, eventPolicy);
 }
 
+/** ROAD_MOMENTS_CONTRACT: time a vehicle can still make up at `now`, half the base drive of every edge it has not entered. */
+export function spareTime(network: RoadNetwork, route: Pick<CurrentRoute, "edgeIds" | "legs">, known: Schedule, now: number, msPerDriveMinute: number): number {
+  const byId = edgeIndexOf(network);
+  return notEnteredEdges(route, known, now).reduce((sum, id) => sum + Math.floor(byId.get(id)!.driveMinutes * msPerDriveMinute / 2), 0);
+}
 /** Last node reached at `time` (from the current leg's start node on). */
 export function passedNodeIndex(s: Schedule, fromIndex: number, time: number): number {
   let index = fromIndex;
@@ -277,7 +292,7 @@ export function reroutePath(network: RoadNetwork, current: { nodeIds: string[]; 
 
 /** Re-derive the current route from the pinned options and the legs. Every reroute leg is re-validated against the schedule the
  * vehicle had at that leg's server time (last passed node, not yet arrived, a different path). Corrupt history fails closed. */
-export function currentRoute(choice: RouteChoice, plan: Plan, network: RoadNetwork): CurrentRoute {
+export function currentRoute(choice: RouteChoice, plan: Plan, network: RoadNetwork, halt: RoadHalt | null = null): CurrentRoute {
   const eventPolicy = requireRoadEventPolicy(choice.eventPolicy, choice.eventPolicyHash);
   if (plan.legs.length - 1 > choice.maxReroutes) invalid();
   const option = choice.options.find(o => o.routeId === plan.legs[0]!.routeId);
@@ -287,7 +302,7 @@ export function currentRoute(choice: RouteChoice, plan: Plan, network: RoadNetwo
   for (let k = 1; k < plan.legs.length; k++) {
     const leg = plan.legs[k]!, previous = plan.legs.slice(0, k);
     if (leg.startedAtMs <= previous[k - 1]!.startedAtMs) invalid();
-    const s = schedule(network, nodeIds, edgeIds, previous, choice.msPerDriveMinute, leg.startedAtMs, eventPolicy);
+    const s = schedule(network, nodeIds, edgeIds, previous, choice.msPerDriveMinute, leg.startedAtMs, eventPolicy, halt);
     if (leg.startedAtMs >= s.arrival || passedNodeIndex(s, previous[k - 1]!.fromNodeIndex, leg.startedAtMs) !== leg.fromNodeIndex) invalid();
     const next = reroutePath(network, { nodeIds, edgeIds }, leg.fromNodeIndex, leg.routeId);
     if (!next) invalid();

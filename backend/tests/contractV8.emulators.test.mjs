@@ -26,7 +26,8 @@ async function allContracts(db, auth, tick) {
   const items = [];
   for (let after; ;) {
     const page = (await readMyContracts(db, auth, { protocolVersion: 1, ...(after ? { after } : {}) }, tick)).result;
-    items.push(...page.items); if (!page.nextCursor) return items; after = page.nextCursor;
+    // A later page may repeat an open job of the first one (CONTRACT_CONTRACT "Açık kayıtlar ilk sayfada").
+    items.push(...page.items.filter(x => !items.some(y => y.contractId === x.contractId))); if (!page.nextCursor) return items; after = page.nextCursor;
   }
 }
 const req = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, payload });

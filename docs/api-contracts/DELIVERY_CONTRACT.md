@@ -127,3 +127,7 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 ## FB12 eki — `lc_dev_contract_v8` (14 Aralık 2026)
 
 `lc_dev_contract_v8` teslimatları v7 ile aynı kuralla çalışır. Teslimat kaydının `cargoId` alanı ve `getMyDeliveries` öğesinin `cargoId`/`quantity`/`unit` alanları sözleşmede çekilen yükü ve ağırlığı (kg) taşır (CONTRACT_CONTRACT "FB12 eki"). Başlatmadaki kapasite kontrolü bu ağırlığı kullanır. Süre, XP ve ödeme değişmez. Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v8` (v7 ile aynı biçim). v7 teslimatları değişmeden devam eder.
+
+## Yol anları eki (26 Aralık 2026)
+
+`startDelivery` bazı teslimatlara tek bir yol anı koyar; `getMyDeliveries` satırı isteğe bağlı `roadMoment` taşır ve `resolveRoadMoment` cevabı alır (ROAD_MOMENTS_CONTRACT). Verilen cevap `expectedArrivalAt`'i değiştirebilir; teslimatın kendi `reward` ve `settlement` değerleri değişmez, anın parası ayrı defter kaydıdır.

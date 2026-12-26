@@ -29,7 +29,7 @@ export const COLLECTIONS = Object.freeze({
   // Under v2Companies/{companyId}.
   acquisitionOffers: 'company', assets: 'company', assignments: 'company', bank: 'company', bankJournals: 'company',
   claims: 'company', contractPools: 'company', contracts: 'company', dailyQuests: 'company', deliveries: 'company',
-  entitlements: 'company', facility: 'company', facilityMoments: 'company', ledger: 'company', loanOffers: 'company',
+  entitlements: 'company', facility: 'company', facilityMoments: 'company', roadMoments: 'company', ledger: 'company', loanOffers: 'company',
   loans: 'company', offlineSettlements: 'company', provisioning: 'company', scoreLedger: 'company',
   scoreWeeks: 'company', settlementJournals: 'company', staff: 'company', state: 'company', warehouses: 'company',
   goldClaims: 'company', goldLedger: 'company', storePurchases: 'company',

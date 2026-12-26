@@ -685,6 +685,8 @@ await import('./contractV9.emulators.test.mjs');
 await import('./upcomingEvent.emulators.test.mjs');
 // İ10: facility moments (FACILITY_MOMENTS_CONTRACT): state filter, pay once, expiry, daily limit, 21:00Z day.
 await import('./facilityMoments.emulators.test.mjs');
+// 26 Dec: road moments (ROAD_MOMENTS_CONTRACT): the answer over HTTP, two taps at once pay once, the claim agrees with the new arrival.
+await import('./roadMoments.emulators.test.mjs');
 // Görev 8: getMyContracts routeOptions[].activeEvents and getMyRoadEvents events[].extraMs (real-time extra).
 await import('./realTimeExtra.emulators.test.mjs');
 // İ9: production Firestore rules matrix (default deny for every actor and collection the functions use).

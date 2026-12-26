@@ -822,3 +822,17 @@ Sorun: tır sayısı ne olursa olsun 20 dakikada 5 iş vardı; ikinci tırdan so
 | 30. gün kasası | 537 bin / 1,96 M / 4,57 M | 926 bin / 3,04 M / 6,77 M |
 
 Okuma: ilk günler değişmiyor, kazanç tır sayısı arttıkça artıyor; yani tır almak artık gerçekten işe yarıyor. Açık nokta: oyunun ilerisinde para birikiyor (v10'da da birikiyordu); yeni harcama yerleri fikir defterinde. Çok oynayan oyuncu teslimat puanı sınırına (150.000) 11. günde ulaşıyor.
+
+## Yol anları — `road_moments_v1` ve `lc_dev_contract_v12` (26 Aralık 2026)
+
+Kurallar ROAD_MOMENTS_CONTRACT'ta. Para, işin brüt ödemesinin payıdır (−%4 ile +%12), 10 LGC'ye yuvarlanır, en az 100 LGC. v12 yalnız olay politikasını değiştirir; ücret, süre ve gider v11 ile aynıdır.
+
+30 günlük benzetim (20 şirket, hep para veren cevap):
+
+| Günde teslimat | Günde an | Günde LGC | İş gelirine oranı | Günde XP |
+| --- | --- | --- | --- | --- |
+| 5 | 1,6 | 1.210 | %2,85 | 3,9 |
+| 16 | 5,2 | 3.922 | %2,89 | 12,7 |
+| 45 | 8,0 (sınır) | 6.031 | %1,58 | 19,4 |
+
+Okuma: çok oynayanın payı günlük sınır yüzünden düşer; ekonomiye etkisi küçüktür. Teslimatların yaklaşık üçte birinde an çıkar (%32; çok oynayanda %18).

@@ -418,3 +418,38 @@ Durum: **APPROVED** (sahip, 21 Aralık 2026). Neden: oyuncu rota süresini gerç
 ### Canlı ortam
 
 `getMyContracts` canlı listededir, yeni alan isteğe bağlıdır ve eski istemci onu yok sayar. `getMyRoadEvents` `LIVE_CLOSED_CALLABLES`'ta kalır.
+
+## Mantıklı dünya eki — `road_events_v5` (26 Aralık 2026)
+
+Durum: FINAL, plan ve sayılar sahip onaylı (26 Aralık). Aynı on tür; değişen yalnız **ne zaman ve nerede** çıktıkları. `lc_dev_contract_v12` sabitler (CONTRACT_CONTRACT). v1–v4 satırları, özetleri ve onlara bağlı sözleşme ve teslimatlar değişmez.
+
+### Saat
+
+- Her türün olasılığı Türkiye saatine göre ağırlıklıdır (`hoursPct`: hafta içi, varsa cuma, hafta sonu; UTC+3 sabit). Yoğun trafik iş giriş ve çıkışında, düğün konvoyu cuma akşamı ve hafta sonu, sürü gündüz, yol çalışması mesai saatlerinde, sis sabaha karşı, fırtına öğleden sonra daha sıktır.
+- `noRepeatBuckets: 6`: bir yolda aynı tür olay 6 saat içinde yeniden çıkmaz.
+
+### Bölge
+
+- Kar, sis ve fırtına tek yolda değil bir **ilin çevresinde** çıkar (`roadWeatherModel.ts`): zar il merkezi ve saat başınadır, yarıçap içindeki yolların %85'i aynı başlangıç ve bitişi paylaşır. Kar bölgeye göre ağırlıklıdır (Doğu Anadolu en çok, Akdeniz en az).
+
+| Tür | Yarıçap | Süre | Ek süre (sürüş dk) | Dağ geçidinde |
+| --- | --- | --- | --- | --- |
+| `snow` (kış) | 120 km | 120–240 dk | 10–25 | 40–75 |
+| `fog` | 90 km | 60–180 dk | 8–15 | 15–25 |
+| `storm` | 110 km | 45–120 dk | 10–20 | 15–30 |
+
+### DTO
+
+- `getMyRoadEvents` `events[]`: bölgeden gelen olayda isteğe bağlı `areaCityId` (il kimliği). Aynı `type`, `areaCityId` ve `endsAt` taşıyan satırlar tek havadır; istemci onları haritada tek resimle, "Yol durumu" listesinde tek satırla gösterir, süreleri **toplamaz**. Diğer olaylarda alan yoktur.
+- Başka alan değişmez.
+
+### Ölçüm (2500 sefer, oyuncular 08–24 arası)
+
+| | v4 kış | v5 kış | v4 yaz | v5 yaz |
+| --- | --- | --- | --- | --- |
+| Geciken sefer | %20,6 | %28,8 | %13,7 | %20,2 |
+| Gecikince ortalama ek süre | 47 sn | 29 sn | 27 sn | 21 sn |
+| Sefer başına ek süre | 9,7 sn | 8,4 sn | 3,7 sn | 4,2 sn |
+| Haritada aynı anda olay (ortanca / en çok) | 8 / 19 | 14 / 46 | 5 / 13 | 8 / 35 |
+
+Yani yolda daha sık bir şey olur, ama her biri daha kısa sürer; toplam gecikme aynı kalır.

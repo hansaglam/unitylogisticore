@@ -9,7 +9,7 @@ import { readMyMarketState } from "./market";
 import { acquisitionCommand, readMyAcquisitionOffers } from "./commerce";
 import { refreshMyAcquisitionOffersCommand } from "./acquisitionOffers";
 import { bankCommand, readMyBankState } from "./bank";
-import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries, readMyRoadEvents, rerouteDeliveryCommand } from "./deliveries";
+import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries, readMyRoadEvents, rerouteDeliveryCommand, resolveRoadMomentCommand } from "./deliveries";
 import { initializeApp } from "firebase-admin/app";
 import { Firestore } from "firebase-admin/firestore";
 import { CallableOptions, HttpsError, onCall } from "firebase-functions/v2/https";
@@ -142,6 +142,7 @@ export const claimDeliveryReward = command(async (db, auth, data) => {
 });
 export const getMyDeliveries = read("getMyDeliveries", (db, auth, data) => readMyDeliveries(db, auth, data));
 export const rerouteDelivery = command((db, auth, data) => rerouteDeliveryCommand(db, auth, data));
+export const resolveRoadMoment = command((db, auth, data) => resolveRoadMomentCommand(db, auth, data));
 export const getMyRoadEvents = read("getMyRoadEvents", (db, auth, data) => readMyRoadEvents(db, auth, data));
 
 /** CONTRACT_CONTRACT "Tır sayısıyla büyüyen havuz eki": the open job list grows with the new truck; the purchase result never changes. */

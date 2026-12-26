@@ -27,8 +27,11 @@ import { nodeKey, ROAD_NETWORK_COLLECTION, RoadNetwork, requireRoadNetwork, ROUT
 import { NEW_OFFER_MS_PER_DRIVE_MINUTE } from "./devContractIds";
 import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, RoadEventPolicy, roadDelayDto, roadEventDto } from "./roadEventsModel";
 import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, notEnteredEdges, optionFor, optionTerms, passedNodeIndex, Plan, ROUTE_PLAN_POLICY,
-  reroutePath, rerouteAvoidsEvent, rerouteQuote, schedule, Schedule, startAvoidsEvent, upcomingEventDto, validatePlan, winterPassDelivery } from "./routePlanModel";
+  reroutePath, rerouteAvoidsEvent, rerouteQuote, schedule, Schedule, startAvoidsEvent, upcomingEventDto, validatePlan, winterPassDelivery, spareTime } from "./routePlanModel";
 import { validateIdentityRequest } from "./identity";
+import { planEconomyMutation } from "./economy";
+import { answerDto, answerRoadMoment, choiceOf, closesAtMs, haltOf, momentDocument, paceDocument, planRoadMoment, ROAD_MOMENT_RULES, RoadHalt, RoadMoment, roadMomentDto,
+  roadMomentPayload, roadMomentSource, validatePace, validateRoadMoment } from "./roadMomentsModel";
 
 /** İ3: the road network a route-choice contract pins, read once per transaction and checked against the source copy. */
 const networks = new WeakMap<Transaction, Map<string, RoadNetwork>>();
@@ -39,9 +42,13 @@ async function pinnedNetwork(tx:Transaction,db:Firestore,terms:ContractTerms):Pr
   const network=requireRoadNetwork((await tx.get(db.collection(ROAD_NETWORK_COLLECTION).doc(versionId(r.networkVersion)))).data(),r.networkVersion,r.networkHash);
   cache.set(key,network);return network;
 }
-type Road = { network: RoadNetwork; route: CurrentRoute; ms: number; maxReroutes: number; eventPolicy: RoadEventPolicy };
+type Road = { network: RoadNetwork; route: CurrentRoute; ms: number; maxReroutes: number; eventPolicy: RoadEventPolicy; moment: RoadMoment | null; halt: RoadHalt | null };
 /** Timing of the current route with the events known at `knownAt` (MAX_TIMESTAMP: every event, the true arrival). */
-function timing(road:Road,knownAt:number):Schedule { return schedule(road.network,road.route.nodeIds,road.route.edgeIds,road.route.legs,road.ms,knownAt,road.eventPolicy); }
+function timing(road:Road,knownAt:number):Schedule { return schedule(road.network,road.route.nodeIds,road.route.edgeIds,road.route.legs,road.ms,knownAt,road.eventPolicy,road.halt); }
+/** Server time of the last write that moved the arrival: the current leg's start or the answered moment (ROAD_MOMENTS_CONTRACT). */
+function lastWrite(road:Road):number { const legs=road.route.legs;return Math.max(legs[legs.length-1]!.startedAtMs,road.moment?.answer?.answeredAtMs??0); }
+/** The one document that paces road moments per company. */
+function paceRef(state:CompanyState){return state.companyRef.collection("roadMoments").doc("pace");}
 
 async function contractState(tx:Transaction,state:CompanyState,id:string) {
   const ref=state.companyRef.collection("contracts").doc(versionId(id));
@@ -58,9 +65,11 @@ async function deliveryState(tx:Transaction,db:Firestore,state:CompanyState,id:s
   const choice=contract.terms.routeChoice;
   if(choice){
     const network=await pinnedNetwork(tx,db,contract.terms);
-    const route=currentRoute(choice,validatePlan(raw?.plan,choice.maxReroutes),network);
+    if(!(raw?.startedAt instanceof Timestamp))invalid();
+    const moment=validateRoadMoment(raw.roadMoment,{companyId:state.companyId,deliveryId:id,startedAtMs:raw.startedAt.toMillis(),jobPayMinor:contract.terms.reward}),halt=haltOf(moment);
+    const route=currentRoute(choice,validatePlan(raw?.plan,choice.maxReroutes),network,halt);
     terms=effectiveTerms(contract.terms,route,route.rerouteCount===0?route.option.settlement:raw?.settlement);
-    road={network,route,ms:choice.msPerDriveMinute,maxReroutes:choice.maxReroutes,eventPolicy:choice.eventPolicy};
+    road={network,route,ms:choice.msPerDriveMinute,maxReroutes:choice.maxReroutes,eventPolicy:choice.eventPolicy,moment,halt};
   }
   const delivery=validateDelivery(raw,id,state.companyId,terms);
   await requireAssignmentRecord(tx,state,id,delivery.assets,delivery.status==="active"?"active":"released");
@@ -70,7 +79,7 @@ async function deliveryState(tx:Transaction,db:Firestore,state:CompanyState,id:s
   if(digest(rules.rules)!==delivery.deliveryRulesHash)invalid();
   if(road){
     const legs=road.route.legs;
-    if(legs[0]!.startedAtMs!==delivery.startedAt.toMillis() || timing(road,legs[legs.length-1]!.startedAtMs).arrival!==delivery.expectedArrivalAt.toMillis() ||
+    if(legs[0]!.startedAtMs!==delivery.startedAt.toMillis() || timing(road,lastWrite(road)).arrival!==delivery.expectedArrivalAt.toMillis() ||
       (delivery.completedAt && delivery.completedAt.toMillis()<timing(road,MAX_TIMESTAMP).arrival))invalid();
   }else if(arrivalTime(delivery.startedAt.toMillis(),rules.rule.durationMs)!==delivery.expectedArrivalAt.toMillis())invalid();
   if(delivery.status==="completed")await validateSettlementJournal(tx,state,id,terms,rules.rule.xp);
@@ -102,7 +111,7 @@ export function startDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,da
       safe(rules.rule.xp,state.economy!.config.maxXp);
       const assignment=await prepareAssignment(tx,db,state,assets,id,"reserve");
       const now=clockTime(clock);if(!contract.acceptedAt || now<contract.acceptedAt.toMillis())invalid();
-      let plan:Plan|undefined,arrival:number,quests:Awaited<ReturnType<typeof prepareDailyQuestProgress>>|undefined,avoided=false;
+      let plan:Plan|undefined,arrival:number,quests:Awaited<ReturnType<typeof prepareDailyQuestProgress>>|undefined,avoided=false,planned:ReturnType<typeof planRoadMoment>|undefined;
       if(option&&network&&choice){
         plan=firstLeg(option.routeId,now);
         const route=currentRoute(choice,plan,network);
@@ -110,12 +119,15 @@ export function startDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,da
         // DAILY_QUESTS_CONTRACT "İ10 eki": avoid_event. Read before any write.
         avoided=startAvoidsEvent(network,choice.options,option.routeId,now,choice.eventPolicy);
         quests=await prepareDailyQuestProgress(tx,db,state,now);
+        // ROAD_MOMENTS_CONTRACT §2: whether something happens to this truck is decided here, once.
+        planned=planRoadMoment({companyId:state.companyId,deliveryId:id,startedAtMs:now,network,route,msPerDriveMinute:choice.msPerDriveMinute,pace:validatePace((await tx.get(paceRef(state))).data())});
       }else arrival=arrivalTime(now,rules.rule.durationMs);
       assignment.apply();
       if(avoided)quests!.apply({kind:"road",roadKind:"avoid_event"});
+      if(planned)tx.set(paceRef(state),paceDocument(planned.pace));
       tx.create(ref,{schemaVersion:contract.schemaVersion,...(terms.settlement?{settlement:terms.settlement}:{}),deliveryId:id,companyId:state.companyId,contractId:payload.contractId,status:"active",assignmentId:assignment.assignmentId,
         assets,termsHash:digest(terms),routeId:terms.route.id,cargoId:terms.cargo.id,startedAt:Timestamp.fromMillis(now),expectedArrivalAt:Timestamp.fromMillis(arrival),
-        deliveryRulesVersion:rules.rules.version,deliveryRulesHash:digest(rules.rules),rewardState:"unclaimed",...(plan?{plan}:{})});
+        deliveryRulesVersion:rules.rules.version,deliveryRulesHash:digest(rules.rules),rewardState:"unclaimed",...(plan?{plan}:{}),...(planned?.moment?{roadMoment:momentDocument(planned.moment)}:{})});
       tx.update(contractRef,{status:"in_progress"});
       return {deliveryId:id,contractId:payload.contractId,status:"active",routeId:terms.route.id,startedAt:new Date(now).toISOString(),expectedArrivalAt:new Date(arrival).toISOString()};
     }
@@ -187,7 +199,7 @@ export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,
         quantity:String(t.quantity),unit:t.cargo.unit,assets:d.assets,startedAt:d.startedAt.toDate().toISOString(),expectedArrivalAt:new Date(shown).toISOString(),
         arrivalReady:d.status==="active"&&now>=full,completedAt:d.completedAt?.toDate().toISOString()??null,
         reward:String(t.reward),currency:t.currency,scale:t.scale,companyScoreDelta:scoreDelta,
-        ...(road?{plan:planDto(road,c.terms,costs,d.status==="active",now)}:{}),...(road&&d.status==="active"?upcomingField(road,now):{})};}),nextCursor:shown.nextCursor};
+        ...(road?{plan:planDto(road,c.terms,costs,d.status==="active",now)}:{}),...(road&&d.status==="active"?upcomingField(road,now):{}),...(road?momentField(road,t.reward,d.status==="active",now):{})};}),nextCursor:shown.nextCursor};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
   }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyDeliveries");}
@@ -198,10 +210,17 @@ function upcomingField(road:Road,now:number):{upcomingEvent?:NonNullable<ReturnT
   const upcoming=upcomingEventDto(road.network,road.route,timing(road,now),now,road.ms,road.maxReroutes,road.eventPolicy);
   return upcoming?{upcomingEvent:upcoming}:{};
 }
+/** ROAD_MOMENTS_CONTRACT §3: the optional roadMoment item field. */
+function momentField(road:Road,jobPayMinor:number,active:boolean,now:number):{roadMoment?:NonNullable<ReturnType<typeof roadMomentDto>>} {
+  if(!road.moment)return {};
+  const known=timing(road,active?now:MAX_TIMESTAMP);
+  const dto=roadMomentDto(road.moment,{active,nowMs:now,route:road.route,nodeTimes:known.nodeTimes,jobPayMinor,spareMs:active?spareTime(road.network,road.route,known,now,road.ms):0});
+  return dto?{roadMoment:dto}:{};
+}
 /** Remaining reroute choices from the vehicle's last passed node (ROUTE_CHOICE_CONTRACT §5); none once the limit is used. */
 function rerouteChoices(road:Road,terms:ContractTerms,costs:CostCatalog|undefined,now:number) {
   const known=timing(road,now),legs=road.route.legs;
-  if(!costs||now>=known.arrival||road.route.rerouteCount>=road.maxReroutes||now<=legs[legs.length-1]!.startedAtMs)return [];
+  if(!costs||now>=known.arrival||road.route.rerouteCount>=road.maxReroutes||now<=lastWrite(road))return [];
   const passed=passedNodeIndex(known,legs[legs.length-1]!.fromNodeIndex,now),from=road.route.nodeIds[passed]!;
   const destination=road.route.nodeIds[road.route.nodeIds.length-1]!;
   return ROUTE_KINDS.flatMap(kind=>{
@@ -209,7 +228,7 @@ function rerouteChoices(road:Road,terms:ContractTerms,costs:CostCatalog|undefine
     const next=reroutePath(road.network,road.route,passed,routeId);if(!next)return [];
     const quote=rerouteQuote(costs,terms,routeId,next.facts);if(!quote)return [];
     const newLegs=[...legs,{routeId,fromNodeIndex:passed,startedAtMs:now}];
-    const arrival=schedule(road.network,next.nodeIds,next.edgeIds,newLegs,road.ms,now,road.eventPolicy).arrival;
+    const arrival=schedule(road.network,next.nodeIds,next.edgeIds,newLegs,road.ms,now,road.eventPolicy,road.halt).arrival;
     const effective=effectiveTerms(terms,{routeId,kind,facts:next.facts},quote);
     return [{routeId,kind,fromNodeId:from,nodeIds:next.nodeIds.slice(passed),edgeIds:next.edgeIds.slice(passed),distanceKm:next.facts.distanceKm,
       motorwayKm:next.facts.motorwayKm,driveMinutes:next.facts.driveMinutes,xp:effective.routing!.xp,expectedArrivalAt:new Date(arrival).toISOString(),
@@ -238,20 +257,20 @@ export function rerouteDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,
       const state=states.get(tx)!;const loaded=await deliveryState(tx,db,state,payload.deliveryId);const {delivery,contract,road,costs}=loaded;
       if(delivery.status!=="active"||!road||!costs)throw new CommandError("DELIVERY_STATE_INVALID");
       const now=clockTime(clock),legs=road.route.legs,last=legs[legs.length-1]!;
-      if(now<last.startedAtMs)invalid();
+      if(now<lastWrite(road))invalid();
       const known=timing(road,now);
       if(now>=known.arrival)throw new CommandError("DELIVERY_STATE_INVALID");
       if(road.route.rerouteCount>=road.maxReroutes)throw new CommandError("REROUTE_LIMIT_REACHED");
-      if(now===last.startedAtMs)throw new CommandError("ROUTE_NOT_AVAILABLE");
+      if(now===lastWrite(road))throw new CommandError("ROUTE_NOT_AVAILABLE");
       const passed=passedNodeIndex(known,last.fromNodeIndex,now);
       const next=reroutePath(road.network,road.route,passed,payload.routeId);if(!next)throw new CommandError("ROUTE_NOT_AVAILABLE");
       const quote=rerouteQuote(costs,contract.terms,payload.routeId,next.facts);if(!quote)throw new CommandError("ROUTE_NOT_AVAILABLE");
       const plan:Plan={policy:ROUTE_PLAN_POLICY,legs:[...legs,{routeId:payload.routeId,fromNodeIndex:passed,startedAtMs:now}]};
-      const route=currentRoute(contract.terms.routeChoice!,plan,road.network);
+      const route=currentRoute(contract.terms.routeChoice!,plan,road.network,road.halt);
       const terms=effectiveTerms(contract.terms,route,quote);
       validateDeliveryRules((await tx.get(db.collection("v2DeliveryRules").doc(contract.terms.configVersion))).data(),terms);
       safe(terms.routing!.xp,state.economy!.config.maxXp);
-      const arrival=arrivalTime(delivery.startedAt.toMillis(),schedule(road.network,route.nodeIds,route.edgeIds,plan.legs,road.ms,now,road.eventPolicy).arrival-delivery.startedAt.toMillis());
+      const arrival=arrivalTime(delivery.startedAt.toMillis(),schedule(road.network,route.nodeIds,route.edgeIds,plan.legs,road.ms,now,road.eventPolicy,road.halt).arrival-delivery.startedAt.toMillis());
       // "İ10 eki": reroute_event when the road it leaves has an event ahead that the new road avoids. Read before any write.
       const avoided=rerouteAvoidsEvent(road.network,notEnteredEdges(road.route,known,now),next.edgeIds.slice(passed),now,road.eventPolicy);
       const quests=await prepareDailyQuestProgress(tx,db,state,now);
@@ -259,6 +278,41 @@ export function rerouteDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,
       if(avoided)quests.apply({kind:"road",roadKind:"reroute_event"});
       return {...settlementDto(terms),deliveryId:delivery.deliveryId,routeId:terms.route.id,kind:route.kind,rerouteCount:route.rerouteCount,
         maxReroutes:road.maxReroutes,expectedArrivalAt:new Date(arrival).toISOString()};
+    }
+  });
+}
+
+/** ROAD_MOMENTS_CONTRACT §4 resolveRoadMoment: the player's one answer to what happened to a truck. A financial command: one idempotency
+ * key, never retried automatically by the client. The answer, its time and its money are written in this transaction or not at all. */
+export function resolveRoadMomentCommand(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
+  const states=new WeakMap<Transaction,CompanyState>();
+  return executeCommand(db,auth,data,{
+    name:"resolveRoadMoment",validate:roadMomentPayload,
+    async resolveCompany(tx,uid){const state=await readFoundation(tx,db,uid);if(!state.economy)invalid();states.set(tx,state);return state.companyId;},
+    async apply(tx,_uid,payload){
+      const state=states.get(tx)!,economy=state.economy!;
+      if(economy.config.currency!==ROAD_MOMENT_RULES.currency||economy.config.scale!==ROAD_MOMENT_RULES.scale)invalid();
+      const loaded=await deliveryState(tx,db,state,payload.deliveryId);const {delivery,contract,road}=loaded;
+      if(!road?.moment)throw new CommandError("MOMENT_NOT_ACTIVE");
+      if(road.moment.answer)throw new CommandError("MOMENT_ALREADY_RESOLVED");
+      if(delivery.status!=="active")throw new CommandError("MOMENT_NOT_ACTIVE");
+      const choice=choiceOf(road.moment.type,payload.choiceId);if(!choice)throw new CommandError("INVALID_ARGUMENT");
+      const now=clockTime(clock),known=timing(road,now);
+      // Also not before the last reroute, whose arrival this answer would move.
+      if(now<road.moment.opensAtMs||now>=closesAtMs(known.nodeTimes)||now<lastWrite(road))throw new CommandError("MOMENT_NOT_ACTIVE");
+      const answer=answerRoadMoment(road.moment,choice,{companyId:state.companyId,deliveryId:delivery.deliveryId,nowMs:now,jobPayMinor:contract.terms.reward,
+        spareMs:spareTime(road.network,road.route,known,now,road.ms)});
+      if(economy.balance+answer.rewardMinor<0)throw new CommandError("INSUFFICIENT_FUNDS");
+      const answered:RoadMoment={...road.moment,answer},halted:Road={...road,moment:answered,halt:haltOf(answered)};
+      const arrival=arrivalTime(delivery.startedAt.toMillis(),timing(halted,now).arrival-delivery.startedAt.toMillis());
+      // Money and XP only for an answer that has some; its source is single-use for ever.
+      const source=roadMomentSource(delivery.deliveryId);
+      const plan=answer.rewardMinor!==0||answer.rewardXp!==0?planEconomyMutation(tx,state,economy.config,source,answer.rewardMinor,answer.rewardXp,"road_moment"):null;
+      if(plan&&(await tx.get(state.companyRef.collection("claims").doc(source))).exists)invalid();
+      tx.update(loaded.ref,{roadMoment:momentDocument(answered),expectedArrivalAt:Timestamp.fromMillis(arrival)});
+      const paid=plan?.apply()??{balance:String(economy.balance),xp:economy.xp,level:economy.level};
+      return {deliveryId:delivery.deliveryId,type:answered.type,...answerDto(answered),currency:economy.config.currency,scale:economy.config.scale,
+        balance:paid.balance,xp:paid.xp,level:paid.level,expectedArrivalAt:new Date(arrival).toISOString()};
     }
   });
 }

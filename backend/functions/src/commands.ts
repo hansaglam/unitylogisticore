@@ -45,6 +45,7 @@ const errors = {
   STORE_PURCHASE_USED: "already-exists",
   // CITY_UNLOCK_CONTRACT §6b (25 Dec), unlockCity with payWith "gold" only.
   INSUFFICIENT_GOLD: "failed-precondition",
+  // FACILITY_MOMENTS_CONTRACT §4; ROAD_MOMENTS_CONTRACT §4 uses the first two.
   MOMENT_NOT_ACTIVE: "failed-precondition", MOMENT_ALREADY_RESOLVED: "already-exists", MOMENT_DAILY_LIMIT: "resource-exhausted",
 } as const satisfies Record<string, FunctionsErrorCode>;
 export type CommandErrorCode = keyof typeof errors;
