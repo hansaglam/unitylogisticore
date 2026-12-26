@@ -277,7 +277,7 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 - **Yol anları** (`road_moments_v1`, ROAD_MOMENTS_CONTRACT): bazı teslimatlarda tırın başına küçük bir şey gelir ve oyuncu iki cevaptan birini seçer: yolda kalmış araç, düğün konvoyu, patlayan lastik, ek koli. Yaklaşık üç teslimatta bir, günde en çok 8; iş gelirine katkısı %1,6–2,9. Cevap verilmezse hiçbir şey değişmez. Şirket Puanı vermez.
 - **Yol durumu:** sağ üstteki kart ve listesi: hangi olay ne zaman bitiyor, hangi tırı etkiliyor.
 - **Yol günlüğü:** ödül kartında yolda yaşananlar kısa etiketler hâlinde.
-- Üç anın (araç, lastik, koli) boyalı resmi henüz yok, o zamana kadar düz simge görünür; metin `aksam-seferi/gemini-prompt.md` "Yol anları".
+- Dört anın da boyalı resmi var (27 Aralık, sahibin Gemini resmi); "Yol yardımı çağır" cevabının sonucunda ve günlükte servis minibüsü görünür.
 - Sonraki iş: oyunu canlı sunucuya bağlamak ve yayın hazırlığı, sahiple birlikte.
 
 ## Oyuncuyu tutacak sistemler

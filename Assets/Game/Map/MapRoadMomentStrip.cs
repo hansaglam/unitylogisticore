@@ -376,7 +376,7 @@ namespace LogistiCore.Map
             var moment = result ? _answered : _shown;
             var type = moment.Moment.Type;
             var culture = LocaleService.CurrentCulture;
-            var picture = MapRoadMomentCopy.Picture(type);
+            var picture = result ? MapRoadMomentCopy.Picture(type, _answer.ChoiceId) : MapRoadMomentCopy.Picture(type);
             _picture.gameObject.SetActive(picture != null);
             _plate.gameObject.SetActive(picture == null);
             if (picture != null)

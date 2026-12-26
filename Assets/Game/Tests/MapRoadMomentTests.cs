@@ -430,6 +430,29 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void EveryKind_HasItsOwnPicture_AndTheCalledVanComes()
+        {
+            var seen = new HashSet<Sprite>();
+            foreach (ClientRoadMomentType type in Enum.GetValues(typeof(ClientRoadMomentType)))
+            {
+                if (type == ClientRoadMomentType.Unknown)
+                    continue;
+                var picture = MapRoadMomentCopy.Picture(type);
+                Assert.That(picture, Is.Not.Null, type.ToString());
+                Assert.That(seen.Add(picture), Is.True, type + " shares a picture");
+            }
+
+            Assert.That(seen.Count, Is.EqualTo(4));
+            var van = MapRoadMomentCopy.Picture(ClientRoadMomentType.FlatTire, "roadside");
+            Assert.That(van, Is.Not.Null);
+            Assert.That(seen.Contains(van), Is.False);
+            Assert.That(MapRoadMomentCopy.Picture(ClientRoadMomentType.FlatTire, "change"), Is.SameAs(MapRoadMomentCopy.Picture(ClientRoadMomentType.FlatTire)));
+            Assert.That(MapRoadMomentCopy.Picture(ClientRoadMomentType.Convoy, "overtake"), Is.SameAs(MapRoadMomentCopy.Picture(ClientRoadMomentType.Convoy)));
+            var sheet = Resources.Load<Texture2D>(MapMomentSheet.Resource);
+            Assert.That(new Vector2Int(sheet.width, sheet.height), Is.EqualTo(new Vector2Int(MapMomentSheet.Cell * MapMomentSheet.Columns, MapMomentSheet.Cell)));
+        }
+
+        [Test]
         public void Keys_AreInEveryLanguage()
         {
             foreach (var line in OpsContent.Lines.Where(line => line.Key.StartsWith("ops.moment.", StringComparison.Ordinal) || line.Key.StartsWith("ops.traffic.", StringComparison.Ordinal)))

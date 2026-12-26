@@ -51,7 +51,7 @@ namespace LogistiCore.Map
                 return entries;
             if (told)
             {
-                var picture = MapRoadMomentCopy.Picture(moment.Type);
+                var picture = MapRoadMomentCopy.Picture(moment.Type, moment.Answer.ChoiceId);
                 var money = MapRoadMomentCopy.Money(moment.Answer.RewardMinor, moment.Currency, moment.Scale, culture);
                 if (moment.Answer.RewardMinor > 0 && money.Length > 0)
                     money = moneyOpen + money + moneyClose;

@@ -355,7 +355,17 @@ namespace LogistiCore.Map
         /// <summary>The painted picture of a kind, or null until there is one (then <see cref="Icon"/>).</summary>
         public static Sprite Picture(ClientRoadMomentType type)
         {
-            return type == ClientRoadMomentType.Convoy ? MapEventSheet.Get(MapRoadEventType.Convoy) : null;
+            return type == ClientRoadMomentType.Convoy
+                ? MapEventSheet.Get(MapRoadEventType.Convoy)
+                : MapMomentSheet.Get(MapMomentSheet.IndexOf(type));
+        }
+
+        /// <summary>The picture once it is answered: the service van where it was called, otherwise the kind's own.</summary>
+        public static Sprite Picture(ClientRoadMomentType type, string choiceId)
+        {
+            return type == ClientRoadMomentType.FlatTire && choiceId == "roadside"
+                ? MapMomentSheet.Get(MapMomentSheet.Service)
+                : Picture(type);
         }
 
         public static string Icon(ClientRoadMomentType type)

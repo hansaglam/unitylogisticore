@@ -455,6 +455,8 @@ No text, no letters, no numbers, no logos, no license plates, no people.
 
 Dosya: `gemini/an-1.png`. Düğün konvoyunun resmi zaten var (`olay-2.png`).
 
+**Gelen resim (27 Aralık):** ilk denemede oturdu, revize istenmedi. Kesilirken yalnız lastiğin koyu tonları biraz açıldı (koyu camda seçilsin diye). Dosya gelen hâlidir; aslı `LogistiCore-banner-kaynak` klasöründe (`an-1.jpeg`). Oyunda dört sahne tek sayfadadır: `Assets/Game/Map/Resources/MapRoad/MapMoments.png` (768×192, sahne başına 192 piksel, sıra `MapMomentSheet`: araç, lastik, koli, servis minibüsü). Listede bekleyen resim kalmadı.
+
 ---
 
 # Eski metin (1., kullanılmadı)
