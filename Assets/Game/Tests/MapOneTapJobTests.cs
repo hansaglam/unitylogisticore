@@ -58,6 +58,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void CityJob_OpensTheBigScreenAndBackReturnsToTheCityWithTheCameraStill()
         {
             MapSceneSetup.EnsureLocalization();
@@ -131,6 +132,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void CompactListRow_OpensTheBigScreenAndBackReturnsToTheCompactList()
         {
             MapSceneSetup.EnsureLocalization();

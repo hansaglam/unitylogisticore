@@ -3075,6 +3075,50 @@ MonoBehaviour:
     m_Key: ops.store.restore.failed
     m_Metadata:
       m_Items: []
+  - m_Id: 18491627967254528
+    m_Key: ops.jobs.board.send
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003264
+    m_Key: ops.jobs.board.count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003265
+    m_Key: ops.jobs.board.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003266
+    m_Key: ops.jobs.board.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003267
+    m_Key: ops.jobs.board.rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003268
+    m_Key: ops.jobs.board.trucks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003269
+    m_Key: ops.jobs.board.from
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003270
+    m_Key: ops.jobs.board.to
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003271
+    m_Key: ops.jobs.board.buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003272
+    m_Key: ops.firstjob.pick.card.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331456
+    m_Key: ops.jobs.board.no_past
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

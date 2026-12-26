@@ -374,6 +374,7 @@ namespace LogistiCore.Tests
         // --- expanded Contracts panel type (engine) -------------------------------------------------------------
 
         [Test]
+        [JobsListScreen]
         public void JobsPanel_ExpandedUsesTheContextPanelTypeAndKeepsItsTextWhole_ThreeResolutions()
         {
             MapSceneSetup.EnsureLocalization();

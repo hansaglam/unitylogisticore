@@ -3113,6 +3113,51 @@ MonoBehaviour:
     m_Localized: "Olmad\u0131, tekrar dene"
     m_Metadata:
       m_Items: []
+  - m_Id: 18491627967254528
+    m_Localized: "{0} yola \xE7\u0131ks\u0131n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003264
+    m_Localized: "{0} i\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003265
+    m_Localized: "Yola \xE7\u0131kmad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003266
+    m_Localized: "Bu t\u0131ra uygun i\u015F yok"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003267
+    m_Localized: "Haz\u0131r olunca yeniden i\u015F alabilir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003268
+    m_Localized: "T\u0131rlar\u0131m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003269
+    m_Localized: "Kalk\u0131\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003270
+    m_Localized: "Var\u0131\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003271
+    m_Localized: "Yeni t\u0131r al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003272
+    m_Localized: "Kazanc\u0131n kart\u0131n \xFCst\xFCnde yaz\u0131yor. \u0130stedi\u011Fini
+      se\xE7ebilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331456
+    m_Localized: "Hen\xFCz ge\xE7mi\u015F i\u015Fin yok."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

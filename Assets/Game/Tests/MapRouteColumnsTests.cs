@@ -60,6 +60,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void ThreeOptions_AreSideBySideColumns_AllInViewWithoutScrolling_844x390_TrEnDe()
         {
             foreach (var locale in Locales)
@@ -95,6 +96,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void TwoOptions_FillTheWidth_AndOneOptionIsASingleCard_844x390_TrEnDe()
         {
             foreach (var locale in Locales)

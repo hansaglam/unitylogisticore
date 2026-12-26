@@ -194,6 +194,7 @@ namespace LogistiCore.Map
             _earned = 0;
             _xp = 0;
             _active = true;
+            MapJobsDeparture.Forget();
             MapRoadDecisions.Forget("demo_", "ev-demo");
             MapRoadEventsStore.ApplyDemo(EventsSnapshot());
             Notify();
@@ -280,6 +281,7 @@ namespace LogistiCore.Map
             if (!_active)
                 return;
             _active = false;
+            MapJobsDeparture.Forget();
             _earned = 0;
             _xp = 0;
             States.Clear();

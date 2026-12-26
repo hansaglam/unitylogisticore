@@ -865,6 +865,19 @@ namespace LogistiCore.Localization
         // Akış 5: the new-city bonus mark on a Jobs list card
         public const string JobsCityBonusShort = "ops.jobs.city_bonus_short";
 
+        // The Jobs screen that starts from the trucks (owner, 26 Dec).
+        public const string JobsBoardSend = "ops.jobs.board.send";
+        public const string JobsBoardCount = "ops.jobs.board.count";
+        public const string JobsBoardWaiting = "ops.jobs.board.waiting";
+        public const string JobsBoardNone = "ops.jobs.board.none";
+        public const string JobsBoardRest = "ops.jobs.board.rest";
+        public const string JobsBoardTrucks = "ops.jobs.board.trucks";
+        public const string JobsBoardFrom = "ops.jobs.board.from";
+        public const string JobsBoardTo = "ops.jobs.board.to";
+        public const string JobsBoardBuy = "ops.jobs.board.buy";
+        public const string JobsBoardNoPast = "ops.jobs.board.no_past";
+        public const string FirstJobPickCardBody = "ops.firstjob.pick.card.body";
+
         // Akış 7: the HQ screen's free-neighbour preview, from getMyCityState headquartersOptions
         public const string HqFreePreview = "ops.hq.free_preview";
 
@@ -1635,6 +1648,17 @@ namespace LogistiCore.Localization
             CityTypical,
             CityTypicalTitle,
             JobsCityBonusShort,
+            JobsBoardSend,
+            JobsBoardCount,
+            JobsBoardWaiting,
+            JobsBoardNone,
+            JobsBoardRest,
+            JobsBoardTrucks,
+            JobsBoardFrom,
+            JobsBoardTo,
+            JobsBoardBuy,
+            JobsBoardNoPast,
+            FirstJobPickCardBody,
             HqFreePreview,
             CityLockedJobs,
             HqNeighbourBonus,
@@ -2415,6 +2439,17 @@ namespace LogistiCore.Localization
             new Line(CityTypical, "Known for: {0} · {1}", "Öne çıkan: {0} · {1}", "Typisch: {0} · {1}"),
             new Line(CityTypicalTitle, "Known for", "Öne çıkan", "Typisch"),
             new Line(JobsCityBonusShort, "+{0} bonus", "+{0} bonus", "+{0} Bonus"),
+            new Line(JobsBoardSend, "Send {0}", "{0} yola çıksın", "{0} losschicken"),
+            new Line(JobsBoardCount, "jobs: {0}", "{0} iş", "Aufträge: {0}"),
+            new Line(JobsBoardWaiting, "Not left yet", "Yola çıkmadı", "Noch nicht los"),
+            new Line(JobsBoardNone, "No job for this truck", "Bu tıra uygun iş yok", "Kein Auftrag für diesen Lkw"),
+            new Line(JobsBoardRest, "It can take a job once it is ready.", "Hazır olunca yeniden iş alabilir.", "Sobald er bereit ist, kann er wieder fahren."),
+            new Line(JobsBoardTrucks, "My trucks", "Tırlarım", "Meine Lkw"),
+            new Line(JobsBoardFrom, "From", "Kalkış", "Start"),
+            new Line(JobsBoardTo, "To", "Varış", "Ziel"),
+            new Line(JobsBoardBuy, "Buy a truck", "Yeni tır al", "Lkw kaufen"),
+            new Line(JobsBoardNoPast, "No past jobs yet.", "Henüz geçmiş işin yok.", "Noch keine früheren Aufträge."),
+            new Line(FirstJobPickCardBody, "The pay is on each card. Any of them will do.", "Kazancın kartın üstünde yazıyor. İstediğini seçebilirsin.", "Der Lohn steht auf der Karte. Nimm, welchen du willst."),
             new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
             new Line(CityLockedJobs, "Unlock this city to take jobs from here", "Bu şehri açınca buradan iş alabilirsin", "Schalte diese Stadt frei, um hier Aufträge anzunehmen"),
             new Line(HqNeighbourBonus, "+{0} first delivery bonus", "+{0} ilk sevkiyat bonusu", "+{0} Bonus bei erster Lieferung"),

@@ -47,6 +47,10 @@ namespace LogistiCore.Map
                 _preferredDriver = "";
         }
 
+        /// <summary>The truck and driver just bought, while they wait for their first job ("" when none).</summary>
+        internal static string PreferredTruck => _preferredTruck;
+        internal static string PreferredDriver => _preferredDriver;
+
         public static string ContractId => _contractId;
         public static string TruckId => _truckId;
         public static string DriverId => _driverId;

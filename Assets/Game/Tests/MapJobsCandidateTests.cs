@@ -161,6 +161,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void EquipmentUi_AcceptedOnly_HidesOfferedAndCompleted()
         {
             MapSceneSetup.EnsureLocalization();
@@ -296,6 +297,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void Localization_EquipmentLabels_TrEnDe()
         {
             MapSceneSetup.EnsureLocalization();
@@ -324,6 +326,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void Picker_ShowsTheBackendPlateAndDriverName_InEveryLocale()
         {
             MapSceneSetup.EnsureLocalization();
@@ -346,6 +349,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void Picker_FallsBackToTheKindPerMissingField()
         {
             MapSceneSetup.EnsureLocalization();

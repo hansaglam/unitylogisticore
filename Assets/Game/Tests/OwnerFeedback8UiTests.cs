@@ -76,6 +76,7 @@ namespace LogistiCore.Tests
         // --- 3: opaque panels (engine) ----------------------------------------------------------------------------
 
         [Test]
+        [JobsListScreen]
         public void ContractsListAndDetailAreOpaque_TheCityPanelIsGlass_CompactAndExpanded()
         {
             WithMapScene((shell, bar) =>
@@ -143,6 +144,7 @@ namespace LogistiCore.Tests
         // --- 4: the job detail's title and rows (engine) ----------------------------------------------------------
 
         [Test]
+        [JobsListScreen]
         public void JobDetail_StartsWithTheTitleAndCutsNoRow_ThreeScreensEnTrDe()
         {
             WithMapScene((shell, bar) =>

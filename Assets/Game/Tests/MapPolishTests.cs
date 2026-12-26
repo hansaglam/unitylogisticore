@@ -81,6 +81,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void Polish_CitiesMoneyOverflowPanelAlphaAndCycles()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));

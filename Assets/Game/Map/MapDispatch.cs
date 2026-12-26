@@ -107,6 +107,7 @@ namespace LogistiCore.Map
             _held = "";
             TrustedReadRequests = 0;
             MapDispatchDemo.End();
+            MapJobsDeparture.ResetForTests();
         }
 
         public static MapDispatchPhase Phase => _phase;
@@ -236,6 +237,7 @@ namespace LogistiCore.Map
             _held = "";
             MapDispatchDemo.End();
             MapJobsEquipmentSelection.ForgetPreferred();
+            MapJobsDeparture.Forget();
             Notify();
         }
 
@@ -283,6 +285,7 @@ namespace LogistiCore.Map
             _held = "";
             MapJobsContractsRead.Applied -= TrustedJobsApplied;
             MapJobsEquipmentSelection.ForgetPreferred();
+            MapJobsDeparture.Forget();
         }
 
         /// <summary>

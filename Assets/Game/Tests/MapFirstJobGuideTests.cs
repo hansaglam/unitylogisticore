@@ -91,7 +91,36 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapFirstJobGuide.StepCount, System.Enum.GetValues(typeof(FirstJobStep)).Length);
         }
 
+        /// <summary>Owner, 26 Dec: on the trucks' screen the job is taken and sent off with one tap, one step fewer.</summary>
         [Test]
+        public void ThePlayerDoesTheFirstJob_OnTheTrucksScreen()
+        {
+            OpenMap();
+            MapDispatchDemo.Begin();
+            var guide = MapFirstJobGuide.Open(_root, _bar);
+            Assert.AreEqual(FirstJobStep.OpenJobs, guide.Step);
+
+            _bar.TabButton(AppTab.Contracts).onClick.Invoke();
+            guide.Refresh();
+            var jobs = _shell.Management.Jobs;
+            Assert.IsTrue(jobs.BoardOpen);
+            Assert.AreEqual(FirstJobStep.Pick, guide.Step, "a job lies on the desk, but the player has not picked yet");
+            Assert.Greater(guide.Target.width, 0f, "the ring stands round the first postcard");
+            AssertOnlyTheLitPartTakesTaps(guide);
+
+            Assert.IsTrue(jobs.Board.PickJob(jobs.Board.JobsShown[0].ContractId));
+            guide.Refresh();
+            Assert.AreEqual(FirstJobStep.Accept, guide.Step);
+            StringAssert.Contains(jobs.Board.DepartText, guide.BodyText);
+            AssertOnlyTheLitPartTakesTaps(guide);
+
+            jobs.Board.DepartButton.onClick.Invoke();
+            guide.Refresh();
+            Assert.AreEqual(FirstJobStep.Watch, guide.Step);
+        }
+
+        [Test]
+        [JobsListScreen]
         public void ThePlayerDoesTheFirstJob_AndTheGuideFollows()
         {
             OpenMap();

@@ -294,6 +294,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void JobCard_RouteSectionSitsAboveTruckAndDriverAndDepartBelow_ThreeResolutions()
         {
             for (var s = 0; s < Screens.Length; s++)

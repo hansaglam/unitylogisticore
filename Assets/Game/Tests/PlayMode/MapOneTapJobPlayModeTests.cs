@@ -32,6 +32,8 @@ namespace LogistiCore.Tests
         [SetUp]
         public void SetUp()
         {
+            // The list and the detail, as they stay for the past jobs and until the fleet has been read (26 Dec).
+            MapJobsView.BoardOff = true;
             ClientJobsRuntime.HoldNoSessionForTests();
             MapCommandShell.HoldPosedScreenForTests = true;
             _now = DateTime.UtcNow;
@@ -41,6 +43,7 @@ namespace LogistiCore.Tests
         [TearDown]
         public void TearDown()
         {
+            MapJobsView.BoardOff = false;
             MapDispatchDemo.End();
             MapDispatchDemo.UseClockForTests(null);
             MapDispatch.ResetForTests();

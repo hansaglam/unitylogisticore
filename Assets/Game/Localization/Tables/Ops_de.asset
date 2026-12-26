@@ -3097,6 +3097,50 @@ MonoBehaviour:
     m_Localized: Fehler, erneut versuchen
     m_Metadata:
       m_Items: []
+  - m_Id: 18491627967254528
+    m_Localized: '{0} losschicken'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003264
+    m_Localized: "Auftr\xE4ge: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003265
+    m_Localized: Noch nicht los
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003266
+    m_Localized: "Kein Auftrag f\xFCr diesen Lkw"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003267
+    m_Localized: Sobald er bereit ist, kann er wieder fahren.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003268
+    m_Localized: Meine Lkw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003269
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003270
+    m_Localized: Ziel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003271
+    m_Localized: Lkw kaufen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003272
+    m_Localized: Der Lohn steht auf der Karte. Nimm, welchen du willst.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331456
+    m_Localized: "Noch keine fr\xFCheren Auftr\xE4ge."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

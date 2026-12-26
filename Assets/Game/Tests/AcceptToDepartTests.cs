@@ -66,6 +66,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void Change_GoesBackToTheTruckAndDriverPickerWithoutSending()
         {
             MapDispatchDemo.Begin();
@@ -158,6 +159,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void DepartStep_SummaryAndChangeFit_ThreeResolutionsEnTrDe()
         {
             MapSceneSetup.EnsureLocalization();

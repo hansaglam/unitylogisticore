@@ -1337,7 +1337,7 @@ namespace LogistiCore.Map
         /// A truck's plate as a plate (light, with the blue strip), any other name as a line of text. Returns the text;
         /// <paramref name="plate"/> is null for a plain name and <paramref name="width"/> is what it takes, in points.
         /// </summary>
-        static Text Title(RectTransform parent, bool asPlate, string text, UiTextStyle style, float height, float unit, out RectTransform plate, out float width)
+        internal static Text Title(RectTransform parent, bool asPlate, string text, UiTextStyle style, float height, float unit, out RectTransform plate, out float width)
         {
             plate = null;
             if (!asPlate)

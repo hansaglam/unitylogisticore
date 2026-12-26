@@ -268,6 +268,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void EventLines_FitTheirOptionWithoutCutting_AndOptionsStayTouchTargets_AtThreeResolutions()
         {
             var screens = new[] { new Vector2(844f, 390f), new Vector2(1920f, 1080f), new Vector2(2532f, 1170f) };

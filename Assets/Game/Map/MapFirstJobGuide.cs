@@ -266,6 +266,18 @@ namespace LogistiCore.Map
             var open = _shell != null && _shell.ActiveModule == MapModule.Jobs;
             var view = open ? _shell.Management.Jobs : null;
             var facts = new FirstJobFacts { JobsOpen = open, OnRoad = _onRoad, Watched = _watched };
+            if (view != null && view.BoardOpen)
+            {
+                // The trucks' screen always has a job on the desk: the player's own tap on a postcard is the choice.
+                if (view.Board.JobId.Length > 0 && MapDispatch.Jobs.TryGet(view.Board.JobId, out var shown) && Open(shown))
+                {
+                    facts.Accepted = shown.ContractStatus == MapJobContractStatus.Accepted;
+                    facts.Chosen = view.Board.Picked || facts.Accepted;
+                }
+
+                return facts;
+            }
+
             if (view != null && view.DetailVisible && MapDispatch.Jobs.TryGet(view.SelectedId, out var item) && Open(item))
             {
                 facts.Chosen = true;
@@ -278,6 +290,9 @@ namespace LogistiCore.Map
         /// <summary>The step, its words and the lit part for what the screen shows now (tests call it).</summary>
         internal void Refresh()
         {
+            // The jobs are being read again: the screen stays as it is, and so does the step.
+            if (_copyFor >= 0 && OnBoard && _shell.Management.Jobs.Board != null && _shell.Management.Jobs.Board.Stays)
+                return;
             var step = Next(Facts());
             if (step != _step && _copyFor >= 0)
                 AppAnalytics.Events.TutorialStep((int)step, StepCount, TabOf(step), false, AnalyticsEvents.FirstJobFlow);
@@ -334,6 +349,8 @@ namespace LogistiCore.Map
             var view = _shell != null && _shell.Management != null ? _shell.Management.Jobs : null;
             if (view == null)
                 return null;
+            if (view.BoardOpen)
+                return _step == FirstJobStep.Pick ? Rect(view.Board.JobRect(0)) : Rect(view.Board.DepartButton);
             switch (_step)
             {
                 case FirstJobStep.Pick:
@@ -493,13 +510,27 @@ namespace LogistiCore.Map
             return MapDispatchCard.Resolve(key) ?? "";
         }
 
+        /// <summary>The Jobs screen that starts from the trucks is open.</summary>
+        bool OnBoard => _shell != null && _shell.Management != null && _shell.Management.Jobs != null && _shell.Management.Jobs.BoardOpen;
+
+        /// <summary>There the job is taken and sent off with one tap, so the guide has one step fewer.</summary>
+        static bool OneTap => (MapJobsBoard.Possible() || MapJobsBoard.Coming()) && !MapJobsView.BoardOff;
+
+        /// <summary>The number the step shows: with one tap, "accept" and "depart" are the same step. Pure.</summary>
+        internal static int Number(FirstJobStep step, bool oneTap)
+        {
+            return (int)step + (oneTap && step >= FirstJobStep.Depart ? 0 : 1);
+        }
+
         void Present()
         {
             var watching = _step == FirstJobStep.Watch && OnMap;
             var tab = PointedTab();
             var label = tab != AppTab.None ? _bar.Label(tab)
+                : _step != FirstJobStep.Accept && _step != FirstJobStep.Depart ? ""
+                : OnBoard ? _shell.Management.Jobs.Board.DepartText
                 : _step == FirstJobStep.Accept ? _shell.Management.Jobs.AcceptText
-                : _step == FirstJobStep.Depart ? Line(OpsContent.RouteDepart) : "";
+                : Line(OpsContent.RouteDepart);
             var copy = (int)_step * 2 + (watching ? 1 : 0);
             var culture = LocaleService.CurrentCode;
             if (copy == _copyFor && culture == _culture && label == _label && _title.text.Length > 0)
@@ -508,9 +539,11 @@ namespace LogistiCore.Map
             _culture = culture;
             _label = label;
             Keys(_step, watching, out var titleKey, out var bodyKey, out var icon);
+            if (_step == FirstJobStep.Pick && OnBoard)
+                bodyKey = OpsContent.FirstJobPickCardBody;
             var hq = MapCities.TryGet(MapCityStore.HeadquartersOrFallback, out var city) ? MapCities.Name(city, culture) : "";
             _icon.sprite = UiIcons.Get(icon);
-            _count.text = OverlayWidgets.Format(Line(OpsContent.TutorialStep), ((int)_step + 1).ToString(LocaleService.CurrentCulture), StepCount.ToString(LocaleService.CurrentCulture));
+            _count.text = OverlayWidgets.Format(Line(OpsContent.TutorialStep), Number(_step, OneTap).ToString(LocaleService.CurrentCulture), (OneTap ? StepCount - 1 : StepCount).ToString(LocaleService.CurrentCulture));
             _title.text = Line(titleKey);
             _body.text = OverlayWidgets.Format(Line(bodyKey), label, hq);
             _skip.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.TutorialSkip);

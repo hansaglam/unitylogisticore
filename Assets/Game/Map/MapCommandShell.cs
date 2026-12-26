@@ -2172,8 +2172,18 @@ namespace LogistiCore.Map
         internal void OpenJobs(MapJobCategory category)
         {
             OpenManagement(MapModule.Jobs);
-            if (_management != null && _management.Jobs != null && _management.Jobs.Category != category)
-                _management.Jobs.SetCategory(category);
+            if (_management != null && _management.Jobs != null)
+                _management.Jobs.ShowTrucks(category);
+        }
+
+        /// <summary>The Fleet screen's shop, open on the trucks and drivers.</summary>
+        internal void OpenTruckShop()
+        {
+            OpenManagement(MapModule.Fleet);
+            if (_management == null || _management.Fleet == null)
+                return;
+            SetManagementExpanded(true);
+            _management.Fleet.OpenShop();
         }
 
         /// <summary>

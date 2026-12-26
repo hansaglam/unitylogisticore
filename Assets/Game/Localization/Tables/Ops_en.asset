@@ -3087,6 +3087,50 @@ MonoBehaviour:
     m_Localized: Not restored, try again
     m_Metadata:
       m_Items: []
+  - m_Id: 18491627967254528
+    m_Localized: Send {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003264
+    m_Localized: 'jobs: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003265
+    m_Localized: Not left yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003266
+    m_Localized: No job for this truck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003267
+    m_Localized: It can take a job once it is ready.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003268
+    m_Localized: My trucks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003269
+    m_Localized: From
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003270
+    m_Localized: To
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003271
+    m_Localized: Buy a truck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18491628005003272
+    m_Localized: The pay is on each card. Any of them will do.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331456
+    m_Localized: No past jobs yet.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

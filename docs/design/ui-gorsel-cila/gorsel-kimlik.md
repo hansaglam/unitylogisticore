@@ -288,6 +288,16 @@ Not (17 Aralık): bu alt bölüm 16 Aralık taslağının kaydıdır. Şehir iş
 
 Görselin netliği: banner dokularında mipmap açık, sıkıştırma yüksek kalite (iOS ASTC 4x4 ya da 5x5, Android yüksek kalite); `tools/copy-city-banners.py` içindeki `.meta` şablonu güncellenir, GUID'ler değişmez. Kaynak boyutu (bugün 768×328) yalnızca ölçüm gerektirirse büyütülür; ölçüm ve uygulama boyutundaki artış şehir paneli adımında yazılır. Taslak ölçüsü `yonler.html` bölüm 16'da.
 
+**İşler ekranı tırlardan başlar (26 Aralık, sahip onayladı; `MapJobsBoard`).** Büyük İşler ekranının yapısı budur; alttaki "İşler ekranı" maddelerindeki liste ve detay, Geçmiş'te, küçük panelde ve yoldaki tırın sağ tarafında kalır.
+
+- **Sol, tırlar:** her tır bir kart: resim (evdeyken tır, yoldayken gittiği şehir), plaka, durum (Boşta ve iş sayısı, geri sayım ve yol çizgisi, Vardı, Bakımda). Varan tırın amber "Ödülü al" düğmesi kendi kartındadır; o tır masadaysa düğme sağdadır, iki kez görünmez. Uzun şehir adı sığmazsa kartta yalnız durum yazar. Tırlar sığmazsa listenin alt kenarı bir kartın ortasına denk gelir (devamı olduğu anlaşılsın), hiçbir zaman ödül düğmesini kesmez.
+- **Sağ, masa:** seçili boş tırın alabileceği işler şehir kartları olarak durur; kimin neyi alabileceğini backend söyler (`eligibleAssets`), istemci hesaplamaz. Altında rotalar (süre ve net), seçili rotanın km'si, geçidi, otoyol ücreti ve yol olayı, sonra Kalkış, Varış, şoför ve tek amber düğme ("06 LC 001 yola çıksın").
+- **Tek dokunuş:** düğme önce işi kabul eder, okuma işi kabul edilmiş gösterince aynı tır, şoför ve rotayla yola çıkarır (`MapJobsDeparture`). İki komutun her biri bir kez gider. Reddedilen ya da cevapsız kalan hiçbir şey kendiliğinden yeniden gönderilmez: kabul edilip yola çıkamayan iş tırın ilk kartında "Yola çıkmadı" diye bekler. Şoför yoksa iş de alınmaz.
+- **Sıradaki tır:** tır yola çıkınca işin kartı onun kartına uçar ve masaya sıradaki boş tır gelir (Düşük efektte uçuş yok). Hepsi yoldaysa masa yolu gösterir.
+- **Boş durum:** iş yoksa ya da tır bakımdaysa masada tırın büyük resmi, altında tek cümle ve biliniyorsa yeni işlerin kaç dakika sonra geleceği.
+- **Okuma sürerken** ekran olduğu gibi kalır; cevap gelince aynı tır ve aynı işle yeniden çizilir. Başka oyuncu girince eski ekran gösterilmez.
+- "Açık" ve "Aktif" sekmeleri yoktur; "Geçmiş" başlık satırında düğmedir, orada yerini "Tırlarım" alır. İlk iş rehberi bu ekranda beş adımdır.
+
 **İşler ekranı (26 Aralık, sahip onayladı: "daha kompakt, kullanıcı dostu, modern, karmaşık gözükmesin").**
 
 - **Liste:** her satırın solunda işin gittiği şehrin kendi resmi durur (`MapCityBanners`, 40 pt, şehrin tanındığı yere yakın kesilir); soğuk yük işareti resmin köşesindedir. 844×390'da üç iş bütün görünür. Uzun şehir adı sığmazsa önce yazı, sonra ödül birkaç birim küçülür; yük satırı "…" ile bitmez, alt satıra geçer. "Demoyu bitir" başlık satırındadır.

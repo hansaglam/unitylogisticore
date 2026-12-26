@@ -88,6 +88,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void Picker_FirstFreePairIsPickedOneTapChangesItAndTheOneOutSaysWhy()
         {
             MapDispatchDemo.Begin();

@@ -53,6 +53,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void RouteCards_LeadWithKindIconDurationAndNet_SmallFactsAfterIcons_AllInView_844x390_TrEn()
         {
             foreach (var locale in TrEn)
@@ -145,6 +146,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void TwoCards_KmAndTollShareALine_EventsAreBadges_AndTitlesStayWhenScrolled_844x390_TrEnDe()
         {
             foreach (var locale in Locales)
@@ -213,6 +215,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void JobList_ShowsEachRewardInAmber_AndMarksTheSelectedRowInCyan_844x390_TrEnDe()
         {
             foreach (var locale in Locales)
@@ -257,6 +260,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void StepStrip_NumbersTheSteps_CurrentCyan_PassedTicked_NextMuted_844x390()
         {
             foreach (var locale in Locales)
@@ -320,6 +324,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void Actions_AcceptIsTheWideAmberPrimary_OriginAndDestinationAreGlassWithIcons_844x390_TrEnDe()
         {
             foreach (var locale in Locales)
@@ -489,6 +494,7 @@ namespace LogistiCore.Tests
         /// truck &amp; driver step (②) and at the depart step (③). Its tap still starts the delivery.
         /// </summary>
         [Test]
+        [JobsListScreen]
         public void CrewAndDepartSteps_DepartIsTheWideAmberPrimaryOfTheActionRow_WholeOnScreen_844x390AndNotch_TrEnDe()
         {
             foreach (var safe in Safes)
@@ -572,6 +578,7 @@ namespace LogistiCore.Tests
         /// "Selected" button. Nothing amber; the button keeps its tap and its touch size.
         /// </summary>
         [Test]
+        [JobsListScreen]
         public void CrewStep_TruckAndDriverRowsAreGlassCardsWithIcons_TheChosenOneHasACyanEdgeAndATick_844x390AndNotch_TrEnDe()
         {
             foreach (var safe in Safes)
@@ -669,6 +676,7 @@ namespace LogistiCore.Tests
         /// at the route step and the truck &amp; driver step, with and without a notch.
         /// </summary>
         [Test]
+        [JobsListScreen]
         public void StepStrip_TouchAreas_StayClearOfTheHeadButtonsTheRouteCardsAndEachOther_844x390AndNotch_TrEnDe()
         {
             foreach (var safe in Safes)
@@ -740,6 +748,7 @@ namespace LogistiCore.Tests
         /// of its own; it still opens the module menu with a full touch area.
         /// </summary>
         [Test]
+        [JobsListScreen]
         public void JobsTitle_SitsOnTheJobNamesLine_InItsSizeAndWeight_WithoutABox_844x390AndNotch_TrEnDe()
         {
             foreach (var safe in Safes)

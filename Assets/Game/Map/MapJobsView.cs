@@ -309,6 +309,9 @@ namespace LogistiCore.Map
             return MapDispatchDemo.Active || MapJobsStore.Current.Status == MapJobsStatus.Unconfigured;
         }
 
+        /// <summary>The demo button is offered; the trucks' list carries it while the board is shown.</summary>
+        internal bool DemoToggleOffered => DemoOffered();
+
         public MapJobsStatus Status => Jobs.Status;
         public MapJobCategory Category => Jobs.Category;
         public string SelectedId => Jobs.SelectedId;
@@ -782,6 +785,8 @@ namespace LogistiCore.Map
         void OnDisable()
         {
             _emptyTold = false;
+            // The screen opens on the trucks again, whatever was looked up last.
+            _listMode = false;
             MapJobsContractsRead.Applied -= OnJobsApplied;
             MapJobsAccept.Changed -= OnJobsApplied;
             MapCityStore.Changed -= OnJobsApplied;
@@ -806,9 +811,155 @@ namespace LogistiCore.Map
             Refresh();
         }
 
+        // ---------------------------------------------------------------- The screen that starts from the trucks
+
+        MapJobsBoard _board;
+        Button _trucksButton;
+        bool _boardOn;
+        bool _listMode;
+
+        /// <summary>Tests of the list and the detail as they are without the trucks (the history, no fleet read yet).</summary>
+        internal static bool BoardOff;
+
+        /// <summary>The trucks and their desk are on the screen (<see cref="MapJobsBoard"/>).</summary>
+        internal bool BoardOpen => _boardOn;
+        internal MapJobsBoard Board => _board;
+        internal Button TrucksButton => _trucksButton != null && _trucksButton.gameObject.activeSelf ? _trucksButton : null;
+
+        /// <summary>
+        /// Owner, 26 Dec: the big Jobs screen starts from the trucks. The list with its tabs stays for the history, for
+        /// the small panel, and until the fleet has been read.
+        /// </summary>
+        void SyncBoard()
+        {
+            _boardOn = BoardFits() && (MapJobsBoard.Possible() || MapJobsBoard.Coming());
+            if (!_boardOn)
+            {
+                if (_board != null)
+                    _board.Hide();
+                return;
+            }
+
+            if (_board == null)
+            {
+                _board = MapJobsBoard.Attach(this);
+                _board.transform.SetSiblingIndex(_frame.GetSiblingIndex() + 1);
+            }
+
+            _board.Sync();
+        }
+
+        bool BoardFits()
+        {
+            var parent = transform.parent as RectTransform;
+            return !_listMode && !BoardOff && _placed && _expanded && parent != null
+                && MapJobsLayout.Split(parent.rect.width - _pad * 2f, MapJobsLayout.CanvasPerPoint(_touch));
+        }
+
+        /// <summary>
+        /// The trucks' screen does not blink while a store is read again: it stays as it is until the answer is in,
+        /// which draws it anew (every read ends in <c>Applied</c>, a failed one too).
+        /// </summary>
+        bool BoardStays()
+        {
+            return _boardOn && _board != null && _board.Stays && BoardFits();
+        }
+
+        /// <summary>The list shows the past jobs beside the trucks' screen: no tabs, the trucks have the rest.</summary>
+        bool PastOnly => _listMode && _expanded && _split && !BoardOff && MapJobsBoard.Possible();
+
+        /// <summary>The past jobs, in the list and detail the screen always had.</summary>
+        internal void OpenHistory()
+        {
+            SetCategory(MapJobCategory.History);
+        }
+
+        /// <summary>Back from the list to the trucks.</summary>
+        internal void ShowTrucks()
+        {
+            DismissNotice();
+            _listMode = false;
+            Refresh();
+        }
+
+        /// <summary>The trucks, on one that shows <paramref name="category"/>: a waiting reward, or new offers.</summary>
+        internal void ShowTrucks(MapJobCategory category)
+        {
+            _listMode = false;
+            SetCategory(category);
+        }
+
+        /// <summary>The board's choice, written where the job always was; nothing is drawn yet.</summary>
+        internal void SelectQuietly(string contractId)
+        {
+            contractId = contractId ?? "";
+            var current = Jobs;
+            if (contractId.Length > 0 && current.TryGet(contractId, out var item) && !item.InCategory(current.Category))
+            {
+                for (var category = MapJobCategory.Available; category <= MapJobCategory.History; category++)
+                {
+                    if (!item.InCategory(category))
+                        continue;
+                    StoreCategory(category);
+                    break;
+                }
+            }
+
+            if (MapDispatchDemo.Active)
+                MapDispatchDemo.Select(contractId);
+            else
+                MapJobsStore.Select(contractId);
+            _detailOpen = contractId.Length > 0;
+            _detailDismissed = false;
+        }
+
+        static void StoreCategory(MapJobCategory category)
+        {
+            if (MapDispatchDemo.Active)
+                MapDispatchDemo.SetCategory(category);
+            else
+                MapJobsStore.SetCategory(category);
+        }
+
+        /// <summary>"My trucks" where the trucks' screen has "History": the two change places with one tap.</summary>
+        bool LayoutTrucksButton(float width, float unit)
+        {
+            var column = MapJobsBoard.LeftPoints(width / unit) * unit;
+            var show = PastOnly && _bandHeight > 0f && _top > _bandTop;
+            if (!show)
+            {
+                if (_trucksButton != null)
+                    _trucksButton.gameObject.SetActive(false);
+                return false;
+            }
+
+            if (_trucksButton == null)
+            {
+                _trucksButton = UiButtons.Secondary(transform, "JobsTrucks", unit);
+                _trucksButton.onClick.AddListener(ShowTrucks);
+            }
+
+            _trucksButton = UiButtons.AtUnit(_trucksButton, unit);
+            _trucksButton.gameObject.SetActive(true);
+            var face = _trucksButton.GetComponent<UiButtonFace>();
+            face.Label.fontSize = UiType.Secondary.FontSize(unit);
+            face.Label.text = Line(OpsContent.JobsBoardTrucks);
+            const float height = 32f;
+            var wide = Mathf.Min(column - Mathf.Max(0f, _bandLeft - _pad), MapTextFit.Width(face.Label, face.Label.text) + 24f * unit) / unit;
+            var rect = (RectTransform)_trucksButton.transform;
+            MapPackWidgets.Put(rect, column / unit - wide, 0f, wide, height, unit);
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, _top - _bandTop - (_bandHeight - height * unit) * 0.5f);
+            MapPackWidgets.FitLine(face.Label, UiType.MinPoints, unit);
+            face.FitTouch();
+            return true;
+        }
+
         public void Refresh()
         {
             BuildIfNeeded();
+            if (BoardStays())
+                return;
+            SyncBoard();
             Present(Jobs);
             if (_placed)
             {
@@ -921,6 +1072,8 @@ namespace LogistiCore.Map
             {
                 _detailOpen = true;
                 _detailDismissed = false;
+                if (_board != null)
+                    _board.Want();
             }
             Refresh();
         }
@@ -968,12 +1121,13 @@ namespace LogistiCore.Map
         public void SetCategory(MapJobCategory category)
         {
             DismissNotice();
-            if (MapDispatchDemo.Active)
-                MapDispatchDemo.SetCategory(category);
-            else
-                MapJobsStore.SetCategory(category);
+            // The history lives in the list; on the trucks' screen another tab's jobs are asked for by their truck.
+            _listMode = category == MapJobCategory.History;
+            StoreCategory(category);
             _detailOpen = false;
             _detailDismissed = false;
+            if (_boardOn && !_listMode)
+                _board.Wish(category);
             Refresh();
         }
 
@@ -1107,6 +1261,9 @@ namespace LogistiCore.Map
             _scale = scale < 0.0001f ? 1f : scale;
             _expanded = expanded;
             _placed = true;
+            if (BoardStays())
+                return;
+            SyncBoard();
             Present(Jobs);
             Layout();
             PinSteps();
@@ -1162,10 +1319,10 @@ namespace LogistiCore.Map
             _statusText.verticalOverflow = VerticalWrapMode.Truncate;
             var readyRows = _shown.Status == MapJobsStatus.Ready && _shown.CountIn(_shown.Category) > 0;
             // Nothing to list: the state block in the card says it (StatusText keeps the line for readers).
-            var stateShown = !readyRows;
-            _status.gameObject.SetActive(!stateShown);
+            var stateShown = !readyRows && !_boardOn;
+            _status.gameObject.SetActive(!stateShown && !_boardOn);
             var statusH = 0f;
-            if (!stateShown && !string.IsNullOrEmpty(_statusText.text))
+            if (!stateShown && !_boardOn && !string.IsNullOrEmpty(_statusText.text))
             {
                 statusH = Mathf.Max(_font * 1.35f, type.Support * 1.4f);
                 if (_shown.Synthetic)
@@ -1182,20 +1339,24 @@ namespace LogistiCore.Map
             _status.sizeDelta = new Vector2(0f, statusH);
             _fixtureMark.fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
 
-            var showCats = _expanded && _shown.Status == MapJobsStatus.Ready;
+            var showCats = _expanded && !_boardOn && !PastOnly && _shown.Status == MapJobsStatus.Ready;
             // Decided in points, so a 932×430 phone and a 3x 2868×1320 phone get the same layout.
             var canvasPerPoint = MapJobsLayout.CanvasPerPoint(_touch);
             var split = _expanded && MapJobsLayout.Split(root.rect.width, canvasPerPoint);
             var listFraction = MapJobsLayout.ListFraction(root.rect.width, canvasPerPoint);
+            if (_boardOn)
+                listFraction = MapJobsBoard.LeftPoints(root.rect.width / unit) * unit / Mathf.Max(1f, root.rect.width);
+            // The board's column and its desk stand a little further apart, with the pointer between them.
+            var detailGap = _boardOn ? MapJobsBoard.DeskGap * unit : 10f;
             _split = split;
             _listFraction = listFraction;
             var stacked = _expanded && _detailOpen && !split;
             var ready = _shown.Status == MapJobsStatus.Ready;
             var inCategory = ready ? _shown.CountIn(_shown.Category) : 0;
             var hasSelection = ready && !string.IsNullOrEmpty(_shown.SelectedId);
-            var showList = ready && !stacked && inCategory > 0;
+            var showList = ready && !stacked && inCategory > 0 && !_boardOn;
             var detailWanted = _detailOpen || (split && !_detailDismissed);
-            var showDetail = hasSelection && detailWanted && _expanded && (split || stacked) && inCategory > 0;
+            var showDetail = hasSelection && detailWanted && _expanded && (split || stacked) && inCategory > 0 && (!_boardOn || _board.DetailShown);
             // fb13 (owner decision): a short viewport gets the compact, pinned head. Beside the list the categories and
             // the demo button then take the list's column only, so the detail starts at the panel's top.
             _compact = showDetail && MapJobsLayout.CompactDetail(root.rect.height, canvasPerPoint);
@@ -1206,11 +1367,11 @@ namespace LogistiCore.Map
                 // The detail takes the panel's top beside the list, so the status line keeps to the list's column.
                 _status.anchorMax = new Vector2(listFraction, 1f);
                 _status.sizeDelta = new Vector2(-8f, statusH);
-                var detailLeft = _pad + root.rect.width * listFraction + 10f;
+                var detailLeft = _pad + root.rect.width * listFraction + detailGap;
                 _bandNameLeft = Mathf.Max(Side, _bandLeft - detailLeft);
                 _bandNameRight = Mathf.Max(10f, _bandRight - _pad);
                 // A name too long for the row on one line keeps the head under it (fb13: whole, one line, never "…").
-                var bandWidth = root.rect.width * (1f - listFraction) - 10f - _bandNameLeft - _bandNameRight;
+                var bandWidth = root.rect.width * (1f - listFraction) - detailGap - _bandNameLeft - _bandNameRight;
                 _detailName.fontSize = type.Route;
                 Weight(_detailName, FontStyle.Bold);
                 if (MapTextFit.Width(_detailName, _detailName.text ?? "") + 1f > bandWidth)
@@ -1228,6 +1389,9 @@ namespace LogistiCore.Map
             // fb9: with the categories shown the demo button ends their row instead of taking a row of its own, which
             // left the detail about 100 units on a 844x390 screen.
             var demoBesideCats = 0f;
+            // The title row's end over the list: back to the trucks while the list stands in for them; else the demo button.
+            if (LayoutTrucksButton(root.rect.width, unit) || _boardOn)
+                _demoToggle.gameObject.SetActive(false);
             if (_demoToggle.gameObject.activeSelf)
             {
                 var demoRect = (RectTransform)_demoToggle.transform;
@@ -1318,7 +1482,7 @@ namespace LogistiCore.Map
             {
                 _detail.anchorMin = split ? new Vector2(listFraction, 0f) : new Vector2(0f, 0f);
                 _detail.anchorMax = Vector2.one;
-                _detail.offsetMin = new Vector2(split ? 10f : 0f, stacked ? _touch + 8f : 0f);
+                _detail.offsetMin = new Vector2(split ? detailGap : 0f, stacked ? _touch + 8f : 0f);
                 _detail.offsetMax = new Vector2(0f, _inBand ? _top - _bandTop : sideHead ? -(statusOnly > 0f ? statusOnly + 6f : 0f) : -topBlock);
                 // A full touch target (it was 62% of one).
                 var close = _touch;
@@ -1421,7 +1585,7 @@ namespace LogistiCore.Map
                 Dress(_backDress, _back, canvasPerPoint);
 
             var cursor = 0f;
-            for (var i = 0; i < _rows.Length; i++)
+            for (var i = 0; i < _rows.Length && !_boardOn; i++)
             {
                 if (_rows[i] == null || !_rows[i].gameObject.activeSelf)
                     continue;
@@ -1442,6 +1606,27 @@ namespace LogistiCore.Map
             _scroll.horizontal = false;
             LayoutState(stateShown && !showDetail, topBlock, unit);
             PlaceNotice(type, showDetail ? noticeActions : -1f);
+            if (_boardOn)
+                PlaceBoard(root, unit);
+        }
+
+        /// <summary>The board takes the whole panel, its title row included (the title and the panel's buttons keep their places).</summary>
+        void PlaceBoard(RectTransform root, float unit)
+        {
+            var band = _bandHeight > 0f && _top > _bandTop;
+            var up = band ? _top - _bandTop : 0f;
+            var rect = (RectTransform)_board.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = new Vector2(0f, up);
+            _board.Place(
+                unit,
+                root.rect.width / unit,
+                (root.rect.height + up) / unit,
+                (band ? _bandHeight : _touch) / unit,
+                band ? Mathf.Max(0f, _bandLeft - _pad) / unit : 0f,
+                band ? Mathf.Max(0f, _bandRight - _pad) / unit : 0f);
         }
 
         /// <summary>
@@ -1485,6 +1670,12 @@ namespace LogistiCore.Map
             }
 
             StateCopy(_shown, out var icon, out var tint, out var title, out var retry);
+            if (PastOnly)
+            {
+                title = Line(OpsContent.JobsBoardNoPast);
+                retry = false;
+            }
+
             var root = (RectTransform)transform;
             var w = root.rect.width;
             var h = Mathf.Max(0f, root.rect.height - top);
@@ -3490,7 +3681,7 @@ namespace LogistiCore.Map
                 return;
             _shown = snapshot;
             WatchAccept(snapshot);
-            _statusText.text = StatusCopy(snapshot);
+            _statusText.text = PastOnly ? Line(OpsContent.JobsHistory) : StatusCopy(snapshot);
             var demoOffered = DemoOffered();
             _demoToggle.gameObject.SetActive(demoOffered);
             _demoToggleLabel.text = Line(MapDispatchDemo.Active ? OpsContent.RouteDemoClose : OpsContent.RouteDemoOpen);
@@ -3561,6 +3752,9 @@ namespace LogistiCore.Map
             _detailStatus.text = statusLabel.Length > 0 && statusValue.Length > 0
                 ? statusLabel + ": " + statusValue
                 : statusValue;
+            // Beside its truck the card's own head says it ("Vardı", "Varışa 3 dk").
+            if (_boardOn && selected.DeliveryStatus == MapJobDeliveryStatus.Active)
+                _detailStatus.text = "";
             _detailCargoLabel.text = selected.HasCargo || selected.HasQuantity ? Line(OpsContent.JobsCargo) : "";
             _detailCargoValue.text = CargoLine(selected);
             _detailCold.text = selected.ColdChain ? Line(OpsContent.ColdChain) : "";
@@ -4006,7 +4200,7 @@ namespace LogistiCore.Map
         /// there is none. Akış 5 (owner's Play at 75076f6): the detail shows it on its own line at the top of the facts
         /// (it was the last line of the facts, below the fold at 844x390) and the list card carries "+X bonus".
         /// </summary>
-        static string BonusMoney(MapJobsItem item)
+        internal static string BonusMoney(MapJobsItem item)
         {
             var open = !item.Expired && (item.ContractStatus == MapJobContractStatus.Offered
                 || item.ContractStatus == MapJobContractStatus.Accepted || item.ContractStatus == MapJobContractStatus.InProgress);
@@ -4133,7 +4327,7 @@ namespace LogistiCore.Map
             return item.DistanceKm;
         }
 
-        string RouteCopy(MapJobsItem item)
+        internal string RouteCopy(MapJobsItem item)
         {
             var origin = CityCopy(item.OriginCityId, OpsContent.JobsOriginUnknown);
             var dest = CityCopy(item.DestinationCityId, OpsContent.JobsDestinationUnknown);
@@ -4149,7 +4343,7 @@ namespace LogistiCore.Map
             return Line(MapContent.Table, MapContent.CityKey(cityId));
         }
 
-        string RewardCopy(MapJobsItem item)
+        internal string RewardCopy(MapJobsItem item)
         {
             return MapJobsMoney.TryFormatWhole(item.Reward, item.Currency, item.Scale, LocaleService.CurrentCulture, out var text) ? text : "";
         }
@@ -4188,7 +4382,7 @@ namespace LogistiCore.Map
             return LooksLikeKey(unknown) ? "" : unknown;
         }
 
-        string CargoLine(MapJobsItem item)
+        internal string CargoLine(MapJobsItem item)
         {
             var cargo = CargoCopy(item);
             var qty = QuantityCopy(item);
@@ -4314,6 +4508,12 @@ namespace LogistiCore.Map
 
         void TearDownRuntimeUi()
         {
+            // The board and the list's way back to it are drawn again with the rest.
+            Release(_board != null ? _board.gameObject : null);
+            Release(_trucksButton != null ? _trucksButton.gameObject : null);
+            _board = null;
+            _trucksButton = null;
+            _boardOn = false;
             for (var i = 0; i < _catButtons.Length; i++)
             {
                 if (_catButtons[i] != null)

@@ -268,6 +268,7 @@ namespace LogistiCore.Tests
         // accept goes straight to the depart step; without both it stays on the truck & driver step -----------------
 
         [Test]
+        [JobsListScreen]
         public void Accept_DemoSuccessWithTruckAndDriverPickedGoesStraightToTheDepartStep()
         {
             MapDispatchCard.Resolve = Copy("tr");
@@ -374,6 +375,7 @@ namespace LogistiCore.Tests
         // --- Owner decision 1 (fb6): the step tabs stay at the top of the detail while it scrolls -----------------
 
         [Test]
+        [JobsListScreen]
         public void StepTabs_StayAtTheTopOfTheScrolledDetailAndTakeTaps()
         {
             MapDispatchDemo.Begin();

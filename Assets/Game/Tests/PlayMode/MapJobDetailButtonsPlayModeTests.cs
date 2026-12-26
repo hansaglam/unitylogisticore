@@ -21,9 +21,17 @@ namespace LogistiCore.Tests
     {
         readonly List<RaycastResult> _hits = new List<RaycastResult>();
 
+        [SetUp]
+        public void SetUp()
+        {
+            // The list and the detail, as they stay for the past jobs and until the fleet has been read (26 Dec).
+            MapJobsView.BoardOff = true;
+        }
+
         [TearDown]
         public void TearDown()
         {
+            MapJobsView.BoardOff = false;
             MapDispatchDemo.End();
             MapDispatch.ResetForTests();
             MapJobsEquipmentSelection.Clear();

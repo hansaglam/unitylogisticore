@@ -64,6 +64,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void List_ShowsTheCityOfEachJobAndItsWholeName()
         {
             OnEveryScreen((shell, jobs, at) =>
@@ -93,6 +94,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void AcceptedJob_OpensOnDepartWithTheCrewAndThePickedRoute()
         {
             OnEveryScreen((shell, jobs, at) =>

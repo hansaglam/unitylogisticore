@@ -201,6 +201,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void EquipmentSelectAndDetailClose_AreFullTouchTargets()
         {
             var view = Attach(1280f, 720f);
@@ -449,6 +450,7 @@ namespace LogistiCore.Tests
         /// and clear of the route title, the meta line and the cold icon, at 844×390 and 1920×1080 in en, tr and de.
         /// </summary>
         [Test]
+        [JobsListScreen]
         public void JobsTab_EveryCardShowsRewardKmAndDurationAtTheRight_ColdMarkStays_844And1920_EnTrDe()
         {
             MapDispatchDemo.End();

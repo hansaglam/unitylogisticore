@@ -262,6 +262,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        [JobsListScreen]
         public void JobCard_RouteRowsAreTouchTargetsAtThreeResolutions()
         {
             for (var s = 0; s < Screens.Length; s++)
