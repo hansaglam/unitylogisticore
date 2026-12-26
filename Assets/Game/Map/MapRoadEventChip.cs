@@ -157,7 +157,8 @@ namespace LogistiCore.Map
             var index = layer.HitAt(screen, cameraCenter, orthographicSize, width, height, onPicture);
             if (index < 0)
                 return false;
-            Show(layer.TypeAt(index), layer.ExtraMsAt(index), layer.PlaceKeyAt(index), layer.EdgeAt(index), layer.PositionAt(index), layer.OnRouteAt(index), width, height);
+            Show(layer.TypeAt(index), layer.ExtraMsAt(index), layer.PlaceKeyAt(index), layer.EdgeAt(index), layer.PositionAt(index), layer.OnRouteAt(index), width, height,
+                layer.OnRouteAt(index) ? "" : layer.AreaAt(index));
             return true;
         }
 
@@ -224,18 +225,30 @@ namespace LogistiCore.Map
             return b.Length == 0 ? a : a + EndsSeparator + b;
         }
 
+        /// <summary>"Bolu çevresi": the province a weather lies over; empty for an unknown one.</summary>
+        public static string Area(string cityId)
+        {
+            return MapCities.TryGet(cityId, out var city)
+                ? MapDispatchCopy.Format(Line(OpsContent.TrafficArea), MapCities.Name(city, LocaleService.CurrentCode), LocaleService.CurrentCulture)
+                : "";
+        }
+
         internal void Show(MapRoadEventType type, long extraMs, Vector3 world)
         {
             Show(type, extraMs, "", "", world);
         }
 
-        internal void Show(MapRoadEventType type, long extraMs, string placeKey, string edgeId, Vector3 world, bool onRoute = false, float width = 0f, float height = 0f)
+        internal void Show(MapRoadEventType type, long extraMs, string placeKey, string edgeId, Vector3 world, bool onRoute = false, float width = 0f, float height = 0f,
+            string areaCityId = "")
         {
             Build();
             _world = world;
             var cell = MapEventSheet.IndexOf(type);
             _tall = (cell < 0 ? 0.5f : (1f - MapEventSheet.RoadAt(cell).y) * MapEventSheet.ScaleOf(type)) * (onRoute ? MapRoadEventLayer.OnRouteMultiplier : 1f);
-            _text.text = Copy(type, extraMs, placeKey, edgeId);
+            // A weather that is not on the player's way is named by its province: each of its roads has its own extra.
+            _text.text = string.IsNullOrEmpty(areaCityId)
+                ? Copy(type, extraMs, placeKey, edgeId)
+                : MapDispatchCopy.Join(Area(areaCityId), Line(MapDispatchCopy.EventKey(type)));
             _icon.sprite = MapDispatchCopy.EventPicture(type);
             _icon.color = MapDispatchCopy.EventPictureTint(type);
             Fit(width > 0f ? width : Screen.width, height > 0f ? height : Screen.height);

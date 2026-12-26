@@ -52,8 +52,9 @@ namespace LogistiCore.Tests
         public void NamesAndKeys_FitFirebaseRulesAndAreUnique()
         {
             // The basic v2.0 set (12), Ş12's hq_selected and city_unlocked (CITY_UNLOCK_CONTRACT §11) and the eleven
-            // of the fuller set (owner, 25 Dec: where players stop and what they want to buy), and store_purchase (the backend delivered).
-            Assert.AreEqual(26, AnalyticsNames.All.Length, "the v2.0 set");
+            // of the fuller set (owner, 25 Dec: where players stop and what they want to buy), store_purchase (the backend delivered)
+            // and road_moment (26 Dec: which answer players like).
+            Assert.AreEqual(27, AnalyticsNames.All.Length, "the v2.0 set");
             CollectionAssert.AllItemsAreUnique(AnalyticsNames.All);
             CollectionAssert.AllItemsAreUnique(AnalyticsKeys.All);
             foreach (var name in AnalyticsNames.All)

@@ -32,6 +32,7 @@ namespace LogistiCore.UI
         public const string StoreBuyIntent = "store_buy_intent";
         public const string StorePurchase = "store_purchase";
         public const string RoadDecision = "road_decision";
+        public const string RoadMoment = "road_moment";
         public const string FacilityMomentIntent = "facility_moment_intent";
         public const string GoalDone = "goal_done";
         public const string NotificationAnswer = "notification_answer";
@@ -61,6 +62,7 @@ namespace LogistiCore.UI
             StoreBuyIntent,
             StorePurchase,
             RoadDecision,
+            RoadMoment,
             FacilityMomentIntent,
             GoalDone,
             NotificationAnswer
@@ -321,6 +323,16 @@ namespace LogistiCore.UI
                 AnalyticsNames.RoadDecision,
                 AnalyticsParam.Str(AnalyticsKeys.EventType, Snake(eventType)),
                 AnalyticsParam.Str(AnalyticsKeys.Choice, reroute ? "reroute" : "stay"),
+                AnalyticsParam.Flag(AnalyticsKeys.Sent, sent));
+        }
+
+        /// <summary>The player answered, or put away, a truck's road moment; <paramref name="choice"/> is "ignore" for the latter.</summary>
+        public void RoadMoment(string type, string choice, bool sent)
+        {
+            Emit(
+                AnalyticsNames.RoadMoment,
+                AnalyticsParam.Str(AnalyticsKeys.EventType, Snake(type)),
+                AnalyticsParam.Str(AnalyticsKeys.Choice, choice),
                 AnalyticsParam.Flag(AnalyticsKeys.Sent, sent));
         }
 

@@ -270,6 +270,16 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 
 **Gece çalışmasının onayı.** (Sahip, 25 Aralık: "onaylanabilecek her şeyi sen onaylayabilirsin. Onay veriyorum.") Onaylananlar: iş sayısı 5/7/9/11, `road_events_v4` sayıları, arıza ödülleri, on iki ödülsüz başarım ve "Akşam Seferi" çizgisindeki bütün görüntüler (harita tırı ve olaylar, günlük ödül, Şirket, Filo, rozetler). Bakım ve telefon bildirimi yalnız öneridir. Push, canlı ortam, paket kurulumu, gerçek satın alma ve lisans kabulü bu onayın dışındadır.
 
+### 26 Aralık kararları
+
+**Yol olayları, ikinci tur.** (Sahip: "beklenmedik olayları çeşitlendirip algoritmasını sağlamlaştırmak ve daha eğlenceli kullanışlı hale getirmek istiyorum"; ekranlar ve sayılar aynı gün onaylandı.)
+- **Mantıklı dünya** (`road_events_v5`, ROUTE_CHOICE_CONTRACT "Mantıklı dünya eki"): trafik iş giriş ve çıkışında, düğün cuma akşamı ve hafta sonu, sis en çok sabaha karşı; kar, sis ve fırtına bir ilin çevresini kaplar. Aynı yolda aynı olay 6 saat içinde tekrarlanmaz.
+- **Yol anları** (`road_moments_v1`, ROAD_MOMENTS_CONTRACT): bazı teslimatlarda tırın başına küçük bir şey gelir ve oyuncu iki cevaptan birini seçer: yolda kalmış araç, düğün konvoyu, patlayan lastik, ek koli. Yaklaşık üç teslimatta bir, günde en çok 8; iş gelirine katkısı %1,6–2,9. Cevap verilmezse hiçbir şey değişmez. Şirket Puanı vermez.
+- **Yol durumu:** sağ üstteki kart ve listesi: hangi olay ne zaman bitiyor, hangi tırı etkiliyor.
+- **Yol günlüğü:** ödül kartında yolda yaşananlar kısa etiketler hâlinde.
+- Üç anın (araç, lastik, koli) boyalı resmi henüz yok, o zamana kadar düz simge görünür; metin `aksam-seferi/gemini-prompt.md` "Yol anları".
+- Sonraki iş: oyunu canlı sunucuya bağlamak ve yayın hazırlığı, sahiple birlikte.
+
 ## Oyuncuyu tutacak sistemler
 
 Tycoon oyunlarında geri dönüşü en çok bu dört sistem belirliyor. Çevrimdışı kazanç ve günlük görevler oyunda zaten var, v2.0'da genişletiliyor; bildirimler ve ilk oyun rehberi yeni ekleniyor.

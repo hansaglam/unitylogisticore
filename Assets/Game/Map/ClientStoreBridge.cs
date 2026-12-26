@@ -137,7 +137,9 @@ namespace LogistiCore.Map
                     Settlement(row.Settlement),
                     row.ColdChain,
                     row.HasCompanyScoreDelta ? row.CompanyScoreDelta : MapDeliveryResult.NoCompanyScore,
-                    MapRouteChoiceBridge.Plan(row.Plan, row.Routing.Kind).Delays);
+                    MapRouteChoiceBridge.Plan(row.Plan, row.Routing.Kind).Delays,
+                    reroutes: row.Plan.RerouteCount,
+                    moment: row.Moment);
                 n++;
             }
 
@@ -167,7 +169,9 @@ namespace LogistiCore.Map
                 claim.CompanyScoreDelta,
                 delivery.Plan.Delays,
                 claim.CityBonusCityId,
-                claim.CityBonus);
+                claim.CityBonus,
+                delivery.Plan.RerouteCount,
+                delivery.Moment);
         }
 
         static MapDeliverySettlement Settlement(ClientSettlement settlement)
@@ -231,7 +235,8 @@ namespace LogistiCore.Map
                     MapRoadDeliveryItem.DriverFromAssets(kinds, ids),
                     MapRouteChoiceBridge.Upcoming(row.Upcoming),
                     Settlement(row.Settlement),
-                    row.ColdChain);
+                    row.ColdChain,
+                    row.Moment);
                 count++;
             }
 

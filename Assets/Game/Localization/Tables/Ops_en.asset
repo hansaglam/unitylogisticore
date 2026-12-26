@@ -3131,6 +3131,190 @@ MonoBehaviour:
     m_Localized: No past jobs yet.
     m_Metadata:
       m_Items: []
+  - m_Id: 18494151709331457
+    m_Localized: A broken-down car
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331458
+    m_Localized: '{0} sees someone waving at the roadside.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331459
+    m_Localized: Lend a hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331460
+    m_Localized: Drive on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331461
+    m_Localized: The car runs again. They wave goodbye.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331462
+    m_Localized: '{0} drove on.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331463
+    m_Localized: A wedding convoy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331464
+    m_Localized: '{0} has caught up with a wedding convoy.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331465
+    m_Localized: Honk along
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331466
+    m_Localized: Overtake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331467
+    m_Localized: The bride and groom waved!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331468
+    m_Localized: Past the convoy, clear road ahead.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331469
+    m_Localized: It was a long convoy. You stayed behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331470
+    m_Localized: A flat tyre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331471
+    m_Localized: '{0} has pulled over. One tyre is flat.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331472
+    m_Localized: Change it yourself
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331473
+    m_Localized: Call roadside help
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331474
+    m_Localized: The spare is on. You keep the repair money.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331475
+    m_Localized: 'New tyre, well set: the truck runs faster.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331476
+    m_Localized: A parcel on the way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331477
+    m_Localized: There is a parcel for {0} on the way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331478
+    m_Localized: Take it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331479
+    m_Localized: Leave it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331480
+    m_Localized: The parcel is on board.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331481
+    m_Localized: Your driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331482
+    m_Localized: Nothing changes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331483
+    m_Localized: '{0} chance {1}, else {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331484
+    m_Localized: "{0} \xB7 {1} left"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331485
+    m_Localized: No answer. Tap again; it never counts twice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331486
+    m_Localized: This moment has passed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331487
+    m_Localized: Broken-down car
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331488
+    m_Localized: Wedding convoy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331489
+    m_Localized: Flat tyre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331490
+    m_Localized: Extra parcel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331491
+    m_Localized: Route changed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331492
+    m_Localized: Road report
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331493
+    m_Localized: '{0} on your way'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331494
+    m_Localized: Your way is clear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331495
+    m_Localized: '{0} on the roads'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331496
+    m_Localized: On your way
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331497
+    m_Localized: Other roads
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331498
+    m_Localized: ends in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331499
+    m_Localized: ending now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331500
+    m_Localized: Around {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331501
+    m_Localized: up to {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331502
+    m_Localized: '{0} roads'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

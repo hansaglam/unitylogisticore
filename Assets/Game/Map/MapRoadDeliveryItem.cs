@@ -1,3 +1,5 @@
+using LogistiCore.Backend;
+
 namespace LogistiCore.Map
 {
     /// <summary>
@@ -22,8 +24,10 @@ namespace LogistiCore.Map
             string driverId = "",
             MapUpcomingEvent upcoming = default,
             MapDeliverySettlement settlement = default,
-            bool cold = false)
+            bool cold = false,
+            ClientRoadMoment moment = null)
         {
+            Moment = moment;
             Cold = cold;
             Settlement = settlement;
             Upcoming = upcoming;
@@ -77,6 +81,9 @@ namespace LogistiCore.Map
 
         /// <summary>The delivery's current settlement as the backend sent it; not present for older deliveries.</summary>
         public MapDeliverySettlement Settlement { get; }
+
+        /// <summary>What happens to this truck on its way, to answer or answered; null without one.</summary>
+        public ClientRoadMoment Moment { get; }
 
         public bool HasTruck => !string.IsNullOrEmpty(TruckId);
         public bool HasArrival => !string.IsNullOrEmpty(ExpectedArrivalAt);

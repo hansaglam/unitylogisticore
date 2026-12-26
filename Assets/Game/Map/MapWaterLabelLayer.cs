@@ -434,6 +434,7 @@ namespace LogistiCore.Map
             }
 
             count = MapPanelCover.Collect(gameObject.scene, width, height, _blockers, count);
+            count = MapRoadMomentBubble.Collect(gameObject.scene, width, height, _blockers, count);
 
             if (_events != null)
             {
@@ -664,7 +665,7 @@ namespace LogistiCore.Map
             _cityTogether = new bool[MapCities.All.Length * MapCities.All.Length];
             _cityParent = new int[MapCities.All.Length];
             _plates = new Rect[MapCities.All.Length];
-            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 5 + MapPanelCover.Max + MapRoadEventLayer.MaxIcons];
+            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 5 + MapPanelCover.Max + MapRoadMomentBubble.Max + MapRoadEventLayer.MaxIcons];
             // Route slots first in the point buffer, then the road pieces (entries: roads first, then routes).
             _roads = new MapWaterRoadLines();
             _lineWorld = new Vector2[LineSlots * MapRouteMesh.MaxPoints];

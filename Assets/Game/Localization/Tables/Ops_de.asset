@@ -3141,6 +3141,190 @@ MonoBehaviour:
     m_Localized: "Noch keine fr\xFCheren Auftr\xE4ge."
     m_Metadata:
       m_Items: []
+  - m_Id: 18494151709331457
+    m_Localized: Ein Auto mit Panne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331458
+    m_Localized: "{0} sieht jemanden am Stra\xDFenrand winken."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331459
+    m_Localized: Helfen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331460
+    m_Localized: Weiterfahren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331461
+    m_Localized: "Das Auto l\xE4uft wieder. Sie winken dir nach."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331462
+    m_Localized: '{0} ist weitergefahren.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331463
+    m_Localized: Ein Hochzeitskonvoi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331464
+    m_Localized: "{0} f\xE4hrt hinter einem Hochzeitskonvoi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331465
+    m_Localized: Mithupen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331466
+    m_Localized: "\xDCberholen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331467
+    m_Localized: Das Brautpaar hat gewinkt!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331468
+    m_Localized: Am Konvoi vorbei, freie Fahrt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331469
+    m_Localized: Der Konvoi war lang. Du bliebst dahinter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331470
+    m_Localized: Reifenpanne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331471
+    m_Localized: '{0} hat angehalten. Ein Reifen ist platt.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331472
+    m_Localized: Selbst wechseln
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331473
+    m_Localized: Pannenhilfe rufen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331474
+    m_Localized: Ersatzrad drauf. Das Reparaturgeld bleibt dir.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331475
+    m_Localized: "Neuer Reifen, der Lkw f\xE4hrt schneller."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331476
+    m_Localized: Ein Paket am Weg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331477
+    m_Localized: "Am Weg wartet ein Paket f\xFCr {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331478
+    m_Localized: Mitnehmen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331479
+    m_Localized: Nicht mitnehmen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331480
+    m_Localized: Das Paket ist an Bord.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331481
+    m_Localized: Dein Fahrer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331482
+    m_Localized: "Nichts \xE4ndert sich"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331483
+    m_Localized: '{0} Chance {1}, sonst {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331484
+    m_Localized: "{0} \xB7 noch {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331485
+    m_Localized: "Keine Antwort. Tippe erneut, es z\xE4hlt nie doppelt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331486
+    m_Localized: Dieser Moment ist vorbei.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331487
+    m_Localized: Autopanne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331488
+    m_Localized: Hochzeitskonvoi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331489
+    m_Localized: Reifenpanne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331490
+    m_Localized: Extra-Paket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331491
+    m_Localized: "Route ge\xE4ndert"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331492
+    m_Localized: "Stra\xDFenlage"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331493
+    m_Localized: '{0} auf deiner Strecke'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331494
+    m_Localized: Deine Strecke ist frei
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331495
+    m_Localized: "{0} auf den Stra\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331496
+    m_Localized: Auf deiner Strecke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331497
+    m_Localized: "Andere Stra\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331498
+    m_Localized: endet in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331499
+    m_Localized: endet gleich
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331500
+    m_Localized: Rund um {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331501
+    m_Localized: bis zu {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331502
+    m_Localized: "{0} Stra\xDFen"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

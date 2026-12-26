@@ -49,6 +49,9 @@ namespace LogistiCore.Map
         readonly long[] _extraMs = new long[MaxIcons];
         readonly string[] _placeKeys = new string[MaxIcons];
         readonly string[] _edgeIds = new string[MaxIcons];
+        readonly string[] _areas = new string[MaxIcons];
+        readonly bool[] _twin = new bool[MaxIcons];
+        bool[] _hidden = new bool[MaxIcons];
         readonly Vector3[] _home = new Vector3[MaxIcons];
         MapRoadEventFx _fx;
         MapRoadEventStretch _stretch;
@@ -97,6 +100,10 @@ namespace LogistiCore.Map
         /// <summary>Görev 8: the server's real-time extra of the icon's event (for new jobs); NoExtraMs when absent.</summary>
         internal long ExtraMsAt(int index) => index >= 0 && index < _shown ? _extraMs[index] : ClientRouteDelay.NoExtraMs;
         internal string PlaceKeyAt(int index) => index >= 0 && index < _shown ? _placeKeys[index] : "";
+        /// <summary>The province a shown weather lies over; empty for an event of one road.</summary>
+        internal string AreaAt(int index) => index >= 0 && index < _shown ? _areas[index] : "";
+        /// <summary>Another road of the same weather carries the picture.</summary>
+        internal bool TwinAt(int index) => index >= 0 && index < _shown && _twin[index];
         internal string EdgeAt(int index) => index >= 0 && index < _shown ? _edgeIds[index] : "";
         internal Color ColorAt(int index) => index >= 0 && index < _shown ? _icons[index].color : Color.clear;
 
@@ -336,6 +343,13 @@ namespace LogistiCore.Map
             for (var i = 0; i < _shown; i++)
                 _fx.Size(i, SizeOf(i));
             _fx.Cull(_shown, cameraCenter, orthographicSize, aspect, _iconWorld, cull);
+            // One picture per weather: the other roads it lies over only wear its colour.
+            for (var i = 0; i < _shown; i++)
+            {
+                if (_twin[i])
+                    _fx.Hide(i);
+            }
+
             // Owner, 20 Dec: the world view shows no event icon; they hide where the loops stop and return closer.
             var level = MapRoadEventFx.LevelFor(orthographicSize, aspect);
             var near = level > 0f;
@@ -384,6 +398,7 @@ namespace LogistiCore.Map
         void HideUnderStrip(float orthographicSize, float screenWidth, float screenHeight, Vector2 cameraCenter)
         {
             if (!MapRoadDecisionStrip.TryCovered(gameObject.scene, screenWidth, screenHeight, out var strip)
+                && !MapRoadMomentStrip.TryCovered(gameObject.scene, screenWidth, screenHeight, out strip)
                 && !MapArrivalStrip.TryCovered(gameObject.scene, screenWidth, screenHeight, out strip))
                 return;
             var units = MapMarkerLod.UnitsPerPixel(orthographicSize, screenHeight);
@@ -402,6 +417,9 @@ namespace LogistiCore.Map
             var events = snapshot.Status == MapRoadEventsStatus.Ready ? snapshot.Events : null;
             if (events != null)
             {
+                if (_hidden.Length < events.Length)
+                    _hidden = new bool[events.Length];
+                MapRoadReport.Hide(events, _hidden);
                 for (var i = 0; i < events.Length && _shown < MaxIcons; i++)
                 {
                     if (!TryPlace(events[i].EdgeId, out var world))
@@ -421,6 +439,8 @@ namespace LogistiCore.Map
                     _extraMs[_shown] = events[i].ExtraMs;
                     _placeKeys[_shown] = events[i].PlaceKey;
                     _edgeIds[_shown] = events[i].EdgeId;
+                    _areas[_shown] = events[i].AreaCityId;
+                    _twin[_shown] = _hidden[i];
                     _fx.Configure(_shown, events[i].Type, world, events[i].EdgeId);
                     _shown++;
                 }
@@ -435,6 +455,8 @@ namespace LogistiCore.Map
                 _extraMs[i] = ClientRouteDelay.NoExtraMs;
                 _placeKeys[i] = "";
                 _edgeIds[i] = "";
+                _areas[i] = "";
+                _twin[i] = false;
                 _fx.Clear(i);
             }
 
@@ -462,6 +484,7 @@ namespace LogistiCore.Map
                 _eventIds[i] = "";
                 _placeKeys[i] = "";
                 _edgeIds[i] = "";
+                _areas[i] = "";
             }
         }
     }

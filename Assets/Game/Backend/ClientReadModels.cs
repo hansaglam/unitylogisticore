@@ -670,9 +670,11 @@ namespace LogistiCore.Backend
             int distanceKm = ClientRouteFields.NoDistance,
             ClientRouting routing = default,
             ClientDeliveryPlan plan = default,
-            ClientUpcomingEvent upcoming = default)
+            ClientUpcomingEvent upcoming = default,
+            ClientRoadMoment moment = null)
         {
             Upcoming = upcoming;
+            Moment = moment;
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
             Status = status ?? "";
@@ -736,6 +738,9 @@ namespace LogistiCore.Backend
 
         /// <summary>İ10 <c>upcomingEvent</c> of an active delivery; <c>Present</c> false without one.</summary>
         public ClientUpcomingEvent Upcoming { get; }
+
+        /// <summary>The truck's road moment (ROAD_MOMENTS_CONTRACT): still to answer, or answered; null without one.</summary>
+        public ClientRoadMoment Moment { get; }
     }
 
     public readonly struct ClientDeliveryPage
@@ -1273,7 +1278,8 @@ namespace LogistiCore.Backend
                     reward, currency, scale, settlement, cold, scoreDelta,
                     ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")),
                     ClientRouteChoiceParser.Plan(ClientValue.Get(row, "plan")),
-                    ClientRouteChoiceParser.Upcoming(ClientValue.Get(row, "upcomingEvent")));
+                    ClientRouteChoiceParser.Upcoming(ClientValue.Get(row, "upcomingEvent")),
+                    ClientRoadMomentParser.Parse(ClientValue.Get(row, "roadMoment")));
             }
 
             parsed = new ClientDeliveryPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");

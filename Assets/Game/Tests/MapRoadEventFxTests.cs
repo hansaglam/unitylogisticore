@@ -512,7 +512,8 @@ namespace LogistiCore.Tests
         {
             MapDispatchDemo.Begin();
             var events = MapRoadEventsStore.Current.Events;
-            Assert.AreEqual(Animated.Length, events.Length, "one of each type");
+            // The fog lies over an area: it is on two roads (road_events_v5).
+            Assert.AreEqual(Animated.Length + 1, events.Length, "one of each type");
             for (var t = 0; t < Animated.Length; t++)
             {
                 var found = false;

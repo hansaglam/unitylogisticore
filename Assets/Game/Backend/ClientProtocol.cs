@@ -380,6 +380,9 @@ namespace LogistiCore.Backend
 
         /// <summary>İ3 reroute of a running delivery (command; never retried).</summary>
         public const string RerouteDelivery = "rerouteDelivery";
+
+        /// <summary>The player's answer to a truck's road moment (ROAD_MOMENTS_CONTRACT; command, never retried).</summary>
+        public const string ResolveRoadMoment = "resolveRoadMoment";
         public const string BuyVehicle = "buyVehicle";
         public const string HireDriver = "hireDriver";
 
@@ -408,7 +411,7 @@ namespace LogistiCore.Backend
             EnsurePlayerIdentity, CreateCompany, InitializeCompanyEconomy, ProvisionCompanyStarterFleet, AcceptContract, StartDelivery, ClaimDeliveryReward,
             BuyTruckWithDriver, RefreshMyAcquisitionOffers,
             BuyVehicle, HireDriver, AcquireTrailer, OpenWarehouse, UpgradeWarehouse,
-            QuoteCompanyLoan, CancelCompanyLoanQuote, TakeCompanyLoan, RepayCompanyLoan, RerouteDelivery
+            QuoteCompanyLoan, CancelCompanyLoanQuote, TakeCompanyLoan, RepayCompanyLoan, RerouteDelivery, ResolveRoadMoment
         };
 
         public static IReadOnlyList<string> ReadNames => Reads;
@@ -450,11 +453,12 @@ namespace LogistiCore.Backend
 
         /// <summary>
         /// The player commands the map client may send: acceptContract, since İ4 startDelivery and rerouteDelivery
-        /// (route choice), claimDeliveryReward and the shop's three (22 Dec). All stay behind LIVE_HOLD until the live launch.
+        /// (route choice), claimDeliveryReward, the shop's three (22 Dec) and resolveRoadMoment (26 Dec). All stay behind LIVE_HOLD until the live launch.
         /// </summary>
         public static bool IsSupportedPlayerCommand(string name)
         {
             return name == AcceptContract || name == StartDelivery || name == RerouteDelivery || name == ClaimDeliveryReward
+                || name == ResolveRoadMoment
                 || name == BuyTruckWithDriver || name == HireDriver || name == RefreshMyAcquisitionOffers;
         }
     }

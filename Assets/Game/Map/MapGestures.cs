@@ -214,8 +214,8 @@ namespace LogistiCore.Map
         {
             if (FirstRunHoldsTaps)
                 return;
-            // A road event's picture first: it is the small target the player aimed at (a short chip, display only).
-            if (MapRoadEventChip.TapAt(screen, true))
+            // A truck that asks something (its bubble), then a road event's picture: it is the small target the player aimed at (a short chip, display only).
+            if (MapRoadMomentBubble.TapAt(screen) || MapRoadEventChip.TapAt(screen, true))
                 return;
 
             var layer = GetComponent<MapMarkerLayer>();

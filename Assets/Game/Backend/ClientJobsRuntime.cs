@@ -57,6 +57,7 @@ namespace LogistiCore.Backend
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
             Map.MapDeliveryClaim.BeginPlaySession();
+            Map.MapRoadMoments.BeginPlaySession();
             Map.MapShopPurchase.BeginPlaySession();
             Map.MapPackPurchase.BeginPlaySession();
             Map.MapPackShopRead.BeginPlaySession();
@@ -101,6 +102,7 @@ namespace LogistiCore.Backend
             Map.MapFacilityWarehouseRead.ResetForTests();
             Map.MapJobsAccept.ResetForTests();
             Map.MapDeliveryClaim.ResetForTests();
+            Map.MapRoadMoments.ResetForTests();
             Map.MapShopPurchase.ResetForTests();
             Map.MapPackPurchase.ResetForTests();
             Map.MapPackShopRead.ResetForTests();
@@ -183,6 +185,7 @@ namespace LogistiCore.Backend
                 Map.MapRoadEventsRead.SignOut();
                 Map.MapDispatch.SignOut();
                 Map.MapDeliveryClaim.SignOut();
+                Map.MapRoadMoments.SignOut();
                 Map.MapShopPurchase.SignOut();
                 Map.MapPackShopRead.SignOut();
                 Map.OfflineEarnings.SignOut();
@@ -204,6 +207,7 @@ namespace LogistiCore.Backend
             Map.MapRoadEventsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapDispatch.HandleAuth(uid ?? "", _status, _commands);
             Map.MapDeliveryClaim.HandleAuth(uid ?? "", _status, _commands);
+            Map.MapRoadMoments.HandleAuth(uid ?? "", _status, _commands);
             Map.MapShopPurchase.HandleAuth(uid ?? "", _status, _commands);
             Map.MapPackShopRead.HandleAuth(uid ?? "", _status);
             Map.OfflineEarnings.HandleAuth(uid ?? "", _status);
@@ -259,6 +263,7 @@ namespace LogistiCore.Backend
             Map.MapRoadEventsRead.SignOut();
             Map.MapDispatch.SignOut();
             Map.MapDeliveryClaim.SignOut();
+            Map.MapRoadMoments.SignOut();
             Map.MapShopPurchase.SignOut();
             Map.MapPackShopRead.SignOut();
             Map.OfflineEarnings.SignOut();

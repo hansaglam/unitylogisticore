@@ -231,8 +231,9 @@ namespace LogistiCore.Map
     /// <summary>One active road event of the world summary, placed on its corridor.</summary>
     public readonly struct MapRoadEvent
     {
-        public MapRoadEvent(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, string endsAt, bool onMyRoute, string[] deliveryIds = null, string placeKey = "", long extraMs = ClientRouteDelay.NoExtraMs)
+        public MapRoadEvent(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, string endsAt, bool onMyRoute, string[] deliveryIds = null, string placeKey = "", long extraMs = ClientRouteDelay.NoExtraMs, string areaCityId = "")
         {
+            AreaCityId = areaCityId ?? "";
             ExtraMs = extraMs;
             DeliveryIds = deliveryIds ?? new string[0];
             PlaceKey = placeKey ?? "";
@@ -261,6 +262,13 @@ namespace LogistiCore.Map
 
         /// <summary>The edge's place name key (İ10, <c>place.tr.bolu_dagi</c>); empty: the label names the end cities.</summary>
         public string PlaceKey { get; }
+
+        /// <summary>
+        /// The province a snow, fog or storm lies over (ROUTE_CHOICE_CONTRACT "Mantıklı dünya eki"): every road of it has
+        /// the same event with the same end. Empty for an event of one road.
+        /// </summary>
+        public string AreaCityId { get; }
+        public bool IsArea => AreaCityId.Length > 0;
 
         public static MapRoadEventType ParseType(string type)
         {
@@ -435,7 +443,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < events.Length; i++)
             {
                 var e = state.Events[i];
-                events[i] = new MapRoadEvent(e.EventId, e.EdgeId, MapRoadEvent.ParseType(e.Type), e.ExtraMinutes, e.EndsAt, OnRoute(state, e.EventId), Deliveries(state, e.EventId), e.PlaceKey, e.ExtraMs);
+                events[i] = new MapRoadEvent(e.EventId, e.EdgeId, MapRoadEvent.ParseType(e.Type), e.ExtraMinutes, e.EndsAt, OnRoute(state, e.EventId), Deliveries(state, e.EventId), e.PlaceKey, e.ExtraMs, e.AreaCityId);
             }
 
             return new MapRoadEventsSnapshot(MapRoadEventsStatus.Ready, events, state.Winter, false);

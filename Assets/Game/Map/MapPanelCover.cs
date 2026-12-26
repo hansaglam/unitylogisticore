@@ -13,8 +13,8 @@ namespace LogistiCore.Map
     [DisallowMultipleComponent]
     public sealed class MapPanelCover : MonoBehaviour
     {
-        /// <summary>The most panels read at once: a management panel, a dialog over it and the guide's card, with one to spare.</summary>
-        public const int Max = 4;
+        /// <summary>The most panels read at once: the two small cards of the map, a panel, a dialog over it, the guide's card, with one to spare.</summary>
+        public const int Max = 6;
 
         static readonly List<MapPanelCover> Open = new List<MapPanelCover>(Max);
         static readonly Vector3[] Corners = new Vector3[4];

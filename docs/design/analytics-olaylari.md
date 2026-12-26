@@ -51,6 +51,7 @@ Amaç iki soruya cevap: oyuncu nerede bırakıyor, neyi almak istiyor.
 | `store_buy_intent` | Paket ya da Altın fiyat düğmesine basılınca | `product_id` | Kaç kişi almak istiyor? (Fiyat yok: mağazanın yazısı sayı değildir.) |
 | `store_purchase` | Sunucu satın almayı teslim edince (`claimStorePurchase`) ya da paketi geri yükleyince | `product_id`, `restored` (geri yüklemeyse 1) | İsteyenlerin kaçı aldı? (Tutar, işlem numarası ve kanıt gönderilmez.) |
 | `road_decision` | Yol olayı sorusu yanıtlanınca | `event_type`, `choice` (`stay`/`reroute`), `sent` | Yol olayları gerçek bir seçim mi? |
+| `road_moment` | Yol anı yanıtlanınca ya da kartı kapatılınca | `event_type` (ör. `flat_tire`), `choice` (kapatınca `ignore`), `sent` | Hangi cevap seviliyor, kaç kişi hiç bakmıyor? |
 | `facility_moment_intent` | Tesis'te bir işaretin işi yapılınca | `moment` (ör. `door_stuck`), `sent` | Tesis'te uğraşılıyor mu? |
 | `goal_done` | "Sıradaki hedef" kartı bitti deyince | `goal`, `ordinal` (kaçıncı tır ya da rampa; yoksa 0) | Oyuncu hangi hedefte takılıyor? |
 | `notification_answer` | Bildirim sorusu yanıtlanınca | `choice` (`yes`/`no`) | Bildirim izni oranı |

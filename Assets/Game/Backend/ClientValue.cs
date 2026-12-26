@@ -152,6 +152,12 @@ namespace LogistiCore.Backend
             return new Dictionary<string, object> { { "deliveryId", deliveryId }, { "routeId", routeId } };
         }
 
+        /// <summary>resolveRoadMoment: the delivery and the picked answer, nothing else.</summary>
+        public static Dictionary<string, object> RoadMomentPayload(string deliveryId, string choiceId)
+        {
+            return new Dictionary<string, object> { { "deliveryId", deliveryId }, { "choiceId", choiceId } };
+        }
+
         /// <summary>
         /// The command payload shape for <paramref name="callable"/>: exactly the contract's fields, every id a safe
         /// id. Used by the command session and the Functions adapter before anything is sent.
@@ -205,6 +211,11 @@ namespace LogistiCore.Backend
                         && SafeId(payload, "deliveryId")
                         && TryString(Get(payload, "routeId"), out var reroute)
                         && ClientRouteIds.IsRerouteRouteId(reroute);
+                case ClientCallableCatalog.ResolveRoadMoment:
+                    return payload.Count == 2
+                        && SafeId(payload, "deliveryId")
+                        && TryString(Get(payload, "choiceId"), out var choice)
+                        && ClientRoadMomentParser.IsChoiceId(choice);
                 case ClientCallableCatalog.ClaimDeliveryReward:
                     return payload.Count == 1 && SafeId(payload, "deliveryId");
                 case ClientCallableCatalog.BuyTruckWithDriver:

@@ -1386,7 +1386,8 @@ namespace LogistiCore.Map
                 var text = texts[i];
                 if (text == _cityName || text == _summaryText || text == _prompt || text == _section)
                     continue;
-                // Settings and the dialogs it opens size their own text (AppSettingsPanel.Fit).
+                // Settings and the dialogs it opens size their own text (AppSettingsPanel.Fit), and so do the strips and
+                // small cards over the map: this runs again whenever the phone turns, and they are not built again then.
                 if (OnRootOverlay(text))
                     continue;
                 // The city panel sizes its own text from the type scale.
@@ -1753,6 +1754,8 @@ namespace LogistiCore.Map
             MapPackShopStore.Changed += PresentEconomy;
             MapDeliveryClaim.Completed -= OnClaimed;
             MapDeliveryClaim.Completed += OnClaimed;
+            MapRoadMoments.Answered -= OnMomentAnswered;
+            MapRoadMoments.Answered += OnMomentAnswered;
             MapShopPurchase.Completed -= OnBought;
             MapShopPurchase.Completed += OnBought;
         }
@@ -1761,6 +1764,7 @@ namespace LogistiCore.Map
         {
             MapShopPurchase.Completed -= OnBought;
             MapDeliveryClaim.Completed -= OnClaimed;
+            MapRoadMoments.Answered -= OnMomentAnswered;
             MapPackShopStore.Changed -= PresentEconomy;
             MapCompanyEconomyRead.Applied -= PresentEconomy;
             LocalizationSettings.SelectedLocaleChanged -= OnLocale;
@@ -2156,7 +2160,22 @@ namespace LogistiCore.Map
             if (_goal == null)
                 _goal = MapGoalCard.Attach(this);
             _goal.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
+            if (_moment == null)
+                _moment = MapRoadMomentStrip.Attach(transform);
+            _moment.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
+            if (_traffic == null)
+                _traffic = MapRoadTrafficCard.Attach(this);
+            _traffic.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
         }
+
+        MapRoadMomentStrip _moment;
+        MapRoadTrafficCard _traffic;
+
+        /// <summary>The road moment strip (26 Dec): something happened to a truck; it shows itself only on a clear map.</summary>
+        internal MapRoadMomentStrip RoadMoment => _moment;
+
+        /// <summary>The road report under the top bar, at the right: a small card, and the list it opens.</summary>
+        internal MapRoadTrafficCard Traffic => _traffic;
 
         MapGoalCard _goal;
 
@@ -2201,6 +2220,20 @@ namespace LogistiCore.Map
             PlaceResult();
             if (_result != null)
                 _result.ShowClaimed(result);
+            PresentEconomy();
+        }
+
+        /// <summary>A road moment was answered: the bar shows what it knows (the demo's new balance at once, a live one with its read).</summary>
+        void OnMomentAnswered(MapRoadMoment moment, ClientRoadMomentAnswer answer)
+        {
+            if (this == null)
+            {
+                MapRoadMoments.Answered -= OnMomentAnswered;
+                return;
+            }
+
+            if (answer.RewardMinor < 0)
+                _hud?.CountNextSpend();
             PresentEconomy();
         }
 
@@ -3702,7 +3735,10 @@ namespace LogistiCore.Map
             while (item.parent != null && item.parent != transform)
                 item = item.parent;
             return item.parent == transform && (item.TryGetComponent<AppSettingsPanel>(out _) || item.TryGetComponent<AccountSignInPanel>(out _)
-                || item.TryGetComponent<AccountDeletePanel>(out _) || item.TryGetComponent<AppTutorial>(out _));
+                || item.TryGetComponent<AccountDeletePanel>(out _) || item.TryGetComponent<AppTutorial>(out _)
+                || item.TryGetComponent<MapRoadDecisionStrip>(out _) || item.TryGetComponent<MapRoadMomentStrip>(out _)
+                || item.TryGetComponent<MapArrivalStrip>(out _) || item.TryGetComponent<MapGoalCard>(out _)
+                || item.TryGetComponent<MapRoadTrafficCard>(out _));
         }
 
         static bool IsRailStatus(Text text)

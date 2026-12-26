@@ -303,6 +303,7 @@ namespace LogistiCore.Backend
             ClientCallableCatalog.AcceptContract,
             ClientCallableCatalog.StartDelivery,
             ClientCallableCatalog.RerouteDelivery,
+            ClientCallableCatalog.ResolveRoadMoment,
             ClientCallableCatalog.ClaimDeliveryReward,
             ClientCallableCatalog.RefreshMyAcquisitionOffers,
             ClientCallableCatalog.BuyTruckWithDriver,

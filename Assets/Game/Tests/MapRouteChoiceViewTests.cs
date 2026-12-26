@@ -193,7 +193,7 @@ namespace LogistiCore.Tests
             var layer = MapRoadEventLayer.Create(_root, null);
             MapDispatchDemo.Begin();
             layer.Tick(12f, 1080f);
-            Assert.AreEqual(10, layer.ShownCount, "every type is in the demo");
+            Assert.AreEqual(11, layer.ShownCount, "every type is in the demo, the fog on two roads");
             for (var i = 0; i < layer.ShownCount; i++)
             {
                 Assert.IsTrue(MapRoadEventsStore.Current.TryGet(layer.EventAt(i), out var roadEvent));

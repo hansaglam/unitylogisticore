@@ -662,6 +662,54 @@ namespace LogistiCore.Localization
         /// <summary>Görev 8: a pick met ROUTE_NOT_AVAILABLE (an event changed while choosing); the options were read again.</summary>
         public const string RouteRoadChanged = "ops.route.road_changed";
 
+        // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
+        public const string MomentStrandedTitle = "ops.moment.stranded.title";
+        public const string MomentStrandedStory = "ops.moment.stranded.story";
+        public const string MomentStrandedHelp = "ops.moment.stranded.help";
+        public const string MomentStrandedPass = "ops.moment.stranded.pass";
+        public const string MomentStrandedHelped = "ops.moment.stranded.helped";
+        public const string MomentPassed = "ops.moment.passed";
+        public const string MomentConvoyTitle = "ops.moment.convoy.title";
+        public const string MomentConvoyStory = "ops.moment.convoy.story";
+        public const string MomentConvoyJoin = "ops.moment.convoy.join";
+        public const string MomentConvoyOvertake = "ops.moment.convoy.overtake";
+        public const string MomentConvoyJoined = "ops.moment.convoy.joined";
+        public const string MomentConvoyWon = "ops.moment.convoy.won";
+        public const string MomentConvoyLost = "ops.moment.convoy.lost";
+        public const string MomentTireTitle = "ops.moment.tire.title";
+        public const string MomentTireStory = "ops.moment.tire.story";
+        public const string MomentTireChange = "ops.moment.tire.change";
+        public const string MomentTireRoadside = "ops.moment.tire.roadside";
+        public const string MomentTireChanged = "ops.moment.tire.changed";
+        public const string MomentTireHelped = "ops.moment.tire.helped";
+        public const string MomentParcelTitle = "ops.moment.parcel.title";
+        public const string MomentParcelStory = "ops.moment.parcel.story";
+        public const string MomentParcelTake = "ops.moment.parcel.take";
+        public const string MomentParcelSkip = "ops.moment.parcel.skip";
+        public const string MomentParcelTaken = "ops.moment.parcel.taken";
+        public const string MomentDriver = "ops.moment.driver";
+        public const string MomentNothing = "ops.moment.nothing";
+        public const string MomentLuck = "ops.moment.luck";
+        public const string MomentLeft = "ops.moment.left";
+        public const string MomentLost = "ops.moment.lost";
+        public const string MomentOver = "ops.moment.over";
+        public const string MomentStrandedShort = "ops.moment.stranded.short";
+        public const string MomentConvoyShort = "ops.moment.convoy.short";
+        public const string MomentTireShort = "ops.moment.tire.short";
+        public const string MomentParcelShort = "ops.moment.parcel.short";
+        public const string DiaryRerouted = "ops.diary.rerouted";
+        public const string TrafficTitle = "ops.traffic.title";
+        public const string TrafficMine = "ops.traffic.mine";
+        public const string TrafficClear = "ops.traffic.clear";
+        public const string TrafficCount = "ops.traffic.count";
+        public const string TrafficMineHead = "ops.traffic.head.mine";
+        public const string TrafficOtherHead = "ops.traffic.head.other";
+        public const string TrafficEnds = "ops.traffic.ends";
+        public const string TrafficEndsSoon = "ops.traffic.ends.soon";
+        public const string TrafficArea = "ops.traffic.area";
+        public const string TrafficUpTo = "ops.traffic.upto";
+        public const string TrafficRoads = "ops.traffic.roads";
+
         // City panel (2nd İ4 test): the backend warehouse bonus of the jobs leaving the city, shown as it is.
         public const string CityWarehouseBonus = "ops.city.warehouse.bonus";
 
@@ -1480,6 +1528,52 @@ namespace LogistiCore.Localization
             RoadAtGuzeldere,
             RoadAtIstanbulBridges,
             RouteRoadChanged,
+            MomentStrandedTitle,
+            MomentStrandedStory,
+            MomentStrandedHelp,
+            MomentStrandedPass,
+            MomentStrandedHelped,
+            MomentPassed,
+            MomentConvoyTitle,
+            MomentConvoyStory,
+            MomentConvoyJoin,
+            MomentConvoyOvertake,
+            MomentConvoyJoined,
+            MomentConvoyWon,
+            MomentConvoyLost,
+            MomentTireTitle,
+            MomentTireStory,
+            MomentTireChange,
+            MomentTireRoadside,
+            MomentTireChanged,
+            MomentTireHelped,
+            MomentParcelTitle,
+            MomentParcelStory,
+            MomentParcelTake,
+            MomentParcelSkip,
+            MomentParcelTaken,
+            MomentDriver,
+            MomentNothing,
+            MomentLuck,
+            MomentLeft,
+            MomentLost,
+            MomentOver,
+            MomentStrandedShort,
+            MomentConvoyShort,
+            MomentTireShort,
+            MomentParcelShort,
+            DiaryRerouted,
+            TrafficTitle,
+            TrafficMine,
+            TrafficClear,
+            TrafficCount,
+            TrafficMineHead,
+            TrafficOtherHead,
+            TrafficEnds,
+            TrafficEndsSoon,
+            TrafficArea,
+            TrafficUpTo,
+            TrafficRoads,
             CityWarehouseBonus,
             CityWarehouseOwn,
             CityWarehouseRamps,
@@ -2271,6 +2365,52 @@ namespace LogistiCore.Localization
             new Line(RoadAtGuzeldere, "at Güzeldere Pass", "Güzeldere Geçidi'nde", "am Güzeldere-Pass"),
             new Line(RoadAtIstanbulBridges, "on the Istanbul bridges", "İstanbul köprülerinde", "auf den Istanbuler Brücken"),
             new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
+            new Line(MomentStrandedTitle, "A broken-down car", "Yolda kalmış bir araç", "Ein Auto mit Panne"),
+            new Line(MomentStrandedStory, "{0} sees someone waving at the roadside.", "{0} yol kenarında el sallayan birini gördü.", "{0} sieht jemanden am Straßenrand winken."),
+            new Line(MomentStrandedHelp, "Lend a hand", "Yardım et", "Helfen"),
+            new Line(MomentStrandedPass, "Drive on", "Devam et", "Weiterfahren"),
+            new Line(MomentStrandedHelped, "The car runs again. They wave goodbye.", "Araç yeniden çalıştı, arkandan el salladılar.", "Das Auto läuft wieder. Sie winken dir nach."),
+            new Line(MomentPassed, "{0} drove on.", "{0} yoluna devam etti.", "{0} ist weitergefahren."),
+            new Line(MomentConvoyTitle, "A wedding convoy", "Düğün konvoyu", "Ein Hochzeitskonvoi"),
+            new Line(MomentConvoyStory, "{0} has caught up with a wedding convoy.", "{0} bir düğün konvoyuna yetişti.", "{0} fährt hinter einem Hochzeitskonvoi."),
+            new Line(MomentConvoyJoin, "Honk along", "Kornayla katıl", "Mithupen"),
+            new Line(MomentConvoyOvertake, "Overtake", "Sollayıp geç", "Überholen"),
+            new Line(MomentConvoyJoined, "The bride and groom waved!", "Gelinle damat el salladı!", "Das Brautpaar hat gewinkt!"),
+            new Line(MomentConvoyWon, "Past the convoy, clear road ahead.", "Konvoyu geçtin, yol açık.", "Am Konvoi vorbei, freie Fahrt."),
+            new Line(MomentConvoyLost, "It was a long convoy. You stayed behind it.", "Konvoy uzunmuş, arkada kaldın.", "Der Konvoi war lang. Du bliebst dahinter."),
+            new Line(MomentTireTitle, "A flat tyre", "Lastik patladı", "Reifenpanne"),
+            new Line(MomentTireStory, "{0} has pulled over. One tyre is flat.", "{0} sağa çekti, lastiklerden biri inmiş.", "{0} hat angehalten. Ein Reifen ist platt."),
+            new Line(MomentTireChange, "Change it yourself", "Kendin değiştir", "Selbst wechseln"),
+            new Line(MomentTireRoadside, "Call roadside help", "Yol yardımı çağır", "Pannenhilfe rufen"),
+            new Line(MomentTireChanged, "The spare is on. You keep the repair money.", "Stepne takıldı, tamir parası sende kaldı.", "Ersatzrad drauf. Das Reparaturgeld bleibt dir."),
+            new Line(MomentTireHelped, "New tyre, well set: the truck runs faster.", "Usta lastiği taktı, tır daha hızlı gidiyor.", "Neuer Reifen, der Lkw fährt schneller."),
+            new Line(MomentParcelTitle, "A parcel on the way", "Yol üstünde ek koli", "Ein Paket am Weg"),
+            new Line(MomentParcelStory, "There is a parcel for {0} on the way.", "Yol üstünde bir koli var, gideceği yer {0}.", "Am Weg wartet ein Paket für {0}."),
+            new Line(MomentParcelTake, "Take it", "Koliyi al", "Mitnehmen"),
+            new Line(MomentParcelSkip, "Leave it", "Almadan geç", "Nicht mitnehmen"),
+            new Line(MomentParcelTaken, "The parcel is on board.", "Koli kasada, yola devam.", "Das Paket ist an Bord."),
+            new Line(MomentDriver, "Your driver", "Sürücün", "Dein Fahrer"),
+            new Line(MomentNothing, "Nothing changes", "Bir şey değişmez", "Nichts ändert sich"),
+            new Line(MomentLuck, "{0} chance {1}, else {2}", "{0} şansla {1}, yoksa {2}", "{0} Chance {1}, sonst {2}"),
+            new Line(MomentLeft, "{0} · {1} left", "{0} · {1} kaldı", "{0} · noch {1}"),
+            new Line(MomentLost, "No answer. Tap again; it never counts twice.", "Yanıt gelmedi. Yeniden dokun, iki kez sayılmaz.", "Keine Antwort. Tippe erneut, es zählt nie doppelt."),
+            new Line(MomentOver, "This moment has passed.", "Bu an geçti, tır yoluna devam etti.", "Dieser Moment ist vorbei."),
+            new Line(MomentStrandedShort, "Broken-down car", "Yolda kalan araç", "Autopanne"),
+            new Line(MomentConvoyShort, "Wedding convoy", "Düğün konvoyu", "Hochzeitskonvoi"),
+            new Line(MomentTireShort, "Flat tyre", "Patlayan lastik", "Reifenpanne"),
+            new Line(MomentParcelShort, "Extra parcel", "Ek koli", "Extra-Paket"),
+            new Line(DiaryRerouted, "Route changed", "Rota değişti", "Route geändert"),
+            new Line(TrafficTitle, "Road report", "Yol durumu", "Straßenlage"),
+            new Line(TrafficMine, "{0} on your way", "Yolunda {0} olay", "{0} auf deiner Strecke"),
+            new Line(TrafficClear, "Your way is clear", "Yolun açık", "Deine Strecke ist frei"),
+            new Line(TrafficCount, "{0} on the roads", "Yollarda {0} olay", "{0} auf den Straßen"),
+            new Line(TrafficMineHead, "On your way", "Senin yolunda", "Auf deiner Strecke"),
+            new Line(TrafficOtherHead, "Other roads", "Diğer yollar", "Andere Straßen"),
+            new Line(TrafficEnds, "ends in {0}", "{0} sonra biter", "endet in {0}"),
+            new Line(TrafficEndsSoon, "ending now", "birazdan biter", "endet gleich"),
+            new Line(TrafficArea, "Around {0}", "{0} çevresi", "Rund um {0}"),
+            new Line(TrafficUpTo, "up to {0}", "en çok {0}", "bis zu {0}"),
+            new Line(TrafficRoads, "{0} roads", "{0} yol", "{0} Straßen"),
             new Line(CityWarehouseBonus, "Warehouse bonus: {0} on net profit", "Depo bonusu: net kâra {0}", "Lagerbonus: {0} auf den Nettogewinn"),
             new Line(CityWarehouseOwn, "Your warehouse", "Deponuz", "Dein Lager"),
             new Line(CityWarehouseRamps, "{0} ramps", "{0} rampa", "{0} Rampen"),

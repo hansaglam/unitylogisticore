@@ -295,7 +295,7 @@ namespace LogistiCore.Map
             Notify();
         }
 
-        static bool NotSent(ClientCallableFault fault)
+        internal static bool NotSent(ClientCallableFault fault)
         {
             return fault == ClientCallableFault.ConnectionHold
                 || fault == ClientCallableFault.Unconfigured

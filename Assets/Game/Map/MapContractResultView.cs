@@ -47,6 +47,8 @@ namespace LogistiCore.Map
         Text _title;
         Text _route;
         Text _note;
+        MapRoadDiaryRow _diary;
+        System.Collections.Generic.List<MapRoadDiaryEntry> _entries = new System.Collections.Generic.List<MapRoadDiaryEntry>();
         RectTransform _earnings;
         Text _earningsLabel;
         Text _headline;
@@ -97,6 +99,7 @@ namespace LogistiCore.Map
         internal string TitleText => TextOf(_title);
         internal string RouteText => TextOf(_route);
         internal string NoteText => TextOf(_note);
+        internal MapRoadDiaryRow Diary => _diary;
         internal Text NoteLabel => _note;
         internal string ContinueText => TextOf(LabelOf(_continue));
         internal string HeadlineLabelText => TextOf(_earningsLabel);
@@ -435,6 +438,11 @@ namespace LogistiCore.Map
                 + City(_shown.DestinationCityId, OpsContent.JobsDestinationUnknown);
             _note.text = MapDelayNote.Copy(_shown.Delays, true, culture, key => Line(OpsContent.Table, key));
             _note.color = MapDelayNote.Earlier(_shown.Delays) ? MapHudPalette.Cyan : MapHudPalette.Warn;
+            // More than one thing happened on the way: the diary's chips tell it, in the note's place.
+            _entries = MapRoadDiary.Entries(_shown, culture, key => Line(OpsContent.Table, key),
+                "<color=#" + ColorUtility.ToHtmlStringRGB(MapHudPalette.Amber) + ">", "</color>");
+            if (_entries.Count > 0)
+                _note.text = "";
             _earningsLabel.text = Line(OpsContent.Table, net ? OpsContent.ResultNet : OpsContent.ResultReward);
             _headline.text = _shown.HeadlineText(culture);
             _gross.text = net
@@ -532,6 +540,8 @@ namespace LogistiCore.Map
                 PlaceIn(_note.rectTransform, new Rect(m.Route.xMin + used, m.Route.yMin, m.Route.width - used, m.Route.height));
                 Clip(_note);
             }
+
+            LayoutDiary(m);
 
             var pad = 10f * m.Point / _scale;
             var labelH = Font(MapContractResultLayout.LabelType) * 1.35f;
@@ -719,6 +729,21 @@ namespace LogistiCore.Map
                 _card.gameObject.SetActive(visible);
         }
 
+        void LayoutDiary(MapContractResultLayout.Metrics m)
+        {
+            if (_entries.Count == 0)
+            {
+                _diary.Root.gameObject.SetActive(false);
+                return;
+            }
+
+            var used = Mathf.Min(m.Route.width * 0.5f, _route.preferredWidth * _scale + 12f * m.Point);
+            var height = MapRoadDiaryRow.HeightPoints * m.Point;
+            var row = new Rect(m.Route.xMin + used, m.Route.center.y - height * 0.5f, m.Route.width - used, height);
+            PlaceIn(_diary.Root, row);
+            _diary.Show(_entries, row.width / m.Point, m.Point / _scale);
+        }
+
         void BuildIfNeeded()
         {
             if (_built)
@@ -752,6 +777,7 @@ namespace LogistiCore.Map
 
             _note = Label(_card, "DeliveryResultNote", false, MapHudPalette.Warn);
             _note.alignment = TextAnchor.MiddleRight;
+            _diary = new MapRoadDiaryRow(_card);
 
             _earnings = Box("DeliveryResultEarnings");
             _earningsLabel = Label(_earnings, "Label", false, MapHudPalette.InkSecondary);

@@ -48,6 +48,8 @@ namespace LogistiCore.Map
         public const string EventPassClosure = "ev-demo-e-69-25";
         public const string EventClearRoad = "ev-demo-e-06-68";
         public const string EventFog = "ev-demo-e-57-55";
+        /// <summary>The same fog on Sinop's other road: a weather lies over a province, not over one road.</summary>
+        public const string EventFogWest = "ev-demo-e-37-57";
         public const string EventStorm = "ev-demo-e-07-33";
         public const string EventFlock = "ev-demo-e-66-58";
         public const string EventTraffic = "ev-demo-e-27-80";
@@ -136,21 +138,41 @@ namespace LogistiCore.Map
 
         static readonly DemoEvent[] Events =
         {
-            new DemoEvent(EventSnow, "e-81-14", MapRoadEventType.Snow, 90, 54000, MapContent.PlaceBoluDagi),
-            new DemoEvent(EventWorks, "e-68-50", MapRoadEventType.RoadWorks, 45, 27000),
-            new DemoEvent(EventAccident, "e-16-10", MapRoadEventType.Accident, 30, 18000),
+            new DemoEvent(EventSnow, "e-81-14", MapRoadEventType.Snow, 90, 54000, 95, MapContent.PlaceBoluDagi),
+            new DemoEvent(EventWorks, "e-68-50", MapRoadEventType.RoadWorks, 45, 27000, 320),
+            new DemoEvent(EventAccident, "e-16-10", MapRoadEventType.Accident, 30, 18000, 35),
             // Every type is in the demo. No demo route carries these, so no delivery is delayed.
-            new DemoEvent(EventPassClosure, "e-69-25", MapRoadEventType.PassClosure, 150, 90000, MapContent.PlaceKop),
-            new DemoEvent(EventClearRoad, "e-06-68", MapRoadEventType.ClearRoad, -12, -7200),
-            new DemoEvent(EventFog, "e-57-55", MapRoadEventType.Fog, 25, 15000),
-            new DemoEvent(EventStorm, "e-07-33", MapRoadEventType.Storm, 30, 18000),
-            new DemoEvent(EventFlock, "e-66-58", MapRoadEventType.Flock, 12, 7200),
-            new DemoEvent(EventTraffic, "e-27-80", MapRoadEventType.Traffic, 20, 12000),
-            new DemoEvent(EventConvoy, "e-63-27", MapRoadEventType.Convoy, 10, 6000)
+            new DemoEvent(EventPassClosure, "e-69-25", MapRoadEventType.PassClosure, 150, 90000, 170, MapContent.PlaceKop),
+            new DemoEvent(EventClearRoad, "e-06-68", MapRoadEventType.ClearRoad, -12, -7200, 140),
+            new DemoEvent(EventFog, "e-57-55", MapRoadEventType.Fog, 25, 15000, 80, "", "tr-57-sinop"),
+            new DemoEvent(EventStorm, "e-07-33", MapRoadEventType.Storm, 30, 18000, 110, "", "tr-33-mersin"),
+            new DemoEvent(EventFlock, "e-66-58", MapRoadEventType.Flock, 12, 7200, 25),
+            new DemoEvent(EventTraffic, "e-27-80", MapRoadEventType.Traffic, 20, 12000, 50),
+            new DemoEvent(EventConvoy, "e-63-27", MapRoadEventType.Convoy, 10, 6000, 15),
+            new DemoEvent(EventFogWest, "e-37-57", MapRoadEventType.Fog, 35, 21000, 80, "", "tr-57-sinop")
         };
 
         static readonly DemoEvent LateSnow =
-            new DemoEvent(EventLateSnow, "e-42-07", MapRoadEventType.Snow, 90, 54000, MapContent.PlaceAlacabel);
+            new DemoEvent(EventLateSnow, "e-42-07", MapRoadEventType.Snow, 90, 54000, 90, MapContent.PlaceAlacabel);
+
+        /// <summary>
+        /// The road moments of the demo's jobs (ROAD_MOMENTS_CONTRACT), each with the numbers the server would send. The
+        /// near job to Çankırı has none, as most deliveries do.
+        /// </summary>
+        static readonly DemoMoment[] Moments =
+        {
+            new DemoMoment(JobYalova, ClientRoadMomentType.ExtraParcel, "tr-81-duzce",
+                new ClientRoadMomentChoice("take", 35000, 50000, 2), new ClientRoadMomentChoice("skip", 0, 0, 0)),
+            new DemoMoment(JobKayseri, ClientRoadMomentType.FlatTire, "",
+                new ClientRoadMomentChoice("change", 30000, 18000, 2), new ClientRoadMomentChoice("roadside", -25000, -12000, 0)),
+            new DemoMoment(JobIzmir, ClientRoadMomentType.StrandedCar, "",
+                new ClientRoadMomentChoice("help", 30000, 29000, 3), new ClientRoadMomentChoice("pass", 0, 0, 0)),
+            new DemoMoment(JobAntalya, ClientRoadMomentType.Convoy, "",
+                new ClientRoadMomentChoice("join", 15000, 16000, 4), new ClientRoadMomentChoice("overtake", -25000, 0, 0, 60, 15000))
+        };
+
+        /// <summary>The share of the trip after which a demo truck's moment opens.</summary>
+        const double MomentOpensShare = 0.2;
 
         static readonly DemoSource SourceInstance = new DemoSource();
         static readonly List<DemoState> States = new List<DemoState>();
@@ -159,6 +181,7 @@ namespace LogistiCore.Map
         static MapJobCategory _category = MapJobCategory.Available;
         static int _serial;
         static Func<DateTime> _clock = () => DateTime.UtcNow;
+        static DateTime _began = DateTime.UtcNow;
 
         public static event Action Changed;
 
@@ -185,6 +208,7 @@ namespace LogistiCore.Map
             States.Clear();
             for (var i = 0; i < Catalog.Length; i++)
                 States.Add(new DemoState(Catalog[i]));
+            _began = _clock();
             _selected = "";
             _category = MapJobCategory.Available;
             _serial = 0;
@@ -196,6 +220,7 @@ namespace LogistiCore.Map
             _active = true;
             MapJobsDeparture.Forget();
             MapRoadDecisions.Forget("demo_", "ev-demo");
+            MapRoadMoments.ForgetDemo();
             MapRoadEventsStore.ApplyDemo(EventsSnapshot());
             Notify();
         }
@@ -264,7 +289,9 @@ namespace LogistiCore.Map
                 DemoScore,
                 delivery.Plan.Delays,
                 newCity ? DemoNewCity : "",
-                newCity ? DemoNewCityBonus : "");
+                newCity ? DemoNewCityBonus : "",
+                state.Reroutes,
+                delivery.Moment);
             _earned += long.Parse(state.Route.Net, CultureInfo.InvariantCulture)
                 + (newCity ? long.Parse(DemoNewCityBonus, CultureInfo.InvariantCulture) : 0);
             _xp += state.Route.Xp;
@@ -272,6 +299,26 @@ namespace LogistiCore.Map
             state.Started = false;
             state.Claimed = true;
             MapRoadEventsStore.ApplyDemo(EventsSnapshot());
+            Notify();
+            return true;
+        }
+
+        /// <summary>Answers a demo truck's road moment as the server would: once, while it is open.</summary>
+        internal static bool TryAnswerMoment(string deliveryId, string choiceId, out ClientRoadMomentAnswer answer)
+        {
+            answer = default;
+            var state = _active ? FindDelivery(deliveryId) : null;
+            var now = _clock();
+            var moment = state?.Moment();
+            if (moment == null || !moment.IsOpen(now) || !moment.TryChoice(choiceId, out var choice))
+                return false;
+            var lucky = choice.HasLuck && now.Second % 10 < choice.LuckPct / 10;
+            answer = new ClientRoadMomentAnswer(choiceId, choice.HasLuck && !lucky ? choice.OtherwiseMs : choice.ExtraMs,
+                choice.RewardMinor, choice.RewardXp, choice.HasLuck, lucky);
+            state.Answer = answer;
+            state.AnsweredAt = now;
+            _earned += answer.RewardMinor;
+            _xp += answer.RewardXp;
             Notify();
             return true;
         }
@@ -366,7 +413,16 @@ namespace LogistiCore.Map
 
         static MapRoadEvent Event(DemoEvent item, string[] deliveries)
         {
-            return new MapRoadEvent(item.Id, item.Edge, item.Type, item.Minutes, "", deliveries.Length > 0, deliveries, item.PlaceKey, item.ExtraMs);
+            return new MapRoadEvent(item.Id, item.Edge, item.Type, item.Minutes, EndsAt(item), deliveries.Length > 0, deliveries, item.PlaceKey, item.ExtraMs, item.Area);
+        }
+
+        static string EndsAt(DemoEvent item)
+        {
+            var lasts = TimeSpan.FromMinutes(item.LastsMinutes);
+            var ends = _began + lasts;
+            while (ends <= _clock())
+                ends += lasts;
+            return ends.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         static string[] RunningDeliveries(string eventId)
@@ -639,6 +695,8 @@ namespace LogistiCore.Map
                 state.DelayApplied = false;
                 state.ArrivalSeen = false;
                 state.Reroutes = 0;
+                state.DepartedAt = state.LegStarted;
+                state.Answer = default;
                 MapRoadEventsStore.ApplyDemo(EventsSnapshot());
                 Notify();
                 done(MapDispatchResult.Success());
@@ -691,6 +749,9 @@ namespace LogistiCore.Map
             public bool DelayApplied;
             public bool ArrivalSeen;
             public int Reroutes;
+            public DateTime DepartedAt;
+            public ClientRoadMomentAnswer Answer;
+            public DateTime AnsweredAt;
 
             public DateTime ArrivalAt => ArrivalTime();
 
@@ -775,8 +836,7 @@ namespace LogistiCore.Map
                 var times = new string[count];
                 for (var i = 0; i < count; i++)
                 {
-                    var share = count > 1 ? (double)i / (count - 1) : 1d;
-                    times[i] = Iso(LegStarted.AddMilliseconds((arrival - LegStarted).TotalMilliseconds * share));
+                    times[i] = Iso(NodeTime(i));
                 }
 
                 var eventId = EventId;
@@ -818,8 +878,36 @@ namespace LogistiCore.Map
                     Driver,
                     upcoming,
                     Settlement(Job, Route),
-                    Job.Cold);
+                    Job.Cold,
+                    Moment());
             }
+
+            /// <summary>This trip's road moment: open from a fifth of the way until its last road; null when it has none.</summary>
+            public ClientRoadMoment Moment()
+            {
+                var index = Array.FindIndex(Moments, item => item.Job == Job.Id);
+                if (index < 0)
+                    return null;
+                var found = Moments[index];
+                var opens = DepartedAt.AddMilliseconds(Job.Routes[0].DurationMs * MomentOpensShare);
+                if (Answer.Present)
+                    return new ClientRoadMoment(found.Type, opens, opens, Currency, Scale, found.City, null, Answer);
+                var nodes = Route.Nodes.Length;
+                var closes = NodeTime(nodes - 2);
+                return closes <= opens ? null : new ClientRoadMoment(found.Type, opens, closes, Currency, Scale, found.City, found.Choices);
+            }
+
+            /// <summary>When the truck passes a node: even shares of the leg; what an answer costs or saves falls on the road after it.</summary>
+            DateTime NodeTime(int index)
+            {
+                var plain = ArrivalTime().AddMilliseconds(-MomentMs);
+                var share = Route.Nodes.Length > 1 ? (double)index / (Route.Nodes.Length - 1) : 1d;
+                var at = LegStarted.AddMilliseconds((plain - LegStarted).TotalMilliseconds * share);
+                return at > AnsweredAt ? at.AddMilliseconds(MomentMs) : at;
+            }
+
+            /// <summary>What the answer changed on this leg; an answer before a reroute is in the new leg's start already.</summary>
+            long MomentMs => Answer.Present && AnsweredAt >= LegStarted ? Answer.ExtraMs : 0;
 
             string Arrival(DateTime now)
             {
@@ -828,7 +916,7 @@ namespace LogistiCore.Map
 
             DateTime ArrivalTime()
             {
-                var arrival = LegStarted.AddMilliseconds(Route.DurationMs);
+                var arrival = LegStarted.AddMilliseconds(Route.DurationMs + MomentMs);
                 return DelayApplied && EventId.Length > 0 ? arrival.AddMilliseconds(EventMs(EventId)) : arrival;
             }
 
@@ -939,6 +1027,22 @@ namespace LogistiCore.Map
             public string Premium { get; }
         }
 
+        readonly struct DemoMoment
+        {
+            public DemoMoment(string job, ClientRoadMomentType type, string city, params ClientRoadMomentChoice[] choices)
+            {
+                Job = job;
+                Type = type;
+                City = city;
+                Choices = choices;
+            }
+
+            public string Job { get; }
+            public ClientRoadMomentType Type { get; }
+            public string City { get; }
+            public ClientRoadMomentChoice[] Choices { get; }
+        }
+
         readonly struct DemoJob
         {
             public DemoJob(string id, string origin, string destination, string cargo, string quantity, string gross, bool cold, DemoRoute[] routes)
@@ -969,8 +1073,10 @@ namespace LogistiCore.Map
 
         readonly struct DemoEvent
         {
-            public DemoEvent(string id, string edge, MapRoadEventType type, int minutes, long extraMs, string placeKey = "")
+            public DemoEvent(string id, string edge, MapRoadEventType type, int minutes, long extraMs, int lastsMinutes, string placeKey = "", string area = "")
             {
+                LastsMinutes = lastsMinutes;
+                Area = area ?? "";
                 Id = id;
                 Edge = edge;
                 Type = type;
@@ -984,6 +1090,12 @@ namespace LogistiCore.Map
             public MapRoadEventType Type { get; }
             public int Minutes { get; }
             public long ExtraMs { get; }
+
+            /// <summary>Minutes from the demo's start to its end; a demo left open longer sees it come again.</summary>
+            public int LastsMinutes { get; }
+
+            /// <summary>The province a weather lies over; empty for an event of one road.</summary>
+            public string Area { get; }
 
             /// <summary>The place key the backend sends for the edge (İ10 ROAD_PLACE_KEYS); empty for an unnamed edge.</summary>
             public string PlaceKey { get; }

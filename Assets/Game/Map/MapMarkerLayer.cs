@@ -112,8 +112,8 @@ namespace LogistiCore.Map
         // Map controls the city names keep clear of: the transport button and its open list (fb8 6), and the
         // floating tab bar, the status chip and the road event icons (visual identity step 6: a name without a
         // plate must not sit under any of them).
-        readonly Rect[] _obstacles = new Rect[5 + MapPanelCover.Max + MapRoadEventLayer.MaxIcons];
-        readonly Rect[] _placedObstacles = new Rect[5 + MapPanelCover.Max + MapRoadEventLayer.MaxIcons];
+        readonly Rect[] _obstacles = new Rect[5 + MapPanelCover.Max + MapRoadMomentBubble.Max + MapRoadEventLayer.MaxIcons];
+        readonly Rect[] _placedObstacles = new Rect[5 + MapPanelCover.Max + MapRoadMomentBubble.Max + MapRoadEventLayer.MaxIcons];
         int _obstacleCount;
         int _placedObstacleCount = -1;
         // Owner, 21 Dec: the HUD a name may never sit under (the top chips' band and the floating tab bar); a name
@@ -1478,6 +1478,7 @@ namespace LogistiCore.Map
                 _obstacles[_obstacleCount++] = _tabBarRect;
 
             _obstacleCount = MapPanelCover.Collect(gameObject.scene, width, height, _obstacles, _obstacleCount);
+            _obstacleCount = MapRoadMomentBubble.Collect(gameObject.scene, width, height, _obstacles, _obstacleCount);
 
             // Road event icons, where the sea names already keep off them.
             var events = MapRoadEventLayer.Current;

@@ -194,8 +194,9 @@ namespace LogistiCore.Backend
     /// </summary>
     public readonly struct ClientRoadEvent
     {
-        public ClientRoadEvent(string eventId, string edgeId, string type, int extraMinutes, string startsAt, string endsAt, string placeKey = "", long extraMs = ClientRouteDelay.NoExtraMs)
+        public ClientRoadEvent(string eventId, string edgeId, string type, int extraMinutes, string startsAt, string endsAt, string placeKey = "", long extraMs = ClientRouteDelay.NoExtraMs, string areaCityId = "")
         {
+            AreaCityId = areaCityId ?? "";
             ExtraMs = extraMs;
             EventId = eventId ?? "";
             EdgeId = edgeId ?? "";
@@ -221,6 +222,9 @@ namespace LogistiCore.Backend
 
         /// <summary>The edge's place name key (<c>place.tr.bolu_dagi</c>); empty when the edge has no name.</summary>
         public string PlaceKey { get; }
+
+        /// <summary>The province a snow, fog or storm lies over (road_events_v5); empty for an event of one road.</summary>
+        public string AreaCityId { get; }
     }
 
     /// <summary>An event on the edges the player's running deliveries have not entered yet (<c>onMyRoutes[]</c>).</summary>
@@ -429,7 +433,7 @@ namespace LogistiCore.Backend
                 ClientValue.TryInt(ClientValue.Get(row, "extraMinutes"), out var extra);
                 ClientValue.TryString(ClientValue.Get(row, "startsAt"), out var starts);
                 ClientValue.TryString(ClientValue.Get(row, "endsAt"), out var ends);
-                events[i] = new ClientRoadEvent(id, edge, type, extra, starts, ends, PlaceKey(ClientValue.Get(row, "placeKey")), SignedLong(ClientValue.Get(row, "extraMs")));
+                events[i] = new ClientRoadEvent(id, edge, type, extra, starts, ends, PlaceKey(ClientValue.Get(row, "placeKey")), SignedLong(ClientValue.Get(row, "extraMs")), ClientValue.Get(row, "areaCityId") as string);
             }
 
             var onMine = new ClientRoadEventOnRoute[0];

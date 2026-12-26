@@ -443,7 +443,7 @@ namespace LogistiCore.Tests
 
             var chip = graphic.parent.parent;
             return chip != null
-                && (chip.name == UiTopChips.BrandChipName || chip.name == MapTopHud.LevelRootName || chip.name == MapTopHud.BalanceRootName);
+                && (chip.name == UiTopChips.BrandChipName || chip.name == MapTopHud.LevelRootName || chip.name == MapTopHud.BalanceRootName || chip.name == "HudGold");
         }
 
         /// <summary>The delivery result card's glass: it keeps taps off the map behind it.</summary>

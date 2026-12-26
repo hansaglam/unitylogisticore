@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using LogistiCore.Backend;
 using LogistiCore.Localization;
 
 namespace LogistiCore.Map
@@ -155,8 +156,12 @@ namespace LogistiCore.Map
             int companyScoreDelta = NoCompanyScore,
             MapRouteDelay[] delays = null,
             string cityBonusCityId = "",
-            string cityBonus = "")
+            string cityBonus = "",
+            int reroutes = 0,
+            ClientRoadMoment moment = null)
         {
+            Reroutes = reroutes < 0 ? 0 : reroutes;
+            Moment = moment;
             _delays = delays;
             CityBonusCityId = cityBonusCityId ?? "";
             CityBonus = cityBonus ?? "";
@@ -181,6 +186,12 @@ namespace LogistiCore.Map
 
         /// <summary>The road events that moved this delivery's arrival (<c>plan.delays[]</c>, backend values).</summary>
         public MapRouteDelay[] Delays => _delays ?? NoDelays;
+
+        /// <summary>How many times the truck changed its road (<c>plan.rerouteCount</c>).</summary>
+        public int Reroutes { get; }
+
+        /// <summary>The answered road moment of this delivery, for the road diary; null without one.</summary>
+        public ClientRoadMoment Moment { get; }
 
         /// <summary>The new city whose first delivery bonus this claim paid; empty without one.</summary>
         public string CityBonusCityId { get; }
