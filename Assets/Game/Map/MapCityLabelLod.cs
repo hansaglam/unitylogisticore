@@ -140,6 +140,8 @@ namespace LogistiCore.Map
         /// keeps <paramref name="clearRadius"/> pixels from the centre of another city's dot and starts
         /// <paramref name="reach"/>[i] pixels from the centre of its own (a selected city's rings need more room
         /// than a quiet dot). The rules are the same ones: priority order, no overlap, the viewport, the obstacles.
+        /// <paramref name="home"/> is the player's own city (-1 for none): with a road event right on it, its name steps
+        /// one icon further out instead of hiding.
         /// </summary>
         public static void Place(
             int count,
@@ -155,7 +157,8 @@ namespace LogistiCore.Map
             Rect[] obstacles,
             int obstacleCount,
             float clearRadius,
-            float[] reach)
+            float[] reach,
+            int home = -1)
         {
             for (var i = 0; i < count; i++)
                 open[i] = false;
@@ -174,6 +177,8 @@ namespace LogistiCore.Map
                 if (i == selected || i < 0 || i >= count || !eligible[i])
                     continue;
                 PlaceOne(i, false, count, screen, eligible, half, viewport, side, open, center, blocks);
+                if (i == home && !open[i] && reach != null)
+                    PlaceFurther(i, count, screen, eligible, half, viewport, open, center, blocks);
             }
 
             for (var i = 0; i < count; i++)
@@ -318,6 +323,28 @@ namespace LogistiCore.Map
             side[i] = held;
             open[i] = true;
             center[i] = at;
+        }
+
+        /// <summary>How much further out the player's own city may stand its name, in shares of its reach.</summary>
+        const float FurtherStep = 0.75f;
+        const int FurtherSteps = 3;
+
+        /// <summary>The nearest clear place a little further from the dot, under the same rules as any other.</summary>
+        static void PlaceFurther(int i, int count, Vector2[] screen, bool[] eligible, Vector2[] half, Rect viewport, bool[] open, Vector2[] center, Obstacles blocks)
+        {
+            for (var step = 1; step <= FurtherSteps; step++)
+            {
+                var reach = blocks.Reach[i] * (1f + FurtherStep * step);
+                for (var s = 0; s < SideCount; s++)
+                {
+                    var candidate = Anchor(screen[i], half[i], s, reach, reach);
+                    if (!Clear(i, candidate, half[i], viewport, count, screen, eligible, open, center, half, blocks))
+                        continue;
+                    open[i] = true;
+                    center[i] = candidate;
+                    return;
+                }
+            }
         }
 
         /// <summary>How far above its dot's centre a plate's lower edge sits with the plates' own sizes.</summary>

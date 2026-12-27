@@ -121,6 +121,7 @@ namespace LogistiCore.Map
         /// </summary>
         public static void RequestTrustedRefresh()
         {
+            RefreshRequests++;
             if (string.IsNullOrEmpty(_uid) || _session == null)
                 return;
             _settled = false;
@@ -132,6 +133,9 @@ namespace LogistiCore.Map
 
             TryLoad(true);
         }
+
+        /// <summary>How often a new balance was asked for (tests: a command that moves money or experience asks once).</summary>
+        internal static int RefreshRequests { get; private set; }
 
         static double DefaultClock()
         {

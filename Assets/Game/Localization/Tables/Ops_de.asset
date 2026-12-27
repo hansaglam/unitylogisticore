@@ -547,11 +547,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301392
-    m_Localized: Aktive Sendung
+    m_Localized: An der Rampe
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301393
-    m_Localized: Keine aktive Sendung
+    m_Localized: Rampen sind leer
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301394
@@ -3467,6 +3467,83 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18494151709331538
     m_Localized: "{0} sp\xE4ter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678602776576
+    m_Localized: Der Server antwortet nicht
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136704
+    m_Localized: Dein Fortschritt ist auf dem Server sicher. Wir versuchen es weiter;
+      sobald er antwortet, geht das Spiel von selbst weiter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136705
+    m_Localized: Keine Internetverbindung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136706
+    m_Localized: "Das Spiel braucht das Internet. Dein Fortschritt ist auf dem Server
+      sicher; pr\xFCfe deine Verbindung."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136707
+    m_Localized: "Verbindung wird aufgebaut\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855293128704
+    m_Localized: Hilfe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683136
+    m_Localized: "Ein Problem oder eine Idee f\xFCrs Spiel? Schreib uns. Mit deiner
+      Spielernummer finden wir deine Firma sofort."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683137
+    m_Localized: Spielernummer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683138
+    m_Localized: Kopieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683139
+    m_Localized: Kopiert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683140
+    m_Localized: E-Mail schreiben
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683141
+    m_Localized: Datenschutz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683142
+    m_Localized: "Deine Firma w\xE4chst. Als Gast lebt sie nur auf diesem Handy;
+      melde dich an, dann bleibt sie auf jedem Ger\xE4t deine."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967296
+    m_Localized: 'Lkw unterwegs: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967297
+    m_Localized: Mit einem Staplerfahrer verdienst du auch offline.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967298
+    m_Localized: Mit einem Lagerarbeiter verdienst du auch offline.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967299
+    m_Localized: Lagerarbeiter und Staplerfahrer verdienen auch offline.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967300
+    m_Localized: Apple fragt noch einmal nach, damit auch die Verbindung zu deinem
+      Apple-Konto endet.
     m_Metadata:
       m_Items: []
   references:

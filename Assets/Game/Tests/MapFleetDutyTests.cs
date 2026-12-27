@@ -44,6 +44,17 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Arrived_IsTheBackendsWord_NotTheCountdowns()
+        {
+            // The Fleet screen said "On delivery, arriving now" about trucks the Jobs screen already called arrived (27 Dec).
+            var waiting = new MapRoadDeliveryItem("d1", "c1", MapRoadLifecycle.Active, "ankara", "sinop", "t1", "2026-01-01T00:00:00.000Z", true);
+            var late = new MapRoadDeliveryItem("d2", "c2", MapRoadLifecycle.Active, "ankara", "sinop", "t1", "2026-01-01T00:00:00.000Z", false);
+            Assert.IsTrue(MapFleetView.Arrived(MapFleetDuty.OnDelivery, waiting));
+            Assert.IsFalse(MapFleetView.Arrived(MapFleetDuty.OnDelivery, late), "a countdown at its end is not an arrival");
+            Assert.IsFalse(MapFleetView.Arrived(MapFleetDuty.Idle, default));
+        }
+
+        [Test]
         public void Partner_FindsTheAssignedDriverOnly()
         {
             var fleet = MapFleetDemo.Fleet();

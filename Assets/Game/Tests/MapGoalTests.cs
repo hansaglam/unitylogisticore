@@ -104,6 +104,28 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void FirstStaff_WaitsForItsLevel_AndShowsItsPrice()
+        {
+            var tr = CultureInfo.GetCultureInfo("tr-TR");
+            var f = Company();
+            f.Delivered = true;
+            f.StaffTerms = Terms("300000", 2);
+            f.Level = 1;
+            var goal = MapGoals.Next(f);
+            Assert.AreEqual(MapGoalKind.FirstStaff, goal.Kind);
+            Assert.AreEqual(2, goal.Level, "the staff opens at level 2: the level comes first");
+            f.Level = 2;
+            goal = MapGoals.Next(f);
+            Assert.AreEqual(0, goal.Level);
+            Assert.AreEqual("3.000 / 3.000 LGC", MapGoalCard.Detail(goal, tr));
+            f.StaffTerms = default;
+            f.Level = 1;
+            goal = MapGoals.Next(f);
+            Assert.AreEqual(0, goal.Level, "a server that names no level: the goal as it always was");
+            Assert.IsFalse(goal.HasMoney);
+        }
+
+        [Test]
         public void OwnedThings_AreSkipped_AndUnknownOnesWait()
         {
             var f = Company();

@@ -49,7 +49,7 @@ Tek istisna mağaza satın almalarıdır (sahip kararı 25 Aralık 2026). Paket 
 - **Neden:** LGC ve Altın bir kez verilir, geri yükleme sayısı sınırlıdır ve iade bütün şirketlerde geçerlidir. Kayıt olmasa hesabını silen oyuncu aynı ödemeyle her yeni şirkette LGC'yi ve Altın'ı yeniden alırdı.
 - **Ne kadar:** oyun yayında kaldığı sürece; mağaza kalıcı paketleri süresiz geri yükletir. Altın kayıtları geri yüklenmez ama aynı satın almanın ikinci kez kullanılmasını engeller; onlar için daha kısa bir sınır hukukçuya sorulacak. Oyun kapanırsa kayıtların hepsi silinir. Üst sınır gerekip gerekmediği ve gizlilik metninin cümlesi hukukçuya sorulacak ([satis-paketi-plani](../design/satis-paketi-plani.md) bölüm 10).
 - Silme isteği mağazada iade yapmaz. Yeni hesapta aynı mağaza hesabıyla paketlerin şehirleri ve rozeti geri yüklenir; LGC ve Altın gelmez.
-- **Altın geri gelmez:** cüzdandaki Altın ve Altınla açılan şehirler hesapla birlikte silinir. Hesapta Altın ya da mağaza alımı varsa silme penceresi bunu **silmeden önce** açıkça yazar (üç dilde). Oyunu kurmadan silme sayfası (`hesap-silme`) da aynı cümleyi taşımalıdır; sayfa henüz güncellenmedi.
+- **Altın geri gelmez:** cüzdandaki Altın ve Altınla açılan şehirler hesapla birlikte silinir. Hesapta Altın ya da mağaza alımı varsa silme penceresi bunu **silmeden önce** açıkça yazar (üç dilde). Oyunu kurmadan silme sayfası (`hesap-silme`) da aynı cümleyi taşır (27 Aralık).
 
 Mağazadan alımı olmayan oyuncuda hiçbir şey saklanmaz; silme makbuzu da yazılmaz. Gerekçe: v2.0'da başka oyunculara görünen ortak bir kayıt yok (haftalık sıralama tablosu v2.1'de). Şirket Puanı ve haftalık puanlar şirketin altında durduğu için şirketle birlikte silinir. Loglar yalnız sabit olay adı (`account_deleted`, `account_auth_delete_failed`) ve hata sınıfı taşır; UID, e-posta veya token yazılmaz.
 
@@ -74,10 +74,22 @@ v2.1 kuralı: haftalık sıralama geçmişi şirket dışında bir koleksiyona k
 
 ### İstemci akışı
 
-Ayarlar → "Hesabı sil" → onay penceresi (oyuncu `SIL`/`DELETE`/`LÖSCHEN` yazar) → `deleteMyAccount` → başarıda yerel oturum kapatılır (`FirebaseAuth.SignOut`) ve okuma cache'leri temizlenir. Uygulamayı kurmadan silme isteği için web adresi Ayarlar'da gösterilir (Google Play şartı; adresi sahibi doldurur).
+Ayarlar → "Hesabı sil" → onay penceresi (oyuncu `SIL`/`DELETE`/`LÖSCHEN` yazar) → Apple ile girmişse Apple bağlantısı kesilir (aşağıda) → `deleteMyAccount` → başarıda yerel oturum kapatılır (`FirebaseAuth.SignOut`) ve okuma cache'leri temizlenir. Uygulamayı kurmadan silme isteği için web adresi Ayarlar'da gösterilir (Google Play şartı; adresi sahibi doldurur).
+
+### Apple token iptali (27 Aralık 2026)
+
+Apple, "Apple ile giriş" yapan oyuncu hesabını silince uygulamanın Apple hesabıyla bağının da kesilmesini ister. Bunu **telefon** yapar, server yapmaz; istek ve yanıt değişmedi.
+
+1. Oyuncu onay kelimesini yazıp siler. Pencere, Apple'ın bir kez daha onay isteyeceğini önceden yazar.
+2. Apple'ın sayfası açılır ve yeni bir `authorizationCode` verir. Firebase'in iOS kütüphanesi bu kodla bağı keser (`FIRAuth revokeTokenWithAuthorizationCode:completion:`, [Firebase, "Token revocation"](https://firebase.google.com/docs/auth/ios/apple)); oturum açıkken, yani silmeden **önce**. Unity kütüphanesinde bu çağrı yok, kendi iOS köprümüz çağırır (`LCAppleRevokeStart`).
+3. Oyuncu Apple'ın sayfasını kapatırsa hiçbir şey silinmez ve hata gösterilmez. Apple'ın cevabı beklenirken "Vazgeç" de silmeyi durdurur; istek gönderildikten sonra "Vazgeç" kapalıdır. Sayfa oyuncunun cevabı olmadan biterse (ör. telefonda Apple hesabı yok) ilk denemede silinmez ve "Tekrar dene" yazar; oyuncu yeniden onaylar ve yine aynı olursa silme yapılır.
+4. Bağ kesilemezse (internet, ayar eksik, 15 saniye cevap yok) silme yine yapılır: silmek oyuncunun hakkıdır.
+
+Gereken ayar yalnız Firebase Console'da: Authentication → Apple → **Services ID** ve **OAuth code flow configuration** (Team ID, Key ID, `.p8`). Server'da anahtar saklanmaz. Apple'la girilmiş hesap Android'de silinirse bağ kesilemez; oyuncu Apple hesabı ayarlarından kaldırır.
+
+Gerçek iPhone'da denenmedi (canlı geçiş gününün adımı).
 
 ## DEFERRED
 
-- **Apple token iptali.** Apple ile girişte hesap silinirken Apple'ın `auth/revoke` ucu çağrılmalıdır. Bunun için istemci silmeden hemen önce Apple ile yeniden giriş yapıp yeni `authorizationCode` alır; backend kodu `.p8` anahtarıyla imzalı `client_secret` kullanarak token'a çevirip iptal eder. Anahtar Secret Manager'da durur. İ9'da, Apple girişi açılırken eklenir; o zaman isteğe isteğe bağlı `appleAuthorizationCode` alanı eklenir ve bu sözleşme önce güncellenir.
 - **Son giriş zamanı.** Firebase istemci SDK'sı `requires-recent-login` ister; bu backend silmesinde gerekmez (Admin SDK), ama Apple iptali için yeniden giriş zaten yapılır.
 - Canlıda açılış (İ9) ve Firestore TTL gerekmez (silme makbuzu yok).

@@ -291,7 +291,7 @@ namespace LogistiCore.Map
             if (!_built)
                 return;
             var languageChanged = _painted != LocaleService.CurrentCode;
-            _painted = LocaleService.CurrentCode;
+            _painted = LocaleService.LoadedCode(OpsContent.Table);
             _setupVersion = MapCompanySetup.Version;
             _mode = ModeFor(MapCompanySetup.Failed, MapCompanySetup.Step, MapCompanySetup.InFlight);
             var failed = _mode == Mode.Failed;

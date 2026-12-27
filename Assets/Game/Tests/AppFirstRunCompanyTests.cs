@@ -40,14 +40,21 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void SetupUnderWay_HoldsTheHeadquartersAndTheGuide_WithABound()
+        public void SetupUnderWay_HoldsTheHeadquartersAndTheGuide_ThenTheConnectionCardSaysSo()
         {
             var facts = Map();
             facts.SetupPending = true;
             facts.HeadquartersDue = true;
             Assert.AreEqual(FirstRunStep.WaitSetup, AppFirstRun.Next(facts));
             facts.SetupHeldSeconds = AppFirstRun.SetupHoldSeconds;
-            Assert.AreEqual(FirstRunStep.Guide, AppFirstRun.Next(facts), "past the bound the guide comes, never the headquarters before the economy");
+            Assert.AreEqual(FirstRunStep.Connection, AppFirstRun.Next(facts), "past the bound the card says it is still trying; never the guide or the headquarters over a game without data");
+            Assert.IsTrue(AppFirstRun.OpensCard(FirstRunStep.Connection));
+            facts.SetupHeldSeconds = 0f;
+            facts.OutOfReach = true;
+            Assert.AreEqual(FirstRunStep.Connection, AppFirstRun.Next(facts), "a read failed: at once");
+            facts.OverlayOpen = true;
+            Assert.AreEqual(FirstRunStep.None, AppFirstRun.Next(facts), "one card at a time");
+            facts.OverlayOpen = false;
             facts.SetupPending = false;
             Assert.AreEqual(FirstRunStep.Headquarters, AppFirstRun.Next(facts));
         }

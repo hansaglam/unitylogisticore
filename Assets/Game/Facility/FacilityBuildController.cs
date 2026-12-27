@@ -694,6 +694,9 @@ namespace LogistiCore.Facility
             StateChanged?.Invoke();
             completed?.Invoke(result);
             CommandFinished?.Invoke(result);
+            // Building, giving up and opening move money or experience: the top bar and the goal read them again.
+            if (result.Ok)
+                Map.MapCompanyEconomyRead.RequestTrustedRefresh();
             if (_rebindAfterCommand && RebindBackend())
                 return;
             Refresh();

@@ -201,7 +201,7 @@ namespace LogistiCore.Map
             // A level is reached with deliveries.
             if (_goal.Level > 0 || _goal.Kind == MapGoalKind.FirstDelivery)
             {
-                _shell.OpenManagement(MapModule.Jobs);
+                _shell.OpenJobs(MapJobCategory.Available);
                 return;
             }
 

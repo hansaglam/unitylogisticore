@@ -122,6 +122,10 @@ namespace LogistiCore.Backend
         public string Currency = "";
         public int Scale;
 
+        /// <summary>The first hire the company can make: its level and price, both the server's. 0 and empty when it named none.</summary>
+        public int HireLevel;
+        public string HirePriceMinor = "";
+
         /// <summary>Someone works in the facility: a wage is running.</summary>
         public bool HasStaff => SalaryPerHour.Length > 0 && SalaryPerHour != "0";
 
@@ -281,6 +285,15 @@ namespace LogistiCore.Backend
                 Currency = currency,
                 Scale = scale
             };
+            // Added 27 December; a server without it sends nothing and nothing is said about it.
+            if (ClientValue.TryMap(ClientValue.Get(map, "staffHire"), out var hire)
+                && ClientValue.TryInt(ClientValue.Get(hire, "requiredLevel"), out var level) && level > 0
+                && Amount(hire, "priceMinor", currency, scale, out var price))
+            {
+                state.HireLevel = level;
+                state.HirePriceMinor = price;
+            }
+
             return true;
         }
 

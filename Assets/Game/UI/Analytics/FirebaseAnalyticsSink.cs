@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Firebase.Analytics;
+using LogistiCore.Backend;
 using UnityEngine;
 
 namespace LogistiCore.UI
@@ -62,10 +64,102 @@ namespace LogistiCore.UI
         }
     }
 
-    /// <summary>The one place that calls the Firebase Analytics SDK.</summary>
+    /// <summary>
+    /// Holds events until Firebase is ready, then opens collection once and passes them on in order. Events are made
+    /// from the first scene on, before the connection is: calling the SDK that early would start Firebase from the
+    /// native file, ahead of <see cref="FirebaseClient"/>.
+    /// </summary>
+    internal sealed class AnalyticsWaitingLine
+    {
+        /// <summary>Events kept while Firebase starts; later ones are dropped, never the first.</summary>
+        internal const int Most = 32;
+
+        readonly Func<bool> _ready;
+        readonly Action _open;
+        readonly Action<string, AnalyticsParam[]> _log;
+        readonly List<KeyValuePair<string, AnalyticsParam[]>> _waiting = new List<KeyValuePair<string, AnalyticsParam[]>>();
+        bool _opened;
+
+        internal AnalyticsWaitingLine(Func<bool> ready, Action open, Action<string, AnalyticsParam[]> log)
+        {
+            _ready = ready;
+            _open = open;
+            _log = log;
+        }
+
+        internal int Waiting => _waiting.Count;
+
+        internal void Send(string name, AnalyticsParam[] parameters)
+        {
+            if (_waiting.Count < Most)
+                _waiting.Add(new KeyValuePair<string, AnalyticsParam[]>(name, parameters));
+            Flush();
+        }
+
+        internal void Flush()
+        {
+            if (_waiting.Count == 0 || !_ready())
+                return;
+            if (!_opened)
+            {
+                _open();
+                _opened = true;
+            }
+
+            var ready = _waiting.ToArray();
+            _waiting.Clear();
+            for (var i = 0; i < ready.Length; i++)
+                _log(ready[i].Key, ready[i].Value);
+        }
+    }
+
+    /// <summary>
+    /// The one place that calls the Firebase Analytics SDK. The app's own files keep collection off
+    /// (AndroidManifest.xml, and Info.plist through IosBuildCapabilities), because the SDK starts by itself and would
+    /// collect while <see cref="AnalyticsUpload.Enabled"/> is off; the first event sent turns it on. The advertising
+    /// id and ad personalisation stay off for good: the game has no ads.
+    /// </summary>
     internal static class FirebaseAnalyticsSend
     {
+        static AnalyticsWaitingLine _line;
+        static bool _listening;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset()
+        {
+            _line = null;
+            if (_listening)
+                FirebaseClient.StatusChanged -= OnStatus;
+            _listening = false;
+        }
+
         public static void Send(string name, AnalyticsParam[] parameters)
+        {
+            if (_line == null)
+                _line = new AnalyticsWaitingLine(
+                    () => FirebaseClient.SdkAppReady, () => FirebaseAnalytics.SetAnalyticsCollectionEnabled(true), Log);
+            if (!_listening)
+            {
+                FirebaseClient.StatusChanged += OnStatus;
+                _listening = true;
+            }
+
+            _line.Send(name, parameters);
+        }
+
+        static void OnStatus(ClientBackendStatus status)
+        {
+            try
+            {
+                _line?.Flush();
+            }
+            catch (Exception exception)
+            {
+                GameLog.Error("Analytics", "Firebase Analytics send failed.", exception);
+            }
+        }
+
+        static void Log(string name, AnalyticsParam[] parameters)
         {
             var firebase = new Parameter[parameters.Length];
             for (var i = 0; i < parameters.Length; i++)

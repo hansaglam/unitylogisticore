@@ -87,7 +87,7 @@ namespace LogistiCore.EditorTools
             return true;
         }
 
-        /// <summary>The bank (or the parent) approves every waiting payment.</summary>
+        /// <summary>The bank (or the parent) approves every waiting payment; the running game hears of it at once, as from a real store.</summary>
         public static void Approve()
         {
             foreach (var row in Load().rows)
@@ -95,8 +95,10 @@ namespace LogistiCore.EditorTools
                 if (row.waiting)
                     Run("set " + row.store + " " + row.transactionId + " purchased", (ok, _) =>
                     {
-                        if (ok)
-                            Change(row.transactionId, r => r.waiting = false);
+                        if (!ok)
+                            return;
+                        Change(row.transactionId, r => r.waiting = false);
+                        Later(() => (StoreFronts.Current as FakeStoreFront)?._listener?.Paid(Purchase(row)));
                     });
             }
         }

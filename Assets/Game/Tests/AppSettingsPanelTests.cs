@@ -206,6 +206,14 @@ namespace LogistiCore.Tests
                 Assert.Greater(settings.transform.GetSiblingIndex(), bar.transform.GetSiblingIndex(), "Settings still above the bar");
                 dialog.SetOpen(false);
 
+                var help = HelpCard.Open(settings.transform);
+                Assert.AreEqual(root, help.transform.parent);
+                bar.Apply(width, height, safe);
+                shell.Apply(width, height, safe);
+                Assert.AreEqual(root.childCount - 1, help.transform.GetSiblingIndex(), "the help card stays above Settings");
+                Assert.Greater(settings.transform.GetSiblingIndex(), bar.transform.GetSiblingIndex(), "Settings still above the bar");
+                help.gameObject.SetActive(false);
+
                 var reward = RewardOverlay.Attach(root);
                 Assert.IsTrue(reward.Show(RewardMoment.LevelUp(3, null)));
                 bar.Apply(width, height, safe);

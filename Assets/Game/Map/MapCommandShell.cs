@@ -693,7 +693,8 @@ namespace LogistiCore.Map
             if (!MapOperationStrip.Current.CanOpenJobs)
                 return;
 
-            OpenManagement(MapModule.Jobs);
+            // The chip speaks of the trucks on the road: the screen opens on one of them.
+            OpenJobs(MapJobCategory.Active);
         }
 
         public void RefreshStrip()
@@ -1143,7 +1144,8 @@ namespace LogistiCore.Map
             // delivery on the road, a read in flight, or the plain warning when the read really failed.
             _stripShown = snapshot.Status != MapOperationStatus.Unconfigured;
             ShowStatusChip();
-            if (copy == _presentedStrip && jobs == _presentedJobs)
+            var worded = _summaryAction == null || !jobs || _summaryAction.text == (_stripJobs ?? string.Empty);
+            if (copy == _presentedStrip && jobs == _presentedJobs && worded)
             {
                 if (_summaryButton != null)
                     _summaryButton.interactable = jobs;
@@ -1196,13 +1198,24 @@ namespace LogistiCore.Map
                 && chip.width > 0f && chip.height > 0f;
         }
 
-        /// <summary>The status chip shows while there is something to say and no panel covers the map.</summary>
+        /// <summary>One of the cards above the tab bar (a decision, a moment, a waiting reward) lies on the chip's place.</summary>
+        bool UnderACard()
+        {
+            if (_statusChip.width <= 0f)
+                return false;
+            var scene = gameObject.scene;
+            return (MapRoadDecisionStrip.TryCovered(scene, _width, _height, out var card) && card.Overlaps(_statusChip))
+                || (MapRoadMomentStrip.TryCovered(scene, _width, _height, out card) && card.Overlaps(_statusChip))
+                || (MapArrivalStrip.TryCovered(scene, _width, _height, out card) && card.Overlaps(_statusChip));
+        }
+
+        /// <summary>The status chip shows while there is something to say, no panel covers the map and no card lies on it.</summary>
         void ShowStatusChip()
         {
             if (_summary == null)
                 return;
 
-            var show = _stripShown && !ManagementOpen;
+            var show = _stripShown && !ManagementOpen && !UnderACard();
             if (_summary.gameObject.activeSelf != show)
                 _summary.gameObject.SetActive(show);
         }
@@ -1282,10 +1295,40 @@ namespace LogistiCore.Map
 
                     return FirstNonEmpty(_stripSingle, OpsContent.Table, OpsContent.StripSingle);
                 case MapOperationStatus.MultipleActive:
-                    return FirstNonEmpty(_stripMultiple, OpsContent.Table, OpsContent.StripMultiple);
+                    // A number only from the backend's own list, never from a fixture.
+                    var counted = snapshot.Verified ? StripCount(snapshot.ActiveCount, MapDeliveryClaim.Count) : string.Empty;
+                    return counted.Length > 0 ? counted : FirstNonEmpty(_stripMultiple, OpsContent.Table, OpsContent.StripMultiple);
                 default:
                     return string.Empty;
             }
+        }
+
+        int _countOf = -1;
+        int _countWaiting = -1;
+        string _countLocale = string.Empty;
+        string _countText = string.Empty;
+
+        /// <summary>
+        /// How many trucks are on the road; once every one has arrived, how many rewards wait. Empty while the count or
+        /// the words are not known. Asked every frame: the line is made again only when a number or the language changed.
+        /// </summary>
+        string StripCount(int listed, int waiting)
+        {
+            if (listed <= 0)
+                return string.Empty;
+            var locale = LocaleService.CurrentCode;
+            if (listed == _countOf && waiting == _countWaiting && locale == _countLocale && _countText.Length > 0)
+                return _countText;
+            var moving = Mathf.Max(0, listed - waiting);
+            var line = LoadedLine(OpsContent.Table, moving > 0 ? OpsContent.StripTrucks : OpsContent.ClaimWaiting);
+            if (line.Length == 0)
+                return string.Empty;
+            var culture = LocaleService.CurrentCulture;
+            _countOf = listed;
+            _countWaiting = waiting;
+            _countLocale = locale;
+            _countText = MapDispatchCopy.Format(line, (moving > 0 ? moving : waiting).ToString(culture), culture);
+            return _countText;
         }
 
         static string FirstNonEmpty(string preferred, string table, string key)
@@ -1518,7 +1561,7 @@ namespace LogistiCore.Map
             section.verticalOverflow = VerticalWrapMode.Overflow;
             _prompt = Line(_context, "Prompt", UiFonts.Regular, FontStyle.Normal, UiType.Secondary.Color);
             _cityName = Line(_context, "CityName", UiFonts.SemiBold, FontStyle.Normal, UiType.CityName.Color);
-            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer, () => OpenManagement(MapModule.Jobs), OpenPack, OpenGold);
+            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer, () => OpenJobs(MapJobCategory.Available), OpenPack, OpenGold);
             _section = section;
             _close = ActionButton(_context, "Close", font, out var closeLabel);
             HideHomeLabel(closeLabel);
@@ -2191,6 +2234,7 @@ namespace LogistiCore.Map
         internal void OpenJobs(MapJobCategory category)
         {
             OpenManagement(MapModule.Jobs);
+            SetManagementExpanded(true);
             if (_management != null && _management.Jobs != null)
                 _management.Jobs.ShowTrucks(category);
         }

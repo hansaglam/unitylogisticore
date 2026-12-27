@@ -170,6 +170,30 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Place_TheHomeCityStepsOutFromUnderARoadEvent_WhereAnotherCityHides()
+        {
+            var screen = new[] { new Vector2(400f, 200f) };
+            var half = new[] { new Vector2(30f, 9f) };
+            var order = new[] { 0 };
+            var reach = new[] { 10f };
+            var side = new[] { -1 };
+            var open = new bool[1];
+            var center = new Vector2[1];
+            var view = new Rect(0f, 0f, 844f, 390f);
+            // An event's icon on the city itself, wider than the name's usual distance.
+            var icon = new[] { new Rect(400f - 17f, 200f - 17f, 34f, 34f) };
+            MapCityLabelLod.Place(1, screen, new[] { true }, half, -1, order, view, side, open, center, icon, 1, 12f, reach);
+            Assert.IsFalse(open[0], "no clear place beside its dot");
+            MapCityLabelLod.Place(1, screen, new[] { true }, half, -1, order, view, side, open, center, icon, 1, 12f, reach, 0);
+            Assert.IsTrue(open[0], "the player's own city is named, one step further out");
+            var name = new Rect(center[0] - half[0], half[0] * 2f);
+            Assert.IsFalse(name.Overlaps(icon[0]), "clear of the icon");
+            Assert.Less((center[0] - screen[0]).magnitude, 80f, "and still beside its dot");
+            MapCityLabelLod.Place(1, screen, new[] { true }, half, -1, order, view, side, open, center, icon, 0, 12f, reach, 0);
+            Assert.AreEqual(200f + 10f + 9f, center[0].y, 0.01f, "the event gone: back above the dot");
+        }
+
+        [Test]
         public void Place_DoesNotAllocate()
         {
             var resolution = Resolutions[2];

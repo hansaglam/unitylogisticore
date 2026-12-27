@@ -111,6 +111,22 @@ namespace LogistiCore.UI
         /// <summary>A reward with neither money nor XP, or a level-up without a level: nothing to show.</summary>
         public bool IsEmpty => Kind == RewardMomentKind.Reward ? !HasMoney && !HasXp && !HasGold && Source != RewardSource.Construction : Level <= 0;
 
+        /// <summary>What the popup shows: a daily reward's own picture, the cup for a level, the digger for a finished building.</summary>
+        internal UnityEngine.Sprite Drawing
+        {
+            get
+            {
+                if (Picture >= 0)
+                    return DailyPictures.Get(Picture);
+                if (Kind == RewardMomentKind.LevelUp)
+                    return CompanyPictures.Get(CompanyPictures.Score);
+                return DailyPictures.Get(Source == RewardSource.Construction ? DailyPictures.Build : DailyPictures.QuestReward);
+            }
+        }
+
+        /// <summary>A line stands under the headline: what the level opened, or the experience beside the money.</summary>
+        internal bool HasSub => Kind == RewardMomentKind.LevelUp || (HasMoney && (HasXp || HasGold));
+
         /// <summary>The Ops key of the popup's title.</summary>
         public string TitleKey
         {

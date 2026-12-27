@@ -44,6 +44,7 @@ namespace LogistiCore.Map
         public bool Delivered;
         public bool StaffKnown;
         public bool HasStaff;
+        public MapGoalTerms StaffTerms;
         public bool TrucksKnown;
         public int Trucks;
         public MapGoalTerms TruckTerms;
@@ -141,7 +142,7 @@ namespace LogistiCore.Map
             if (!f.StaffKnown)
                 return default;
             if (!f.HasStaff)
-                return new MapGoal { Kind = MapGoalKind.FirstStaff, Progress = -1f };
+                return Buy(f, MapGoalKind.FirstStaff, 0, null, f.StaffTerms);
             if (!f.TrucksKnown)
                 return default;
             if (f.Trucks < 2)
@@ -261,6 +262,17 @@ namespace LogistiCore.Map
             var earnings = OfflineEarnings.Current;
             f.StaffKnown = earnings != null && earnings.Ready;
             f.HasStaff = f.StaffKnown && earnings.HasStaff;
+            if (f.StaffKnown)
+            {
+                f.StaffTerms = new MapGoalTerms
+                {
+                    PriceMinor = earnings.HirePriceMinor,
+                    Currency = earnings.Currency,
+                    Scale = earnings.Scale,
+                    RequiredLevel = earnings.HireLevel
+                };
+            }
+
             var fleet = MapFleetStore.Current;
             f.TrucksKnown = fleet.Status == MapFleetStatus.Ready || fleet.Status == MapFleetStatus.Empty;
             for (var i = 0; f.TrucksKnown && i < fleet.Assets.Length; i++)

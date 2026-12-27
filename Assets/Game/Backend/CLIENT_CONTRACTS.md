@@ -41,7 +41,7 @@ Financial commands are never auto-retried.
 
 ## Truck plate and driver name (13 Dec owner decision, `docs/api-contracts/FLEET_CONTRACT.md` "Plaka ve sürücü adı eki")
 
-- `getMyFleetState` items may carry `result.items[i].plate` (trucks only, e.g. `06 LX 001`, regex `^06 LX [0-9]{3}$`) and `result.items[i].driverName` (drivers only, e.g. `Murat K.`). Both are optional and fictional; the field is absent (not null) on other kinds. Protocol and request are unchanged.
+- `getMyFleetState` items may carry `result.items[i].plate` (trucks only, e.g. `35 LX 001`: the headquarters' province code, 06 until one is chosen; the fleet is read again after `selectHeadquarters`) and `result.items[i].driverName` (drivers only, e.g. `Murat K.`). Both are optional and fictional; the field is absent (not null) on other kinds. Protocol and request are unchanged.
 - The truck & driver step lists `getMyContracts` `items[i].eligibleAssets` (23 Dec, CONTRACT_CONTRACT "Her tır işe çıkabilir"): the free trucks and drivers the backend says can do the job, in its order; the first pair is picked. The company's other vehicles show below them with a reason and cannot be picked. The client never decides who fits. Without the field (older backend) only the `candidateAssets` pair can be picked. `NO_AVAILABLE_TRUCK`, `NO_AVAILABLE_DRIVER` and `EQUIPMENT_BUSY` have their own lines (`OpsContent.CommandErrorKey`); nothing is retried.
 - The job card shows the picked pair as `plate · driverName` by joining the asset ids with the fleet read (`MapJobsCandidateJoin`); the contract itself carries no names. Without the field (older backend or a bad value) the client falls back to what it shows today. The client never generates a plate or a name.
 

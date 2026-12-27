@@ -18,7 +18,7 @@ namespace LogistiCore.UI
     /// (<see cref="GuestName"/>) tells a guest that the progress on this device is lost too.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class AccountDeletePanel : MonoBehaviour
+    public sealed class AccountDeletePanel : MessageDialog
     {
         public const string ObjectName = "AccountDeletePanel";
         public const string CardName = "AccountDeleteCard";
@@ -31,20 +31,17 @@ namespace LogistiCore.UI
         AccountDeletionSession _session;
         ClientCommandAsyncInvoker _invoker;
         System.Action _signOut;
+        IProviderRevoker _unlink;
         string _webUrl = AccountFeatures.DeletionWebUrl;
-        Text _title;
         Text _body;
         Text _guest;
         Text _prompt;
         Text _web;
         Text _status;
-        Text _confirmLabel;
-        Text _cancelLabel;
         InputField _input;
         Button _confirm;
         Button _cancel;
-        string _painted;
-        bool _built;
+        string _typed = string.Empty;
 
         public bool IsOpen => gameObject.activeSelf;
         public InputField Input => _input;
@@ -59,11 +56,14 @@ namespace LogistiCore.UI
         internal AccountDeletionSession Session => _session;
 
         /// <summary>Uses <paramref name="invoker"/> and <paramref name="signOut"/> instead of Firebase (tests, the editor emulator tool).</summary>
-        internal void Use(ClientCommandAsyncInvoker invoker, System.Action signOut)
+        internal void Use(ClientCommandAsyncInvoker invoker, System.Action signOut, IProviderRevoker unlink = null)
         {
             _invoker = invoker;
             _signOut = signOut;
-            Attach();
+            _unlink = unlink;
+            // A deletion on its way keeps its dialog: a new session would send it once more.
+            if (_session == null || _session.State != AccountDeletionState.Busy)
+                Attach();
         }
 
         /// <summary>Overrides the web deletion address (tests).</summary>
@@ -87,27 +87,40 @@ namespace LogistiCore.UI
 
         public void SetOpen(bool open)
         {
-            BuildIfNeeded();
             if (open)
             {
-                transform.SetAsLastSibling();
                 if (_session == null || _session.State != AccountDeletionState.Busy)
                     Attach();
-                _input.text = string.Empty;
-                Paint();
+                _typed = string.Empty;
+                if (_input != null)
+                    _input.SetTextWithoutNotify(_typed);
+                Open();
             }
-
-            if (gameObject.activeSelf != open)
-                gameObject.SetActive(open);
+            else
+            {
+                // While Apple's part runs nothing has been sent yet: closing the dialog ends it there.
+                _session?.Cancel();
+                if (gameObject.activeSelf)
+                    gameObject.SetActive(false);
+            }
         }
 
         void Attach()
         {
             if (_session != null)
                 _session.Changed -= OnChanged;
-            _session = new AccountDeletionSession(_invoker ?? ClientAccountFunctionsInvoker.Invoke, _signOut ?? DefaultSignOut);
+            _session = new AccountDeletionSession(_invoker ?? ClientAccountFunctionsInvoker.Invoke, _signOut ?? DefaultSignOut,
+                _invoker != null ? _unlink : DefaultUnlink());
             _session.Changed += OnChanged;
             Paint();
+        }
+
+        /// <summary>Apple, for a player signed in with it on a device that can ask; nobody else is asked again.</summary>
+        static IProviderRevoker DefaultUnlink()
+        {
+            return new FirebaseAccountAuthenticator().Link == AccountLink.Apple
+                ? AccountProviders.Get(AccountProvider.Apple) as IProviderRevoker
+                : null;
         }
 
         static void DefaultSignOut()
@@ -136,26 +149,26 @@ namespace LogistiCore.UI
                 Paint();
         }
 
-        void LateUpdate()
-        {
-            if (_painted != LocaleService.CurrentCode || (_title != null && _title.text.Length == 0))
-                Paint();
-        }
+        protected override string Named => CardName;
+        protected override float Width => 480f;
+        protected override string TitleIcon => UiIcons.DeleteAccount;
+        protected override Color TitleIconColor => MapHudPalette.Warn;
 
-        void Paint()
+        protected override void Write()
         {
-            if (!_built || _session == null)
+            if (_session == null)
                 return;
-            _painted = LocaleService.CurrentCode;
-            _title.text = Text(ShellContent.DeleteTitle);
+            Title.text = Text(ShellContent.DeleteTitle);
             _body.text = Text(ShellContent.DeleteBody);
             // Gold and store purchases go with the account, and the store gives no money back for it (STORE_PURCHASE_CONTRACT §8).
             if (MapPackShopStore.Current.HasPurchases)
                 _body.text += " " + FacilityHud.Lookup(OpsContent.Table, OpsContent.StoreDeleteWarning);
+            if (_session.AsksProvider)
+                _body.text += " " + FacilityHud.Lookup(OpsContent.Table, OpsContent.DeleteAppleNote);
             _guest.text = Text(ShellContent.DeleteGuest);
             _prompt.text = OverlayWidgets.Format(Text(ShellContent.DeletePrompt), Word);
-            _confirmLabel.text = Text(ShellContent.DeleteConfirm);
-            _cancelLabel.text = Text(ShellContent.DeleteCancel);
+            Label(_confirm).text = Text(ShellContent.DeleteConfirm);
+            Label(_cancel).text = Text(ShellContent.DeleteCancel);
             var web = !string.IsNullOrEmpty(_webUrl);
             if (_web.gameObject.activeSelf != web)
                 _web.gameObject.SetActive(web);
@@ -165,55 +178,74 @@ namespace LogistiCore.UI
                 : state == AccountDeletionState.Deleted ? Text(ShellContent.DeleteDone)
                 : state == AccountDeletionState.Failed ? Text(ShellContent.DeleteFailed)
                 : string.Empty;
+            _status.color = state == AccountDeletionState.Failed ? MapHudPalette.Warn : MapHudPalette.Cyan;
             var done = state == AccountDeletionState.Deleted;
             _input.interactable = state != AccountDeletionState.Busy && !done;
-            _confirm.interactable = CanConfirm;
+            Ready(_confirm, CanConfirm);
+            Ready(_cancel, !_session.Sent);
             if (_confirm.gameObject.activeSelf == done)
                 _confirm.gameObject.SetActive(!done);
         }
 
-        static string Text(string key) => FacilityHud.Lookup(ShellContent.Table, key);
-
-        void BuildIfNeeded()
+        protected override float Stack(float y)
         {
-            if (_built)
-                return;
-            _built = true;
-            var font = ShellWidgets.Builtin();
-            var card = AccountOverlay.Frame((RectTransform)transform, CardName, new Vector2(0.16f, 0.06f), new Vector2(0.84f, 0.94f));
-            UiPanelFade.Attach(gameObject);
-
-            _title = AccountOverlay.Label(card, "Title", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft, 0.05f, 0.86f, 0.95f, 0.97f);
-            _body = AccountOverlay.Label(card, "Body", font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.UpperLeft, 0.05f, 0.7f, 0.95f, 0.85f);
-            // The guest line in the palette's warning colour, the one the button kit gives work that cannot be undone.
-            _guest = AccountOverlay.Label(card, GuestName, font, FontStyle.Bold, MapHudPalette.Warn, TextAnchor.MiddleLeft, 0.05f, 0.62f, 0.95f, 0.7f);
-            _prompt = AccountOverlay.Label(card, "Prompt", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft, 0.05f, 0.53f, 0.95f, 0.61f);
-            _input = BuildInput(card, font);
-            _web = AccountOverlay.Label(card, WebName, font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.MiddleLeft, 0.05f, 0.32f, 0.95f, 0.41f);
-            _status = AccountOverlay.Label(card, "Status", font, FontStyle.Normal, MapHudPalette.Accent, TextAnchor.MiddleCenter, 0.05f, 0.21f, 0.95f, 0.31f);
-            _cancel = AccountOverlay.Button(card, CancelName, font, UiIcons.Close, AccountOverlay.Face, 0.05f, 0.04f, 0.47f, 0.19f, out _cancelLabel);
-            _cancel.onClick.AddListener(() => SetOpen(false));
-            _confirm = AccountOverlay.Button(card, ConfirmName, font, UiIcons.DeleteAccount, AccountOverlay.Danger, 0.53f, 0.04f, 0.95f, 0.19f, out _confirmLabel);
-            _confirm.onClick.AddListener(Confirm);
-            _input.onValueChanged.AddListener(_ => Paint());
+            y = Words(_body, y);
+            y = Words(_guest, y + 6f);
+            y = Words(_prompt, y + 12f) + 6f;
+            Put((RectTransform)_input.transform, Left, y, Inner, UiMetrics.SecondaryHeight);
+            y += UiMetrics.SecondaryHeight;
+            if (_web.gameObject.activeSelf)
+                y = Words(_web, y + 6f);
+            if (_status.text.Length > 0)
+                y = Words(_status, y + 6f);
+            return Pair(_cancel, _confirm, y + 14f);
         }
 
-        static InputField BuildInput(RectTransform card, Font font)
+        static string Text(string key) => FacilityHud.Lookup(ShellContent.Table, key);
+
+        protected override void BuildRows()
         {
-            var face = OverlayWidgets.Image(card, InputName, AccountOverlay.Face, true, true);
-            AccountOverlay.Band(face.rectTransform, 0.05f, 0.42f, 0.6f, 0.52f);
-            var text = OverlayWidgets.Label(face.transform, "Text", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft);
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = MapTopHud.MinReadableFont;
-            text.resizeTextMaxSize = AccountOverlay.MaxFont;
-            AccountOverlay.Band(text.rectTransform, 0.04f, 0.1f, 0.96f, 0.9f);
+            _body = Line("Body", UiType.Secondary);
+            // The guest line in the palette's warning colour, the one the button kit gives work that cannot be undone.
+            _guest = Line(GuestName, UiType.Secondary);
+            _guest.color = MapHudPalette.Warn;
+            _prompt = Line("Prompt", UiType.CardTitleStrong);
+            _input = BuildInput();
+            _web = Line(WebName, UiType.Label);
+            _status = Line("Status", UiType.Secondary);
+            _cancel = UiButtons.Secondary(Card, CancelName, Unit);
+            _cancel.onClick.AddListener(() => SetOpen(false));
+            _confirm = UiButtons.Secondary(Card, ConfirmName, Unit, true);
+            _confirm.onClick.AddListener(Confirm);
+            _input.onValueChanged.AddListener(Typed);
+        }
+
+        void Typed(string value)
+        {
+            _typed = value;
+            Paint();
+        }
+
+        InputField BuildInput()
+        {
+            var face = UiGlass.Card(Card, InputName, Unit, out var fill);
+            fill.raycastTarget = true;
+            var text = UiGlass.Label(face, "Text", UiType.Body, Unit);
+            text.alignment = TextAnchor.MiddleLeft;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var rect = text.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(12f * Unit, 0f);
+            rect.offsetMax = new Vector2(-12f * Unit, 0f);
             var input = face.gameObject.AddComponent<InputField>();
-            input.targetGraphic = face;
+            input.targetGraphic = fill;
             input.textComponent = text;
             input.lineType = InputField.LineType.SingleLine;
             input.characterLimit = 16;
             input.contentType = InputField.ContentType.Standard;
             input.keyboardType = TouchScreenKeyboardType.Default;
+            input.SetTextWithoutNotify(_typed);
             return input;
         }
     }

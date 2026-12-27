@@ -198,6 +198,9 @@ namespace LogistiCore.Map
         MapDispatchCard _card;
         float _routeBottom = -1f;
         float _cardTop = -1f;
+
+        /// <summary>The selected job's truck is on the road.</summary>
+        bool _underWay;
         float _equipTop = -1f;
         // A place the detail scrolled to by itself (accept, a step tab): −1 none. The content stays tall enough to
         // keep it at the viewport's top, so the scroll is never clamped short of it (fb8 4: the top row was cut).
@@ -2860,10 +2863,7 @@ namespace LogistiCore.Map
             if (bonusEnd > y)
                 y = bonusEnd + 6f;
             y = StackDetail(_detailStatus, type.Value, FontStyle.Bold, Ink, y, 1.5f, 0f);
-            y = StackDetail(_detailCargoLabel, type.Label, FontStyle.Normal, InkMuted, y + 8f, 1.35f, 0f);
-            // fb12 follow-up (owner rule fb8-4, no row is cut): the cargo line ("Frisches Obst und Gemüse · 14,5 t")
-            // grows to its wrapped text instead of a 1.7-line cap that truncated its second line.
-            y = StackDetail(_detailCargoValue, type.Value, FontStyle.Normal, Ink, y + 2f, WholeText, 0f);
+            y = LayoutCargo(type, y + 8f);
             var coldTop = y + 4f;
             y = StackDetail(_detailCold, type.Value, FontStyle.Bold, ColdInk, coldTop, 1.35f, 0f);
             if (_detailColdIcon != null)
@@ -2903,6 +2903,35 @@ namespace LogistiCore.Map
             }
 
             return y;
+        }
+
+        /// <summary>
+        /// "Cargo" and what it is. On a phone's delivery under way, where the arrival and the route change stand above it,
+        /// the two share one line, so the row ends above the buttons; everywhere else the name stands over the value.
+        /// </summary>
+        float LayoutCargo(JobsType type, float y)
+        {
+            var top = y;
+            y = StackDetail(_detailCargoLabel, type.Label, FontStyle.Normal, InkMuted, top, 1.35f, 0f);
+            if (_compact && _underWay && _detailCargoLabel != null && _detailCargoLabel.gameObject.activeSelf && _detailCargoValue != null)
+            {
+                var left = Side + _detailCargoLabel.preferredWidth + type.Label * 0.8f;
+                StackDetail(_detailCargoValue, type.Value, FontStyle.Normal, Ink, top, WholeText, 0f);
+                var room = _detailContent.rect.width - left - Side;
+                if (_detailCargoValue.gameObject.activeSelf && _detailCargoValue.preferredWidth + 2f <= room)
+                {
+                    var height = type.Value * 1.35f;
+                    PlaceAt(_detailCargoLabel.rectTransform, Side, top, left - Side, height);
+                    PlaceAt(_detailCargoValue.rectTransform, left, top, room, height);
+                    _detailCargoLabel.alignment = TextAnchor.MiddleLeft;
+                    _detailCargoValue.alignment = TextAnchor.MiddleLeft;
+                    return top + height;
+                }
+            }
+
+            // fb12 follow-up (owner rule fb8-4, no row is cut): the cargo line ("Frisches Obst und Gemüse · 14,5 t")
+            // grows to its wrapped text instead of a 1.7-line cap that truncated its second line.
+            return StackDetail(_detailCargoValue, type.Value, FontStyle.Normal, Ink, y + 2f, WholeText, 0f);
         }
 
         /// <summary>
@@ -3755,6 +3784,7 @@ namespace LogistiCore.Map
             // Beside its truck the card's own head says it ("Vardı", "Varışa 3 dk").
             if (_boardOn && selected.DeliveryStatus == MapJobDeliveryStatus.Active)
                 _detailStatus.text = "";
+            _underWay = selected.DeliveryStatus == MapJobDeliveryStatus.Active;
             _detailCargoLabel.text = selected.HasCargo || selected.HasQuantity ? Line(OpsContent.JobsCargo) : "";
             _detailCargoValue.text = CargoLine(selected);
             _detailCold.text = selected.ColdChain ? Line(OpsContent.ColdChain) : "";

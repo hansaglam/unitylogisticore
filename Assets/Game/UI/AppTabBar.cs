@@ -644,10 +644,10 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Keeps an open Settings panel, reward popup and first-run guide above the bar after it moves itself last
-        /// (a resize or a safe-area change while one is open would otherwise put the tabs over the dim and make them
-        /// tappable). Settings goes first, then its account dialogs, so a dialog, a popup or the guide (which Settings
-        /// opens) stays above it.
+        /// Keeps an open Settings panel, message dialog, reward popup and first-run guide above the bar after it moves itself
+        /// last (a resize or a safe-area change while one is open would otherwise put the tabs over the dim and make them
+        /// tappable). Settings goes first, then the dialogs in the order they were opened, so a dialog, a popup or the guide
+        /// (which Settings opens) stays above it.
         /// Runs only on a re-layout.
         /// </summary>
         internal static void RaiseOpenOverlays(Transform parent)
@@ -658,13 +658,17 @@ namespace LogistiCore.UI
             var settings = parent.Find(AppSettingsPanel.ObjectName);
             if (settings != null && settings.gameObject.activeSelf)
                 settings.SetAsLastSibling();
-            // The account dialogs open from Settings, so they stay above it.
-            var signIn = parent.Find(AccountSignInPanel.ObjectName);
-            if (signIn != null && signIn.gameObject.activeSelf)
-                signIn.SetAsLastSibling();
-            var delete = parent.Find(AccountDeletePanel.ObjectName);
-            if (delete != null && delete.gameObject.activeSelf)
-                delete.SetAsLastSibling();
+            // The account, help and connection dialogs open over Settings, so they stay above it and keep their own order.
+            var at = 0;
+            for (var left = parent.childCount; left > 0; left--)
+            {
+                var child = parent.GetChild(at);
+                if (child.gameObject.activeSelf && child.TryGetComponent<MessageDialog>(out _))
+                    child.SetAsLastSibling();
+                else
+                    at++;
+            }
+
             var reward = parent.Find(RewardOverlay.ObjectName);
             if (reward != null && reward.gameObject.activeSelf)
                 reward.SetAsLastSibling();

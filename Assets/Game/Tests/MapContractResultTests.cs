@@ -232,6 +232,23 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Picture_ShowsTheArrivalCity_BesideTheHeadsWords_AndTakesNoRoom()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var view = Standalone();
+            view.Place(new Rect(0f, 0f, 1920f, 1000f), 1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            Assert.IsTrue(view.Show(Done(DoneDelivery, "150000", "LGC", 2, "", "")));
+            var bare = MapContractResultLayout.Evaluate(new Rect(0f, 0f, 1920f, 1000f), 1920f, 1080f, view.BreakdownVisible, view.ScoreVisible);
+            Assert.AreEqual(bare.Card, view.PlacedMetrics.Card, "the card is as large as without a picture");
+            Assert.IsTrue(view.Picture.gameObject.activeInHierarchy, "the arrival city's picture");
+            Assert.AreSame(MapCityBanners.Get(view.Shown.DestinationCityId), view.Picture.texture);
+            Assert.IsFalse(view.Picture.raycastTarget);
+            var picture = view.Picture.rectTransform.rect;
+            Assert.Greater(picture.width, 100f);
+            Assert.Less(picture.height, view.PlacedMetrics.Card.height * 0.6f, "only the head");
+        }
+
+        [Test]
         public void RewardMoment_ScalesAndFadesTheReward()
         {
             MapSceneSetup.EnsureLocalization();

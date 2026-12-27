@@ -1327,7 +1327,7 @@ namespace LogistiCore.Map
             }
 
             var clear = NameClearRadius(_point);
-            MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter, _obstacles, _obstacleCount, clear, _reach);
+            MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter, _obstacles, _obstacleCount, clear, _reach, MapCities.IndexOf(_facilityCityId));
             // No name under the top chips or the tab bar, not even the selected one pushed into the viewport.
             MapPlayArea.Chrome(width, height, LabelSafe(width, height, safe), _point, out _chrome[0], out _);
             var chromeCount = 1;

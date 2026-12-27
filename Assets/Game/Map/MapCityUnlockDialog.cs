@@ -116,10 +116,15 @@ namespace LogistiCore.Map
 
         const float Pad = 10f;
         const float TitleHeight = 26f;
-        const float BodyHeight = 58f;
+        const float BodyLeast = 20f;
         const float StatusHeight = 18f;
         const float Gap = 6f;
-        const float BadgeSize = 44f;
+        const float BadgeSize = 40f;
+
+        /// <summary>The done card's picture of the city, along its top; the badge stands in its faded foot.</summary>
+        const float PictureHeight = 136f;
+        const float PictureFade = 64f;
+        const float DoneLead = PictureHeight + 12f;
 
         /// <summary>Test seam: the command. The game sends <see cref="MapCityCommands.UnlockCity"/>.</summary>
         internal Action<string, Action<MapCityCommandOutcome>> Send = MapCityCommands.UnlockCity;
@@ -140,6 +145,8 @@ namespace LogistiCore.Map
         Button _yes;
         Image _cardFill;
         Image _badge;
+        RectTransform _picture;
+        string _pictured = string.Empty;
         UiCelebration _celebration;
         FacilityEffectsSettings _effects;
         Button _no;
@@ -167,6 +174,9 @@ namespace LogistiCore.Map
         internal RectTransform CardRect => _card;
         internal Image CardFill => _cardFill;
         internal Image Badge => _badge;
+
+        /// <summary>The opened city's own picture on the done card; null when the city has none.</summary>
+        internal RectTransform Picture => _picture;
         internal UiCelebration Celebration => _celebration;
 
         /// <summary>Opens the confirmation for a locked city of the backend's city state; false when it is not locked.</summary>
@@ -315,7 +325,7 @@ namespace LogistiCore.Map
         {
             if (!_built)
                 return;
-            _painted = LocaleService.CurrentCode;
+            _painted = LocaleService.LoadedCode(OpsContent.Table);
             var name = CityName;
             if (_phase == Phase.Done)
             {
@@ -323,6 +333,7 @@ namespace LogistiCore.Map
                 _title.color = MapHudPalette.Amber;
                 _body.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockDoneBody), name);
                 _status.text = string.Empty;
+                Middle(true);
                 SetLabel(_yes, Lookup(OpsContent.CityUnlockOk));
                 _yes.interactable = true;
                 _no.gameObject.SetActive(false);
@@ -331,12 +342,8 @@ namespace LogistiCore.Map
                 return;
             }
 
-            if (_badge.gameObject.activeSelf)
-            {
-                _badge.gameObject.SetActive(false);
-                Fit(Screen.width, Screen.height);
-            }
-
+            _badge.gameObject.SetActive(false);
+            Middle(false);
             _title.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockTitle), name);
             _title.color = UiType.PanelTitle.Color;
             var shop = MapPackShopStore.Current;
@@ -351,11 +358,44 @@ namespace LogistiCore.Map
             SetLabel(_no, Lookup(OpsContent.CityUnlockNo));
             _yes.interactable = _phase == Phase.Confirming;
             _no.interactable = _phase == Phase.Confirming;
-            if (!_no.gameObject.activeSelf)
+            _no.gameObject.SetActive(true);
+            // The card is as tall as its words.
+            Fit(Screen.width, Screen.height);
+        }
+
+        void Middle(bool on)
+        {
+            _title.alignment = on ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            _body.alignment = on ? TextAnchor.UpperCenter : TextAnchor.UpperLeft;
+        }
+
+        /// <summary>The done card's picture: the city's banner across the card, melting into it where the badge stands.</summary>
+        void PlacePicture(float width, float u)
+        {
+            var texture = _badge.gameObject.activeSelf ? MapCityBanners.Get(_cityId) : null;
+            var key = texture != null ? _cityId + "|" + width.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "|" + u.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+            if (key == _pictured)
+                return;
+            _pictured = key;
+            if (_picture != null)
             {
-                _no.gameObject.SetActive(true);
-                Fit(Screen.width, Screen.height);
+                _picture.gameObject.SetActive(false);
+                if (Application.isPlaying)
+                    Destroy(_picture.gameObject);
+                else
+                    DestroyImmediate(_picture.gameObject);
+                _picture = null;
             }
+
+            if (texture == null)
+                return;
+            var inner = width / u - 2f;
+            _picture = MapPackWidgets.Window(_card, "CityPicture", 1f, 1f, inner, PictureHeight + UiMetrics.RadiusPanel, UiMetrics.RadiusPanel - 1f, OverlayWidgets.OpaqueCard, u);
+            var painting = MapPackWidgets.Picture(_picture, "Painting", texture, 0f, 0f, inner, PictureHeight, 0.5f, 0.5f, u);
+            painting.uvRect = MapCityBanners.Crop(texture.width, texture.height, inner, PictureHeight);
+            MapPackWidgets.Fade(_picture, OverlayWidgets.OpaqueCard, 0f, PictureHeight - PictureFade, inner, PictureFade, u);
+            // Under the badge and the words.
+            _picture.SetSiblingIndex(_badge.transform.GetSiblingIndex());
         }
 
         static void SetLabel(Button button, string text)
@@ -382,9 +422,20 @@ namespace LogistiCore.Map
             var u = point / scale;
             OverlayWidgets.Stretch((RectTransform)transform);
             var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
-            // The done card leads with the city badge (Akış 6).
-            var lead = _badge.gameObject.activeSelf ? BadgeSize + Gap : 0f;
-            var height = Pad * 2f + lead + TitleHeight + BodyHeight + StatusHeight + Gap + UiMetrics.ActionHeight;
+            PlacePicture(width, u);
+            // The done card leads with the city's picture and its badge (Akış 6).
+            var done = _badge.gameObject.activeSelf;
+            var badgeTop = _picture != null ? DoneLead - BadgeSize : Pad;
+            var lead = done ? badgeTop + BadgeSize + Gap - Pad : 0f;
+            _title.fontSize = UiType.PanelTitle.FontSize(u);
+            _body.fontSize = UiType.Body.FontSize(u);
+            // As tall as its words, so the card has no empty floor.
+            Top(_body.rectTransform, 0f, BodyLeast, u);
+            _body.rectTransform.sizeDelta = new Vector2(width - Pad * 2f * u, BodyLeast * u);
+            var body = Mathf.Max(BodyLeast, Mathf.Ceil(_body.cachedTextGeneratorForLayout.GetPreferredHeight(_body.text, _body.GetGenerationSettings(new Vector2(width - Pad * 2f * u, 0f))) / _body.pixelsPerUnit / u) + 1f);
+            // The line for a refusal or the wait: the done card has neither.
+            var status = done ? 0f : StatusHeight;
+            var height = Pad * 2f + lead + TitleHeight + body + status + Gap + UiMetrics.ActionHeight;
             _card.anchorMin = new Vector2(0.5f, 0.5f);
             _card.anchorMax = new Vector2(0.5f, 0.5f);
             _card.pivot = new Vector2(0.5f, 0.5f);
@@ -396,14 +447,12 @@ namespace LogistiCore.Map
             badge.anchorMax = new Vector2(0.5f, 1f);
             badge.pivot = new Vector2(0.5f, 0.5f);
             badge.sizeDelta = new Vector2(BadgeSize * u, BadgeSize * u);
-            badge.anchoredPosition = new Vector2(0f, -(Pad + BadgeSize * 0.5f) * u);
+            badge.anchoredPosition = new Vector2(0f, -(badgeTop + BadgeSize * 0.5f) * u);
             Top(_title.rectTransform, Pad + lead, TitleHeight, u);
-            _title.fontSize = UiType.PanelTitle.FontSize(u);
-            Top(_body.rectTransform, Pad + lead + TitleHeight, BodyHeight, u);
-            _body.fontSize = UiType.Body.FontSize(u);
-            Top(_status.rectTransform, Pad + lead + TitleHeight + BodyHeight, StatusHeight, u);
+            Top(_body.rectTransform, Pad + lead + TitleHeight, body, u);
+            Top(_status.rectTransform, Pad + lead + TitleHeight + body, StatusHeight, u);
             _status.fontSize = UiType.Label.FontSize(u);
-            var buttonsTop = Pad + lead + TitleHeight + BodyHeight + StatusHeight + Gap;
+            var buttonsTop = Pad + lead + TitleHeight + body + status + Gap;
             var inner = width / u - Pad * 2f;
             // The buttons' faces are drawn at the unit they are built with: build them at this layout's unit.
             _no = UiButtons.AtUnit(_no, u);

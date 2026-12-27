@@ -87,6 +87,19 @@ namespace LogistiCore.Tests
             Assert.AreEqual(2, two.ActiveCount);
         }
 
+        [Test]
+        public void Strip_NeverSaysNone_ForAListThatWasNotRead()
+        {
+            MapOperationStrip.ClearOverride();
+            Assert.AreEqual(MapOperationStatus.Loading, MapOperationStrip.Settled(MapRoadDeliverySnapshot.Loading()).Status);
+            Assert.AreEqual(MapOperationStatus.Error, MapOperationStrip.Settled(MapRoadDeliverySnapshot.Error()).Status);
+            Assert.AreEqual(MapOperationStatus.Loading, MapOperationStrip.Settled(MapRoadDeliverySnapshot.Loading()).Status, "a failed read is no last answer");
+            Assert.AreEqual(MapOperationStatus.SingleActive, MapOperationStrip.Settled(Road("a")).Status);
+            Assert.AreEqual(MapOperationStatus.SingleActive, MapOperationStrip.Settled(MapRoadDeliverySnapshot.Loading()).Status, "read again: the last answer stays");
+            Assert.AreEqual(MapOperationStatus.Idle, MapOperationStrip.Settled(Road()).Status);
+            MapOperationStrip.ClearOverride();
+        }
+
         static MapRoadDeliverySnapshot Road(params string[] ids)
         {
             var items = System.Array.ConvertAll(ids, id => new MapRoadDeliveryItem(
@@ -226,6 +239,11 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(MapOperationStatus.MultipleActive, shell.StripStatus);
                 Assert.IsTrue(shell.StripActionEnabled);
                 AssertNoDigits(shell.SummaryText);
+
+                // The backend's own list: how many trucks are on the road.
+                shell.PresentStripForTests(MapOperationSnapshot.VerifiedRead(MapOperationStatus.MultipleActive, 3));
+                Assert.AreEqual("Trucks on the road: 3", shell.SummaryText);
+                Assert.IsTrue(shell.StripActionEnabled);
 
                 shell.CloseContext();
                 MapOperationStrip.ClearOverride();

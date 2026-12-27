@@ -304,6 +304,84 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void WhenTheTruckHasLeft_TheNextFreeOneComes_ThoughEverythingIsBeingReadAgain()
+        {
+            OnPhone((shell, jobs) =>
+            {
+                MapJobsBoardFixtures.Apply(_now);
+                var fleet = MapFleetStore.Current;
+                var road = MapRoadDeliveryStore.Current;
+                var list = MapJobsStore.Current;
+                MapFleetStore.ClearOverride();
+                MapJobsStore.ClearOverride();
+
+                void Answer(MapJobsItem[] items, MapRoadDeliverySnapshot deliveries)
+                {
+                    MapFleetStore.TryApplyTrusted(new MapFleetSnapshot(MapFleetStatus.Ready, fleet.Assets, "", false));
+                    jobs.Refresh();
+                    MapJobsStore.TryApplyTrusted(new MapJobsSnapshot(MapJobsStatus.Ready, items, "", MapJobCategory.Available, false));
+                    jobs.Refresh();
+                    MapRoadDeliveryStore.TryApplyTrusted(deliveries);
+                    jobs.Refresh();
+                }
+
+                Answer(list.Items, road);
+                Show(jobs);
+                var board = jobs.Board;
+                Assert.IsTrue(board.PickTruck(MapJobsBoardFixtures.Free));
+                Assert.IsTrue(board.PickJob("board_job_3"));
+
+                // On the server the departure starts the reads first; the stores are empty when the screen hears of it.
+                MapJobsStore.TryApplyTrusted(MapJobsSnapshot.Loading());
+                MapFleetStore.TryApplyTrusted(MapFleetSnapshot.Loading());
+                MapRoadDeliveryStore.TryApplyTrusted(MapRoadDeliverySnapshot.Loading());
+                board.OnLeft("board_job_3", MapJobsBoardFixtures.Free);
+
+                var left = new System.Collections.Generic.List<MapJobsItem>();
+                foreach (var item in list.Items)
+                {
+                    left.Add(item.ContractId != "board_job_3" ? item : new MapJobsItem(item.ContractId, MapJobContractStatus.InProgress, false, item.OriginCityId,
+                        item.DestinationCityId, item.CargoId, item.Quantity, item.Unit, item.Reward, item.Currency, item.Scale, "board_road_9", MapJobDeliveryStatus.Active,
+                        "", MapJobsBoardFixtures.Free, distanceKm: item.DistanceKm, route: item.Route));
+                }
+
+                var deliveries = new System.Collections.Generic.List<MapRoadDeliveryItem>(road.Items)
+                {
+                    new MapRoadDeliveryItem("board_road_9", "board_job_3", MapRoadLifecycle.Active, "tr-06-ankara", "tr-07-antalya", MapJobsBoardFixtures.Free,
+                        _now.AddMinutes(6).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"), false, 450)
+                };
+                Answer(left.ToArray(), new MapRoadDeliverySnapshot(MapRoadDeliveryStatus.Ready, deliveries.ToArray(), "", false));
+                Assert.AreEqual(MapJobsBoardFixtures.Waiting, board.TruckId, "the next free truck is on the desk");
+                Assert.IsTrue(board.DeskShown);
+                Assert.AreNotEqual("board_job_3", board.JobId);
+
+                // The store may still name the job that left; the desk does not follow it.
+                MapJobsStore.Select("board_job_3");
+                jobs.Refresh();
+                Assert.AreEqual(MapJobsBoardFixtures.Waiting, board.TruckId);
+                // Asked for by the player, its truck comes.
+                Assert.IsTrue(board.PickTruck(MapJobsBoardFixtures.Free));
+                Assert.IsTrue(board.DetailShown);
+            });
+        }
+
+        [Test]
+        public void EveryWayToTheJobs_OpensTheTrucksScreen()
+        {
+            OnPhone((shell, jobs) =>
+            {
+                Demo(jobs);
+                shell.CloseContext();
+                shell.OpenJobs(MapJobCategory.Available);
+                Assert.IsTrue(shell.ManagementExpanded, "the result card, the goal, the city and the Shop's receipt open the big screen");
+                Assert.IsTrue(jobs.BoardOpen);
+                shell.CloseContext();
+                shell.OpenJobs(MapJobCategory.Active);
+                Assert.IsTrue(shell.ManagementExpanded);
+            });
+        }
+
+        [Test]
         public void ARefusedDeparture_KeepsTheJobBesideItsTruck_AndNothingIsSentAgain()
         {
             OnPhone((shell, jobs) =>

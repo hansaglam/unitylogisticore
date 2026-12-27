@@ -147,6 +147,9 @@ namespace LogistiCore.UI
             _left = PaidSeconds;
             _title.text = Line(OpsContent.OfflineCollected);
             _amount.text = Money(receipt.AmountMinor, receipt.Currency, receipt.Scale);
+            // Paid: nothing left to press, and "Sending" under "Collected" would contradict it. The card closes by itself.
+            _collect.gameObject.SetActive(false);
+            _later.gameObject.SetActive(false);
             // The coins leave before the balance is read, so the bar keeps its old number until they land.
             var fly = Application.isPlaying ? RewardFly.For(this) : null;
             if (fly != null)
@@ -227,6 +230,8 @@ namespace LogistiCore.UI
 
             var collect = _collect.GetComponent<UiButtonFace>();
             var later = _later.GetComponent<UiButtonFace>();
+            _collect.gameObject.SetActive(true);
+            _later.gameObject.SetActive(true);
             collect.Enable();
             collect.Label.text = Line(OpsContent.OfflineCollect);
             later.Enable();

@@ -34,6 +34,7 @@ namespace LogistiCore.UI
         /// <summary>The scrolling body under the title row (Fleet's list pattern) and the content it moves.</summary>
         public const string BodyName = "SettingsBody";
         public const string ContentName = "SettingsContent";
+        public const string HelpName = "SettingsHelp";
         public const string GuideName = "SettingsGuide";
         public const string EffectsName = "SettingsEffects";
         public const string NotificationsName = "SettingsNotifications";
@@ -75,6 +76,8 @@ namespace LogistiCore.UI
         // The card's measures, in design points.
         public const float TitleBand = 46f;
         public const float CardPad = 12f;
+        const float HelpWidth = 92f;
+        const float HelpFace = 30f;
         public const float ColumnGap = 10f;
         public const float HeaderRow = 22f;
         /// <summary>The air between a header's line and what stands under it, part of <see cref="HeaderRow"/>.</summary>
@@ -133,6 +136,7 @@ namespace LogistiCore.UI
         readonly Text[] _languageLabels = new Text[3];
         readonly Image[] _checks = new Image[3];
         Button _close;
+        Button _help;
         Button _guide;
         Text _guideLabel;
         Image _guideIcon;
@@ -227,6 +231,8 @@ namespace LogistiCore.UI
 
         public bool IsOpen => gameObject.activeSelf;
         public Button CloseButton => _close;
+        /// <summary>Opens <see cref="HelpCard"/>: how to reach us, the player's number, the privacy policy.</summary>
+        public Button HelpButton => _help;
         public Button GuideButton => _guide;
         public string GuideText => _guideLabel != null ? _guideLabel.text : string.Empty;
         public Button EffectsButton => _effects;
@@ -497,6 +503,7 @@ namespace LogistiCore.UI
         internal RectTransform AccountStatusRect => _accountStatus;
         internal Text AccountStatusLabel => _accountStatusLabel;
         internal Text AccountSectionLabel => _accountSection;
+        internal string NotifyLabelText => _notifyLabel != null ? _notifyLabel.text : string.Empty;
 
         /// <summary>
         /// The delete button's disabled-reason line (the kit's hidden "Reason" label, <see cref="UiButtons"/>): it keeps
@@ -938,6 +945,29 @@ namespace LogistiCore.UI
             return MapManagementLayout.Expanded(metrics.Viewport, metrics.FontPixels);
         }
 
+        /// <summary>Help stands left of the close button; its touch is a full row, its face the kit's.</summary>
+        void FitHelp(float unit, float row, float top)
+        {
+            _help = UiButtons.AtUnit(_help, unit);
+            var rect = (RectTransform)_help.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.sizeDelta = new Vector2(HelpWidth * unit, HelpFace * unit);
+            rect.anchoredPosition = new Vector2(-(CardPad - 7f) * unit - row - 2f * unit, -(top - HelpFace * unit) * 0.5f);
+            Resize(HelpLabel, _sectionSize);
+            Resize(HelpReason, _sectionSize);
+            PaintHelp();
+        }
+
+        Text HelpLabel => _help != null ? _help.GetComponent<UiButtonFace>().Label : null;
+        Text HelpReason => _help != null ? _help.GetComponent<UiButtonFace>().Reason : null;
+
+        void PaintHelp()
+        {
+            var label = HelpLabel;
+            if (label != null)
+                label.text = FacilityHud.Lookup(OpsContent.Table, OpsContent.HelpTitle);
+        }
+
         public void Fit(float screenWidth, float screenHeight, Rect safeArea)
         {
             BuildIfNeeded();
@@ -973,7 +1003,8 @@ namespace LogistiCore.UI
             _labelSize = measure.Label;
             ApplyTextSizes();
 
-            Pin(_title.rectTransform, measure.Pad, 0f, -(row + UiMetrics.Edge * unit), top);
+            Pin(_title.rectTransform, measure.Pad, 0f, -(row + UiMetrics.Edge * unit + HelpWidth * unit), top);
+            FitHelp(unit, row, top);
             _closeRect.sizeDelta = new Vector2(row, row);
             _closeRect.anchoredPosition = new Vector2(-(CardPad - 7f) * unit, -(top - row) * 0.5f);
             var glyph = _closeRect.Find("Glyph") as RectTransform;
@@ -1175,6 +1206,9 @@ namespace LogistiCore.UI
             for (var i = 0; i < AccountRowCount; i++)
                 changed |= Resize(_accountLabels[i], _labelSize);
             changed |= Resize(_accountStatusLabel, _sectionSize);
+            changed |= Resize(HelpLabel, _sectionSize);
+            // Never shown on this button; kept in step with the panel's sizes all the same.
+            Resize(HelpReason, _sectionSize);
 
             // The button's reason line keeps the kit's designed size at the button's unit; it is under the delete
             // button, so it does not move the account row (no relayout for it).
@@ -1309,6 +1343,8 @@ namespace LogistiCore.UI
             closeRect.anchoredPosition = new Vector2(-12f, -12f);
             _close.onClick.AddListener(() => SetOpen(false));
             _closeFace = CloseFace(_close.transform, 1f);
+            _help = UiButtons.Secondary(card, HelpName, 1f);
+            _help.onClick.AddListener(() => HelpCard.Open(transform));
 
             // The plates first: the rows of a column lie on them. Fit places and sizes everything.
             _languageTrack = UiGlass.Badge(body, "LanguageTrack", 1f, out _).GetComponent<Image>();
@@ -1434,7 +1470,11 @@ namespace LogistiCore.UI
             }
         }
 
-        void OnTitle(string value) => _title.text = value ?? string.Empty;
+        void OnTitle(string value)
+        {
+            _title.text = value ?? string.Empty;
+            PaintHelp();
+        }
         void OnSection(string value) => _section.text = value ?? string.Empty;
         void OnEnglish(string value) => _languageLabels[0].text = value ?? string.Empty;
         void OnTurkish(string value) => _languageLabels[1].text = value ?? string.Empty;
@@ -1589,7 +1629,8 @@ namespace LogistiCore.UI
                 _languageLabels[i].color = Codes[i] == current ? MapHudPalette.Cyan : MapHudPalette.InkSecondary;
             }
 
-            _painted = current;
+            // Both tables: the account rows read Foundation and Ops.
+            _painted = LocaleService.LoadedCode(OpsContent.Table).Length > 0 ? LocaleService.LoadedCode(ShellContent.Table) : string.Empty;
             PaintCopy();
             PaintEffects();
             PaintAudio();
@@ -1615,6 +1656,7 @@ namespace LogistiCore.UI
                 table.WaitForCompletion();
 
             Copy(_title, ShellContent.SettingsTitle);
+            PaintHelp();
             Copy(_section, ShellContent.SettingsLanguage);
             for (var i = 0; i < CodeKeys.Length; i++)
                 Copy(_languageLabels[i], CodeKeys[i]);

@@ -13,6 +13,8 @@ namespace LogistiCore.Map
         static MapJobsSnapshot _override;
         static bool _hasTrusted;
         static MapJobsSnapshot _trusted;
+        static bool _hasDeliveries;
+        static ClientDeliveryPage _deliveries;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -67,6 +69,11 @@ namespace LogistiCore.Map
             var selected = _hasTrusted ? _trusted.SelectedId : snapshot.SelectedId;
             _trusted = snapshot.Reconcile(category, selected);
             _hasTrusted = true;
+            // The jobs and the deliveries are two reads and either may answer last. New rows carry no delivery, so the page
+            // read before them joins again; else a truck on the road turned into a plain "in progress" line whose pay
+            // could not be taken from its card (played on the local server, 27 Dec).
+            if (_hasDeliveries)
+                Join(_deliveries, true);
             return true;
         }
 
@@ -101,19 +108,35 @@ namespace LogistiCore.Map
         {
             _hasTrusted = false;
             _trusted = default;
+            _hasDeliveries = false;
+            _deliveries = default;
             MapJobsEquipmentSelection.Clear();
         }
 
         public static bool TryJoinDeliveries(ClientDeliveryPage page)
         {
+            _deliveries = page;
+            _hasDeliveries = true;
             if (!_hasTrusted || _trusted.Synthetic)
                 return false;
+            Join(page, false);
+            return true;
+        }
+
+        /// <summary>
+        /// <paramref name="earlier"/>: the page is older than the rows, so a job that has ended since is not shown on the road again.
+        /// </summary>
+        static void Join(ClientDeliveryPage page, bool earlier)
+        {
             var items = _trusted.Items;
+            if (items == null || items.Length == 0)
+                return;
             var next = new MapJobsItem[items.Length];
             for (var i = 0; i < items.Length; i++)
             {
                 var row = items[i];
-                if (TryMatch(page, row.ContractId, out var delivery))
+                if (TryMatch(page, row.ContractId, out var delivery) && !(earlier && Ended(row)
+                    && MapJobsItem.ParseDelivery(delivery.Status) != MapJobDeliveryStatus.Completed))
                 {
                     next[i] = row.WithDelivery(
                         delivery.DeliveryId,
@@ -126,7 +149,11 @@ namespace LogistiCore.Map
             }
 
             _trusted = new MapJobsSnapshot(_trusted.Status, next, _trusted.SelectedId, _trusted.Category, false);
-            return true;
+        }
+
+        static bool Ended(MapJobsItem row)
+        {
+            return row.ContractStatus == MapJobContractStatus.Completed || row.ContractStatus == MapJobContractStatus.Failed;
         }
 
         static bool TryMatch(ClientDeliveryPage page, string contractId, out ClientDeliveryRow delivery)

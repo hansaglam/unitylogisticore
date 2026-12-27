@@ -188,6 +188,47 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void JobsReadAfterTheDeliveries_KeepTheirTruckOnTheRoad()
+        {
+            // Two reads, either may answer last. The jobs came second and lost the delivery: a plain line, no pay button (27 Dec).
+            Assert.IsTrue(ClientReadParser.TryDeliveries(
+                Map("items", new object[] { ActiveIzmirIstanbul("c1") }, "nextCursor", null),
+                out var page));
+            Assert.IsFalse(MapJobsStore.TryJoinDeliveries(page), "no jobs to join yet");
+            Assert.IsTrue(MapJobsStore.TryApplyTrusted(OneJob(MapJobContractStatus.InProgress)));
+            Assert.IsTrue(MapJobsStore.Current.TryGet("c1", out var item));
+            Assert.AreEqual("d-active", item.DeliveryId);
+            Assert.AreEqual(MapJobDeliveryStatus.Active, item.DeliveryStatus);
+
+            Assert.IsTrue(MapJobsStore.TryApplyTrusted(MapJobsSnapshot.Loading()));
+            Assert.IsTrue(MapJobsStore.TryApplyTrusted(OneJob(MapJobContractStatus.InProgress)));
+            Assert.IsTrue(MapJobsStore.Current.TryGet("c1", out item));
+            Assert.AreEqual("d-active", item.DeliveryId, "read again on its own");
+
+            Assert.IsTrue(MapJobsStore.TryApplyTrusted(OneJob(MapJobContractStatus.Completed)));
+            Assert.IsTrue(MapJobsStore.Current.TryGet("c1", out item));
+            Assert.AreEqual(MapJobDeliveryStatus.None, item.DeliveryStatus, "the older page does not put a finished job back on the road");
+
+            MapJobsStore.ClearTrusted();
+            Assert.IsTrue(MapJobsStore.TryApplyTrusted(OneJob(MapJobContractStatus.InProgress)));
+            Assert.IsTrue(MapJobsStore.Current.TryGet("c1", out item));
+            Assert.AreEqual("", item.DeliveryId, "another player's page is forgotten");
+        }
+
+        static MapJobsSnapshot OneJob(MapJobContractStatus status)
+        {
+            return new MapJobsSnapshot(
+                MapJobsStatus.Ready,
+                new[]
+                {
+                    new MapJobsItem("c1", status, false, "izmir", "istanbul", "lc_dev_general_freight_v1", "1000", "kg", "1000", "LGC", 2, "", MapJobDeliveryStatus.None, "", "")
+                },
+                "c1",
+                MapJobCategory.Active,
+                false);
+        }
+
+        [Test]
         public void SignOut_ClearsJobsFleetRoadCompany()
         {
             var session = Session((name, payload) => Envelope(Reply(name)));

@@ -423,6 +423,8 @@ namespace LogistiCore.Map
                 // the facility's city (Merkez, the facility marker) and the offers included.
                 MapCityStateRead.RequestTrustedRefresh();
                 MapFacilityWarehouseRead.RequestTrustedRefresh();
+                // The trucks' plates carry the headquarters' province code.
+                MapFleetStateRead.RequestTrustedRefresh();
                 MapJobsContractsRead.RequestTrustedRefresh();
                 Close();
                 return;
@@ -479,7 +481,7 @@ namespace LogistiCore.Map
         {
             if (!_built)
                 return;
-            _painted = LocaleService.CurrentCode;
+            _painted = LocaleService.LoadedCode(OpsContent.Table);
             _cityVersion = MapCityStore.Version;
             var done = _phase == Phase.Done;
             ReadPreview(done);
@@ -509,7 +511,13 @@ namespace LogistiCore.Map
             _chooseLabel.text = done
                 ? Lookup(OpsContent.HqContinue)
                 : _selected >= 0 ? OverlayWidgets.Format(Lookup(OpsContent.HqChoose), SelectedName) : Lookup(OpsContent.HqPick);
-            _choose.interactable = done || (_phase == Phase.Choosing && _selected >= 0);
+            var ready = done || (_phase == Phase.Choosing && _selected >= 0);
+            var face = _choose.GetComponent<UiButtonFace>();
+            // Off it looks off: its own words ("Pick a city") say what is missing.
+            if (ready)
+                face.Enable();
+            else
+                face.Disable(string.Empty);
             // A status (a refusal, "sending") wins the slot; else the selected city's free neighbours (Akış 7).
             var free = _previewFirst.Length > 0
                 ? OverlayWidgets.Format(Lookup(OpsContent.HqFreePreview), CityName(_previewFirst), CityName(_previewSecond))

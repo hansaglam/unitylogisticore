@@ -134,17 +134,31 @@ namespace LogistiCore.UI
             _sweep += Time.unscaledDeltaTime;
             if (_sweep >= PressSweepSeconds)
                 SweepButtons();
+            PumpReads();
             CheckFirstRun();
             CheckNotifications();
             CheckEarnings();
             CheckPurchases();
+            CheckAccountNudge();
+            MobileFrameRate.Follow(Time.unscaledTime);
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
         }
 
         /// <summary>
+        /// The reads that go again by themselves after a failure, on every tab: the connection card promises it, and with
+        /// another tab picked under the card nothing asked any more (played on the local server, 27 Dec). The city read's
+        /// slow retry is pumped here too (Ş8: nothing else asks for it before the city screens).
+        /// </summary>
+        static void PumpReads()
+        {
+            MapCityStateRead.TryRefresh();
+            MapCompanySetup.TryRefresh();
+            MapReadRecovery.Tick();
+        }
+
+        /// <summary>
         /// One look at the first run (<see cref="AppFirstRun"/>), every frame on the world map: integer and bool reads,
-        /// no allocation once the screens exist. The city read's slow retry is pumped here too (Ş8: nothing else asks
-        /// for it before the city screens).
+        /// no allocation once the screens exist.
         /// </summary>
         void CheckFirstRun()
         {
@@ -154,15 +168,13 @@ namespace LogistiCore.UI
                 return;
             }
 
-            MapCityStateRead.TryRefresh();
-            MapCompanySetup.TryRefresh();
             var city = MapCityStore.Current;
             // The guide may also be opened from Settings: look for it with the button sweep (twice a second), not every frame.
             if (_tutorial == null && _sweep == 0f && ScreenRoot != null)
                 _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
             // AnyOpen, not only this screen's own reference: no screen opens the welcome over an open guide.
             var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen
-                || FounderWelcomeCard.AnyOpen || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
+                || FounderWelcomeCard.AnyOpen || ConnectionCard.AnyOpen || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
             var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
             var welcomeDue = !overlayOpen && WelcomeDue();
             if (MapCompanySetup.Step != CompanySetupStep.Idle)
@@ -176,6 +188,7 @@ namespace LogistiCore.UI
                 WelcomeHeldSeconds = _welcomeHeld,
                 CompanyDue = MapCompanySetup.NeedsPlayer,
                 SetupPending = SetupPending(MapCompanySetup.Step, MapCompanySetup.NeedsPlayer),
+                OutOfReach = MapCompanySetup.OutOfReach,
                 SetupHeldSeconds = _setupHeld,
                 SignInPending = SignInPending(AccountWelcome.AwaitingSession, MapCompanySetup.Step),
                 SignInHeldSeconds = _signInHeld,
@@ -199,6 +212,9 @@ namespace LogistiCore.UI
                     break;
                 case FirstRunStep.WaitSetup:
                     _setupHeld += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.Connection:
+                    ConnectionCard.Open(ScreenRoot);
                     break;
                 case FirstRunStep.WaitSignIn:
                     _signInHeld += Time.unscaledDeltaTime;
@@ -243,6 +259,7 @@ namespace LogistiCore.UI
             {
                 OfflineEarnings.Resumed();
                 MapPackPurchase.Returned();
+                MapReadRecovery.Now();
                 AppAnalytics.Events.Foreground();
             }
         }
@@ -316,6 +333,40 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
+        /// A guest's one reminder to link an account (<see cref="AccountNudge"/>): on the map, when nothing else is open and
+        /// has not been for a moment. The account itself is asked only once the company is worth keeping.
+        /// </summary>
+        void CheckAccountNudge()
+        {
+            if (_nudgeDone || _bar == null || _bar.Active != AppTab.WorldMap || !_guideChecked || !AccountFeatures.SignIn)
+                return;
+            var level = MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0;
+            if (level < AccountNudge.Level && AccountNudge.OwnTrucks() < AccountNudge.Trucks)
+                return;
+            if (MapGestures.FirstRunHoldsTaps || AccountSignInPanel.AnyOpen || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen)
+                || OfflineEarnings.CardDue || MapPackPurchase.HasGrant || MapPanelCover.AnyOpen(gameObject.scene, null))
+            {
+                _nudgeCalm = 0f;
+                return;
+            }
+
+            _nudgeCalm += Time.unscaledDeltaTime;
+            if (_nudgeCalm < NudgeCalmSeconds)
+                return;
+            _nudgeDone = true;
+            _welcomeAuth ??= new FirebaseAccountAuthenticator();
+            if (!AccountNudge.Due(true, AccountNudge.Shown, AccountNudge.OwnTrucks(), level,
+                    _welcomeAuth.IsSignedIn && _welcomeAuth.Link == AccountLink.None, AccountNudge.CanLink(_welcomeAuth)))
+                return;
+            AccountNudge.MarkShown();
+            AccountSignInPanel.OpenReminder(ScreenRoot);
+        }
+
+        const float NudgeCalmSeconds = 3f;
+        float _nudgeCalm;
+        bool _nudgeDone;
+
+        /// <summary>
         /// G1: the welcome once, before the headquarters screen. The authenticator (Firebase's user and its providers)
         /// is asked only while the welcome is unseen and a provider can give a token on this device.
         /// </summary>
@@ -323,14 +374,22 @@ namespace LogistiCore.UI
         {
             if (!AccountFeatures.SignIn || AccountWelcome.Seen)
                 return false;
-            if (!AccountProviders.IsAvailable(AccountProvider.Apple) && !AccountProviders.IsAvailable(AccountProvider.Google))
+            if (!AnyWayIn)
                 return false;
             _welcomeAuth ??= new FirebaseAccountAuthenticator();
-            var anyProvider = _welcomeAuth.IsAvailable(AccountProvider.Apple) || _welcomeAuth.IsAvailable(AccountProvider.Google);
-            if (!anyProvider)
+            var ready = _welcomeAuth.IsAvailable(AccountProvider.Apple) || _welcomeAuth.IsAvailable(AccountProvider.Google)
+                || (Application.isMobilePlatform && FirebaseClient.SdkAppReady);
+            if (!ready)
                 return false;
             return AccountWelcome.Due(true, false, true, _welcomeAuth.Link != AccountLink.None);
         }
+
+        /// <summary>
+        /// A provider can give a token here, or this is a phone, where a guest can always play: one without Google's
+        /// services (and no Apple) saw no welcome and so never got a session (27 Dec).
+        /// </summary>
+        static bool AnyWayIn => Application.isMobilePlatform
+            || AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google);
 
         /// <summary>
         /// The welcome may still become due: Firebase has not finished starting, so <see cref="WelcomeDue"/> cannot
@@ -342,7 +401,7 @@ namespace LogistiCore.UI
             return AppFirstRun.WelcomePending(
                 AccountFeatures.SignIn,
                 AccountWelcome.Seen,
-                AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google),
+                AnyWayIn,
                 FirebaseClient.SdkAppReady,
                 status.Phase);
         }

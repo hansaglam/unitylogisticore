@@ -144,6 +144,9 @@ namespace LogistiCore.Map
         /// </summary>
         internal static Action Refresh = DefaultRefresh;
 
+        /// <summary>The backend answers again after it was out of reach; tests replace it.</summary>
+        internal static Action Recovered = MapReadRecovery.Now;
+
         /// <summary>Seconds on a monotonic clock; tests replace it.</summary>
         internal static Func<double> Clock = DefaultClock;
 
@@ -198,6 +201,12 @@ namespace LogistiCore.Map
         /// </summary>
         public static bool Running => _inFlight && !NeedsPlayer;
 
+        /// <summary>
+        /// The last setup read did not get through and none has since: the backend is out of reach (or there is no
+        /// internet). It stays true while the next try is on its way.
+        /// </summary>
+        public static bool OutOfReach { get; private set; }
+
         /// <summary>The company is being read again to learn whether the player is a founder (<see cref="ReadFounder"/>).</summary>
         public static bool FounderPending { get; private set; }
 
@@ -226,10 +235,12 @@ namespace LogistiCore.Map
             FounderWelcome.Clear();
             LogistiCore.Facility.FacilityGrowth.Clear();
             _readRetryAt = double.NegativeInfinity;
+            OutOfReach = false;
             Array.Clear(Keys, 0, Keys.Length);
             Read = DefaultRead;
             Command = DefaultCommand;
             Refresh = DefaultRefresh;
+            Recovered = MapReadRecovery.Now;
             Clock = DefaultClock;
             _version++;
         }
@@ -277,6 +288,7 @@ namespace LogistiCore.Map
             FounderWelcome.Clear();
             LogistiCore.Facility.FacilityGrowth.Clear();
             _readRetryAt = double.NegativeInfinity;
+            OutOfReach = false;
             Array.Clear(Keys, 0, Keys.Length);
             _version++;
         }
@@ -318,6 +330,16 @@ namespace LogistiCore.Map
             _version++;
             Advance();
             return true;
+        }
+
+        /// <summary>The player's "Try again" on the connection card: the waiting read goes now. True when it went.</summary>
+        public static bool RetryRead()
+        {
+            if (_inFlight || _failed || !MapCompanySetupPlan.IsRead(Step))
+                return false;
+            _readRetryAt = double.NegativeInfinity;
+            Advance();
+            return _inFlight;
         }
 
         /// <summary>Pumped by the first run every frame: a failed read goes again after <see cref="RetrySeconds"/>.</summary>
@@ -401,10 +423,16 @@ namespace LogistiCore.Map
             if (!ok)
             {
                 _readRetryAt = Clock() + RetrySeconds;
+                OutOfReach = true;
                 return;
             }
 
             _readRetryAt = double.NegativeInfinity;
+            var back = OutOfReach;
+            OutOfReach = false;
+            // The other reads of this start failed in the same moment: they go again with the first answer.
+            if (back)
+                Recovered();
             Advance();
         }
 
@@ -525,6 +553,8 @@ namespace LogistiCore.Map
             MapCompanyEconomyRead.RequestTrustedRefresh();
             MapFleetStateRead.RequestTrustedRefresh();
             MapFacilityWarehouseRead.RequestTrustedRefresh();
+            // The lists refused while there was no company (jobs, deliveries) are asked at once, not at their next slow try.
+            MapReadRecovery.Now();
             ReadFounder();
         }
 

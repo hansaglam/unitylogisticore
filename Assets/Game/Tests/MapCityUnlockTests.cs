@@ -347,6 +347,7 @@ namespace LogistiCore.Tests
         [TestCase(FacilityEffectsQuality.Low)]
         public void Unlocked_TheDoneCardCelebrates_ByEffectsQuality(FacilityEffectsQuality quality)
         {
+            MapCityBanners.ResetForTests();
             var dialog = Dialog();
             dialog.Quality = () => quality;
             Assert.IsFalse(dialog.Badge.gameObject.activeSelf, "no badge while asking");
@@ -365,6 +366,11 @@ namespace LogistiCore.Tests
             var title = World(((Component)dialog.Badge).transform.parent.Find("Title") as RectTransform);
             Assert.GreaterOrEqual(badge.yMin, title.yMax - 0.5f, "the badge above the title");
             Assert.IsTrue(card.Contains(badge.min) && card.Contains(badge.max), "the badge inside the card");
+            Assert.IsNotNull(dialog.Picture, "the opened city's own picture");
+            var picture = World(dialog.Picture);
+            Assert.IsTrue(card.Contains(picture.min) && card.Contains(picture.max), "the picture inside the card");
+            Assert.AreEqual(card.yMax, picture.yMax, 3f, "along its top");
+            Assert.Less(dialog.Picture.GetSiblingIndex(), dialog.Badge.transform.GetSiblingIndex(), "the badge over the picture");
 
             var celebration = dialog.Celebration;
             if (quality == FacilityEffectsQuality.Low)

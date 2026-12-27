@@ -752,7 +752,7 @@ namespace LogistiCore.UI
             if (version != _hqVersion || _hqLocale != LocaleService.CurrentCode)
             {
                 _hqVersion = version;
-                _hqLocale = LocaleService.CurrentCode;
+                _hqLocale = LocaleService.LoadedCode(MapContent.Table);
                 _hq = FindHeadquarters();
             }
 

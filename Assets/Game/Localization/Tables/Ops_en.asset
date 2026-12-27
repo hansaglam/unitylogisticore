@@ -547,11 +547,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301392
-    m_Localized: Active shipment
+    m_Localized: At the ramp
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301393
-    m_Localized: No active shipment
+    m_Localized: Ramps are empty
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301394
@@ -3457,6 +3457,83 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18494151709331538
     m_Localized: '{0} later'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678602776576
+    m_Localized: We cannot reach the server
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136704
+    m_Localized: Your progress is safe on the server. We keep trying; the game goes
+      on by itself as soon as it answers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136705
+    m_Localized: No internet connection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136706
+    m_Localized: The game needs the internet. Your progress is safe on the server;
+      check your connection.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136707
+    m_Localized: "Trying to connect\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855293128704
+    m_Localized: Help
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683136
+    m_Localized: Something wrong, or an idea for the game? Write to us. With your
+      player number we find your company at once.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683137
+    m_Localized: Player number
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683138
+    m_Localized: Copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683139
+    m_Localized: Copied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683140
+    m_Localized: Write an e-mail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683141
+    m_Localized: Privacy policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683142
+    m_Localized: Your company is growing. As a guest it lives on this phone only;
+      sign in and it stays yours on every device.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967296
+    m_Localized: 'Trucks on the road: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967297
+    m_Localized: Add a forklift operator to earn while you are away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967298
+    m_Localized: Add a warehouse worker to earn while you are away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967299
+    m_Localized: A worker and an operator together earn while you are away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967300
+    m_Localized: Apple asks you to confirm once more, so the link to your Apple account
+      ends too.
     m_Metadata:
       m_Items: []
   references:

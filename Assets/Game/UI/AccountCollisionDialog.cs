@@ -14,35 +14,30 @@ namespace LogistiCore.UI
     /// opened). Nothing happens without a tap; a failed switch keeps the choice open with one line.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class AccountCollisionDialog : MonoBehaviour
+    public sealed class AccountCollisionDialog : MessageDialog
     {
         public const string ObjectName = "AccountCollisionDialog";
         public const string CardName = "AccountCollisionCard";
         public const string KeepName = "CollisionKeep";
         public const string SwitchName = "CollisionSwitch";
 
-        Text _title;
         Text _body;
         Text _status;
-        Text _keepLabel;
-        Text _switchLabel;
         Button _keep;
         Button _switch;
         Action<Action<AccountSignInResult>> _switchAccount;
         Action<bool> _finished;
         string _statusKey = string.Empty;
-        string _painted;
         bool _busy;
-        bool _built;
 
         public bool IsOpen => gameObject.activeSelf;
         public Button KeepButton => _keep;
         public Button SwitchButton => _switch;
-        public string TitleText => _title != null ? _title.text : string.Empty;
+        public string TitleText => Title != null ? Title.text : string.Empty;
         public string BodyText => _body != null ? _body.text : string.Empty;
         public string StatusText => _status != null ? _status.text : string.Empty;
-        public string KeepText => _keepLabel != null ? _keepLabel.text : string.Empty;
-        public string SwitchText => _switchLabel != null ? _switchLabel.text : string.Empty;
+        public string KeepText => _keep != null ? Label(_keep).text : string.Empty;
+        public string SwitchText => _switch != null ? Label(_switch).text : string.Empty;
         internal bool Busy => _busy;
 
         /// <summary>
@@ -56,15 +51,11 @@ namespace LogistiCore.UI
             var dialog = AccountOverlay.FindOrCreate<AccountCollisionDialog>(anchor, ObjectName);
             if (dialog == null)
                 return null;
-            dialog.BuildIfNeeded();
             dialog._switchAccount = result.SwitchAccount;
             dialog._finished = finished;
             dialog._busy = false;
             dialog._statusKey = string.Empty;
-            dialog.transform.SetAsLastSibling();
-            if (!dialog.gameObject.activeSelf)
-                dialog.gameObject.SetActive(true);
-            dialog.Paint();
+            dialog.Open();
             return dialog;
         }
 
@@ -112,43 +103,42 @@ namespace LogistiCore.UI
             finished?.Invoke(switched);
         }
 
-        void LateUpdate()
+        protected override string Named => CardName;
+        protected override string TitleIcon => UiIcons.SignIn;
+
+        protected override void Write()
         {
-            if (_painted != LocaleService.CurrentCode || (_title != null && _title.text.Length == 0))
-                Paint();
+            Title.text = Text(ShellContent.AccountCollisionTitle);
+            _body.text = Text(ShellContent.AccountCollisionBody);
+            Label(_keep).text = Text(ShellContent.AccountCollisionKeep);
+            Label(_switch).text = Text(ShellContent.AccountCollisionSwitch);
+            _status.text = _statusKey.Length > 0 ? Text(_statusKey) : string.Empty;
+            Ready(_keep, !_busy);
+            Ready(_switch, !_busy);
         }
 
-        void Paint()
+        protected override float Stack(float y)
         {
-            if (!_built)
-                return;
-            _painted = LocaleService.CurrentCode;
-            _title.text = Text(ShellContent.AccountCollisionTitle);
-            _body.text = Text(ShellContent.AccountCollisionBody);
-            _keepLabel.text = Text(ShellContent.AccountCollisionKeep);
-            _switchLabel.text = Text(ShellContent.AccountCollisionSwitch);
-            _status.text = _statusKey.Length > 0 ? Text(_statusKey) : string.Empty;
-            _keep.interactable = !_busy;
-            _switch.interactable = !_busy;
+            y = Words(_body, y);
+            if (_status.text.Length > 0)
+                y = Words(_status, y + Gap);
+            // Under each other: the German names of the two companies are long.
+            y = Full(_keep, y + Gap + 4f);
+            return Full(_switch, y + Gap);
         }
 
         static string Text(string key) => FacilityHud.Lookup(ShellContent.Table, key);
 
-        void BuildIfNeeded()
+        protected override void BuildRows()
         {
-            if (_built)
-                return;
-            _built = true;
-            var font = ShellWidgets.Builtin();
-            var card = AccountOverlay.Frame((RectTransform)transform, CardName, new Vector2(0.2f, 0.1f), new Vector2(0.8f, 0.9f));
-            UiPanelFade.Attach(gameObject);
-            _title = AccountOverlay.Label(card, "Title", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft, 0.06f, 0.82f, 0.94f, 0.95f);
-            _body = AccountOverlay.Label(card, "Body", font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.UpperLeft, 0.06f, 0.5f, 0.94f, 0.8f);
-            _keep = AccountOverlay.Button(card, KeepName, font, UiIcons.Check, AccountOverlay.Face, 0.08f, 0.32f, 0.92f, 0.46f, out _keepLabel);
+            _body = Line("Body", UiType.Body);
+            _body.color = MapHudPalette.InkSecondary;
+            _status = Line("Status", UiType.Secondary);
+            _status.color = MapHudPalette.Cyan;
+            _keep = UiButtons.Primary(Card, KeepName, Unit);
             _keep.onClick.AddListener(Keep);
-            _switch = AccountOverlay.Button(card, SwitchName, font, UiIcons.SignIn, AccountOverlay.Face, 0.08f, 0.15f, 0.92f, 0.29f, out _switchLabel);
+            _switch = UiButtons.Secondary(Card, SwitchName, Unit);
             _switch.onClick.AddListener(Switch);
-            _status = AccountOverlay.Label(card, "Status", font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.MiddleCenter, 0.06f, 0.02f, 0.94f, 0.13f);
         }
     }
 }

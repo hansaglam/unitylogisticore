@@ -173,6 +173,109 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, signOuts);
         }
 
+        /// <summary>ACCOUNT_CONTRACT: a player signed in with Apple confirms with Apple first; the deletion goes out once, after it.</summary>
+        [Test]
+        public void Session_AsksAppleFirst_ClosingItsSheetDeletesNothing_AFailureDoesNotStopTheDeletion()
+        {
+            var invoker = new FakeInvoker();
+            var apple = new FakeRevoker();
+            var session = new AccountDeletionSession(invoker.Invoke, () => { }, apple);
+            Assert.IsTrue(session.TryStart("DELETE", "DELETE"));
+            Assert.AreEqual(AccountDeletionState.Busy, session.State);
+            Assert.AreEqual(0, invoker.Calls.Count, "Apple is asked first");
+            Assert.IsFalse(session.TryStart("DELETE", "DELETE"), "not while Apple's sheet is open");
+
+            apple.Answer(ProviderRevocation.Cancelled);
+            Assert.AreEqual(AccountDeletionState.Idle, session.State, "closed: nothing is deleted and nothing went wrong");
+            Assert.AreEqual(0, invoker.Calls.Count);
+
+            Assert.IsTrue(session.TryStart("DELETE", "DELETE"));
+            var late = apple.Pending;
+            apple.Answer(ProviderRevocation.Failed);
+            Assert.AreEqual(1, invoker.Calls.Count, "the deletion is the player's right, with or without Apple's answer");
+            late(ProviderRevocation.Done);
+            Assert.AreEqual(1, invoker.Calls.Count, "one call, however often the sheet answers");
+            invoker.Complete(Envelope(true));
+            Assert.AreEqual(AccountDeletionState.Deleted, session.State);
+
+            Assert.IsFalse(new AccountDeletionSession(invoker.Invoke, () => { }).AsksProvider, "nobody else is asked again");
+            Assert.AreEqual(ProviderRevocation.Done, AppleNativeTokenSource.RevocationOf(AppleNativeTokenSource.StatusToken));
+            Assert.AreEqual(ProviderRevocation.Cancelled, AppleNativeTokenSource.RevocationOf(AppleNativeTokenSource.StatusCancelled));
+            Assert.AreEqual(ProviderRevocation.Failed, AppleNativeTokenSource.RevocationOf(AppleNativeTokenSource.StatusUnavailable));
+            var outside = ProviderRevocation.Done;
+            new AppleNativeTokenSource().Revoke(o => outside = o);
+            Assert.AreEqual(ProviderRevocation.Failed, outside, "no bridge outside an iPhone");
+        }
+
+        /// <summary>27 Dec: "Cancel" closed the dialog while Apple's part ran, and the account was deleted seconds later all the same.</summary>
+        [Test]
+        public void Session_CancelledWhileAppleAnswers_SendsNothing_AndOnceSentItCannotBeTakenBack()
+        {
+            var invoker = new FakeInvoker();
+            var apple = new FakeRevoker();
+            var session = new AccountDeletionSession(invoker.Invoke, () => { }, apple);
+            Assert.IsFalse(session.Cancel(), "nothing to end");
+            session.TryStart("DELETE", "DELETE");
+            var first = apple.Pending;
+            Assert.IsTrue(session.Cancel());
+            Assert.AreEqual(AccountDeletionState.Idle, session.State);
+            first(ProviderRevocation.Done);
+            Assert.AreEqual(0, invoker.Calls.Count, "the player said no before anything was sent");
+
+            session.TryStart("DELETE", "DELETE");
+            first(ProviderRevocation.Failed);
+            Assert.AreEqual(0, invoker.Calls.Count, "the first answer does not speak for the second try");
+            apple.Answer(ProviderRevocation.Done);
+            Assert.AreEqual(1, invoker.Calls.Count);
+            Assert.IsTrue(session.Sent);
+            Assert.IsFalse(session.Cancel(), "it is out");
+            Assert.AreEqual(AccountDeletionState.Busy, session.State);
+            invoker.Fail(new ClientCommandException("RETRY_LATER"));
+            Assert.IsFalse(session.Sent);
+        }
+
+        /// <summary>A phone without an Apple account ends the sheet with an error, not with "cancelled": that is no yes, and must not lock the deletion for good.</summary>
+        [Test]
+        public void Session_AppleEndsWithoutAnAnswer_StopsOnce_ThenTheNextTapGoesOn()
+        {
+            var invoker = new FakeInvoker();
+            var apple = new FakeRevoker();
+            var session = new AccountDeletionSession(invoker.Invoke, () => { }, apple);
+            session.TryStart("DELETE", "DELETE");
+            apple.Answer(ProviderRevocation.Unconfirmed);
+            Assert.AreEqual(AccountDeletionState.Failed, session.State);
+            Assert.AreEqual(0, invoker.Calls.Count);
+            Assert.IsTrue(session.TryStart("DELETE", "DELETE"));
+            apple.Answer(ProviderRevocation.Unconfirmed);
+            Assert.AreEqual(1, invoker.Calls.Count);
+        }
+
+        [Test]
+        public void Apple_ALinkAlreadyBeingEnded_AnswersTheNewestTry()
+        {
+            var first = new List<ProviderRevocation>();
+            var second = new List<ProviderRevocation>();
+            Assert.IsTrue(AppleNativeTokenSource.Ask(first.Add), "Apple's sheet opens");
+            Assert.IsFalse(AppleNativeTokenSource.Ask(second.Add), "no second sheet");
+            AppleNativeTokenSource.OnRevoked(AppleNativeTokenSource.StatusToken, "");
+            CollectionAssert.AreEqual(new[] { ProviderRevocation.Cancelled }, first);
+            CollectionAssert.AreEqual(new[] { ProviderRevocation.Done }, second);
+            Assert.AreEqual(ProviderRevocation.Unconfirmed, AppleNativeTokenSource.RevocationOf(AppleNativeTokenSource.StatusUnconfirmed));
+        }
+
+        sealed class FakeRevoker : IProviderRevoker
+        {
+            public Action<ProviderRevocation> Pending;
+            public void Revoke(Action<ProviderRevocation> done) => Pending = done;
+
+            public void Answer(ProviderRevocation outcome)
+            {
+                var done = Pending;
+                Pending = null;
+                done(outcome);
+            }
+        }
+
         [Test]
         public void GameInvoker_StaysBehindLiveHold()
         {
@@ -257,6 +360,41 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, signOuts);
             Assert.AreEqual("Your account was deleted.", panel.StatusText);
             Assert.IsFalse(panel.ConfirmButton.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void DeletePanel_CancelEndsWhatWasNotSent_AndASentOneKeepsItsDialog()
+        {
+            AccountFeatures.SignIn = true;
+            var invoker = new FakeInvoker();
+            var apple = new FakeRevoker();
+            var panel = AccountDeletePanel.Open(_shell.transform);
+            panel.Use(invoker.Invoke, () => { }, apple);
+            panel.SetOpen(true);
+            panel.Input.text = "delete";
+            panel.ConfirmButton.onClick.Invoke();
+            Assert.AreEqual("Deleting…", panel.StatusText);
+            Assert.IsTrue(panel.CancelButton.interactable, "nothing is sent while Apple's part runs");
+            panel.CancelButton.onClick.Invoke();
+            Assert.IsFalse(panel.IsOpen);
+            apple.Answer(ProviderRevocation.Done);
+            Assert.AreEqual(0, invoker.Calls.Count, "cancelled: the account stays");
+
+            panel.Use(invoker.Invoke, () => { }, apple);
+            panel.SetOpen(true);
+            Assert.AreEqual(string.Empty, panel.StatusText);
+            panel.Input.text = "delete";
+            panel.ConfirmButton.onClick.Invoke();
+            apple.Answer(ProviderRevocation.Done);
+            Assert.AreEqual(1, invoker.Calls.Count);
+            Assert.IsFalse(panel.CancelButton.interactable, "the deletion is out: no button promises to stop it");
+            var session = panel.Session;
+            panel.Use(invoker.Invoke, () => { }, apple);
+            panel.SetOpen(true);
+            Assert.AreSame(session, panel.Session, "opened again: the same deletion, not a second one");
+            invoker.Fail(new ClientCommandException("RETRY_LATER"));
+            Assert.IsTrue(panel.CancelButton.interactable);
+            Assert.IsTrue(panel.IsOpen);
         }
 
         [Test]

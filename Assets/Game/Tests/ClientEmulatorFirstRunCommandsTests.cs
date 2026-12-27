@@ -21,7 +21,7 @@ namespace LogistiCore.Tests
 
         static readonly string[] Play =
         {
-            "acceptContract", "startDelivery", "rerouteDelivery", "claimDeliveryReward", "refreshMyAcquisitionOffers",
+            "acceptContract", "startDelivery", "rerouteDelivery", "resolveRoadMoment", "claimDeliveryReward", "refreshMyAcquisitionOffers",
             "buyTruckWithDriver", "hireDriver", "unlockCity", "placeStructure", "cancelConstruction", "claimStructureCompletion",
             "resolveFacilityMoment", "hireStaff", "fireStaff", "claimOfflineEarnings", "claimLoginReward", "claimQuestReward",
             "claimStorePurchase"

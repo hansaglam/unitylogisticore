@@ -48,6 +48,8 @@ namespace LogistiCore.Map
         Text _route;
         Text _note;
         MapRoadDiaryRow _diary;
+        Image _pictureWindow;
+        RawImage _picture;
         System.Collections.Generic.List<MapRoadDiaryEntry> _entries = new System.Collections.Generic.List<MapRoadDiaryEntry>();
         RectTransform _earnings;
         Text _earningsLabel;
@@ -101,6 +103,7 @@ namespace LogistiCore.Map
         internal string NoteText => TextOf(_note);
         internal MapRoadDiaryRow Diary => _diary;
         internal Text NoteLabel => _note;
+        internal RawImage Picture => _picture;
         internal string ContinueText => TextOf(LabelOf(_continue));
         internal string HeadlineLabelText => TextOf(_earningsLabel);
         internal string HeadlineText => TextOf(_headline);
@@ -484,6 +487,7 @@ namespace LogistiCore.Map
             // The new city bonus is paid beside the net reward, so it stands apart from the breakdown.
             var city = _shown.HasCityBonus;
             _city.gameObject.SetActive(city);
+            _picture.texture = MapCityBanners.Get(_shown.DestinationCityId);
             if (!city)
                 return;
             var copy = Format(Line(OpsContent.Table, OpsContent.JobsCityBonus), _shown.CityBonusText(culture));
@@ -542,6 +546,7 @@ namespace LogistiCore.Map
             }
 
             LayoutDiary(m);
+            LayoutPicture(m);
 
             var pad = 10f * m.Point / _scale;
             var labelH = Font(MapContractResultLayout.LabelType) * 1.35f;
@@ -729,6 +734,51 @@ namespace LogistiCore.Map
                 _card.gameObject.SetActive(visible);
         }
 
+        // The arrival picture: the least and the most share of the card's width it takes from the right, how far it reaches
+        // under the end of the longest head line and under the head (points), and how much of it shows through (less where
+        // the road's note or diary stands on it).
+        const float PictureLeast = 0.34f;
+        const float PictureMost = 0.72f;
+        const float PictureLap = 24f;
+        const float PictureUnder = 12f;
+        const float PictureAlpha = 0.9f;
+        const float PictureQuiet = 0.34f;
+
+        /// <summary>
+        /// The city the truck arrived in, painted, in the head's right end (27 Dec): the card the player sees most often was
+        /// the only reward without a picture. It starts where the title and the route end, melts into the card on its left
+        /// and over the tiles, and takes no room: the card's measures are the same with and without it.
+        /// </summary>
+        void LayoutPicture(MapContractResultLayout.Metrics m)
+        {
+            var texture = _picture.texture;
+            var show = texture != null;
+            if (_pictureWindow.gameObject.activeSelf != show)
+                _pictureWindow.gameObject.SetActive(show);
+            if (!show)
+                return;
+            UiShapes.Round(_pictureWindow, UiShapes.Fill(), UiMetrics.RadiusPanel * _unit);
+            var window = _pictureWindow.rectTransform;
+            window.anchorMin = Vector2.zero;
+            window.anchorMax = Vector2.one;
+            window.offsetMin = new Vector2(_unit, _unit);
+            window.offsetMax = new Vector2(-_unit, -_unit);
+            var full = m.Card.width / _scale - 2f * _unit;
+            var words = Mathf.Max(
+                (m.Title.xMin - m.Card.xMin) / _scale + _title.preferredWidth,
+                (m.Route.xMin - m.Card.xMin) / _scale + _route.preferredWidth);
+            var width = Mathf.Clamp(full - words + PictureLap * _unit, full * PictureLeast, full * PictureMost);
+            var height = (m.Card.yMax - m.Earnings.yMax) / _scale + PictureUnder * _unit;
+            var rect = _picture.rectTransform;
+            rect.anchorMin = Vector2.one;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = Vector2.one;
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(width, height);
+            _picture.uvRect = MapCityBanners.Crop(texture.width, texture.height, width, height);
+            _picture.color = new Color(1f, 1f, 1f, _note.text.Length > 0 || _entries.Count > 0 ? PictureQuiet : PictureAlpha);
+        }
+
         void LayoutDiary(MapContractResultLayout.Metrics m)
         {
             if (_entries.Count == 0)
@@ -762,6 +812,15 @@ namespace LogistiCore.Map
             fill.raycastTarget = true;
             _card.gameObject.SetActive(false);
             MapPanelCover.Mark(_card);
+
+            // Before every line and tile: they are drawn over it.
+            _pictureWindow = OverlayWidgets.Image(_card, "DeliveryResultPicture", Color.white, false, false);
+            _pictureWindow.gameObject.hideFlags = HideFlags.DontSave;
+            _pictureWindow.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            _picture = MapPackWidgets.Picture(_pictureWindow.transform, "Picture", null, 0f, 0f, 0f, 0f, 0.5f, 0.5f, 1f);
+            _picture.enabled = true;
+            _picture.gameObject.AddComponent<UiPictureMelt>().Set(0.45f, 0f, 0f, 0.45f);
+            _pictureWindow.gameObject.SetActive(false);
 
             var iconItem = new GameObject("DeliveryResultIcon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             iconItem.hideFlags = HideFlags.DontSave;

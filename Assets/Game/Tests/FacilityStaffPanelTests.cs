@@ -254,6 +254,41 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
+        /// One half of the pair earns nothing while the player is away (played on the local server, 27 Dec): the foot says
+        /// who is missing, whole in every language on the smallest phone.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Foot_SaysWhoIsMissingToEarn_WholeInEveryLanguage()
+        {
+            var worker = new FacilityStaffEmployee("st_1", FacilityStaffRoles.Worker, 1, "30000", new FacilityStaffEffects(4, 0, false));
+            var driver = new FacilityStaffEmployee("st_2", FacilityStaffRoles.Operator, 1, "40000", new FacilityStaffEffects(0, 6, false));
+            Assert.AreEqual(OpsContent.StaffNeedsBoth, FacilityStaffPanel.FootKey(new FacilityStaffEmployee[0]));
+            Assert.AreEqual(OpsContent.StaffNeedsOperator, FacilityStaffPanel.FootKey(new[] { worker }));
+            Assert.AreEqual(OpsContent.StaffNeedsWorker, FacilityStaffPanel.FootKey(new[] { driver }));
+            Assert.AreEqual(OpsContent.StaffLimitHint, FacilityStaffPanel.FootKey(new[] { worker, driver }));
+
+            MapSceneSetup.EnsureLocalization();
+            var shell = Shell();
+            shell.Apply(844f, 390f, new Rect(47f, 0f, 750f, 369f));
+            var panel = shell.StaffPanel;
+            Assert.IsTrue(panel.Open());
+            yield return WaitForCopy(panel);
+            panel.Bind(new HoldSource());
+            panel.Refresh();
+            var note = Array.Find(panel.Texts, t => t.name == "Note");
+            Assert.IsNotNull(note);
+            var width = note.rectTransform.rect.width;
+            Assert.Greater(width, 100f);
+            foreach (var line in OpsContent.Lines)
+            {
+                if (line.Key != OpsContent.StaffNeedsBoth && line.Key != OpsContent.StaffNeedsOperator && line.Key != OpsContent.StaffNeedsWorker)
+                    continue;
+                foreach (var copy in new[] { line.English, line.Turkish, line.German })
+                    Assert.AreEqual(copy, MapManagementLayout.ClipLine(note, copy, width), "whole on one line");
+            }
+        }
+
+        /// <summary>
         /// Owner, 18 December: the panel is as full as the city panel, so the yard's white trailers and road arrows do
         /// not show through the cards.
         /// </summary>

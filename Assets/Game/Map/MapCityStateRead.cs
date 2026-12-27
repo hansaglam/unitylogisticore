@@ -330,6 +330,8 @@ namespace LogistiCore.Map
                     if (callable == ClientCityCallables.SelectHeadquarters)
                     {
                         MapFacilityWarehouseRead.RequestTrustedRefresh();
+                        // The trucks' plates carry the headquarters' province code (FLEET_CONTRACT).
+                        MapFleetStateRead.RequestTrustedRefresh();
                         MapJobsContractsRead.RequestTrustedRefresh();
                     }
 

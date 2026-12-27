@@ -735,15 +735,15 @@ namespace LogistiCore.UI
             for (var i = option; i < _options.Length; i++)
                 SetRow(_options[i], false);
 
-            // The foot says something only for a command's result, or, with live commands, how the limits grow.
+            // The foot says something only for a command's result, or, with live commands, who is still missing or how the limits grow.
             // With commands off (the demo roster, live commands on hold) it stays quiet, like the map's strip.
             if (_messageKey.Length > 0)
                 _note.text = Lookup(_messageKey);
             else
-                _note.text = commands && !demo ? Lookup(OpsContent.StaffLimitHint) : string.Empty;
+                _note.text = commands && !demo ? Lookup(FootKey(roster.Employees)) : string.Empty;
             if (_messageKey.Length > 0 && _note.text.Length == 0)
                 _note.text = Lookup(OpsContent.BuildError);
-            _note.color = _messageIsError && _messageKey.Length > 0 ? MapHudPalette.Warn : MapHudPalette.InkMuted;
+            _note.color = _messageIsError && _messageKey.Length > 0 ? MapHudPalette.Warn : MapHudPalette.InkSecondary;
             FitNote();
 
             // The employee the question is about is gone (the roster changed): nothing left to ask.
@@ -760,6 +760,26 @@ namespace LogistiCore.UI
 
             Layout();
             return entry.Length > 0 && title.Length > 0 && headcount.Length > 0;
+        }
+
+        /// <summary>
+        /// The foot's quiet line. The backend pays while the player is away only when loads are both prepared and loaded
+        /// (OFFLINE_EARNINGS_CONTRACT §4), so a company with one half is told who is missing: a first worker alone earned
+        /// nothing and no screen said why (27 Dec). With both, how the limits grow.
+        /// </summary>
+        internal static string FootKey(FacilityStaffEmployee[] employees)
+        {
+            var prepares = false;
+            var loads = false;
+            for (var i = 0; i < employees.Length; i++)
+            {
+                prepares |= employees[i].Effects.PrepLoadsPerHour > 0;
+                loads |= employees[i].Effects.RampLoadsPerHour > 0;
+            }
+
+            if (prepares && loads)
+                return OpsContent.StaffLimitHint;
+            return prepares ? OpsContent.StaffNeedsOperator : loads ? OpsContent.StaffNeedsWorker : OpsContent.StaffNeedsBoth;
         }
 
         /// <summary>

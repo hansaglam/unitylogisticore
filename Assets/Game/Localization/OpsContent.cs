@@ -25,6 +25,8 @@ namespace LogistiCore.Localization
         public const string StripIdle = "ops.strip.idle";
         public const string StripSingle = "ops.strip.single";
         public const string StripMultiple = "ops.strip.multiple";
+        /// <summary>{0} the trucks on the road now (MapOperationStrip.ActiveCount without the ones that wait for their reward).</summary>
+        public const string StripTrucks = "ops.strip.trucks";
         public const string HudLevel = "ops.hud.level";
         public const string HudXp = "ops.hud.xp";
         public const string HudLevelShort = "ops.hud.level.short";
@@ -663,6 +665,14 @@ namespace LogistiCore.Localization
         public const string RouteRoadChanged = "ops.route.road_changed";
 
         // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
+        public const string DeleteAppleNote = "ops.account.delete_apple";
+
+        // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
+        public const string StaffNeedsOperator = "ops.staff.needs_operator";
+        public const string StaffNeedsWorker = "ops.staff.needs_worker";
+        public const string StaffNeedsBoth = "ops.staff.needs_both";
+
+        // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
         public const string MomentStrandedTitle = "ops.moment.stranded.title";
         public const string MomentStrandedStory = "ops.moment.stranded.story";
         public const string MomentStrandedHelp = "ops.moment.stranded.help";
@@ -981,6 +991,19 @@ namespace LogistiCore.Localization
         public const string SetupFailedTitle = "ops.setup.failed_title";
         public const string SetupFailed = "ops.setup.failed";
         public const string SetupRetry = "ops.setup.retry";
+        public const string ConnectionTitle = "ops.connection.title";
+        public const string ConnectionBody = "ops.connection.body";
+        public const string ConnectionOfflineTitle = "ops.connection.offline.title";
+        public const string ConnectionOfflineBody = "ops.connection.offline.body";
+        public const string ConnectionTrying = "ops.connection.trying";
+        public const string HelpTitle = "ops.help.title";
+        public const string HelpBody = "ops.help.body";
+        public const string HelpPlayer = "ops.help.player";
+        public const string HelpCopy = "ops.help.copy";
+        public const string HelpCopied = "ops.help.copied";
+        public const string HelpWrite = "ops.help.write";
+        public const string HelpPrivacy = "ops.help.privacy";
+        public const string KeepCompanyBody = "ops.help.keep_company";
         public const string SetupNameTooShort = "ops.setup.name_too_short";
         public const string SetupNameTooLong = "ops.setup.name_too_long";
         public const string SetupNameInvalidCharacters = "ops.setup.name_invalid_characters";
@@ -1004,6 +1027,7 @@ namespace LogistiCore.Localization
             StripIdle,
             StripSingle,
             StripMultiple,
+            StripTrucks,
             FleetLoading,
             FleetEmpty,
             FleetError,
@@ -1564,6 +1588,10 @@ namespace LogistiCore.Localization
             RoadAtGuzeldere,
             RoadAtIstanbulBridges,
             RouteRoadChanged,
+            DeleteAppleNote,
+            StaffNeedsOperator,
+            StaffNeedsWorker,
+            StaffNeedsBoth,
             MomentStrandedTitle,
             MomentStrandedStory,
             MomentStrandedHelp,
@@ -1837,6 +1865,19 @@ namespace LogistiCore.Localization
             SetupFailedTitle,
             SetupFailed,
             SetupRetry,
+            ConnectionTitle,
+            ConnectionBody,
+            ConnectionOfflineTitle,
+            ConnectionOfflineBody,
+            ConnectionTrying,
+            HelpTitle,
+            HelpBody,
+            HelpPlayer,
+            HelpCopy,
+            HelpCopied,
+            HelpWrite,
+            HelpPrivacy,
+            KeepCompanyBody,
             SetupNameTooShort,
             SetupNameTooLong,
             SetupNameInvalidCharacters,
@@ -1877,6 +1918,7 @@ namespace LogistiCore.Localization
             new Line(StripIdle, "No active operations.", "Aktif operasyon yok.", "Keine aktiven Operationen."),
             new Line(StripSingle, "One active operation.", "Bir aktif operasyon.", "Eine aktive Operation."),
             new Line(StripMultiple, "Several active operations.", "Birden fazla aktif operasyon.", "Mehrere aktive Operationen."),
+            new Line(StripTrucks, "Trucks on the road: {0}", "{0} tır yolda", "Lkw unterwegs: {0}"),
             new Line(FleetLoading, "Loading fleet…", "Filo yükleniyor…", "Flotte wird geladen…"),
             new Line(FleetEmpty, "No vehicles in this fleet.", "Bu filoda araç yok.", "Keine Fahrzeuge in dieser Flotte."),
             new Line(FleetError, "Fleet data could not be loaded.", "Filo verisi yüklenemedi.", "Filodaten konnten nicht geladen werden."),
@@ -2006,8 +2048,8 @@ namespace LogistiCore.Localization
             new Line(FacilityRampArriving, "Arriving", "Geliyor", "Fährt an"),
             new Line(FacilityRampLoading, "Loading", "Yükleniyor", "Wird beladen"),
             new Line(FacilityRampDeparting, "Departing", "Ayrılıyor", "Fährt ab"),
-            new Line(FacilityShipmentTitle, "Active shipment", "Aktif sevkiyat", "Aktive Sendung"),
-            new Line(FacilityShipmentNone, "No active shipment", "Aktif sevkiyat yok", "Keine aktive Sendung"),
+            new Line(FacilityShipmentTitle, "At the ramp", "Rampadaki yük", "An der Rampe"),
+            new Line(FacilityShipmentNone, "Ramps are empty", "Rampalar boş", "Rampen sind leer"),
             new Line(FacilityShipmentContract, "Contract", "Sözleşme", "Auftrag"),
             new Line(FacilityShipmentCargo, "Cargo", "Kargo", "Fracht"),
             new Line(FacilityShipmentDestination, "Destination", "Varış", "Ziel"),
@@ -2437,6 +2479,10 @@ namespace LogistiCore.Localization
             new Line(RoadAtGuzeldere, "at Güzeldere Pass", "Güzeldere Geçidi'nde", "am Güzeldere-Pass"),
             new Line(RoadAtIstanbulBridges, "on the Istanbul bridges", "İstanbul köprülerinde", "auf den Istanbuler Brücken"),
             new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
+            new Line(DeleteAppleNote, "Apple asks you to confirm once more, so the link to your Apple account ends too.", "Apple hesabınla bağlantı da kesilsin diye Apple bir kez daha onay ister.", "Apple fragt noch einmal nach, damit auch die Verbindung zu deinem Apple-Konto endet."),
+            new Line(StaffNeedsOperator, "Add a forklift operator to earn while you are away.", "Forklift operatörü de alınca sen yokken kazanırsın.", "Mit einem Staplerfahrer verdienst du auch offline."),
+            new Line(StaffNeedsWorker, "Add a warehouse worker to earn while you are away.", "Depo işçisi de alınca sen yokken kazanırsın.", "Mit einem Lagerarbeiter verdienst du auch offline."),
+            new Line(StaffNeedsBoth, "A worker and an operator together earn while you are away.", "İşçi ve operatör birlikte, sen yokken kazandırır.", "Lagerarbeiter und Staplerfahrer verdienen auch offline."),
             new Line(MomentStrandedTitle, "A broken-down car", "Yolda kalmış bir araç", "Ein Auto mit Panne"),
             new Line(MomentStrandedStory, "{0} sees someone waving at the roadside.", "{0} yol kenarında el sallayan birini gördü.", "{0} sieht jemanden am Straßenrand winken."),
             new Line(MomentStrandedHelp, "Lend a hand", "Yardım et", "Helfen"),
@@ -2710,6 +2756,19 @@ namespace LogistiCore.Localization
             new Line(SetupFailedTitle, "Setting up your company", "Şirketin kuruluyor", "Dein Unternehmen wird eingerichtet"),
             new Line(SetupFailed, "Setup didn't finish. Check your connection and try again.", "Kurulum tamamlanamadı. Bağlantını kontrol edip tekrar dene.", "Die Einrichtung ist nicht fertig geworden. Prüfe deine Verbindung und versuche es erneut."),
             new Line(SetupRetry, "Try again", "Tekrar dene", "Erneut versuchen"),
+            new Line(ConnectionTitle, "We cannot reach the server", "Sunucuya ulaşamıyoruz", "Der Server antwortet nicht"),
+            new Line(ConnectionBody, "Your progress is safe on the server. We keep trying; the game goes on by itself as soon as it answers.", "İlerlemen sunucuda güvende. Biz denemeye devam ediyoruz; sunucu yanıt verince oyun kendiliğinden sürer.", "Dein Fortschritt ist auf dem Server sicher. Wir versuchen es weiter; sobald er antwortet, geht das Spiel von selbst weiter."),
+            new Line(ConnectionOfflineTitle, "No internet connection", "İnternet bağlantısı yok", "Keine Internetverbindung"),
+            new Line(ConnectionOfflineBody, "The game needs the internet. Your progress is safe on the server; check your connection.", "Oyun internetle çalışır. İlerlemen sunucuda güvende; bağlantını kontrol et.", "Das Spiel braucht das Internet. Dein Fortschritt ist auf dem Server sicher; prüfe deine Verbindung."),
+            new Line(ConnectionTrying, "Trying to connect…", "Bağlanmayı deniyoruz…", "Verbindung wird aufgebaut…"),
+            new Line(HelpTitle, "Help", "Yardım", "Hilfe"),
+            new Line(HelpBody, "Something wrong, or an idea for the game? Write to us. With your player number we find your company at once.", "Bir sorun mu var, oyun için bir fikrin mi? Bize yaz. Oyuncu numaranla şirketini hemen buluruz.", "Ein Problem oder eine Idee fürs Spiel? Schreib uns. Mit deiner Spielernummer finden wir deine Firma sofort."),
+            new Line(HelpPlayer, "Player number", "Oyuncu numaran", "Spielernummer"),
+            new Line(HelpCopy, "Copy", "Kopyala", "Kopieren"),
+            new Line(HelpCopied, "Copied", "Kopyalandı", "Kopiert"),
+            new Line(HelpWrite, "Write an e-mail", "E-posta yaz", "E-Mail schreiben"),
+            new Line(HelpPrivacy, "Privacy policy", "Gizlilik politikası", "Datenschutz"),
+            new Line(KeepCompanyBody, "Your company is growing. As a guest it lives on this phone only; sign in and it stays yours on every device.", "Şirketin büyüyor. Misafir oynarken yalnız bu telefonda durur; giriş yaparsan her cihazda senin kalır.", "Deine Firma wächst. Als Gast lebt sie nur auf diesem Handy; melde dich an, dann bleibt sie auf jedem Gerät deine."),
             new Line(SetupNameTooShort, "The name needs at least {0} characters.", "Ad en az {0} karakter olmalı.", "Der Name braucht mindestens {0} Zeichen."),
             new Line(SetupNameTooLong, "The name can have at most {0} characters.", "Ad en fazla {0} karakter olabilir.", "Der Name darf höchstens {0} Zeichen haben."),
             new Line(SetupNameInvalidCharacters, "Letters, digits and spaces only.", "Yalnız harf, rakam ve boşluk.", "Nur Buchstaben, Ziffern und Leerzeichen."),

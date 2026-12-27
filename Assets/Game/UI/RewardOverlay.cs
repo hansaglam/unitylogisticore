@@ -124,6 +124,8 @@ namespace LogistiCore.UI
         }
 
         internal RectTransform CardRect => _card;
+        internal Sprite Picture => _icon != null ? _icon.sprite : null;
+        internal Color PictureTint => _icon != null ? _icon.color : Color.clear;
 
         /// <summary>True while the level-up celebration runs.</summary>
         public bool Celebrating => _celebrating;
@@ -273,8 +275,9 @@ namespace LogistiCore.UI
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             Build();
-            // Only a level-up lists unlocks; a reward's card ends under its amounts.
-            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea, _current.Kind == RewardMomentKind.LevelUp ? RewardOverlayLayout.UnlockRows : 0, _current.Picture >= 0 ? RewardOverlayLayout.PicturePoints : RewardOverlayLayout.IconPoints);
+            // The card ends under what it says: a level lists what it opened, a reward its amounts.
+            var rows = _current.Kind == RewardMomentKind.LevelUp && _current.Unlocks != null ? Mathf.Min(_current.Unlocks.Length, RewardOverlayLayout.UnlockRows) : 0;
+            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea, rows, RewardOverlayLayout.PicturePoints, _current.HasSub);
             _screen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
             _safe = safeArea;
             _placed = true;
@@ -381,10 +384,10 @@ namespace LogistiCore.UI
             ReportView(moment);
         }
 
-        /// <summary>A daily reward stands there itself, in its own light; the other moments keep their icon.</summary>
+        /// <summary>The thing itself stands there in its own light; without its picture, the icon.</summary>
         void ShowPicture(RewardMoment moment)
         {
-            var picture = DailyPictures.Get(moment.Picture);
+            var picture = moment.Drawing;
             _icon.sprite = picture != null ? picture : UiIcons.Get(moment.Icon);
             _icon.color = picture != null ? Color.white : MapHudPalette.Cyan;
             _light.gameObject.SetActive(picture != null);
@@ -579,7 +582,7 @@ namespace LogistiCore.UI
                 var s = Mathf.LerpUnclamped(StartScale, 1f, eased);
                 _card.localScale = new Vector3(s, s, 1f);
                 // The reward itself lands a little harder than its card.
-                if (_light != null && _light.gameObject.activeSelf)
+                if (_light != null && _light.gameObject.activeSelf && !_celebrating)
                 {
                     var p = Mathf.LerpUnclamped(0.55f, 1f, UiFeel.EaseOutBack(t));
                     _icon.rectTransform.localScale = new Vector3(p, p, 1f);
@@ -689,7 +692,7 @@ namespace LogistiCore.UI
             fill.color = OverlayWidgets.OpaqueCard;
             fill.raycastTarget = false;
             MapPanelCover.Mark(_card);
-            _light = OverlayWidgets.Image(_card, "RewardLight", new Color(MapHudPalette.Amber.r, MapHudPalette.Amber.g, MapHudPalette.Amber.b, 0.30f), false, false);
+            _light = OverlayWidgets.Image(_card, "RewardLight", new Color(MapHudPalette.Amber.r, MapHudPalette.Amber.g, MapHudPalette.Amber.b, 0.10f), false, false);
             _light.sprite = UiShapes.Light();
             _light.gameObject.SetActive(false);
             _icon = OverlayWidgets.Icon(_card, "RewardIcon", UiIcons.Wallet, MapHudPalette.Cyan);

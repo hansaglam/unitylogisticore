@@ -545,7 +545,9 @@ namespace LogistiCore.Tests
             Assert.IsFalse(controller.ClaimCompletion(F.RampId), "still building");
             Assert.AreEqual(0, backend.Commands);
 
+            var balance = LogistiCore.Map.MapCompanyEconomyRead.RefreshRequests;
             Assert.IsTrue(controller.CancelConstruction(F.RampId));
+            Assert.AreEqual(balance + 1, LogistiCore.Map.MapCompanyEconomyRead.RefreshRequests, "the refund is in the top bar at once");
             Assert.AreEqual(1, backend.Commands);
             var cancelPayload = (Dictionary<string, object>)backend.Requests[0]["payload"];
             Assert.AreEqual(1, cancelPayload.Count, "no adRewardId");
@@ -556,6 +558,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(controller.ClaimCompletion(F.ColdRoomId));
             Assert.AreEqual(ClientFacilityCallables.ClaimStructureCompletion, backend.Callables[1]);
             Assert.AreEqual(30, controller.LastResult.Claim.Xp);
+            Assert.AreEqual(balance + 2, LogistiCore.Map.MapCompanyEconomyRead.RefreshRequests, "and so is the experience");
 
             Assert.IsFalse(controller.ProvisionStarterFacility(), "the facility already exists");
             Assert.AreEqual(2, backend.Commands);

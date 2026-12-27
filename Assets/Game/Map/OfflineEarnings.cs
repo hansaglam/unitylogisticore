@@ -76,6 +76,15 @@ namespace LogistiCore.Map
         /// <summary>There is something to collect now.</summary>
         public static bool Claimable => _state != null && _state.Ready && _state.Claimable;
 
+        /// <summary>The last read did not get through; false while one is on its way (<see cref="MapReadRecovery"/> asks again).</summary>
+        internal static bool Failed { get; private set; }
+
+        /// <summary>A read is on its way: what an earlier one brought says nothing about it.</summary>
+        internal static bool Reading => _reading;
+
+        /// <summary>The backend refused the last read for its rate.</summary>
+        internal static bool RateLimited { get; private set; }
+
         /// <summary>What the last read said; null before one.</summary>
         public static ClientOfflineEarnings Current => _state;
 
@@ -147,6 +156,8 @@ namespace LogistiCore.Map
             _key = "";
             _keySeq = -1;
             CardDue = false;
+            Failed = false;
+            RateLimited = false;
             ManagerWouldHelp = false;
             MessageKey = "";
         }
@@ -200,6 +211,7 @@ namespace LogistiCore.Map
 
             _reading = true;
             _again = false;
+            Failed = false;
             var gen = _generation;
             _session.ReadAsync(ClientStaffCallables.GetMyOfflineEarnings, _status, _uid.Length > 0, outcome => Arrived(gen, outcome));
         }
@@ -218,6 +230,8 @@ namespace LogistiCore.Map
             if (!outcome.Ok || !ClientStaffParser.TryOffline(outcome.Envelope.Result, out var state))
             {
                 _reading = false;
+                Failed = true;
+                RateLimited = outcome.Fault == ClientCallableFault.RateLimited;
                 if (_step == Step.Checking)
                     Release(OpsContent.ClaimLost);
                 Notify();

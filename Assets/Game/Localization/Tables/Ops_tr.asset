@@ -547,11 +547,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301392
-    m_Localized: Aktif sevkiyat
+    m_Localized: "Rampadaki y\xFCk"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301393
-    m_Localized: Aktif sevkiyat yok
+    m_Localized: "Rampalar bo\u015F"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301394
@@ -3484,6 +3484,83 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18494151709331538
     m_Localized: "{0} ge\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678602776576
+    m_Localized: "Sunucuya ula\u015Fam\u0131yoruz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136704
+    m_Localized: "\u0130lerlemen sunucuda g\xFCvende. Biz denemeye devam ediyoruz;
+      sunucu yan\u0131t verince oyun kendili\u011Finden s\xFCrer."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136705
+    m_Localized: "\u0130nternet ba\u011Flant\u0131s\u0131 yok"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136706
+    m_Localized: "Oyun internetle \xE7al\u0131\u015F\u0131r. \u0130lerlemen sunucuda
+      g\xFCvende; ba\u011Flant\u0131n\u0131 kontrol et."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18991678632136707
+    m_Localized: "Ba\u011Flanmay\u0131 deniyoruz\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855293128704
+    m_Localized: "Yard\u0131m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683136
+    m_Localized: "Bir sorun mu var, oyun i\xE7in bir fikrin mi? Bize yaz. Oyuncu
+      numaranla \u015Firketini hemen buluruz."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683137
+    m_Localized: Oyuncu numaran
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683138
+    m_Localized: Kopyala
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683139
+    m_Localized: "Kopyaland\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683140
+    m_Localized: E-posta yaz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683141
+    m_Localized: "Gizlilik politikas\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18994855326683142
+    m_Localized: "\u015Eirketin b\xFCy\xFCyor. Misafir oynarken yaln\u0131z bu telefonda
+      durur; giri\u015F yaparsan her cihazda senin kal\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967296
+    m_Localized: "{0} t\u0131r yolda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967297
+    m_Localized: "Forklift operat\xF6r\xFC de al\u0131nca sen yokken kazan\u0131rs\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967298
+    m_Localized: "Depo i\u015F\xE7isi de al\u0131nca sen yokken kazan\u0131rs\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967299
+    m_Localized: "\u0130\u015F\xE7i ve operat\xF6r birlikte, sen yokken kazand\u0131r\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967300
+    m_Localized: "Apple hesab\u0131nla ba\u011Flant\u0131 da kesilsin diye Apple
+      bir kez daha onay ister."
     m_Metadata:
       m_Items: []
   references:

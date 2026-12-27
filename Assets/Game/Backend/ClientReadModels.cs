@@ -1087,20 +1087,21 @@ namespace LogistiCore.Backend
         }
 
         /// <summary>
-        /// The optional truck plate (FLEET_CONTRACT "Plaka ve sürücü adı eki", <c>^06 LX [0-9]{3}$</c>, not 000).
+        /// The optional truck plate (FLEET_CONTRACT "Plaka ve sürücü adı eki"): the headquarters' province code 01–81, <c>LX</c> and three digits, not 000.
         /// Display only: an absent or malformed value is dropped and the client shows its generic label.
         /// </summary>
         internal static string FleetPlate(object value)
         {
-            if (!ClientValue.TryString(value, out var plate) || plate.Length != 9 || !plate.StartsWith("06 LX ", System.StringComparison.Ordinal))
+            if (!ClientValue.TryString(value, out var plate) || plate.Length != 9 || string.CompareOrdinal(plate, 2, " LX ", 0, 4) != 0)
                 return "";
-            for (var i = 6; i < 9; i++)
+            for (var i = 0; i < 9; i++)
             {
-                if (plate[i] < '0' || plate[i] > '9')
+                if ((i < 2 || i > 5) && (plate[i] < '0' || plate[i] > '9'))
                     return "";
             }
 
-            return plate == "06 LX 000" ? "" : plate;
+            var province = (plate[0] - '0') * 10 + plate[1] - '0';
+            return province < 1 || province > 81 || plate.EndsWith("000", System.StringComparison.Ordinal) ? "" : plate;
         }
 
         /// <summary>The optional driver display name ("Murat K."); dropped when empty, too long or carrying control characters.</summary>

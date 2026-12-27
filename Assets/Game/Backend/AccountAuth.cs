@@ -28,6 +28,12 @@ namespace LogistiCore.Backend
         /// </summary>
         internal const string DeletionWebUrl = "";
 
+        /// <summary>The privacy policy on the web; both stores want it inside the app too. Empty until the owner gives the address; the help card then hides its button.</summary>
+        internal const string PrivacyUrl = "";
+
+        /// <summary>The public support address (owner, 21 Dec; the same one as on the deletion page and in the stores).</summary>
+        internal const string SupportEmail = "ethemsincarbusiness@gmail.com";
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -85,6 +91,26 @@ namespace LogistiCore.Backend
     {
         AccountProvider Provider { get; }
         void RequestToken(Action<ProviderToken> done);
+    }
+
+    internal enum ProviderRevocation
+    {
+        Done = 0,
+        /// <summary>The player closed the provider's sheet.</summary>
+        Cancelled = 1,
+        /// <summary>The player confirmed, but the link could not be ended.</summary>
+        Failed = 2,
+        /// <summary>The provider's sheet ended without the player's yes or no (no Apple account on the phone, for one).</summary>
+        Unconfirmed = 3
+    }
+
+    /// <summary>
+    /// A token source that can also end the app's link to the provider account. Apple wants it when a player who signed in
+    /// with Apple deletes the account (ACCOUNT_CONTRACT).
+    /// </summary>
+    internal interface IProviderRevoker
+    {
+        void Revoke(Action<ProviderRevocation> done);
     }
 
     /// <summary>The registered token source per provider. Cleared on play start.</summary>

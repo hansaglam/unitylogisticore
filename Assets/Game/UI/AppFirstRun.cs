@@ -42,7 +42,13 @@ namespace LogistiCore.UI
         WaitSignIn = 8,
 
         /// <summary>"Welcome back, Founder!" once, for a player of the first game (<see cref="FounderWelcomeCard"/>).</summary>
-        Founder = 9
+        Founder = 9,
+
+        /// <summary>
+        /// The player is signed in and the backend does not answer first setup's reads: one card says so
+        /// (<see cref="ConnectionCard"/>), and neither the headquarters nor the guide opens over a game that has no data.
+        /// </summary>
+        Connection = 10
     }
 
     /// <summary>What the welcome does with a sign-in's result (<see cref="AppFirstRun.AfterWelcomeSignIn"/>).</summary>
@@ -79,6 +85,9 @@ namespace LogistiCore.UI
 
         /// <summary>First setup is under way and not done; the headquarters needs its economy first.</summary>
         public bool SetupPending;
+
+        /// <summary>First setup's last read did not get through (<see cref="LogistiCore.Map.MapCompanySetup.OutOfReach"/>).</summary>
+        public bool OutOfReach;
 
         /// <summary>Seconds the first run has waited for first setup.</summary>
         public float SetupHeldSeconds;
@@ -125,7 +134,7 @@ namespace LogistiCore.UI
         /// </summary>
         public const float WelcomeHoldSeconds = 20f;
 
-        /// <summary>The longest the guide waits for first setup that runs without the player.</summary>
+        /// <summary>The longest first setup runs without the player before the connection card says that it is still trying.</summary>
         public const float SetupHoldSeconds = 20f;
 
         /// <summary>The longest the first run waits for a welcome sign-in's session to reach first setup.</summary>
@@ -149,11 +158,15 @@ namespace LogistiCore.UI
             // company's economy, so never before setup is done), then the guide.
             if (facts.CompanyDue)
                 return FirstRunStep.Company;
-            if ((facts.SetupPending || facts.FounderPending) && facts.SetupHeldSeconds < SetupHoldSeconds)
+            // Played against a server that went away (27 Dec): after the hold the guide opened over an empty game. A signed-in
+            // player whose company is not known gets the connection card instead, at once when a read failed.
+            if (facts.SetupPending)
+                return facts.OutOfReach || facts.SetupHeldSeconds >= SetupHoldSeconds ? FirstRunStep.Connection : FirstRunStep.WaitSetup;
+            if (facts.FounderPending && facts.SetupHeldSeconds < SetupHoldSeconds)
                 return FirstRunStep.WaitSetup;
             if (facts.FounderDue)
                 return FirstRunStep.Founder;
-            if (facts.HeadquartersDue && !facts.SetupPending)
+            if (facts.HeadquartersDue)
                 return FirstRunStep.Headquarters;
             if (!facts.GuideDue)
                 return FirstRunStep.None;
@@ -203,7 +216,7 @@ namespace LogistiCore.UI
         public static bool OpensCard(FirstRunStep step)
         {
             return step == FirstRunStep.Welcome || step == FirstRunStep.Company || step == FirstRunStep.Founder
-                || step == FirstRunStep.Headquarters || step == FirstRunStep.Guide;
+                || step == FirstRunStep.Headquarters || step == FirstRunStep.Guide || step == FirstRunStep.Connection;
         }
 
         /// <summary>

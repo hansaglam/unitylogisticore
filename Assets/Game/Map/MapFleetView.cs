@@ -123,6 +123,9 @@ namespace LogistiCore.Map
         MapShopOffer _confirmOffer;
         bool _confirming;
         RectTransform _receipt;
+
+        /// <summary>Where the window being drawn again stood on the canvas; below zero: none was open, a new one goes on top.</summary>
+        int _windowPlace = -1;
         string _demoSelected = "";
         bool _demo;
         bool _detailPage;
@@ -774,6 +777,9 @@ namespace LogistiCore.Map
 
         void Clear()
         {
+            // A window that is only drawn again keeps its place: what opened over it (a celebration, a question) stays over it.
+            var window = _packWindow != null ? _packWindow : _confirm != null ? _confirm : _receipt;
+            _windowPlace = window != null ? window.GetSiblingIndex() : -1;
             CloseConfirmWindow();
             _rows.Clear();
             _rowTitle.Clear();
@@ -1115,13 +1121,16 @@ namespace LogistiCore.Map
                 MapManagementLayout.ClipLabel(name);
             }
 
-            var dot = OverlayWidgets.Image(card, "Dot", DutyColor(duty), false, false);
+            var arrived = Arrived(duty, delivery);
+            var dot = OverlayWidgets.Image(card, "Dot", arrived ? MapHudPalette.Amber : DutyColor(duty), false, false);
             UiShapes.Round(dot, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * _unit);
             PutLeft((RectTransform)dot.transform, textX, 32f, UiMetrics.StatusDot, UiMetrics.StatusDot);
             var meta = UiGlass.Label(card, "Meta", UiType.Label, _unit);
             meta.color = MapHudPalette.InkSecondary;
             PutRow(meta.rectTransform, textX + UiMetrics.StatusDot + 5f, 27f, 10f, 16f);
-            if (duty == MapFleetDuty.OnDelivery && TryArrival(delivery, _demo, out var arrival))
+            if (arrived)
+                meta.text = MapDispatchCopy.Join(Line(OpsContent.RouteArrivalReady), CityCopy(delivery.DestinationCityId));
+            else if (duty == MapFleetDuty.OnDelivery && TryArrival(delivery, _demo, out var arrival))
                 Count(meta, arrival, DutyCopy(asset, duty));
             else
                 meta.text = RowMeta(asset, duty);
@@ -1192,7 +1201,7 @@ namespace LogistiCore.Map
             if (hasArrival)
             {
                 arrivalIndex = cells.Count;
-                cells.Add(Pair(OpsContent.FleetArrival, MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line)));
+                cells.Add(Pair(OpsContent.FleetArrival, Arrived(duty, delivery) ? Line(OpsContent.RouteArrivalReady) : MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line)));
             }
 
             // One action: show it on the map (its reported position, else its city). It stands under the words, clear of
@@ -1251,12 +1260,13 @@ namespace LogistiCore.Map
 
             var pill = UiGlass.Badge(content, "Status", _unit, out _);
             var status = UiGlass.Label(pill, "Text", UiType.BadgeStrong, _unit);
-            status.text = DutyCopy(asset, duty);
-            status.color = duty == MapFleetDuty.OnDelivery ? MapHudPalette.Cyan : duty == MapFleetDuty.Maintenance ? MapHudPalette.Warn : MapHudPalette.Ink;
+            var arrivedNow = Arrived(duty, delivery);
+            status.text = arrivedNow ? Line(OpsContent.RouteArrivalReady) : DutyCopy(asset, duty);
+            status.color = arrivedNow ? MapHudPalette.Amber : duty == MapFleetDuty.OnDelivery ? MapHudPalette.Cyan : duty == MapFleetDuty.Maintenance ? MapHudPalette.Warn : MapHudPalette.Ink;
             var pillW = Mathf.Min(column - DetailPad, status.preferredWidth / _unit + 26f);
             const float pillH = UiMetrics.BadgeHeight + 2f;
             Put(pill, DetailPad, DetailPad + DetailPlateHeight + 6f, Mathf.Max(8f, pillW), pillH);
-            var dot = OverlayWidgets.Image(pill, "Dot", DutyColor(duty), false, false);
+            var dot = OverlayWidgets.Image(pill, "Dot", arrivedNow ? MapHudPalette.Amber : DutyColor(duty), false, false);
             UiShapes.Round(dot, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * _unit);
             Put((RectTransform)dot.transform, 8f, (pillH - UiMetrics.StatusDot) * 0.5f, UiMetrics.StatusDot, UiMetrics.StatusDot);
             Put(status.rectTransform, 18f, 0f, Mathf.Max(8f, pillW - 20f), pillH);
@@ -1284,7 +1294,7 @@ namespace LogistiCore.Map
                 value.text = cells[i].Value;
                 Put(value.rectTransform, valueX, fy, Mathf.Max(8f, column - valueX), FactRow);
                 MapPackWidgets.FitLine(value, UiType.MinPoints, _unit);
-                if (i == arrivalIndex)
+                if (i == arrivalIndex && !arrivedNow)
                     Count(value, arrival, null);
                 _facts.Add(labels[i].text + ": " + cells[i].Value);
             }
@@ -1978,7 +1988,10 @@ namespace LogistiCore.Map
             host = canvas != null ? (RectTransform)canvas.rootCanvas.transform : (RectTransform)transform;
             var overlay = Node(host, name);
             Stretch(overlay);
-            overlay.SetAsLastSibling();
+            if (_windowPlace >= 0)
+                overlay.SetSiblingIndex(_windowPlace);
+            else
+                overlay.SetAsLastSibling();
             // Everything is out of reach, but the top bar stays in sight: the balance is the point of a purchase.
             var blocker = OverlayWidgets.Image(overlay, "Blocker", Color.clear, false, true);
             Stretch((RectTransform)blocker.transform);
@@ -2243,6 +2256,12 @@ namespace LogistiCore.Map
             var key = MapContent.CityKey(cityId);
             var text = LineIn(MapContent.Table, key);
             return text == key ? "" : text;
+        }
+
+        /// <summary>The backend said the truck is there: the same word and colour as on the Jobs screen, where its pay waits.</summary>
+        internal static bool Arrived(MapFleetDuty duty, MapRoadDeliveryItem delivery)
+        {
+            return duty == MapFleetDuty.OnDelivery && (delivery.ArrivalReady || MapDeliveryClaim.IsArrived(delivery.DeliveryId));
         }
 
         static string DutyCopy(MapFleetAsset asset, MapFleetDuty duty)

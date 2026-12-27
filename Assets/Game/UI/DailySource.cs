@@ -264,6 +264,13 @@ namespace LogistiCore.UI
                     var result = DailyClaimResult.From(outcome);
                     if (result.Ok || result.ErrorCode == "QUEST_EXPIRED")
                         Refresh();
+                    // The reward is in the account: the balance and the level on every screen, and the Gold of the seventh day.
+                    if (result.Ok)
+                    {
+                        MapCompanyEconomyRead.RequestTrustedRefresh();
+                        MapPackShopRead.RequestTrustedRefresh();
+                    }
+
                     done?.Invoke(result);
                 });
         }

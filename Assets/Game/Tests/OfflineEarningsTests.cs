@@ -111,6 +111,61 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void AReadThatFailedAtTheStart_GoesAgain_AndTheReturnKeepsItsCard()
+        {
+            // A start with a moment of no network lost the card of that return: nothing asked again (27 Dec).
+            _readFails = true;
+            SignIn();
+            Assert.AreEqual(1, _reads);
+            Assert.IsTrue(OfflineEarnings.Failed);
+            Assert.IsFalse(OfflineEarnings.CardDue);
+
+            _readFails = false;
+            MapReadRecovery.Now();
+            Assert.AreEqual(2, _reads);
+            Assert.IsFalse(OfflineEarnings.Failed);
+            Assert.IsTrue(OfflineEarnings.CardDue);
+            MapReadRecovery.Now();
+            Assert.AreEqual(2, _reads, "answered: not asked again");
+
+            OfflineEarnings.SignOut();
+            Assert.IsFalse(OfflineEarnings.Failed);
+        }
+
+        [Test]
+        public void ReadsThatKeepFailing_WaitLongerEachTime_AlsoWhenEarningsWereReadBefore()
+        {
+            var now = 100d;
+            MapReadRecovery.ResetForTests();
+            MapReadRecovery.Clock = () => now;
+            try
+            {
+                SignIn();
+                Assert.IsNotNull(OfflineEarnings.Current);
+                _readFails = _holdReads = true;
+                OfflineEarnings.Refresh();
+                _releaseRead();
+                MapReadRecovery.Tick();
+                now += 10d;
+                MapReadRecovery.Tick();
+                Assert.AreEqual(3, _reads, "the first wait");
+                MapReadRecovery.Tick();
+                _releaseRead();
+                MapReadRecovery.Tick();
+                now += 10d;
+                MapReadRecovery.Tick();
+                Assert.AreEqual(3, _reads, "a try on its way is no answer: the second wait is twice as long");
+                now += 10d;
+                MapReadRecovery.Tick();
+                Assert.AreEqual(4, _reads);
+            }
+            finally
+            {
+                MapReadRecovery.ResetForTests();
+            }
+        }
+
+        [Test]
         public void WithoutStaff_OrNothingToCollect_OrNotReady_ThereIsNoCard()
         {
             _state = State(0, 2, false, false);

@@ -118,6 +118,9 @@ namespace LogistiCore.Map
         bool _driversOpen;
         string _truckId = "";
         string _seen = "";
+
+        /// <summary>The job that left last. A read may put the store's choice back on it; the desk has moved on.</summary>
+        string _gone = "";
         string _honored = "";
         string _driverFor = "";
         string _driverPick = "";
@@ -319,6 +322,7 @@ namespace LogistiCore.Map
         internal void Want()
         {
             _seen = "";
+            _gone = "";
         }
 
         internal void Hide()
@@ -336,15 +340,19 @@ namespace LogistiCore.Map
         }
 
         /// <summary>The truck left: the postcard flies to it and the next free truck comes to the desk.</summary>
-        void OnLeft(string contractId, string truckId)
+        internal void OnLeft(string contractId, string truckId)
         {
             if (this == null || !_shown || !gameObject.activeInHierarchy || _view == null)
                 return;
             _picked = false;
             _driversOpen = false;
-            Collect();
+            // The server's answer starts a new read, and a store that is being read holds nothing: the rows of the last
+            // look are the ones to choose from.
+            if (!Reading())
+                Collect();
             _truckId = NextFree(truckId);
             _loose = "";
+            _gone = contractId ?? "";
             _seen = MapDispatch.Jobs.SelectedId;
             Fly(truckId);
             // The truck's card says it from here on.
@@ -394,6 +402,8 @@ namespace LogistiCore.Map
             MapJobsDeparture.Tidy();
             Collect();
             var jobs = MapDispatch.Jobs;
+            if (_gone.Length > 0 && jobs.SelectedId == _gone)
+                _seen = _gone;
             if (_wish.Length > 0)
                 Grant(_wish);
             else if (jobs.SelectedId.Length > 0 && (jobs.SelectedId != _seen || jobs.SelectedId == _loose))
@@ -621,6 +631,7 @@ namespace LogistiCore.Map
             _turned = truckId != _truckId;
             _truckId = truckId;
             _loose = "";
+            _gone = "";
             _driversOpen = false;
             _seen = MapDispatch.Jobs.SelectedId;
             MapJobsDeparture.Dismiss();

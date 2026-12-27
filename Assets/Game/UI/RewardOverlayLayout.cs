@@ -90,12 +90,12 @@ namespace LogistiCore.UI
         public static float NaturalHeightPoints => HeightPoints(UnlockRows);
 
         /// <summary>The same for a card with <paramref name="rows"/> unlock rows (a reward has none and is that much shorter).</summary>
-        public static float HeightPoints(int rows, float iconPoints = IconPoints)
+        public static float HeightPoints(int rows, float iconPoints = IconPoints, bool sub = true)
         {
-            return PadPoints * 2f + iconPoints + TitlePoints + HeadlinePoints + SubPoints + RowPoints * rows + HintPoints + GapPoints * 6f;
+            return PadPoints * 2f + iconPoints + TitlePoints + HeadlinePoints + (sub ? SubPoints + GapPoints : 0f) + RowPoints * rows + HintPoints + GapPoints * 5f;
         }
 
-        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, int unlockRows = UnlockRows, float iconPoints = IconPoints)
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, int unlockRows = UnlockRows, float iconPoints = IconPoints, bool withSub = true)
         {
             var safe = Normalize(screenWidth, screenHeight, safeArea);
             var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
@@ -107,7 +107,7 @@ namespace LogistiCore.UI
             var room = Rect.MinMaxRect(safe.xMin + margin, safe.yMin + margin, safe.xMax - margin, safe.yMax - margin);
             if (room.width < 1f || room.height < 1f)
                 room = safe;
-            var natural = HeightPoints(unlockRows, iconPoints) * point;
+            var natural = HeightPoints(unlockRows, iconPoints, withSub) * point;
             var fit = Mathf.Min(1f, room.height / natural);
             var width = Mathf.Min(room.width, MaxWidthPoints * point);
             var height = natural * fit;
@@ -123,7 +123,7 @@ namespace LogistiCore.UI
             y = icon.yMin - gap;
             var title = Band(inner, ref y, TitlePoints * unit, gap);
             var headline = Band(inner, ref y, HeadlinePoints * unit, gap);
-            var sub = Band(inner, ref y, SubPoints * unit, gap);
+            var sub = withSub ? Band(inner, ref y, SubPoints * unit, gap) : new Rect(inner.xMin, y, inner.width, 0f);
             var rows = new Rect[unlockRows];
             for (var i = 0; i < unlockRows; i++)
                 rows[i] = Band(inner, ref y, RowPoints * unit, 0f);

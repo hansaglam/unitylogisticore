@@ -98,22 +98,35 @@ namespace LogistiCore.Backend
     /// One deleteMyAccount call per tap. Never retried automatically (CLAUDE.md: commands are not auto-retried);
     /// after a failure the player may tap again. On success the local session is signed out, which clears the read
     /// caches through Auth StateChanged (ClientJobsRuntime). Rejects the call unless the typed word matches.
+    /// A player signed in with Apple confirms with Apple first (<c>unlink</c>): closing that sheet deletes nothing, and a link
+    /// that could not be ended does not stop the deletion, which is the player's right. A sheet that ended without the player's
+    /// answer stops the first try only: the next tap goes on without Apple. Until the call is out, <see cref="Cancel"/> ends it.
     /// </summary>
     internal sealed class AccountDeletionSession
     {
         readonly ClientCommandAsyncInvoker _invoker;
         readonly Action _signOut;
+        readonly IProviderRevoker _unlink;
         int _invokes;
+        int _asked;
+        bool _unconfirmed;
 
-        public AccountDeletionSession(ClientCommandAsyncInvoker invoker, Action signOut)
+        public AccountDeletionSession(ClientCommandAsyncInvoker invoker, Action signOut, IProviderRevoker unlink = null)
         {
             _invoker = invoker;
             _signOut = signOut;
+            _unlink = unlink;
         }
+
+        /// <summary>The provider asks the player once more before the deletion goes out.</summary>
+        public bool AsksProvider => _unlink != null;
 
         public AccountDeletionState State { get; private set; }
         public string ErrorCode { get; private set; } = "";
         public int InvokeCount => _invokes;
+
+        /// <summary>The call is on its way and its answer is not here yet: it can no longer be taken back.</summary>
+        public bool Sent { get; private set; }
         public event Action<AccountDeletionState> Changed;
 
         /// <summary>Starts the call when the word matches and nothing is in flight. Returns whether it started.</summary>
@@ -126,7 +139,51 @@ namespace LogistiCore.Backend
 
             ErrorCode = "";
             Set(AccountDeletionState.Busy);
+            if (_unlink == null)
+            {
+                Send();
+                return true;
+            }
+
+            var ask = ++_asked;
+            _unlink.Revoke(outcome =>
+            {
+                if (ask != _asked || Sent || State != AccountDeletionState.Busy)
+                    return;
+                if (outcome == ProviderRevocation.Cancelled)
+                {
+                    Set(AccountDeletionState.Idle);
+                }
+                else if (outcome == ProviderRevocation.Unconfirmed && !_unconfirmed)
+                {
+                    _unconfirmed = true;
+                    ErrorCode = "PROVIDER_UNCONFIRMED";
+                    Set(AccountDeletionState.Failed);
+                }
+                else
+                {
+                    Send();
+                }
+            });
+            return true;
+        }
+
+        /// <summary>The player changed their mind while the provider was still being asked: nothing is sent. False once the call is out.</summary>
+        public bool Cancel()
+        {
+            if (State != AccountDeletionState.Busy || Sent)
+                return false;
+            _asked++;
+            Set(AccountDeletionState.Idle);
+            return true;
+        }
+
+        void Send()
+        {
             _invokes++;
+            Sent = true;
+            // The dialog learns that Cancel no longer helps.
+            Set(AccountDeletionState.Busy);
             try
             {
                 _invoker(AccountDeletionRequest.Callable, AccountDeletionRequest.Build(), OnCompleted, OnFailed);
@@ -135,8 +192,6 @@ namespace LogistiCore.Backend
             {
                 OnFailed(exception);
             }
-
-            return true;
         }
 
         void OnCompleted(object raw)
@@ -173,6 +228,8 @@ namespace LogistiCore.Backend
         void Set(AccountDeletionState state)
         {
             State = state;
+            if (state != AccountDeletionState.Busy)
+                Sent = false;
             Changed?.Invoke(state);
         }
     }

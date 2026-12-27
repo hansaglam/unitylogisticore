@@ -255,6 +255,27 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Popup_ShowsThePictureOfWhatWasEarned_AndEndsUnderItsWords()
+        {
+            var overlay = Overlay();
+            Assert.IsTrue(overlay.Show(RewardMoment.LevelUp(4, null)));
+            overlay.Apply(Screens[0].x, Screens[0].y, Safes[0]);
+            Assert.AreSame(CompanyPictures.Get(CompanyPictures.Score), overlay.Picture, "the cup");
+            Assert.AreEqual(Color.white, overlay.PictureTint, "in its own colours");
+            var short0 = overlay.Metrics.Card.height;
+            Assert.IsTrue(ShellFrameLayout.Contains(Safes[0], overlay.Metrics.Card));
+            Assert.Greater(overlay.Metrics.Sub.yMin, overlay.Metrics.Hint.yMax - 0.5f);
+            Assert.Less(overlay.Metrics.Sub.yMin - overlay.Metrics.Hint.yMax, 12f * overlay.Metrics.Point, "no empty foot where no unlock is listed");
+            overlay.Close();
+
+            Assert.IsTrue(overlay.Show(RewardMoment.Reward(RewardSource.Construction, "", "", 0, 30)));
+            overlay.Apply(Screens[0].x, Screens[0].y, Safes[0]);
+            Assert.AreSame(DailyPictures.Get(DailyPictures.Build), overlay.Picture, "the digger for a finished building");
+            Assert.Less(overlay.Metrics.Card.height, short0, "one line less");
+            overlay.Close();
+        }
+
+        [Test]
         public void Popup_CelebratesALevelOnce()
         {
             var overlay = Overlay();

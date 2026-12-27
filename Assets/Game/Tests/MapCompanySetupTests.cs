@@ -218,6 +218,43 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, refreshes, "once per session");
         }
 
+        /// <summary>
+        /// Played on the local server (27 Dec): "Operations could not be loaded" stood in red beside the name screen, and until the
+        /// next slow try after it. A player who is founding the company has none to load.
+        /// </summary>
+        [Test]
+        public void WhileFounding_TheMapFooterReportsNoFailure()
+        {
+            MapOperationStrip.ClearOverride();
+            MapCompanyStore.TryApplyTrusted(default);
+            Assert.IsTrue(MapRoadDeliveryStore.TryApplyTrusted(MapRoadDeliverySnapshot.Error()));
+            Assert.AreEqual(MapOperationStatus.Error, MapOperationStrip.Current.Status, "a list that failed is said");
+            try
+            {
+                MapCompanySetup.HandleAuth("uid-1", Ready);
+                Assert.IsFalse(MapOperationStrip.Founding(MapCompanySetup.Step), "who the player is, is not known yet");
+                ReplyRead(Identity);
+                ReplyRead(NoCompany);
+                Assert.AreEqual(CompanySetupStep.NeedName, MapCompanySetup.Step);
+                Assert.AreEqual(MapOperationStatus.Unconfigured, MapOperationStrip.Current.Status, "no chip beside the name screen");
+                MapCompanySetup.SubmitName("Deneme Kargo");
+                while (_commands.Count > 0)
+                {
+                    Assert.AreEqual(MapOperationStatus.Unconfigured, MapOperationStrip.Current.Status, MapCompanySetup.Step.ToString());
+                    ReplyCommand(CommandOk(new Dictionary<string, object> { { "name", "Deneme Kargo" }, { "economyReady", false } }));
+                }
+
+                Assert.IsTrue(MapCompanySetup.Done);
+                Assert.IsFalse(MapOperationStrip.Founding(MapCompanySetup.Step), "from now on the footer tells the truth again");
+            }
+            finally
+            {
+                MapRoadDeliveryStore.ClearTrusted();
+                MapCompanyStore.ClearTrusted();
+                MapOperationStrip.ClearOverride();
+            }
+        }
+
         [Test]
         public void ExistingPlayer_SkipsTheNameAndSendsNothing()
         {
@@ -326,6 +363,31 @@ namespace LogistiCore.Tests
             MapCompanySetup.TryRefresh();
             Assert.AreEqual(2, _calls.Count);
             Assert.AreEqual("ensurePlayerIdentity", _calls[1]);
+        }
+
+        [Test]
+        public void OutOfReach_FromAFailedReadToTheNextAnswer_AndTryAgainGoesAtOnce()
+        {
+            Assert.IsFalse(MapCompanySetup.RetryRead(), "nobody is signed in");
+            MapCompanySetup.HandleAuth("uid-1", Ready);
+            Assert.IsFalse(MapCompanySetup.OutOfReach, "on its way: nothing failed yet");
+            Assert.IsFalse(MapCompanySetup.RetryRead(), "one read at a time");
+            _reads.Dequeue()(new ClientSetupReadOutcome(ClientCallableFault.NetworkUnavailable, default));
+            Assert.IsTrue(MapCompanySetup.OutOfReach);
+
+            Assert.IsTrue(MapCompanySetup.RetryRead(), "the player's tap does not wait for the retry time");
+            Assert.AreEqual(2, _calls.Count);
+            Assert.IsTrue(MapCompanySetup.OutOfReach, "still, until something answers");
+            _reads.Dequeue()(new ClientSetupReadOutcome(ClientCallableFault.NetworkUnavailable, default));
+            Assert.AreEqual(2, _calls.Count, "no loop: the next one waits again");
+            Assert.IsTrue(MapCompanySetup.RetryRead());
+            ReplyRead(Identity);
+            Assert.IsFalse(MapCompanySetup.OutOfReach, "an answer came");
+
+            _reads.Dequeue()(new ClientSetupReadOutcome(ClientCallableFault.NetworkUnavailable, default));
+            Assert.IsTrue(MapCompanySetup.OutOfReach);
+            MapCompanySetup.SignOut();
+            Assert.IsFalse(MapCompanySetup.OutOfReach);
         }
 
         [Test]

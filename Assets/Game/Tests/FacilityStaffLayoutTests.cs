@@ -179,6 +179,7 @@ namespace LogistiCore.Tests
                 OpsContent.StaffRoleCount, OpsContent.StaffLevel, OpsContent.StaffRequires, OpsContent.StaffHirePrice, OpsContent.StaffSalary,
                 OpsContent.StaffEffectPrep, OpsContent.StaffEffectRamp, OpsContent.StaffEffectManager, OpsContent.StaffHire, OpsContent.StaffFire,
                 OpsContent.StaffBlockedLocked, OpsContent.StaffBlockedLimit, OpsContent.StaffBlockedFunds, OpsContent.StaffLimitHint,
+                OpsContent.StaffNeedsOperator, OpsContent.StaffNeedsWorker, OpsContent.StaffNeedsBoth,
                 OpsContent.StaffHold, OpsContent.StaffBusy, OpsContent.StaffDone, OpsContent.CompanyLeaderboardNotice
             };
             for (var i = 0; i < keys.Length; i++)

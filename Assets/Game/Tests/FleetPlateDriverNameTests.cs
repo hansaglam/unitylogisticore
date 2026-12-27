@@ -33,11 +33,11 @@ namespace LogistiCore.Tests
         public void Parser_ReadsPlateAndDriverName()
         {
             var truck = Row("starter_truck", "truck");
-            truck["plate"] = "06 LX 001";
+            truck["plate"] = "35 LX 001";
             var driver = Row("starter_driver", "driver");
             driver["driverName"] = "Murat K.";
             Assert.IsTrue(ClientReadParser.TryFleet(Page(truck, driver, Row("starter_trailer", "trailer")), out var state));
-            Assert.AreEqual("06 LX 001", state.Items[0].Plate);
+            Assert.AreEqual("35 LX 001", state.Items[0].Plate, "the headquarters' province");
             Assert.AreEqual("", state.Items[0].DriverName);
             Assert.AreEqual("Murat K.", state.Items[1].DriverName);
             Assert.AreEqual("", state.Items[1].Plate);
@@ -45,8 +45,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual("", state.Items[2].DriverName);
 
             var fleet = ClientStoreBridge.Fleet(state);
-            Assert.AreEqual("06 LX 001", fleet.Assets[0].Plate);
-            Assert.AreEqual("06 LX 001", fleet.Assets[0].Identity);
+            Assert.AreEqual("35 LX 001", fleet.Assets[0].Plate);
+            Assert.AreEqual("35 LX 001", fleet.Assets[0].Identity);
             Assert.AreEqual("Murat K.", fleet.Assets[1].DriverName);
             Assert.AreEqual("Murat K.", fleet.Assets[1].Identity);
             Assert.AreEqual("", fleet.Assets[2].Identity);
@@ -67,7 +67,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Parser_DropsMalformedOrMisplacedValues_WithoutFailingTheRead()
         {
-            var badPlates = new object[] { "06 LX 000", "06 LX 01", "34 LX 001", "06 lx 001", "06 LX 0011", "06 LX 0A1", 1, null, "" };
+            var badPlates = new object[] { "06 LX 000", "06 LX 01", "00 LX 001", "82 LX 001", "3A LX 001", "34 AB 001", "06 lx 001", "06 LX 0011", "06 LX 0A1", 1, null, "" };
             foreach (var bad in badPlates)
             {
                 var truck = Row("t", "truck");

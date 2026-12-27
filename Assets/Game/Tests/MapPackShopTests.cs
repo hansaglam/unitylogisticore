@@ -238,6 +238,37 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void ACelebrationOverThePacksWindow_StaysOverIt_WhenTheRowsArriveAgain()
+        {
+            var shell = Shell(0);
+            MapPackShopStore.Override(MapPackShopFixtures.Sample());
+            shell.OpenPack("karadeniz_hatti_v1");
+            var fleet = shell.Management.Fleet;
+            Assert.IsNotNull(fleet.PackWindow);
+            var party = MapPackCelebration.Open(shell.transform, MapPackShopFixtures.Grant("karadeniz_hatti_v1"), MapPackShopFixtures.Sample(), Screens[0].x, Screens[0].y, () => { });
+            try
+            {
+                Transform Window() => party.transform.parent.Find("PackOverlay");
+                Assert.Greater(party.transform.GetSiblingIndex(), Window().GetSiblingIndex());
+                // The bought pack changes the shop and the balance: the window is drawn again.
+                MapPackShopStore.Override(MapPackShopFixtures.Sample());
+                fleet.Refresh();
+                Assert.IsNotNull(fleet.PackWindow);
+                Assert.Greater(party.transform.GetSiblingIndex(), Window().GetSiblingIndex(), "the celebration stays in sight");
+            }
+            finally
+            {
+                Object.DestroyImmediate(party.gameObject);
+            }
+
+            // A window opened anew goes on top.
+            fleet.ClosePack();
+            fleet.OpenPack("ege_hatti_v1");
+            var anew = shell.GetComponentInParent<Canvas>().rootCanvas.transform.Find("PackOverlay");
+            Assert.AreEqual(anew.parent.childCount - 1, anew.GetSiblingIndex());
+        }
+
+        [Test]
         public void TheShopTab_OpensThePacks_AndFleetsTabGoesBackToTheFleet()
         {
             AppNavigation.BlockSceneLoad = true;
