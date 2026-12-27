@@ -836,3 +836,15 @@ Kurallar ROAD_MOMENTS_CONTRACT'ta. Para, işin brüt ödemesinin payıdır (−%
 | 45 | 8,0 (sınır) | 6.031 | %1,58 | 19,4 |
 
 Okuma: çok oynayanın payı günlük sınır yüzünden düşer; ekonomiye etkisi küçüktür. Teslimatların yaklaşık üçte birinde an çıkar (%32; çok oynayanda %18).
+
+### `road_moments_v2` (27 Aralık 2026, v1'in yerini aldı)
+
+Her cevabın bir bedeli var, türler sekize çıktı. Para, işin brüt ödemesinin payıdır (−%6 ile +%12). Aynı 30 günlük benzetim (20 şirket):
+
+| Günde teslimat | Günde an | Hep ilk cevap (en çok para): iş gelirine oranı | Günde XP | Hep ikinci cevap: iş gelirine oranı | Günde XP |
+| --- | --- | --- | --- | --- | --- |
+| 5 | 1,6 | +%2,15 | 5,0 | −%0,25 | 1,8 |
+| 16 | 5,2 | +%2,15 | 16,6 | −%0,28 | 5,7 |
+| 45 | 8,0 (sınır) | +%1,16 | 26,0 | −%0,15 | 9,2 |
+
+Okuma: ilk cevap para kazandırır ama anın başına ortalama 29 saniye geciktirir; ikinci cevap 13–14 saniye kazandırır, gelirden biraz alır. Hangisinin iyi olduğu oyuncunun acelesine bağlıdır.

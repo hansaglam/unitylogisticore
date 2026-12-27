@@ -1,4 +1,4 @@
-// ROAD_MOMENTS_CONTRACT road_moments_v1: which deliveries get a moment (pace, kinds, limits), what an answer costs and gives, how its
+// ROAD_MOMENTS_CONTRACT road_moments_v2: which deliveries get a moment (pace, kinds, limits), what an answer costs and gives, how its
 // time moves the arrival, and the REAL command code on the in-memory Firestore over the real dev world: startDelivery writes the
 // moment, getMyDeliveries shows it, resolveRoadMoment answers it once, rerouteDelivery and claimDeliveryReward still agree with it.
 import test from 'node:test';
@@ -32,30 +32,45 @@ const plan = (pace, key, over = {}) => M.planRoadMoment({ companyId: 'co', deliv
 
 // ---- Pure: pace, kinds --------------------------------------------------------------------------------------------------
 
-test('rules: four kinds with two answers each; rewards are shares of the pay; a stated chance has a stated other outcome', () => {
-  assert.deepEqual(R.types.map(t => [t.type, t.choices.map(c => c.choiceId)]), [['stranded_car', ['help', 'pass']], ['convoy', ['join', 'overtake']],
-    ['flat_tire', ['change', 'roadside']], ['extra_parcel', ['take', 'skip']]]);
+const ANSWERS = [['stranded_car', ['help', 'tow']], ['convoy', ['join', 'overtake']], ['flat_tire', ['change', 'roadside']], ['extra_parcel', ['take', 'squeeze']],
+  ['shortcut', ['shortcut', 'toll']], ['rest_stop', ['tea', 'coffee']], ['loose_load', ['tie', 'risk']], ['cheap_fuel', ['queue', 'haggle']]];
+test('rules: eight kinds with two answers each; every answer gives something and costs something (owner, 27 Dec)', () => {
+  assert.deepEqual(R.types.map(t => [t.type, t.choices.map(c => c.choiceId)]), ANSWERS);
   for (const t of R.types) for (const c of t.choices) {
-    assert.ok(Math.abs(c.extraMs) <= 35000 && Math.abs(c.payBps) <= 1200 && c.xp <= 4, c.choiceId);
-    assert.equal(c.luckPct !== undefined, c.otherwiseMs !== undefined);
-    // Doing something that costs time always gives something; a fee always buys time.
-    if (c.extraMs > 0) assert.ok(c.payBps > 0); if (c.payBps < 0) assert.ok(c.extraMs < 0);
+    const o = c.otherwise ?? c;
+    for (const e of [c, o]) assert.ok(Math.abs(e.extraMs) <= 45000 && Math.abs(e.payBps) <= 1200 && c.xp <= 9, c.choiceId);
+    assert.equal(c.luckPct !== undefined, c.otherwise !== undefined); assert.ok(c.luckPct === undefined || c.xp === 0); assert.ok(c.luckPct === undefined || (c.luckPct >= 50 && c.luckPct <= 70));
+    assert.ok(c.extraMs < 0 || c.payBps > 0 || c.xp > 0, `${c.choiceId} gives something`);
+    assert.ok(c.extraMs > 0 || c.payBps < 0 || o.extraMs > 0 || o.payBps < 0, `${c.choiceId} costs something`);
+    // The other outcome is never the better one.
+    assert.ok(o.extraMs >= c.extraMs && o.payBps <= c.payBps, c.choiceId);
   }
 });
 
-test('pace: never on the first delivery nor on two in a row, at the latest on the fourth, never the same kind twice', () => {
-  let pace = M.NEW_PACE, since = 0, last = null, count = 0;
+test('no answer is the right one for everybody: whoever has time does best with one, whoever never stops with the other', () => {
+  // LGC: a job of 3,000; 25 for an XP; a truck that is never idle earns about 9.7 a second.
+  const value = (c, second) => { const p = (c.luckPct ?? 100) / 100, o = c.otherwise ?? c;
+    return (p * M.momentPay(300000, c.payBps) + (1 - p) * M.momentPay(300000, o.payBps)) / 100 + c.xp * 25 - second * (p * c.extraMs + (1 - p) * o.extraMs) / 1000; };
+  for (const t of R.types) {
+    const [slow, fast] = t.choices;
+    assert.ok(value(slow, 0) > value(fast, 0), `${t.type}: ${slow.choiceId} with time to spare`); assert.ok(value(fast, 9.7) > value(slow, 9.7), `${t.type}: ${fast.choiceId} in a hurry`);
+    assert.ok(Math.max(value(slow, 0), value(fast, 0)) > 0 && Math.max(value(slow, 9.7), value(fast, 9.7)) > 0, `${t.type} is worth answering`);
+  }
+});
+
+test('pace: never on the first delivery nor on two in a row, at the latest on the fourth, never a kind of the last three', () => {
+  let pace = M.NEW_PACE, since = 0, last = [], count = 0;
   for (let i = 0; i < 3000; i++) {
     const r = plan(pace, `p${i}`, { startedAtMs: MONDAY + Math.floor(i / 12) * DAY + (i % 12) * 40 * 60000 });
     since++;
-    if (r.moment) { assert.ok(since >= 2, `${i}`); assert.notEqual(r.moment.type, last); last = r.moment.type; since = 0; count++; } else assert.ok(since <= 3, `${i} ${since}`);
+    if (r.moment) { assert.ok(since >= 2, `${i}`); assert.ok(!last.includes(r.moment.type)); last = [r.moment.type, ...last].slice(0, 3); assert.deepEqual(r.pace.recent, last); since = 0; count++; } else assert.ok(since <= 3, `${i} ${since}`);
     pace = r.pace;
   }
   assert.ok(count / 3000 > 0.3 && count / 3000 < 0.42, `${count / 3000}`);
 });
 
 test('a day has at most eight; the next Turkish day starts again', () => {
-  const full = { dayKey: '2027-06-07', today: R.dailyLimit, sinceLast: 9, lastType: null };
+  const full = { dayKey: '2027-06-07', today: R.dailyLimit, sinceLast: 9, recent: [] };
   assert.equal(plan(full, 'x').moment, null);
   const night = Date.UTC(2027, 5, 7, 20, 59), after = Date.UTC(2027, 5, 7, 21, 0);
   assert.equal(plan(full, 'x', { startedAtMs: night }).moment, null);
@@ -63,9 +78,11 @@ test('a day has at most eight; the next Turkish day starts again', () => {
   assert.ok(r.moment); assert.equal(r.pace.today, 1); assert.equal(r.pace.dayKey, '2027-06-08');
 });
 
-test('kinds fit the road and the day: weddings on state roads at the weekend, a parcel needs a town on the way, a short hop has none', () => {
+test('kinds fit the road and the day: weddings on state roads at the weekend, a shortcut off the motorway, a parcel needs a town on the way, a short hop has none', () => {
   const due = { ...M.NEW_PACE, sinceLast: 9 }, kinds = at => { const seen = new Set(); for (let i = 0; i < 400; i++) { const m = plan(due, `k${i}`, { startedAtMs: at }).moment; if (m) seen.add(m.type); } return seen; };
-  assert.deepEqual([...kinds(MONDAY)].sort(), ['extra_parcel', 'flat_tire', 'stranded_car']);
+  assert.deepEqual([...kinds(MONDAY)].sort(), ['cheap_fuel', 'extra_parcel', 'flat_tire', 'loose_load', 'rest_stop', 'shortcut', 'stranded_car']);
+  const motorways = { ...network, edges: network.edges.map(e => ({ ...e, roadClass: 'motorway' })) };
+  for (let i = 0; i < 300; i++) assert.ok(!['shortcut', 'convoy'].includes(plan(due, `m${i}`, { startedAtMs: SATURDAY, network: motorways }).moment.type));
   assert.ok(kinds(SATURDAY).has('convoy'));
   for (const [t, ok] of [[Date.UTC(2027, 5, 11, 13, 59), false], [Date.UTC(2027, 5, 11, 14), true], [Date.UTC(2027, 5, 12, 6, 59), false], [Date.UTC(2027, 5, 12, 7), true],
     [Date.UTC(2027, 5, 13, 19, 59), true], [Date.UTC(2027, 5, 13, 20), false], [MONDAY, false]]) assert.equal(M.weddingTime(t), ok, new Date(t).toISOString());
@@ -84,10 +101,17 @@ test('pay: a share of the job rounded to ten LGC, at least 100 LGC, a fee is neg
   assert.equal(M.momentPay(10000, 800), 10000); assert.equal(M.momentPay(1000000, -400), -40000); assert.equal(M.momentPay(1000000, 0), 0);
 });
 
-test('overtaking goes well about six times in ten, and the same delivery always the same way', () => {
-  const c = M.choiceOf('convoy', 'overtake'); let ok = 0;
-  for (let i = 0; i < 2000; i++) { const a = M.overtakeSucceeds('co', id(`l${i}`), c); assert.equal(M.overtakeSucceeds('co', id(`l${i}`), c), a); if (a) ok++; }
-  assert.ok(ok > 1100 && ok < 1300, `${ok}`);
+test('a chance holds as often as it says, and the same delivery always goes the same way', () => {
+  for (const [t, answer] of [['convoy', 'overtake'], ['extra_parcel', 'squeeze'], ['shortcut', 'shortcut'], ['loose_load', 'risk'], ['cheap_fuel', 'haggle']]) {
+    const c = M.choiceOf(t, answer); let ok = 0;
+    for (let i = 0; i < 2000; i++) { const a = M.luckHolds('co', id(`l${i}`), c); assert.equal(M.luckHolds('co', id(`l${i}`), c), a); if (a) ok++; }
+    assert.ok(Math.abs(ok / 20 - c.luckPct) < 5, `${answer} ${ok}`);
+  }
+});
+
+test('the most an answer can cost counts both ways it can go', () => {
+  assert.equal(M.worstPay(1000000, M.choiceOf('extra_parcel', 'squeeze')), -60000); assert.equal(M.worstPay(1000000, M.choiceOf('stranded_car', 'tow')), -20000);
+  assert.equal(M.worstPay(1000000, M.choiceOf('stranded_car', 'help')), 0); assert.equal(M.worstPay(1000000, M.choiceOf('cheap_fuel', 'haggle')), 0);
 });
 
 // ---- Pure: time on the road ----------------------------------------------------------------------------------------------
@@ -114,12 +138,19 @@ test('made up time is spread so that no road takes less than half its drive', ()
 
 test('stored moments fail closed: unknown kind or answer, another amount, time or XP than the rules give', () => {
   const pins = { companyId: 'co', deliveryId: id('v'), startedAtMs: MONDAY, jobPayMinor: 1000000 };
-  const good = { policy: 'road_moments_v1', type: 'stranded_car', opensAtMs: MONDAY + 60000, answer: { choiceId: 'help', answeredAtMs: MONDAY + 90000, extraMs: 30000, rewardMinor: 80000, rewardXp: 3 } };
+  const good = { policy: 'road_moments_v2', type: 'stranded_car', opensAtMs: MONDAY + 60000, answer: { choiceId: 'help', answeredAtMs: MONDAY + 90000, extraMs: 30000, rewardMinor: 80000, rewardXp: 3 } };
   assert.deepEqual(M.validateRoadMoment(structuredClone(good), pins), good);
   assert.equal(M.validateRoadMoment(undefined, pins), null);
-  const bad = [m => { m.type = 'ufo'; }, m => { m.policy = 'road_moments_v0'; }, m => { m.opensAtMs = MONDAY; }, m => { m.extra = 1; }, m => { m.answer.choiceId = 'take'; },
-    m => { m.answer.rewardMinor = 90000; }, m => { m.answer.rewardXp = 4; }, m => { m.answer.extraMs = 0; }, m => { m.answer.answeredAtMs = MONDAY + 59999; }];
+  const bad = [m => { m.type = 'ufo'; }, m => { m.policy = 'road_moments_v1'; }, m => { m.opensAtMs = MONDAY; }, m => { m.extra = 1; }, m => { m.answer.choiceId = 'take'; },
+    m => { m.answer.rewardMinor = 90000; }, m => { m.answer.rewardXp = 4; }, m => { m.answer.extraMs = 0; }, m => { m.answer.answeredAtMs = MONDAY + 59999; }, m => { m.answer.lucky = true; }];
   for (const change of bad) { const m = structuredClone(good); change(m); assert.throws(() => M.validateRoadMoment(m, pins), code('FAILED_PRECONDITION'), String(change)); }
+  // An answer with a chance in it keeps how it went, and only that way is believed.
+  const c = M.choiceOf('extra_parcel', 'squeeze'), lucky = M.luckHolds('co', id('v'), c);
+  const risky = { policy: 'road_moments_v2', type: 'extra_parcel', opensAtMs: MONDAY + 60000, answer: { choiceId: 'squeeze', answeredAtMs: MONDAY + 90000, extraMs: 0, rewardMinor: lucky ? 100000 : -60000, rewardXp: 0, lucky } };
+  assert.deepEqual(M.validateRoadMoment(structuredClone(risky), pins), risky);
+  for (const change of [m => { m.answer.lucky = !lucky; }, m => { delete m.answer.lucky; }, m => { m.answer.rewardMinor = lucky ? -60000 : 100000; }]) {
+    const m = structuredClone(risky); change(m); assert.throws(() => M.validateRoadMoment(m, pins), code('FAILED_PRECONDITION'), String(change)); }
+  assert.throws(() => M.validatePace({ schemaVersion: 1, policy: 'road_moments_v2', dayKey: '2027-06-07', today: 0, sinceLast: 0, recent: ['convoy', 'convoy'] }), code('FAILED_PRECONDITION'));
 });
 
 test('payload: exactly {deliveryId, choiceId}', () => {
@@ -171,7 +202,7 @@ async function company() {
   return x;
 }
 /** Pace that makes a moment certain and leaves only `type` when the others are ruled out by hand afterwards. */
-const DUE = { dayKey: '2027-06-01', today: 0, sinceLast: 5, lastType: 'convoy' };
+const DUE = { dayKey: '2027-06-01', today: 0, sinceLast: 5, recent: ['convoy'] };
 /** Rewrites the waiting moment's kind (as if the hash had picked it): the commands must handle every kind. */
 function become(x, d, type) { const raw = x.raw(d); db.seed(`v2Companies/${x.cid}/deliveries/${d}`, { ...raw, roadMoment: { ...raw.roadMoment, type } }); }
 
@@ -194,15 +225,14 @@ test('the first delivery has no moment; one that is due is written at the start,
   assert.ok(!Object.hasOwn(await x.item(d.id), 'roadMoment'));
 });
 
-for (const [type, choiceId] of [['stranded_car', 'help'], ['stranded_car', 'pass'], ['convoy', 'join'], ['convoy', 'overtake'], ['flat_tire', 'change'], ['flat_tire', 'roadside'],
-  ['extra_parcel', 'take'], ['extra_parcel', 'skip']]) test(`${type} / ${choiceId}: the answer gives exactly what the card said, once`, async () => {
+for (const [type, choiceId] of ANSWERS.flatMap(([t, both]) => both.map(c => [t, c]))) test(`${type} / ${choiceId}: the answer gives exactly what the card said, once`, async () => {
   const x = await company(), d = await x.start(DUE); become(x, d.id, type);
   clock.now = Date.parse((await x.item(d.id)).roadMoment.opensAt) + 1000;
   const before = await x.item(d.id), said = before.roadMoment.choices.find(c => c.choiceId === choiceId), money = await x.balance();
   if (type === 'extra_parcel' && before.roadMoment.cityId) assert.match(before.roadMoment.cityId, /^tr-\d{2}-/);
-  const r = await x.answer(d.id, choiceId, 'same'), extra = said.luckPct === undefined || r.lucky ? said.extraMs : said.otherwiseMs;
-  assert.equal(r.extraMs, extra); assert.equal(r.rewardMinor, said.rewardMinor); assert.equal(r.rewardXp, said.rewardXp);
-  assert.equal(await x.balance(), money + Number(said.rewardMinor)); assert.equal(r.balance, String(money + Number(said.rewardMinor)));
+  const r = await x.answer(d.id, choiceId, 'same'), extra = r.lucky === false ? said.otherwiseMs : said.extraMs, minor = r.lucky === false ? said.otherwiseMinor : said.rewardMinor;
+  assert.equal(r.lucky === undefined, said.luckPct === undefined); assert.equal(r.extraMs, extra); assert.equal(r.rewardMinor, minor); assert.equal(r.rewardXp, said.rewardXp);
+  assert.equal(await x.balance(), money + Number(minor)); assert.equal(r.balance, String(money + Number(minor)));
   assert.equal(Date.parse(r.expectedArrivalAt), Date.parse(before.expectedArrivalAt) + extra);
   const after = await x.item(d.id);
   assert.equal(after.expectedArrivalAt, r.expectedArrivalAt); assert.equal(after.roadMoment.answer.choiceId, choiceId); assert.ok(!Object.hasOwn(after.roadMoment, 'choices'));
@@ -210,9 +240,9 @@ for (const [type, choiceId] of [['stranded_car', 'help'], ['stranded_car', 'pass
   // The same tap again gives the same receipt; another tap or another answer gives nothing.
   assert.deepEqual(await x.answer(d.id, choiceId, 'same'), r);
   for (const c of before.roadMoment.choices) await assert.rejects(x.answer(d.id, c.choiceId), code('MOMENT_ALREADY_RESOLVED'));
-  assert.equal(await x.balance(), money + Number(said.rewardMinor));
+  assert.equal(await x.balance(), money + Number(minor));
   const ledger = [...db.docs.keys()].filter(k => k.startsWith(`v2Companies/${x.cid}/claims/roadmoment_`));
-  assert.equal(ledger.length, said.rewardMinor === '0' && said.rewardXp === 0 ? 0 : 1);
+  assert.equal(ledger.length, minor === '0' && said.rewardXp === 0 ? 0 : 1);
   const claimed = await x.finish(d.id);
   assert.equal(claimed.reward, String(d.t.reward)); assert.ok(clock.now >= Date.parse(r.expectedArrivalAt));
   assert.equal((await x.item(d.id)).roadMoment.answer.extraMs, extra, 'the diary keeps it');
@@ -226,7 +256,15 @@ test('a fee the company cannot pay is refused and changes nothing', async () => 
   const before = x.raw(d.id);
   await assert.rejects(x.answer(d.id, 'roadside'), code('INSUFFICIENT_FUNDS'));
   assert.deepEqual(x.raw(d.id), before);
-  assert.equal((await x.answer(d.id, 'change')).balance, String(5 + Number(M.momentPay(d.t.reward, 600))));
+  assert.equal((await x.answer(d.id, 'change')).balance, String(5 + Number(M.momentPay(d.t.reward, 400))));
+  // A risk the company could not pay for is refused whichever way it would have gone.
+  for (let i = 0, seen = new Set(); seen.size < 2; i++) {
+    assert.ok(i < 20); const y = await company(), e = await y.start(DUE); become(y, e.id, 'extra_parcel'); seen.add(M.luckHolds(y.cid, e.id, M.choiceOf('extra_parcel', 'squeeze')));
+    clock.now = Date.parse((await y.item(e.id)).roadMoment.opensAt) + 1000;
+    const f = [...db.docs.keys()].find(k => k.startsWith(`v2Companies/${y.cid}/`) && db.get(k).balance !== undefined && db.get(k).currency);
+    db.seed(f, { ...db.get(f), balance: 5 });
+    await assert.rejects(y.answer(e.id, 'squeeze'), code('INSUFFICIENT_FUNDS'));
+  }
 });
 
 test('answer then reroute, and reroute then answer: every read and the claim still agree', async () => {

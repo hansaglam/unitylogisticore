@@ -1,4 +1,4 @@
-// ROAD_MOMENTS_CONTRACT road_moments_v1 against the real Firestore/Auth/Functions emulators (run by npm run test:emulators): a due moment is
+// ROAD_MOMENTS_CONTRACT road_moments_v2 against the real Firestore/Auth/Functions emulators (run by npm run test:emulators): a due moment is
 // written at the start of a delivery on the current catalog, opens at its server time, is answered once even when two taps with two keys
 // arrive together, moves the arrival by exactly its time, pays exactly what the read said, and the delivery is claimed at the new arrival.
 import test from 'node:test';
@@ -49,7 +49,7 @@ test('road moments on the emulators', { timeout: 300000 }, async () => {
         const t = (await root.collection('contracts').doc(id).get()).data().terms, o = t.routeChoice.options[0];
         if (t.coldChain || o.edgeIds.length < 4 || o.durationMs < 240000) continue;
         await acceptContractCommand(db, auth, req('accept', { contractId: id }), tick);
-        await root.collection('roadMoments').doc('pace').set(paceDocument({ dayKey: '2026-01-01', today: 0, sinceLast: 5, lastType: 'convoy' }));
+        await root.collection('roadMoments').doc('pace').set(paceDocument({ dayKey: '2026-01-01', today: 0, sinceLast: 5, recent: ['convoy'] }));
         const asset = kind => t.candidateAssets.find(a => a.kind === kind)?.assetId;
         started = (await DV.startDeliveryCommand(db, auth, req('start', { contractId: id, truckId: asset('truck'), driverId: asset('driver'), ...(asset('trailer') ? { trailerId: asset('trailer') } : {}) }), tick)).result;
         break;
@@ -64,13 +64,14 @@ test('road moments on the emulators', { timeout: 300000 }, async () => {
     const won = both.filter(x => x.status === 'fulfilled'), lost = both.filter(x => x.status === 'rejected');
     assert.equal(won.length, 1); assert.equal(lost[0].reason.details.code, 'MOMENT_ALREADY_RESOLVED');
     const answer = won[0].value.result;
-    assert.equal(await balance(), money + Number(choice.rewardMinor)); assert.equal(answer.rewardMinor, choice.rewardMinor);
-    assert.equal(Date.parse(answer.expectedArrivalAt), Date.parse(before.expectedArrivalAt) + choice.extraMs);
+    const bad = answer.lucky === false, minor = bad ? choice.otherwiseMinor : choice.rewardMinor;
+    assert.equal(await balance(), money + Number(minor)); assert.equal(answer.rewardMinor, minor);
+    assert.equal(Date.parse(answer.expectedArrivalAt), Date.parse(before.expectedArrivalAt) + (bad ? choice.otherwiseMs : choice.extraMs));
     const after = await item(started.deliveryId);
     assert.equal(after.expectedArrivalAt, answer.expectedArrivalAt); assert.equal(after.roadMoment.answer.choiceId, choice.choiceId);
     for (;;) { const d = await item(started.deliveryId); if (d.arrivalReady) break; clock.now = Math.max(clock.now + 1, Date.parse(d.expectedArrivalAt)); }
     assert.equal((await DV.claimDeliveryRewardCommand(db, auth, req('claim', { deliveryId: started.deliveryId }), tick)).result.status, 'completed');
-    assert.equal((await item(started.deliveryId)).roadMoment.answer.rewardMinor, choice.rewardMinor);
+    assert.equal((await item(started.deliveryId)).roadMoment.answer.rewardMinor, minor);
   } finally {
     for (const ref of cleanup) await db.recursiveDelete(ref);
     for (const ref of created.reverse()) await ref.delete();

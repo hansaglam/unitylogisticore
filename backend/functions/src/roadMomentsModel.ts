@@ -8,47 +8,60 @@ import type { RoadNetwork } from "./roadNetworkModel";
 import { edgeIndexOf } from "./roadNetworkModel";
 
 /**
- * ROAD_MOMENTS_CONTRACT road_moments_v1 pure model: one small thing that happens to one truck on some deliveries, with two answers.
- * startDelivery decides whether and which (from the company's pace document and a hash of the delivery), so it never depends on the
- * client; an unanswered moment changes nothing. Amounts are a share of the job's own pay.
+ * ROAD_MOMENTS_CONTRACT road_moments_v2 pure model: one small thing that happens to one truck on some deliveries, with two answers.
+ * Every answer gives something and costs something (time, money or a risk); an unanswered moment changes nothing. startDelivery decides
+ * whether and which (from the company's pace document and a hash of the delivery), so it never depends on the client. Amounts are a
+ * share of the job's own pay.
  */
-export const ROAD_MOMENT_POLICY = "road_moments_v1";
-export const ROAD_MOMENT_TYPES = ["stranded_car", "convoy", "flat_tire", "extra_parcel"] as const;
+export const ROAD_MOMENT_POLICY = "road_moments_v2";
+export const ROAD_MOMENT_TYPES = ["stranded_car", "convoy", "flat_tire", "extra_parcel", "shortcut", "rest_stop", "loose_load", "cheap_fuel"] as const;
 export type RoadMomentType = typeof ROAD_MOMENT_TYPES[number];
-/** payBps: share of the job's pay (negative: a fee). luckPct: chance that extraMs happens, else otherwiseMs. */
-export type RoadMomentChoice = { choiceId: string; extraMs: number; payBps: number; xp: number; luckPct?: number; otherwiseMs?: number };
+/** payBps: share of the job's pay (negative: a cost). luckPct: chance that extraMs and payBps happen, else those of `otherwise`. */
+export type RoadMomentChoice = { choiceId: string; extraMs: number; payBps: number; xp: number; luckPct?: number; otherwise?: { extraMs: number; payBps: number } };
 
 /** Code constants; any change needs a new policy id. */
 export const ROAD_MOMENT_RULES = Object.freeze({
   policy: ROAD_MOMENT_POLICY, currency: "LGC", scale: 2, utcOffsetMinutes: 180,
   /** Chance (percent) by the number of deliveries started since the last moment: never two in a row, the fourth always has one. */
   chancePct: [0, 40, 60, 100], dailyLimit: 8, opensAtPct: [15, 40], minWindowMs: 60000, roundMinor: 1000, minPayMinor: 10000,
+  /** A kind does not come back before this many others, while another one fits. */
+  recentKinds: 3,
   types: [
-    { type: "stranded_car", weight: 2, choices: [{ choiceId: "help", extraMs: 30000, payBps: 800, xp: 3 }, { choiceId: "pass", extraMs: 0, payBps: 0, xp: 0 }] },
+    { type: "stranded_car", weight: 2, choices: [{ choiceId: "help", extraMs: 30000, payBps: 800, xp: 3 }, { choiceId: "tow", extraMs: 0, payBps: -200, xp: 8 }] },
     // State roads only, Friday evening and the weekend, when weddings are.
-    { type: "convoy", weight: 3, choices: [{ choiceId: "join", extraMs: 15000, payBps: 400, xp: 4 },
-      { choiceId: "overtake", extraMs: -25000, payBps: 0, xp: 0, luckPct: 60, otherwiseMs: 15000 }] },
-    { type: "flat_tire", weight: 2, choices: [{ choiceId: "change", extraMs: 30000, payBps: 600, xp: 2 }, { choiceId: "roadside", extraMs: -25000, payBps: -400, xp: 0 }] },
+    { type: "convoy", weight: 3, choices: [{ choiceId: "join", extraMs: 30000, payBps: 500, xp: 4 },
+      { choiceId: "overtake", extraMs: -30000, payBps: 0, xp: 0, luckPct: 60, otherwise: { extraMs: 30000, payBps: 0 } }] },
+    { type: "flat_tire", weight: 2, choices: [{ choiceId: "change", extraMs: 35000, payBps: 400, xp: 6 }, { choiceId: "roadside", extraMs: -35000, payBps: -400, xp: 0 }] },
     // Needs a town on the way.
-    { type: "extra_parcel", weight: 2, choices: [{ choiceId: "take", extraMs: 35000, payBps: 1200, xp: 2 }, { choiceId: "skip", extraMs: 0, payBps: 0, xp: 0 }] },
+    { type: "extra_parcel", weight: 2, choices: [{ choiceId: "take", extraMs: 35000, payBps: 1200, xp: 1 },
+      { choiceId: "squeeze", extraMs: 0, payBps: 1000, xp: 0, luckPct: 60, otherwise: { extraMs: 0, payBps: -600 } }] },
+    // State roads only: a motorway has no shortcut.
+    { type: "shortcut", weight: 2, choices: [{ choiceId: "shortcut", extraMs: -40000, payBps: 300, xp: 0, luckPct: 60, otherwise: { extraMs: 40000, payBps: 0 } },
+      { choiceId: "toll", extraMs: -35000, payBps: -400, xp: 0 }] },
+    { type: "rest_stop", weight: 2, choices: [{ choiceId: "tea", extraMs: 35000, payBps: 0, xp: 9 }, { choiceId: "coffee", extraMs: -30000, payBps: -300, xp: 0 }] },
+    { type: "loose_load", weight: 2, choices: [{ choiceId: "tie", extraMs: 25000, payBps: 500, xp: 3 },
+      { choiceId: "risk", extraMs: -20000, payBps: 0, xp: 0, luckPct: 65, otherwise: { extraMs: 0, payBps: -600 } }] },
+    { type: "cheap_fuel", weight: 2, choices: [{ choiceId: "queue", extraMs: 45000, payBps: 1200, xp: 0 },
+      { choiceId: "haggle", extraMs: 0, payBps: 800, xp: 0, luckPct: 55, otherwise: { extraMs: 25000, payBps: 0 } }] },
   ] as readonly { type: RoadMomentType; weight: number; choices: readonly RoadMomentChoice[] }[],
 });
 export function roadMomentRulesHash(): string { return digest(ROAD_MOMENT_RULES); }
 
-/** The company's pace: deliveries since the last moment, the last kind and today's count (Turkish day). */
-export type RoadMomentPace = { dayKey: string; today: number; sinceLast: number; lastType: RoadMomentType | null };
-export const NEW_PACE: RoadMomentPace = Object.freeze({ dayKey: "", today: 0, sinceLast: 0, lastType: null });
+/** The company's pace: deliveries since the last moment, the last kinds (newest first) and today's count (Turkish day). */
+export type RoadMomentPace = { dayKey: string; today: number; sinceLast: number; recent: readonly RoadMomentType[] };
+export const NEW_PACE: RoadMomentPace = Object.freeze({ dayKey: "", today: 0, sinceLast: 0, recent: [] });
 export function validatePace(raw: DocumentData | undefined): RoadMomentPace {
   if (raw === undefined) return NEW_PACE;
-  exact(raw, "schemaVersion,policy,dayKey,today,sinceLast,lastType");
+  exact(raw, "schemaVersion,policy,dayKey,today,sinceLast,recent");
   if (raw.schemaVersion !== 1 || raw.policy !== ROAD_MOMENT_POLICY || typeof raw.dayKey !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw.dayKey) ||
-      (raw.lastType !== null && !(ROAD_MOMENT_TYPES as readonly unknown[]).includes(raw.lastType))) invalid();
-  return { dayKey: raw.dayKey, today: safe(raw.today, ROAD_MOMENT_RULES.dailyLimit), sinceLast: safe(raw.sinceLast, 1000), lastType: raw.lastType };
+      !Array.isArray(raw.recent) || raw.recent.length > ROAD_MOMENT_RULES.recentKinds || new Set(raw.recent).size !== raw.recent.length ||
+      raw.recent.some(t => !(ROAD_MOMENT_TYPES as readonly unknown[]).includes(t))) invalid();
+  return { dayKey: raw.dayKey, today: safe(raw.today, ROAD_MOMENT_RULES.dailyLimit), sinceLast: safe(raw.sinceLast, 1000), recent: [...raw.recent] };
 }
-export function paceDocument(p: RoadMomentPace): DocumentData { return { schemaVersion: 1, policy: ROAD_MOMENT_POLICY, ...p }; }
+export function paceDocument(p: RoadMomentPace): DocumentData { return { schemaVersion: 1, policy: ROAD_MOMENT_POLICY, ...p, recent: [...p.recent] }; }
 
-/** What the delivery document keeps; the answer is written once. */
-export type RoadMomentAnswer = { choiceId: string; answeredAtMs: number; extraMs: number; rewardMinor: number; rewardXp: number };
+/** What the delivery document keeps; the answer is written once. `lucky` only for an answer with a chance in it. */
+export type RoadMomentAnswer = { choiceId: string; answeredAtMs: number; extraMs: number; rewardMinor: number; rewardXp: number; lucky?: boolean };
 export type RoadMoment = { policy: typeof ROAD_MOMENT_POLICY; type: RoadMomentType; opensAtMs: number; answer: RoadMomentAnswer | null };
 /** An answered moment's time on the road: added to the first road entered after the answer (routePlanModel schedule). */
 export type RoadHalt = { atMs: number; extraMs: number };
@@ -79,7 +92,7 @@ export function planRoadMoment(input: { companyId: string; deliveryId: string; s
   pace: RoadMomentPace }): { moment: RoadMoment | null; pace: RoadMomentPace } {
   const R = ROAD_MOMENT_RULES, { network, route, startedAtMs } = input, dayKey = dayWindow(startedAtMs).dayKey;
   const today = input.pace.dayKey === dayKey ? input.pace.today : 0, since = input.pace.sinceLast;
-  const none = { moment: null, pace: { dayKey, today, sinceLast: Math.min(since + 1, 1000), lastType: input.pace.lastType } };
+  const none = { moment: null, pace: { dayKey, today, sinceLast: Math.min(since + 1, 1000), recent: input.pace.recent } };
   const h = words(input.companyId, input.deliveryId, "plan");
   if (today >= R.dailyLimit || h.readUInt32BE(0) % 100 >= R.chancePct[Math.min(since, R.chancePct.length - 1)]!) return none;
   const byId = edgeIndexOf(network), nodeTimes = [startedAtMs];
@@ -92,11 +105,11 @@ export function planRoadMoment(input: { companyId: string; deliveryId: string; s
   if (route.edgeIds.length < 2 || closesAtMs(nodeTimes) - opensAtMs < R.minWindowMs) return none;
   let at = 0; while (at + 1 < route.edgeIds.length && nodeTimes[at + 1]! <= opensAtMs) at++;
   const stateRoad = byId.get(route.edgeIds[at]!)!.roadClass !== "motorway";
-  const fits = R.types.filter(t => t.type === "convoy" ? stateRoad && weddingTime(opensAtMs) : t.type === "extra_parcel" ? townAhead(route, nodeTimes, opensAtMs) !== null : true);
-  const fresh = fits.filter(t => t.type !== input.pace.lastType), pool = fresh.length ? fresh : fits;
+  const fits = R.types.filter(t => t.type === "convoy" ? stateRoad && weddingTime(opensAtMs) : t.type === "shortcut" ? stateRoad : t.type === "extra_parcel" ? townAhead(route, nodeTimes, opensAtMs) !== null : true);
+  const fresh = fits.filter(t => !input.pace.recent.includes(t.type)), pool = fresh.length ? fresh : fits;
   let pick = h.readUInt32BE(8) % pool.reduce((sum, t) => sum + t.weight, 0), type = pool[0]!.type;
   for (const t of pool) { if (pick < t.weight) { type = t.type; break; } pick -= t.weight; }
-  return { moment: { policy: ROAD_MOMENT_POLICY, type, opensAtMs, answer: null }, pace: { dayKey, today: today + 1, sinceLast: 0, lastType: type } };
+  return { moment: { policy: ROAD_MOMENT_POLICY, type, opensAtMs, answer: null }, pace: { dayKey, today: today + 1, sinceLast: 0, recent: [type, ...input.pace.recent.filter(t => t !== type)].slice(0, R.recentKinds) } };
 }
 
 /** A share of the job's pay, rounded to whole tens of LGC and never below the smallest sum. */
@@ -111,14 +124,22 @@ export function choiceOf(type: RoadMomentType, choiceId: string): RoadMomentChoi
 function catchUp(extraMs: number, spareMs: number): number { return extraMs < 0 ? 0 - Math.min(-extraMs, safe(spareMs)) : extraMs; }
 
 /** Fixed by the delivery, not by the time of the tap. */
-export function overtakeSucceeds(companyId: string, deliveryId: string, choice: RoadMomentChoice): boolean {
+export function luckHolds(companyId: string, deliveryId: string, choice: RoadMomentChoice): boolean {
   return choice.luckPct === undefined || words(companyId, deliveryId, "luck").readUInt32BE(0) % 100 < choice.luckPct;
+}
+function effectOf(companyId: string, deliveryId: string, choice: RoadMomentChoice): { extraMs: number; payBps: number } {
+  return luckHolds(companyId, deliveryId, choice) ? choice : choice.otherwise!;
+}
+/** The most an answer can cost, as a negative sum (0 when it can't). A company that has less is refused before the luck is known. */
+export function worstPay(jobPayMinor: number, choice: RoadMomentChoice): number {
+  return Math.min(0, momentPay(jobPayMinor, choice.payBps), choice.otherwise ? momentPay(jobPayMinor, choice.otherwise.payBps) : 0);
 }
 export function answerRoadMoment(moment: RoadMoment, choice: RoadMomentChoice, input: { companyId: string; deliveryId: string; nowMs: number; jobPayMinor: number;
   spareMs: number }): RoadMomentAnswer {
   if (moment.answer) invalid();
-  const extraMs = overtakeSucceeds(input.companyId, input.deliveryId, choice) ? choice.extraMs : choice.otherwiseMs!;
-  return { choiceId: choice.choiceId, answeredAtMs: safe(input.nowMs), extraMs: catchUp(extraMs, input.spareMs), rewardMinor: momentPay(input.jobPayMinor, choice.payBps), rewardXp: choice.xp };
+  const effect = effectOf(input.companyId, input.deliveryId, choice);
+  return { choiceId: choice.choiceId, answeredAtMs: safe(input.nowMs), extraMs: catchUp(effect.extraMs, input.spareMs), rewardMinor: momentPay(input.jobPayMinor, effect.payBps),
+    rewardXp: choice.xp, ...(choice.luckPct === undefined ? {} : { lucky: effect === choice }) };
 }
 
 export function momentDocument(m: RoadMoment): DocumentData {
@@ -132,12 +153,13 @@ export function validateRoadMoment(raw: DocumentData | undefined, pins: { compan
   const base = { policy: ROAD_MOMENT_POLICY, type: raw.type as RoadMomentType, opensAtMs: raw.opensAtMs as number } as const;
   if (raw.answer === undefined) return { ...base, answer: null };
   const a = raw.answer as DocumentData;
-  exact(a, "choiceId,answeredAtMs,extraMs,rewardMinor,rewardXp");
+  exact(a, "choiceId,answeredAtMs,extraMs,rewardMinor,rewardXp" + (a?.lucky === undefined ? "" : ",lucky"));
   const choice = choiceOf(base.type, a.choiceId);
   if (!choice || safe(a.answeredAtMs, 253402300799999) < base.opensAtMs || !Number.isSafeInteger(a.extraMs)) invalid();
-  const full = overtakeSucceeds(pins.companyId, pins.deliveryId, choice) ? choice.extraMs : choice.otherwiseMs!;
-  if ((full < 0 ? a.extraMs < full || a.extraMs > 0 : a.extraMs !== full) || a.rewardMinor !== momentPay(pins.jobPayMinor, choice.payBps) || a.rewardXp !== choice.xp) invalid();
-  return { ...base, answer: { choiceId: a.choiceId, answeredAtMs: a.answeredAtMs, extraMs: a.extraMs, rewardMinor: a.rewardMinor, rewardXp: a.rewardXp } };
+  const effect = effectOf(pins.companyId, pins.deliveryId, choice), full = effect.extraMs, lucky = choice.luckPct === undefined ? undefined : effect === choice;
+  if (a.lucky !== lucky || (full < 0 ? a.extraMs < full || a.extraMs > 0 : a.extraMs !== full) || a.rewardMinor !== momentPay(pins.jobPayMinor, effect.payBps) || a.rewardXp !== choice.xp) invalid();
+  return { ...base, answer: { choiceId: a.choiceId, answeredAtMs: a.answeredAtMs, extraMs: a.extraMs, rewardMinor: a.rewardMinor, rewardXp: a.rewardXp,
+    ...(lucky === undefined ? {} : { lucky }) } };
 }
 
 /** getMyDeliveries roadMoment: what can be answered (from before it opens until it closes) or what was answered; else absent. */
@@ -149,13 +171,14 @@ export function roadMomentDto(m: RoadMoment | null, input: { active: boolean; no
   const closes = closesAtMs(input.nodeTimes);
   if (!input.active || input.nowMs >= closes || m.opensAtMs >= closes) return null;
   return { ...base, closesAt: new Date(closes).toISOString(), choices: ruleOf(m.type).choices.map(c => ({ choiceId: c.choiceId, extraMs: catchUp(c.extraMs, input.spareMs),
-    rewardMinor: String(momentPay(input.jobPayMinor, c.payBps)), rewardXp: c.xp, ...(c.luckPct === undefined ? {} : { luckPct: c.luckPct, otherwiseMs: c.otherwiseMs! }) })) };
+    rewardMinor: String(momentPay(input.jobPayMinor, c.payBps)), rewardXp: c.xp, ...(c.luckPct === undefined ? {} : { luckPct: c.luckPct,
+      otherwiseMs: catchUp(c.otherwise!.extraMs, input.spareMs), otherwiseMinor: String(momentPay(input.jobPayMinor, c.otherwise!.payBps)) }) })) };
 }
 /** `lucky` only for a choice with luckPct: whether it went well. */
 export function answerDto(m: RoadMoment) {
-  const a = m.answer!, choice = choiceOf(m.type, a.choiceId)!;
+  const a = m.answer!;
   return { choiceId: a.choiceId, answeredAt: new Date(a.answeredAtMs).toISOString(), extraMs: a.extraMs, rewardMinor: String(a.rewardMinor), rewardXp: a.rewardXp,
-    ...(choice.luckPct === undefined ? {} : { lucky: a.extraMs <= 0 }) };
+    ...(a.lucky === undefined ? {} : { lucky: a.lucky }) };
 }
 
 /** resolveRoadMoment payload: exactly {deliveryId, choiceId}. */

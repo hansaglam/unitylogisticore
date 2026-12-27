@@ -31,7 +31,7 @@ import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, notEnteredEdges, 
 import { validateIdentityRequest } from "./identity";
 import { planEconomyMutation } from "./economy";
 import { answerDto, answerRoadMoment, choiceOf, closesAtMs, haltOf, momentDocument, paceDocument, planRoadMoment, ROAD_MOMENT_RULES, RoadHalt, RoadMoment, roadMomentDto,
-  roadMomentPayload, roadMomentSource, validatePace, validateRoadMoment } from "./roadMomentsModel";
+  roadMomentPayload, roadMomentSource, validatePace, validateRoadMoment, worstPay } from "./roadMomentsModel";
 
 /** İ3: the road network a route-choice contract pins, read once per transaction and checked against the source copy. */
 const networks = new WeakMap<Transaction, Map<string, RoadNetwork>>();
@@ -302,7 +302,8 @@ export function resolveRoadMomentCommand(db:Firestore,auth:{uid:string}|undefine
       if(now<road.moment.opensAtMs||now>=closesAtMs(known.nodeTimes)||now<lastWrite(road))throw new CommandError("MOMENT_NOT_ACTIVE");
       const answer=answerRoadMoment(road.moment,choice,{companyId:state.companyId,deliveryId:delivery.deliveryId,nowMs:now,jobPayMinor:contract.terms.reward,
         spareMs:spareTime(road.network,road.route,known,now,road.ms)});
-      if(economy.balance+answer.rewardMinor<0)throw new CommandError("INSUFFICIENT_FUNDS");
+      // Whatever its luck would be: a refusal must not tell how it goes.
+      if(economy.balance+worstPay(contract.terms.reward,choice)<0)throw new CommandError("INSUFFICIENT_FUNDS");
       const answered:RoadMoment={...road.moment,answer},halted:Road={...road,moment:answered,halt:haltOf(answered)};
       const arrival=arrivalTime(delivery.startedAt.toMillis(),timing(halted,now).arrival-delivery.startedAt.toMillis());
       // Money and XP only for an answer that has some; its source is single-use for ever.
