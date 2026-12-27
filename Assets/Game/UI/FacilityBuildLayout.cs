@@ -22,7 +22,8 @@ namespace LogistiCore.UI
         public const float EntryWidthPoints = 96f;
         public const float EntryHeightPoints = 44f;
 
-        public const float ChipWidthPoints = 272f;
+        /// <summary>Narrow enough to stay off a truck turning to its ramp on a 16:9 phone (<see cref="FacilityOpeningView"/>).</summary>
+        public const float ChipWidthPoints = 262f;
         public const float ChipHeightPoints = 52f;
         public const float ChipPadPoints = 4f;
         public const float ChipButtonWidthPoints = 100f;

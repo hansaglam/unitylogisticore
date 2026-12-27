@@ -25,12 +25,17 @@ namespace LogistiCore.UI
     /// </summary>
     public static class FacilityOpeningView
     {
-        /// <summary>Room between the scene's edge pieces and the screen's (safe) edges, points.</summary>
-        public const float EdgePoints = 6f;
+        /// <summary>
+        /// Room between the scene's edge pieces and the screen's (safe) edges, points. This and <see cref="TabGapPoints"/> are
+        /// small on purpose: on a 16:9 phone the truck at the gate and the booth share the narrow strip left of the tab bar,
+        /// and every point there moves the camera away from the ramps (six tabs, 5 ramps: 6 + 8 points gave a view so wide
+        /// that labels hid and a tap on a door answered for the next ramp).
+        /// </summary>
+        public const float EdgePoints = 5f;
 
         /// <summary>Room between a scene piece or label and a HUD panel, points.</summary>
         public const float PanelGapPoints = 6f;
-        public const float TabGapPoints = 8f;
+        public const float TabGapPoints = 5f;
 
         /// <summary>Half the widest ramp label ("R2 · Yanaşıyor" with its dot and padding, 100 points at 1920×1080), points.</summary>
         public const float LabelHalfPoints = 50.5f;
@@ -40,7 +45,7 @@ namespace LogistiCore.UI
 
         /// <summary>Where the view sits inside the room the rules leave: 0 shows more of the road and the gate, 1 more of the ramps.</summary>
         const float SideShare = 0.3f;
-        const float HeightShare = 0.3f;
+        const float HeightShare = 0.2f;
 
         /// <summary>How far a truck's cab has come when it stands at the lowered entry barrier: its front just short of the gate.</summary>
         const float BarrierStop = 0.6f;
