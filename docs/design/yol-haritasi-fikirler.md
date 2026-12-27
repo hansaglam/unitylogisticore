@@ -54,6 +54,8 @@ Oyunun içinde yaşayan bir ekosistem kurup bütün dünyaya açmak; herkesin ze
 | Pazar (oyuncular arası araç alım-satımı) | Karar | v2.3 | Komisyon, fiyat sınırı, ilan sınırı ve bekleme süresiyle. Şirket'te kilitli düğmesi duruyor |
 | Bölgesel ve global sıralama | Karar | v3.0 | |
 | Oyuncular arası ekonomi | Fikir | Uzun vade | Hile, enflasyon ve denetim yükü getirir |
+| Yolda kalınca arkadaşa bağlantı gönderip yardım istemek | Fikir | Açık | 27 Aralık'ta konuşuldu, bekletildi. Yeni oyuncu getirebilir; bağlantının oyunu ya da mağazayı açması ve kötüye kullanımın önlenmesi gerekir |
+| Sürücülerin seçimini paylaşılabilir görsel yapmak | Fikir | v2.1 | Yüzde satırı v2.0'da var. Önce oyuncuların buna ilgisi görülmeli |
 
 ### Kooperatif (sahip, 25 Aralık)
 

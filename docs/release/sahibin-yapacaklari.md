@@ -33,7 +33,7 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 |---|---|---|
 | C1 | Firebase: Blaze planı, 20 $ ve 50 $ bütçe uyarısı, Anonymous + Google + Apple girişi açık | Bölüm 2, 3, 3a |
 | C2 | Firebase'de Apple için **Services ID ve OAuth code flow configuration** (Team ID, Key ID, `.p8`) | Hesap silinince Apple bağının kesilmesi buna bağlı |
-| C3 | Android'in dört SHA parmak izi, sonra iki ayar dosyasını **yeniden indirmek** | Bölüm 1, 3 |
+| C3 | Google ile giriş **büyük ölçüde hazır** (27 Aralık'ta dosyadan bakıldı, bölüm 3): dört Android parmak izi, web ve iPhone tanımları kayıtlı. Kalan tek kontrol: Play Console → App integrity → **App signing key** SHA-1'inin son altı hanesi `64a51f`, `f4e9bf` ya da `d313d4` mü? Biriyse yeni dosya indirmek gerekmez | Bölüm 3 |
 | C4 | Bildirim: APNs anahtarı Firebase'e | Bölüm 7 |
 | C5 | Satın alma açılacaksa: altı ürün, App Store In-App Purchase anahtarı, Play Developer API ve hesap izinleri | [magaza-dogrulama](../backend/magaza-dogrulama.md) |
 | C6 | TestFlight'ın **herkese açık bağlantısını açmamak**, Google test hesaplarını tanıdık kişilerle sınırlamak | Ücretsiz deneme alımları canlıda gerçek şehir ve Altın verir; Apple incelemesi için böyle olmak zorunda |
@@ -80,12 +80,24 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 
 ## 3. Google ile giriş
 
+**27 Aralık'ta bu bilgisayardaki `logisticoreyeni/google-services.json` ve `GoogleService-Info.plist` dosyalarına bakıldı (15 Ekim tarihli, canlıya bağlanılmadı):**
+
+| Ne | Durum |
+|---|---|
+| Proje ve uygulama kimliği | Doğru: canlı proje, `com.ethemsincar.logisticore` |
+| Android için web istemcisi (Google girişinin istediği) | Var |
+| iPhone istemcisi ve dönüş adresi | Var |
+| Android parmak izleri | Dört SHA-1 kayıtlı. Sonları `039f78` (**yükleme anahtarı**), `64a51f`, `f4e9bf`, `d313d4` |
+| Play'in kendi imza anahtarı | Bu dördünden biri mi, yalnız Play Console'dan görülür: App integrity → App signing key certificate → SHA-1. Değilse Firebase'e eklenir ve dosya yeniden indirilir |
+
+Yükleme anahtarının parmak izi kayıtlı ama **anahtar dosyası bu bilgisayarda yok** (A1). Bulunan dosyanın doğru dosya olduğu, SHA-1'inin `039f78` ile bitmesinden anlaşılır.
+
 - [ ] Google Cloud / Firebase'de OAuth istemcileri: **Web client** (Firebase'in otomatik oluşturduğu, Android'de `requestIdToken` için gerekir), **iOS client** (bundle id `com.ethemsincar.logisticore`; ters istemci kimliği URL scheme olur; eski uygulamada `com.googleusercontent.apps.363783837598-...`, `app.config.js`'te), **Android client** (paket adı + SHA-1 ile Firebase'in oluşturduğu).
 - [ ] **SHA parmak izleri.** Firebase Console > Android uygulaması > Add fingerprint. Dördü de eklenir: yükleme anahtarının SHA-1 ve SHA-256'sı, **Play uygulama imzalama anahtarının** SHA-1 ve SHA-256'sı. Play'den kurulan uygulamayı Google yeniden imzalar; yalnız yükleme anahtarı eklenirse mağazadan kuranlarda Google girişi çalışmaz. Kaynaklar:
   - "Specify your app's SHA-1 fingerprint if you haven't already." — https://firebase.google.com/docs/auth/android/google-signin
   - "When using Play App Signing, the upload key certificate will be different than the app signing key certificate." — https://developers.google.com/android/guides/client-auth
   - "The MD5, SHA-1 and SHA-256 fingerprints of the upload and app signing certificates can be found on the app signing page of the Play Console." — https://developer.android.com/studio/publish/app-signing
-  - Eski repoda `android/FIREBASE_SHA_CHECKLIST.md` aynı adımları ve yükleme anahtarının parmak izlerini içeriyor. O dosyaya göre yükleme anahtarı parmak izi eski `google-services.json`'da **yoktu**; kontrol edin.
+  - Eski repoda `android/FIREBASE_SHA_CHECKLIST.md` aynı adımları ve yükleme anahtarının parmak izlerini içeriyor. O dosyadaki "yükleme anahtarı kayıtlı değil" notu eskidir: 15 Ekim tarihli `google-services.json`'da vardır (yukarıdaki tablo).
   - Yerel anahtarın parmak izi: `keytool -list -v -keystore <dosya> -alias <alias>`.
 - [ ] Firebase Console > Authentication > Sign-in method > **Google** etkin, destek e-postası seçili.
 - [x] Google girişini cihazda alma yöntemi: Firebase'in önerdiği `siwg-mobile-unity-plugin` kuruldu (21 Aralık, onayınla; `docs/release/giris.md`). Repoda istemci kimliği yok; aşağıdaki dosyalardan build sırasında okunur.

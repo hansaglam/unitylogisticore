@@ -26,7 +26,7 @@ Satın alma sonraya kalabilir. O zaman klasörü `--apple-store` ve `--google-st
 
 Hepsi `backend` klasöründe. `<PROJE>` yerine canlı proje kimliği yazılır; hiçbir dosyaya kaydedilmez.
 
-**1. Son kontrol** (yaklaşık 10 dakika; canlıya bağlanmaz)
+**1. Son kontrol** (yaklaşık 20 dakika; canlıya bağlanmaz)
 
 ```powershell
 npm ci --ignore-scripts --no-fund --no-audit
