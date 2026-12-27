@@ -193,7 +193,7 @@ Sahibin 22 Aralık kararları. Aşağıdaki yol haritası ve v2.1 listeleri bu s
 
 **Android testi.** Android testini sahibin arkadaşı yapacak. Android build notu: `docs/release/android-deneme.md`.
 
-**Misafir girişi (aynı gün).** Misafir girişi anonim bir Firebase oturumu açar. `createCompany` ve `selectHeadquarters` yalnız emülatör ortamında izinlidir; bu ortamdan anlaşılır, build bayrağından değil. Canlıda LIVE_HOLD kapalı kalır. Sıra: giriş ya da misafir → merkez seçimi → rehber. Oyuncu sonradan Apple ya da Google ile girerse anonim hesap bu hesaba bağlanır. Canlı Firebase'de Anonymous girişini açma adımı `docs/release/sahibin-yapacaklari.md`'dedir.
+**Misafir girişi (aynı gün).** Misafir girişi anonim bir Firebase oturumu açar. `createCompany` ve `selectHeadquarters` yalnız emülatör ortamında izinlidir (28 Aralık'ta değişti: ikisi lansman listesinde, canlıda açılır); bu ortamdan anlaşılır, build bayrağından değil. Canlıda LIVE_HOLD kapalı kalır. Sıra: giriş ya da misafir → merkez seçimi → rehber. Oyuncu sonradan Apple ya da Google ile girerse anonim hesap bu hesaba bağlanır. Canlı Firebase'de Anonymous girişini açma adımı `docs/release/sahibin-yapacaklari.md`'dedir.
 
 ### 24 Aralık kararları
 
@@ -319,13 +319,23 @@ Oturum içinde oyuncuyu ekranda tutan küçük dokunuşlar da eklenmeli:
 
 Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt ile aynı işi görüyor. Yakıt oyun içi maliyet olarak kalıyor.
 
+### 28 Aralık kararları
+
+- **Üç paket onaylandı:** Unity IAP 5.3.1, `com.unity.mobile.notifications` 2.4.3 ve Firebase Crashlytics 13.17.0 (27 Aralık'ta kuruldular, açılmaları canlı geçişte).
+- **Eski oyuncu sıfırdan başlar** (23 Aralık kararı onaylandı, `d1360e3`). Eski oyunun parası, seviyesi ve tırları taşınmaz. Bir kez Kurucu ödülü verilir: 15.000 LGC, Kurucu rozeti ve 50 Altın (ECONOMY_CONTRACT "Kurucu ödülü", COMPANY_CONTRACT `founder`).
+- Haritada tırın şehir adının altından geçerken soluklaşması kabul edildi.
+- Rehber açılınca harita merkeze odaklanır.
+- **Filo geçişi** (`auto_repin_fleet_v2`): tır teslimattayken geçiş bekler ve o sırada yeni teklif gelmez. Bu kabul edildi. Canlıda yeni kurulan şirkette bu durum oluşmaz, çünkü geçiş ilk teklif havuzundan önce yapılır.
+- `createCompany` ve `selectHeadquarters` lansman listesindedir ve canlıda açılır. 22 Aralık'taki "yalnız emülatörde" cümlesinin yerini alır.
+- İzmir ve Isparta merkezinde iki işin aynı şehre gidebilmesi kabul edildi; düzeltmesi v2.1 (Ocak) listesinde.
+
 ## Sonraki güncellemeler ve çıkarılanlar
 
 Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Düzenli güncelleme ayrıca oyuncuyu tutmanın kendisi: her ay yeni bir şey gelmesi geri dönüş sebebi.
 
 | Sürüm | Gelecekler |
 | --- | --- |
-| v2.1 — Ocak | Önce haftalık sıralama tablosu (25 Aralık'ta değişti: Altın, satın alma ve üç paket v2.0'a alındı); mağazaların anlık iade bildirimleri (Altın'a hızlandırma gibi yeni bir kullanım gelmeden önce); reklam izleyip şehri yarı LGC'ye açma: günde en çok bir şehir, sunucu doğrulamalı (25 Aralık kararı); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); otopark anlaşması (fikir, ayrıntısı konuşulacak); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
+| v2.1 — Ocak | Önce haftalık sıralama tablosu (25 Aralık'ta değişti: Altın, satın alma ve üç paket v2.0'a alındı); mağazaların anlık iade bildirimleri (Altın'a hızlandırma gibi yeni bir kullanım gelmeden önce); reklam izleyip şehri yarı LGC'ye açma: günde en çok bir şehir, sunucu doğrulamalı (25 Aralık kararı); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); otopark anlaşması (fikir, ayrıntısı konuşulacak); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a); düzeltme: İzmir ve Isparta merkezinde iki iş aynı şehre gidebiliyor (28 Aralık'ta kabul edildi; `city_unlock_v3`, `docs/backend/teklif-merkez-simulasyonu.md`) |
 | v2.2 — Şubat | Başarılar ve rozetler, şehir atmosferleri: önce Ankara, İstanbul, İzmir |
 | v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bütün oyuncuların birlikte doldurduğu haftalık ortak hedef (24 Aralık kararı), bölgesel talep (24 Aralık'ta değişti: bu konu v2.1'deki "şehrin ihtiyacı" ile gelir), **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
