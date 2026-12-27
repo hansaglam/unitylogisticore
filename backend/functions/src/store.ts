@@ -11,7 +11,7 @@ import { planEconomyMutation } from "./economy";
 import { invalid, safe } from "./economyModel";
 import { planGoldMutation } from "./gold";
 import { requireUid, validateIdentityRequest } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { CompanyState } from "./logisticsContext";
 import { trRoadNetwork } from "./roadNetworkModel";
 import { StoreGateway, storeGateway, StorePurchase, StoreStatus } from "./storeGateway";
@@ -23,6 +23,8 @@ import { companyPurchaseRef, Holdings, purchaseRef, readHoldings, readPurchaseRe
 const RULES = STORE_CATALOG_V1;
 const EVIDENCE = /^[\x21-\x7e]{1,7000}$/;
 const PAGE = 300, ASK_AT_ONCE = 10;
+/** A store that did not answer about a purchase is asked again after this long, not on the very next call (§7). */
+const ASK_AGAIN_MS = 60 * 60 * 1000;
 type Auth = { uid: string } | undefined;
 
 export function validateClaimPayload(payload: unknown): { store: StoreName; evidence: string } {
@@ -72,8 +74,8 @@ async function readCompanyPurchases(tx: Transaction, state: Pick<CompanyState, "
   return all.sort((a, b) => a.mine.addedAt.toMillis() - b.mine.addedAt.toMillis() || (a.key < b.key ? -1 : 1));
 }
 
-/** §7: brings the company in line with what the store said, in both directions, in one transaction. `checkedAt`: every
- * purchase was asked about and answered at this time. */
+/** §7: brings the company in line with what the store said, in both directions, in one transaction. `checkedAt`: the next
+ * question is due a day after this time; null leaves it as it was. */
 async function settle(db: Firestore, uid: string, clock: ServerClock, answers: ReadonlyMap<string, StoreAnswer>, checkedAt: number | null): Promise<void> {
   await db.runTransaction(async tx => {
     const state = await readFoundation(tx, db, uid);
@@ -155,28 +157,30 @@ async function packsDisagree(tx: Transaction, db: Firestore, store: StoreDoc): P
 }
 
 /** §7: asks the store about all of this company's purchases when a day has passed, and settles what it says. A store that
- * does not answer never stops the caller; the next call asks again. A company that never bought anything costs one read. */
+ * does not answer never stops the caller; it is asked again an hour later. A company that never bought anything costs one read. */
 export async function syncStore(db: Firestore, auth: Auth, gateway: StoreGateway = storeGateway(db), clock: ServerClock = serverClock): Promise<void> {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth), companyRef = companyOf(db, uid), askedAt = clockTime(clock);
   const doc = await storeRef(companyRef).get();
   if (!doc.exists) return;
   const due = askedAt - validateStore(doc.data()).refundCheckedAt.toMillis() >= RULES.checkEveryMs;
-  const { disagree, purchases } = await db.runTransaction(async tx => ({
-    disagree: await packsDisagree(tx, db, validateStore((await tx.get(storeRef(companyRef))).data())), purchases: due ? await readCompanyPurchases(tx, { companyRef }) : [],
-  }), { readOnly: true });
+  const { disagree, purchases, records } = await db.runTransaction(async tx => {
+    const disagree = await packsDisagree(tx, db, validateStore((await tx.get(storeRef(companyRef))).data())), purchases = due ? await readCompanyPurchases(tx, { companyRef }) : [];
+    return { disagree, purchases, records: await readPurchaseRecords(tx, db, purchases.map(p => p.key)) };
+  }, { readOnly: true });
   const answers = new Map<string, StoreAnswer>();
   let silent = 0;
   for (let i = 0; i < purchases.length; i += ASK_AT_ONCE) {
-    await Promise.all(purchases.slice(i, i + ASK_AT_ONCE).map(async ({ key, mine }) => {
+    await Promise.all(purchases.slice(i, i + ASK_AT_ONCE).map(async ({ key, mine }, n) => {
       try {
-        const refundMilli = refundOf(await gateway.state(mine.store, mine.storeRef));
+        const refundMilli = refundOf(await gateway.state(mine.store, mine.storeRef, records[i + n]!.environment));
         if (refundMilli !== null) answers.set(key, { refundMilli, askedAt });
       } catch { silent++; }
     }));
   }
   if (silent) logger.warn("store_check_failed", { event: "store_check_failed", silent, asked: purchases.length });
-  if (disagree || answers.size > 0) await settle(db, uid, clock, answers, due && silent === 0 ? askedAt : null);
+  const checkedAt = !due ? null : silent === 0 ? askedAt : askedAt - RULES.checkEveryMs + ASK_AGAIN_MS;
+  if (disagree || answers.size > 0 || silent > 0) await settle(db, uid, clock, answers, checkedAt);
 }
 
 /** The same check beside another command: it never stops that command, the next call tries again. */
@@ -210,14 +214,15 @@ async function settleBeforeClaim(db: Firestore, uid: string, gateway: StoreGatew
     const store = validateStore(doc.data()), disagree = await packsDisagree(tx, db, store), known = (await tx.get(companyPurchaseRef(companyRef, verdict.key))).exists;
     const entry = verdict.product.pack ? store.packs[verdict.product.pack.packId] : undefined;
     const rivalKey = !known && entry && entry.closedAt === null && entry.purchaseKey !== verdict.key ? entry.purchaseKey : null;
-    return { disagree, known, rival: rivalKey && { key: rivalKey, mine: validateCompanyPurchase(rivalKey, (await tx.get(companyPurchaseRef(companyRef, rivalKey))).data()) } };
+    return { disagree, known, rival: rivalKey && { key: rivalKey, mine: validateCompanyPurchase(rivalKey, (await tx.get(companyPurchaseRef(companyRef, rivalKey))).data()),
+      environment: (await readPurchaseRecords(tx, db, [rivalKey]))[0]!.environment } };
   }, { readOnly: true });
   if (!look) return;
   const answers = new Map<string, StoreAnswer>();
   if (look.known && verdict.refundMilli !== null) answers.set(verdict.key, { refundMilli: verdict.refundMilli, askedAt: verdict.askedAt });
   if (look.rival) {
     let refundMilli: number | null;
-    try { refundMilli = refundOf(await gateway.state(look.rival.mine.store, look.rival.mine.storeRef)); } catch { throw new CommandError("STORE_UNAVAILABLE"); }
+    try { refundMilli = refundOf(await gateway.state(look.rival.mine.store, look.rival.mine.storeRef, look.rival.environment)); } catch { throw new CommandError("STORE_UNAVAILABLE"); }
     if (refundMilli !== null) answers.set(look.rival.key, { refundMilli, askedAt: verdict.askedAt });
   }
   if (look.disagree || answers.size > 0) await settle(db, uid, clock, answers, null);
@@ -229,7 +234,7 @@ const goldCities = (cities: CityState) => new Set(cities.goldCityIds ?? []);
 /** claimStorePurchase (§4). The client sends only the store's evidence. The same purchase is processed once whatever key,
  * device or company it comes from; it may be sent again after a break (COMMAND_CONTRACT "Mağaza satın alması istisnası"). */
 export async function claimStorePurchaseCommand(db: Firestore, auth: Auth, data: unknown, gateway: StoreGateway = storeGateway(db), clock: ServerClock = serverClock) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   let uid: string;
   try { uid = requireUid(auth); } catch { throw new CommandError("UNAUTHENTICATED"); }
   const { store: storeName, evidence } = validateClaimPayload(parseCommandRequest(data).payload);
@@ -322,7 +327,7 @@ function claimResult(outcome: "granted" | "restored" | "already_applied", produc
 
 /** getMyStore (§3). Settles a due refund first, then reads. Every number the player sees before paying is made here. */
 export async function readMyStore(db: Firestore, auth: Auth, data: unknown, gateway: StoreGateway = storeGateway(db), clock: ServerClock = serverClock) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     await syncStore(db, auth, gateway, clock);

@@ -8,7 +8,7 @@ import { companyAssets, companyTrucks, Selection, validateSelection } from "./fl
 import { requireUid } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { digest, pageRequest } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { acceptPayload, clockTime, contractDto, contractIdFor, epochFor, expired, makeTerms, ServerClock, serverClock, validateContract } from "./contractModel";
 import { eligibleAssetsDto, readContractConfig, requireAcceptable, requireOfferable } from "./contractEligibility";
 import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_V10, LOCAL_DEV_CONTRACT_V11, LOCAL_DEV_CONTRACT_V12, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
@@ -246,7 +246,7 @@ async function openContracts(tx:Transaction,state:CompanyState,limit:number,now:
   return {docs,nextOffersAt};
 }
 export async function readMyContracts(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
-  assertLocalEnvironment(process.env,true);const uid=requireUid(auth);const page=pageRequest(data);const gamePage=isGamePage(data);
+  assertRuntimeEnvironment();const uid=requireUid(auth);const page=pageRequest(data);const gamePage=isGamePage(data);
   // CONTRACT_CONTRACT "Sunucunun kendi teklif üretimi": the first page lets the server build this epoch's pool first
   // (its own write transactions; never fails the read). The read below stays a read-only transaction.
   if(page.after===null) await ensureContractOffers(db,uid,clock);

@@ -12,6 +12,7 @@ import { ChoiceParams, makeRouteChoice, MAX_REROUTES_LIMIT, MAX_ROUTE_NODES, off
 import { premiumPolicy } from "./speedPremium";
 import { MAX_POOL_SLOTS, OfferPool, RecentList, RouteVariety, ROUTE_VARIETY_POLICY, sortedIds, validateOfferPool } from "./offerPoolModel";
 import { WAREHOUSE_BONUS_POLICY, WarehouseInputs, warehouseQuote } from "./warehouseBonus";
+import { catalogApproval, CatalogApproval } from "./runtimeEnvironment";
 
 /**
  * İ2 network-driven contract catalog (CONTRACT_CONTRACT "İ2 eki"). schemaVersion 2 with `roadNetwork` instead of `routes`:
@@ -44,7 +45,7 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
   // "Tır sayısıyla büyüyen havuz eki": a catalog with offerPool holds one template per slot of its largest pool.
   const grows = Object.hasOwn(data, "offerPool"), maxTemplates = grows ? MAX_POOL_SLOTS : 5;
   const draw = Object.hasOwn(data, "cargoDraw");
-  if (data.schemaVersion !== 2 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+  if (data.schemaVersion !== 2 || data.version !== versionId(version) || data.approval !== catalogApproval() ||
       logistics.schemaVersion !== 2 || data.logisticsVersion !== logistics.version || data.logisticsHash !== digest(logistics) ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.warehouseBonusPolicy !== WAREHOUSE_BONUS_POLICY) invalid();
   if (safe(data.epochDurationMs, 604800000) < 1 || safe(data.offerTtlMs, data.epochDurationMs) < 1 ||
@@ -102,12 +103,12 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
   const costCatalogVersion = versionId(data.costCatalogVersion);
   if (typeof data.costCatalogHash !== "string" || !/^[a-f0-9]{64}$/.test(data.costCatalogHash)) invalid();
   return { schemaVersion: 2 as const, costCatalogVersion, costCatalogHash: data.costCatalogHash as string, warehouseBonusPolicy: WAREHOUSE_BONUS_POLICY,
-    version, approval: "synthetic_emulator_only" as const, logisticsVersion: logistics.version, logisticsHash: digest(logistics),
+    version, approval: catalogApproval(), logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     economyVersion: economy.version, economyHash: configHash(economy), epochDurationMs: data.epochDurationMs as number,
     offerTtlMs: data.offerTtlMs as number, maxOffers: data.maxOffers as number, maxAcceptedPerEpoch: data.maxAcceptedPerEpoch as number,
     roadNetwork, cargo, templates, ...(cargoDraw ? { cargoDraw } : {}), ...(offerPool ? { offerPool } : {}) } as {
       schemaVersion: 2; costCatalogVersion: string; costCatalogHash: string; warehouseBonusPolicy: typeof WAREHOUSE_BONUS_POLICY; version: string;
-      approval: "synthetic_emulator_only"; logisticsVersion: string; logisticsHash: string; economyVersion: string; economyHash: string;
+      approval: CatalogApproval; logisticsVersion: string; logisticsHash: string; economyVersion: string; economyHash: string;
       epochDurationMs: number; offerTtlMs: number; maxOffers: number; maxAcceptedPerEpoch: number; roadNetwork: typeof roadNetwork;
       cargo: typeof cargo; templates: typeof templates; cargoDraw?: CargoDraw; offerPool?: OfferPool };
 }

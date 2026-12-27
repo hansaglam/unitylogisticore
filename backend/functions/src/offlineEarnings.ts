@@ -10,11 +10,12 @@ import { assertSourceUnused, readFacility, ReadyFacility, writeStructures } from
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import {
   AccrualInput, claimNotReady, claimOfflinePayload, computeOfflineAccrual, OfflineRules, offlineRulesHash,
   rateAt, rebaseOffline, validateOfflineRules, validateOfflineState,
 } from "./offlineEarningsModel";
+import { firstHire } from "./staffModel";
 import { readStaffRoster, StaffRead } from "./staffRoster";
 
 /** STAFF reader (STAFF_CONTRACT §3/§5): v2StaffCatalog/{rules.staffCatalogVersion}, hash-pinned by the rules,
@@ -29,7 +30,7 @@ export async function readOfflineStaff(tx: Transaction, db: Firestore, state: Co
 export type StaffReader = typeof readOfflineStaff;
 export async function readOffline(tx: Transaction, db: Firestore, state: CompanyState, staffReader: StaffReader = readOfflineStaff,
   preloaded?: Awaited<ReturnType<typeof readFacility>>) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   if (!state.economy) return { ready: false as const };
   const facility = preloaded ?? await readFacility(tx, db, state);
   const ref = state.companyRef.collection("state").doc("offlineEarnings");
@@ -119,7 +120,7 @@ function materializeIfNeeded(tx: Transaction, facility: ReadyFacility, nowMs: nu
 /** "While you were away" estimate. Read-only: no claim, rebase, materialize or receipt. Mutation recomputes. */
 export async function readMyOfflineEarnings(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock,
   staffReader: StaffReader = readOfflineStaff) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     return await db.runTransaction(async tx => {
@@ -140,7 +141,7 @@ export async function readMyOfflineEarnings(db: Firestore, auth: { uid: string }
         rate: { loadsPerHour: rate.loadsPerHour, feePerLoad: String(rate.feePerLoad), grossPerHour: String(grossPerHour),
           salaryPerHour: String(rate.salaryPerHour), netPerHour: String(grossPerHour - rate.salaryPerHour) },
         claimable: !claimNotReady(loaded.rules, accrual, now), minClaimWindowMs: loaded.rules.minClaimWindowMs,
-        staffReady: loaded.staff.ready,
+        staffReady: loaded.staff.ready, staffHire: loaded.staff.ready ? firstHire(loaded.staff.catalog) : null,
         adBoost: { status: "deferred", multiplierBps: null, remainingToday: null }, premiumCapBonus: "deferred", currency, scale } };
     }, { readOnly: true });
   } catch (error) {

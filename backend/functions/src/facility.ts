@@ -13,7 +13,7 @@ import {
 } from "./facilityModel";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { readOffline, readOfflineStaff, writeOfflineRebase } from "./offlineEarnings";
 import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
 import { NO_WAREHOUSE, WarehouseInputs } from "./warehouseBonus";
@@ -43,7 +43,7 @@ export function facilityCatalogReader(tx: Transaction, db: Firestore, state: Com
 
 /** Marker and state must agree; absence of both is "not provisioned", anything partial is corrupt. */
 export async function readFacility(tx: Transaction, db: Firestore, state: CompanyState) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const ref = state.companyRef.collection("facility").doc("state");
   const markerRef = state.companyRef.collection("provisioning").doc(STARTER_FACILITY_MARKER);
   const [doc, marker] = await tx.getAll(ref, markerRef);
@@ -298,7 +298,7 @@ export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, l
 
 /** Read-only: never creates, repairs, materializes or writes a receipt. */
 export async function readMyFacilityState(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     return await db.runTransaction(async tx => {

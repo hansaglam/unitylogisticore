@@ -7,7 +7,7 @@ import { invalid } from "./economyModel";
 import { assertGoldSourceUnused, planGoldMutation, readGold } from "./gold";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import {
   applyQuestEvent, DailyQuestRules, dailyRulesHash, DayState, dayWindow, freshDay, loginPayload, loginView, nextStreakDay, QuestEvent,
   questPayload, questView, validateDailyQuestRules, validateDayDoc, validateLoginDoc,
@@ -21,10 +21,12 @@ export const LOCAL_DEV_DAILY_QUEST_RULES_V2 = "lc_dev_daily_quests_v2";
 export const LOCAL_DEV_DAILY_QUEST_RULES_V3 = "lc_dev_daily_quests_v3";
 /** §3.3 (owner decision, 25 Dec): v3 + 5 Altın on login day 7. Active when seeded. */
 export const LOCAL_DEV_DAILY_QUEST_RULES_V4 = "lc_dev_daily_quests_v4";
+/** §3.4 (27 Dec): v4 with three different things to do every day. Active when seeded. */
+export const LOCAL_DEV_DAILY_QUEST_RULES_V5 = "lc_dev_daily_quests_v5";
 /** The versions before Altın. */
 export const DEV_DAILY_QUEST_RULES_VERSIONS = [LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_VERSION] as const;
 /** Newest first: the first seeded version is active; a day pinned to any of them keeps its own rules (§3.2). */
-const KNOWN_RULES_VERSIONS: readonly string[] = [LOCAL_DEV_DAILY_QUEST_RULES_V4, ...DEV_DAILY_QUEST_RULES_VERSIONS];
+const KNOWN_RULES_VERSIONS: readonly string[] = [LOCAL_DEV_DAILY_QUEST_RULES_V5, LOCAL_DEV_DAILY_QUEST_RULES_V4, ...DEV_DAILY_QUEST_RULES_VERSIONS];
 export const DAILY_QUEST_RULES_COLLECTION = "v2DailyQuestRules";
 
 /** One rules version, or null when not seeded or seeded for another economy version (rules never apply across economies).
@@ -77,7 +79,7 @@ function writeDay(tx: Transaction, state: CompanyState, rules: DailyQuestRules, 
  * and writes nothing.
  */
 export async function prepareDailyQuestProgress(tx: Transaction, db: Firestore, state: CompanyState, nowMs: number) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const rules = await readDailyRules(tx, db, state);
   if (rules === null) return { apply(..._events: QuestEvent[]) { /* not ready: no progress */ } };
   const { dayKey } = dayWindow(nowMs), { rules: dayRules, day } = await readDay(tx, db, state, rules, dayKey);
@@ -152,7 +154,7 @@ export function claimQuestRewardCommand(db: Firestore, auth: { uid: string } | u
 
 /** §5 getMyDailyState. Read-only: never creates the day or streak documents. */
 export async function readMyDailyState(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     return await db.runTransaction(async tx => {

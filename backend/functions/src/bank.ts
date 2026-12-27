@@ -8,7 +8,7 @@ import { readStarter } from "./fleet";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { checkedAdd, amountIntent, bankAnchor, bankCatalog, creditLimit, Loan, loanIdFor, loanTerms, offerIdFor, quoteDto, repayment, validateLoan, validateQuote } from "./bankModel";
 
 async function ready(tx:Transaction,db:Firestore,state:CompanyState) {
@@ -34,7 +34,7 @@ export function initializeBank(db:Firestore,auth:{uid:string}|undefined,data:unk
 }
 /** Fixed point reads; the last payment and origination bind mutable debt to immutable evidence. */
 export async function readBank(tx:Transaction,db:Firestore,state:CompanyState) {
-  assertLocalEnvironment(process.env,true);if(!state.economy)invalid();
+  assertRuntimeEnvironment();if(!state.economy)invalid();
   const ref=state.companyRef.collection("bank").doc("current"),a=bankAnchor((await tx.get(ref)).data(),state.companyId);
   const c=bankCatalog((await tx.get(db.collection("v2BankCatalog").doc(a.catalogVersion))).data(),a.catalogVersion,state.economy.config);
   if(digest(c)!==a.catalogHash)invalid();creditLimit(c,state.economy.level);
@@ -100,14 +100,14 @@ function validatePayment(p:DocumentData|undefined,l:Loan,s:CompanyState):asserts
 }
 export type BankState=Awaited<ReturnType<typeof readBank>>;
 export async function uniqueBankOperation(tx:Transaction,s:CompanyState,source:string){
-  assertLocalEnvironment(process.env,true);
+  assertRuntimeEnvironment();
   const op=operationId(s.companyId,source);
   if((await tx.getAll(s.companyRef.collection("claims").doc(source),s.companyRef.collection("ledger").doc(op),s.companyRef.collection("bankJournals").doc(op))).some(d=>d.exists))invalid();
   return op;
 }
 /** No wallet write here: caller commits the ONE combined delta using planEconomyMutation. */
 export async function prepareLoanPayment(tx:Transaction,s:CompanyState,b:BankState,source:string,requested:number,available:bigint,kind:"manual"|"delivery",profit=0){
-  assertLocalEnvironment(process.env,true);
+  assertRuntimeEnvironment();
   const l=b.loan;if(!l)invalid();const p=repayment(l,requested,available);
   const ref=s.companyRef.collection("loans").doc(l.loanId),history=ref.collection("repayments").doc(source);
   if((await tx.get(history)).exists)invalid();
@@ -181,7 +181,7 @@ export function bankCommand(db:Firestore,auth:{uid:string}|undefined,data:unknow
   });
 }
 export async function readMyBankState(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock){
-  assertLocalEnvironment(process.env,true);const uid=requireUid(auth);validateIdentityRequest(data);
+  assertRuntimeEnvironment();const uid=requireUid(auth);validateIdentityRequest(data);
   try{return await db.runTransaction(async tx=>{const s=await readFoundation(tx,db,uid);await ready(tx,db,s);const b=await readBank(tx,db,s),e=s.economy!,l=b.loan,now=clockTime(clock);
     return {protocolVersion:1,serverTime:new Date(now).toISOString(),result:{bankReady:true,level:e.level,eligible:l===null,ineligibilityCode:l?"BANK_ACTIVE_LOAN":null,
       maximumPrincipal:String(creditLimit(b.c,e.level)),minimumPrincipal:String(b.c.minPrincipal),increment:String(b.c.increment),availableCredit:String(l?0:Math.max(0,Math.min(creditLimit(b.c,e.level),e.config.maxBalance-e.balance))),

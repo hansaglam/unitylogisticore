@@ -32,6 +32,14 @@ export function plateNumber(value: unknown): number | null {
   const n = match ? Number(match[1]) : 0;
   return n >= 1 && n <= MAX_PLATE_NUMBER ? n : null;
 }
+/**
+ * What the player reads (FLEET_CONTRACT "Plaka ve sürücü adı eki", 27 Dec): the stored number under the province code of the
+ * company's headquarters. A headquarters is chosen once, so a plate never changes afterwards; documents keep `06 LX NNN`.
+ */
+export function shownPlate(stored: string, headquartersCityId: string | null): string {
+  const code = headquartersCityId === null ? null : /^tr-([0-9]{2})-/.exec(headquartersCityId)?.[1];
+  return code ? code + stored.slice(2) : stored;
+}
 /** Backfill-free plate for a truck document written before plates existed (old emulator data only). */
 export function legacyPlate(companyId: string, assetId: string): string {
   return formatPlate(assetId === STARTER_TRUCK_ID ? 1 : 500 + (seed(companyId, assetId) % 500));

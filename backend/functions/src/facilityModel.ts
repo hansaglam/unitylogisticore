@@ -3,6 +3,7 @@ import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 import { depotBonusChange } from "./warehouseBonus";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** FACILITY_CONTRACT §0 (v3.1 layout) pure model: catalog, fixed slot geometry, state schema and build rules.
  * No Firestore, clock or randomness. Callers pass trusted server time in milliseconds.
@@ -55,7 +56,7 @@ export const LANE_ZONES = ["entry_lane", "exit_lane"] as const;
 export function validateFacilityCatalog(data: DocumentData | undefined, version: string, economy: EconomyConfig) {
   exact(data, "schemaVersion,version,approval,economyVersion,economyHash,rulesVersion,plotId,grid,cellMeters,starterCityId,building,dockFace," +
     "gate,dockSlots,coldRoomSlot,closedZones,maxConstructionQueue,cancelRefundBps,adCancelRefund,structures");
-  if (data.schemaVersion !== 3 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+  if (data.schemaVersion !== 3 || data.version !== versionId(version) || data.approval !== catalogApproval() ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.rulesVersion !== economy.rulesVersion ||
       data.cellMeters !== 2 || data.dockFace !== "south") invalid();
   // Plot extension point: the plot only grows right/down in a future catalog version (new plotId, larger grid)
@@ -144,7 +145,7 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
     });
     return { type, effects, tiers };
   });
-  return { schemaVersion: 3, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
+  return { schemaVersion: 3, version, approval: catalogApproval(), economyVersion: economy.version, economyHash: configHash(economy),
     rulesVersion: economy.rulesVersion, plotId, grid: { width, height }, cellMeters: 2, starterCityId, building, dockFace: "south",
     gate, dockSlots, coldRoomSlot, closedZones, maxConstructionQueue: 1, cancelRefundBps, adCancelRefund, structures };
 }

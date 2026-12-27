@@ -9,7 +9,7 @@ import { facilityCapacity } from "./facilityModel";
 import { assertSourceUnused } from "./facility";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { readOffline, ReadyOffline, writeOfflineRebase } from "./offlineEarnings";
 import {
   checkHire, effectsDto, Employee, employeeRecord, firePayload, hirePayload, roleLimit, staffCatalogHash, staffIdFor, staffSourceId, staffTotals,
@@ -96,7 +96,7 @@ export function fireStaffCommand(db: Firestore, auth: { uid: string } | undefine
 /** Shared read-only loader for both staff reads. Never rebases, materializes or writes a receipt. */
 async function readStaffView<T>(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock,
   build: (state: CompanyState, loaded: ReadyStaff) => T) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     return await db.runTransaction(async tx => {

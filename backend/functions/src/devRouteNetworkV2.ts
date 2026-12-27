@@ -3,6 +3,7 @@ import { digest } from "./logisticsModel";
 import {
   DISTANCE_PROVENANCE_KGM_IL_MERKEZ_2026_03_03, ROUTE_VERIFICATION_KGM_ILMESAFE, validateRouteNetwork,
 } from "./routeNetworkModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /**
  * Official KGM il-merkezi km (workbook 2026-03-03, SHA-256 9202ff47…).
@@ -28,7 +29,7 @@ export function devRouteNetworkV2Document(): Record<string, unknown> {
   return {
     schemaVersion: 1,
     version: LOCAL_DEV_ROUTE_NETWORK_V2,
-    approval: "synthetic_emulator_only",
+    approval: catalogApproval(),
     cityIds: [...CITY_IDS],
     distanceUnit: "km",
     distanceProvenance: DISTANCE_PROVENANCE_KGM_IL_MERKEZ_2026_03_03,

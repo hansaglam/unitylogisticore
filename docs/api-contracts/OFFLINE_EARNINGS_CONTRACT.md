@@ -144,10 +144,13 @@ Request tam olarak `{"protocolVersion":1}`. Read-only transaction; claim, rebase
  "estimate":{"grossMinor":"800000","salaryMinor":"300000","pendingMinor":"0","claimableMinor":"500000"},
  "rate":{"loadsPerHour":4,"feePerLoad":"50000","grossPerHour":"200000","salaryPerHour":"75000","netPerHour":"125000"},
  "claimable":true,"minClaimWindowMs":60000,
+ "staffReady":true,"staffHire":{"requiredLevel":2,"priceMinor":"300000"},
  "adBoost":{"status":"deferred","multiplierBps":null,"remainingToday":null},
  "premiumCapBonus":"deferred",
  "currency":"LGC","scale":2}}
 ```
+
+`staffHire` (27 Aralık eki): şirketin ilk alabileceği personel, yani katalogdaki 1. kademelerden önce en düşük `requiredLevel`, eşitse en düşük `hirePrice`. `staffReady` false iken `null`. "Sıradaki hedef" kartı "ilk personelini al" hedefini bu seviyeye gelmeden göstermez; istemci seviye ya da fiyat sabiti tutmaz, alan yoksa hedef eskisi gibi görünür.
 
 Unity "Yokken {amount} kazandın" metnini `claimableMinor` + scale ile yerelleştirir (EN/TR/DE, `LocalizedFormatting`); `awayMs` ve `capped` ile "Tavan doldu, depo müdürü ile 8 saate çıkar" ipucu gösterebilir. Ekran claim sonucu gelen `amount`'u nihai gösterir. İstemci tutarı kendi hesaplamaz.
 

@@ -134,7 +134,7 @@ test('client cannot supply economic fields on generate/accept/start/claim envelo
 });
 
 test('re-pin is not a public index export; generate callable is declared', () => {
-  const index = readFileSync(fileURLToPath(new URL('../functions/src/index.ts', import.meta.url)), 'utf8');
+  const index = readFileSync(fileURLToPath(new URL('../functions/src/callables.ts', import.meta.url)), 'utf8');
   assert.match(index, /generateCompanyContractOffers/);
   assert.doesNotMatch(index, /repinCompanyLogisticsCatalog/);
   assert.equal(LOGISTICS_REPIN_MARKER, 'logisticsCatalogRepin');

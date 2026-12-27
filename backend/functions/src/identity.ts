@@ -1,6 +1,7 @@
 import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { assertLocalEnvironment, LOCAL_PROJECT, LOCAL_ENDPOINTS } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 
 /** Admin's Firestore constructor supports emulator transport without ADC/app credentials. */
 export function createLocalFirestore(): Firestore {
@@ -50,7 +51,7 @@ export function assertIdentityRecord(existing: DocumentData | undefined, uid: st
 
 /** Local candidate schema only: never a production migration/bootstrap endpoint. */
 export async function initializeIdentity(db: Firestore, auth: TrustedAuth, data: unknown) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth);
   validateIdentityRequest(data);
   const ref = db.collection("v2Players").doc(uid);
@@ -76,7 +77,7 @@ export async function initializeIdentity(db: Firestore, auth: TrustedAuth, data:
 export async function requireCompanyOwner(
   db: Firestore, auth: TrustedAuth, companyId: unknown, transaction?: Transaction,
 ): Promise<void> {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth);
   if (!validDocumentId(companyId)) {
     throw new HttpsError("invalid-argument", "Invalid company identifier.", {

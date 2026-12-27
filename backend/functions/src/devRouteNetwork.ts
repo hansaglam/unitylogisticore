@@ -1,6 +1,7 @@
 import { invalid } from "./economyModel";
 import { digest } from "./logisticsModel";
 import { DISTANCE_PROVENANCE_LEGACY_APPROXIMATE, validateRouteNetwork } from "./routeNetworkModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /**
  * Transcribed from logisticoreyeni/src/data/routes.ts (read-only).
@@ -26,7 +27,7 @@ export function devRouteNetworkDocument(): Record<string, unknown> {
   return {
     schemaVersion: 1,
     version: LOCAL_DEV_ROUTE_NETWORK_VERSION,
-    approval: "synthetic_emulator_only",
+    approval: catalogApproval(),
     cityIds: [...CITY_IDS],
     distanceUnit: "km",
     distanceProvenance: DISTANCE_PROVENANCE_LEGACY_APPROXIMATE,

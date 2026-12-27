@@ -1,7 +1,7 @@
 import { FieldValue, Firestore, Transaction } from "firebase-admin/firestore";
 import { invalid, versionId } from "./economyModel";
 import { catalogReader, CompanyState, logisticsCommand } from "./logisticsContext";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { digest, warehouseId } from "./logisticsModel";
 
 /** Only a synthetic foundation operation. No price, purchase, upgrade or starter warehouse grant.
@@ -9,7 +9,7 @@ import { digest, warehouseId } from "./logisticsModel";
  */
 export async function createWarehouseInTransaction(tx: Transaction, db: Firestore, state: CompanyState,
   catalogVersion: string, catalogId: string) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   if (!state.economy) invalid();
   const catalog = await catalogReader(tx, db)(catalogVersion);
   const definition = catalog.warehouses.find(entry => entry.id === versionId(catalogId));

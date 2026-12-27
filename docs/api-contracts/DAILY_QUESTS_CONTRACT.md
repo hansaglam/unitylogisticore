@@ -254,5 +254,13 @@ Sayılar adaydır (ekonomi turu ayarlar).
 - **Aktif sürüm:** seed edilmişse `v4`, yoksa `v3`, `v2`, `v1` (§3.2 geçişi aynen: belgesi açılmış gün kendi sürümüyle biter; giriş ödülü her zaman aktif sürümden ödenir). `v4` dev dünyasının seed'indedir (25 Aralık, sahip onaylı); daha önce seed edilmiş bir emülatör, seed yeniden çalıştırılınca `v4`'ü alır. Görev seçimi kural sürümüne bağlı olduğu için aynı günün görevleri `v3`'tekinden farklı çıkabilir.
 - **Yazı:** `claimLoginReward` aynı transaction'da LGC satırının yanında Altın defterine de yazar: reason `gold_login`, kaynak `login_reward_{dayKey}` (`goldClaims` ve `goldLedger`, create-only), `state/gold` ([STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §2). LGC ve Altın birlikte yazılır ya da hiçbiri; aynı gün ikinci kez alınamaz. LGC defterine Altın yazılmaz.
 - **Sonuç:** Altın verilen günde iki alan eklenir: `"altin":5,"goldBalance":55`. Diğer günlerde alanlar **yoktur**.
-- **Okuma:** `getMyDailyState.login.rewards[6].altin` = 5. Yeni alan yoktur; istemci Altın'ı buradan gösterir, sabit yazmaz.
-- Giriş ödülünün Altın'ı satın alma değildir: iadeyle geri alınacak bir şey yoktur, hesap silinince gider, Şirket Puanı vermez.
+- **Okuma:** `getMyDailyState.login.rewards[6].altin` = 5. Yeni alan yoktur; istemci Altın'ı buradan gösterir, sabit yazmaz.- Giriş ödülünün Altın'ı satın alma değildir: iadeyle geri alınacak bir şey yoktur, hesap silinince gider, Şirket Puanı vermez.
+
+### 3.4 27 Aralık eki — `lc_dev_daily_quests_v5`: her gün üç ayrı iş
+
+Yerel sunucuda oynanırken aynı gün iki görev aynı işi istedi (kolay "2 teslimat", zor "5 teslimat"; başka gün orta ve zor "450 km"). `v5` = `v4`'ün bütün görevleri, hedefleri, ödülleri ve giriş tablosu aynen + `schemaVersion: 3` ve `variety: "distinct_subjects"`.
+
+- **Konu:** `delivery` görevlerinde `minDistanceKm > 0` ise "uzun yol", değilse "teslimat"; öbür türlerde görevin türü.
+- **Seçim:** yuvalar kolay, zor, orta sırasıyla seçilir (orta havuz en geniş olandır); her yuvada o gün seçilmiş konular havuzdan çıkarılır, geriye bir şey kalmazsa havuzun tamamı kullanılır. Seçim yine şirket, gün, sürüm ve yuvadan belirlenir; yanıtın sırası (`easy`, `medium`, `hard`) değişmez.
+- **Uyum:** `v1`–`v4` belgeleri, `rulesHash`'leri ve seçimleri değişmez; `variety` alanı yalnız şema 3'te vardır ve başka bir değer FAILED_PRECONDITION'dır. Aktif sürüm geçişi §3.2'deki gibidir. İstemcide değişiklik yoktur.
+

@@ -14,7 +14,8 @@ const { devDailyQuestRulesDocument } = await import('../functions/lib/devDailyQu
 const { validateConfig } = await import('../functions/lib/economyModel.js');
 const { runPlayerSeed, PLAYER_UID } = await import('../scripts/seed-emulator-player.mjs');
 
-const world = devWorldDocuments(), economy = validateConfig(world.find(d => d.path === 'v2WorldConfig/lc_dev_economy_v1').data, 'lc_dev_economy_v1');
+// v5 (§3.4) keeps the login table of v4 and only draws the quests differently; v4 itself is checked here.
+const world = devWorldDocuments().filter(d => !d.path.endsWith("/lc_dev_daily_quests_v5")), economy = validateConfig(world.find(d => d.path === 'v2WorldConfig/lc_dev_economy_v1').data, 'lc_dev_economy_v1');
 const V3 = D.LOCAL_DEV_DAILY_QUEST_RULES_V3, V4 = D.LOCAL_DEV_DAILY_QUEST_RULES_V4, V4_PATH = `v2DailyQuestRules/${V4}`;
 const doc = version => structuredClone(devDailyQuestRulesDocument(economy, version)), rules = version => M.validateDailyQuestRules(doc(version), version, economy);
 const code = c => e => e.details?.code === c;
@@ -23,6 +24,7 @@ test('v4 = v3 with 5 Altın on day 7; Altın on another day, none on day 7, too 
   assert.deepEqual(rules(V4).loginRewards.map(r => r.altin), [0, 0, 0, 0, 0, 0, 5]);
   const without = r => ({ ...r, version: 0, schemaVersion: 0, loginRewards: r.loginRewards.map(l => ({ ...l, altin: 0 })) });
   assert.deepEqual(without(rules(V4)), without(rules(V3))); assert.equal(rules(V4).schemaVersion, 2); assert.equal(rules(V3).schemaVersion, 1);
+  assert.deepEqual(rules(D.LOCAL_DEV_DAILY_QUEST_RULES_V5).loginRewards, rules(V4).loginRewards);
   for (const mutate of [d => { d.loginRewards[0].altin = 5; }, d => { d.loginRewards[5].altin = 1; }, d => { d.loginRewards[6].altin = 0; }, d => { d.loginRewards[6].altin = 101; }, d => { d.loginRewards[6].altin = 2.5; },
     d => { d.loginRewards[6].altin = -5; }, d => { delete d.loginRewards[6].altin; }, d => { d.schemaVersion = 1; }, d => { d.schemaVersion = 3; }]) {
     const d = doc(V4); mutate(d); assert.throws(() => M.validateDailyQuestRules(d, V4, economy), code('FAILED_PRECONDITION'), mutate.toString());

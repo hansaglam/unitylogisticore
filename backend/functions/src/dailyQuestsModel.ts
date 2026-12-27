@@ -5,6 +5,7 @@ import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./ec
 import { digest } from "./logisticsModel";
 import { canonicalCityId } from "./roadNetworkModel";
 import { isWinter, ROAD_EVENT_POLICY } from "./roadEventsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** DAILY_QUESTS_CONTRACT v1 pure model. Deterministic: no Firestore, clock or randomness. */
 export const DAY_MS = 86400000;
@@ -18,6 +19,8 @@ export type QuestType = typeof QUEST_TYPES[number];
 export const ROAD_QUEST_KINDS = ["avoid_event", "reroute_event", "winter_pass"] as const;
 export type RoadQuestKind = typeof ROAD_QUEST_KINDS[number];
 export const LOGIN_DAYS = 7;
+/** §3.4: no two quests of a day ask for the same thing. */
+export const QUEST_VARIETY = "distinct_subjects";
 const MAX_QUESTS = 32, MAX_TARGET = 100, MAX_LEVEL = 100000, MAX_LOGIN_GOLD = 100;
 
 export type QuestDef = { questId: string; type: QuestType; difficulty: QuestSlot; requiredLevel: number; target: number;
@@ -39,10 +42,13 @@ function questParams(type: QuestType, raw: unknown): QuestDef["params"] {
 
 /** §3: strict rules document, pinned to the company's economy config. */
 export function validateDailyQuestRules(data: DocumentData | undefined, version: string, economy: EconomyConfig) {
-  exact(data, "schemaVersion,version,approval,economyVersion,economyHash,dayOffsetMs,streakGraceDays,slots,quests,loginRewards");
+  // §3.4: schema 3 = schema 2 + `variety`; the older schemas do not know the field and keep their hashes.
+  const varied = data?.schemaVersion === 3;
+  exact(data, `schemaVersion,version,approval,economyVersion,economyHash,dayOffsetMs,streakGraceDays,slots,quests,loginRewards${varied ? ",variety" : ""}`);
+  if (varied && data.variety !== QUEST_VARIETY) invalid();
   // §3.3: schema 2 carries Altın on the last login day; schema 1 (v1-v3) has none and keeps its hash.
-  const withGold = data.schemaVersion === 2;
-  if ((!withGold && data.schemaVersion !== 1) || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+  const withGold = varied || data.schemaVersion === 2;
+  if ((!withGold && data.schemaVersion !== 1) || data.version !== versionId(version) || data.approval !== catalogApproval() ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) ||
       data.dayOffsetMs !== DAY_OFFSET_MS || data.streakGraceDays !== 0 || digest(data.slots) !== digest(QUEST_SLOTS)) invalid();
   if (!Array.isArray(data.quests) || data.quests.length < 1 || data.quests.length > MAX_QUESTS) invalid();
@@ -66,8 +72,8 @@ export function validateDailyQuestRules(data: DocumentData | undefined, version:
     if (r.day !== i + 1 || r.rewardXp !== 0 || (lastWithGold && altin < 1)) invalid();
     return { day: i + 1, rewardMinor: safe(r.rewardMinor, economy.maxBalance), rewardXp: 0, altin };
   });
-  return { schemaVersion: withGold ? 2 : 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
-    dayOffsetMs: DAY_OFFSET_MS, streakGraceDays: 0, slots: [...QUEST_SLOTS], quests, loginRewards };
+  return { schemaVersion: varied ? 3 : withGold ? 2 : 1, version, approval: catalogApproval(), economyVersion: economy.version, economyHash: configHash(economy),
+    dayOffsetMs: DAY_OFFSET_MS, streakGraceDays: 0, slots: [...QUEST_SLOTS], quests, loginRewards, ...(varied ? { variety: QUEST_VARIETY } : {}) };
 }
 export type DailyQuestRules = ReturnType<typeof validateDailyQuestRules>;
 export function dailyRulesHash(rules: DailyQuestRules): string { return digest(rules); }
@@ -95,18 +101,30 @@ export function isWinterDay(dayKey: string): boolean {
 }
 function seasonal(q: QuestDef): boolean { return q.type === "road" && q.params.kind === "winter_pass"; }
 
+/** §3.4: what a quest asks for. Short and long deliveries are two things to the player; the rest is the quest's type. */
+export function questSubject(q: QuestDef): string {
+  return q.type === "delivery" && q.params.minDistanceKm! > 0 ? "long_delivery" : q.type;
+}
+/** §3.4: the medium pool is the widest, so it is picked last and finds something else in every season and at every level. */
+const VARIED_ORDER: readonly QuestSlot[] = ["easy", "hard", "medium"];
+
 /** §4: deterministic pick per slot among the slot's quests unlocked at `level`, ordered by questId. İ10: winter_pass enters the
- * pool only on winter days (rules without it select exactly as before). */
+ * pool only on winter days (rules without it select exactly as before). §3.4: varied rules leave out what another slot of the day already asks
+ * for, unless nothing else is left. */
 export function selectQuests(rules: DailyQuestRules, companyId: string, dayKey: string, level: number): QuestDef[] {
   safe(level, MAX_LEVEL);
   const winter = rules.quests.some(seasonal) ? isWinterDay(dayKey) : false;
-  return QUEST_SLOTS.map(slot => {
-    const pool = rules.quests.filter(q => q.difficulty === slot && q.requiredLevel <= level && (winter || !seasonal(q)))
+  const varied = "variety" in rules, picked = new Map<QuestSlot, QuestDef>();
+  for (const slot of varied ? VARIED_ORDER : QUEST_SLOTS) {
+    const all = rules.quests.filter(q => q.difficulty === slot && q.requiredLevel <= level && (winter || !seasonal(q)))
       .sort((a, b) => (a.questId < b.questId ? -1 : a.questId > b.questId ? 1 : 0));
+    const taken = new Set([...picked.values()].map(questSubject)), other = varied ? all.filter(q => !taken.has(questSubject(q))) : all;
+    const pool = other.length > 0 ? other : all;
     if (pool.length === 0) invalid();
     const h = createHash("sha256").update(`${companyId}:${dayKey}:${rules.version}:${slot}`).digest();
-    return pool[h.readUInt32BE(0) % pool.length]!;
-  });
+    picked.set(slot, pool[h.readUInt32BE(0) % pool.length]!);
+  }
+  return QUEST_SLOTS.map(slot => picked.get(slot)!);
 }
 
 export type SlotState = { slot: QuestSlot; questId: string; progress: number; claimed: boolean };

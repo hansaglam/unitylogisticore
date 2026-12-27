@@ -6,12 +6,12 @@ import { exact, invalid } from "./economyModel";
 import { LOCAL_DEV_FLEET_VERSION, readStarter, STARTER_DRIVER, STARTER_TRUCK } from "./fleet";
 import { CompanyState, catalogReader } from "./logisticsContext";
 import { digest, validateAsset } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 
 export const LOGISTICS_REPIN_MARKER = "logisticsCatalogRepin";
 
 export async function assertLogisticsRepinComplete(tx: Transaction, db: Firestore, state: CompanyState) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const starter = await readStarter(tx, db, state);
   if (!starter.ready) invalid();
   const expected = validateDevFleetV2();
@@ -39,7 +39,7 @@ export async function assertLogisticsRepinComplete(tx: Transaction, db: Firestor
 export function repinCompanyLogisticsCatalogCommand(
   db: Firestore, auth: { uid: string } | undefined, data: unknown,
 ) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const expected = validateDevFleetV2();
   const toHash = digest(expected);
   const states = new WeakMap<Transaction, CompanyState>();

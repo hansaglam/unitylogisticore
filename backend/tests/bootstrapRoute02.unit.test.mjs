@@ -168,7 +168,7 @@ test('client cannot supply route distance, reward, xp or duration', () => {
 });
 
 test('generate still fails closed outside the emulator; re-pin remains unpublished', async () => {
-  const index = readFileSync(fileURLToPath(new URL('../functions/src/index.ts', import.meta.url)), 'utf8');
+  const index = readFileSync(fileURLToPath(new URL('../functions/src/callables.ts', import.meta.url)), 'utf8');
   assert.doesNotMatch(index, /repinCompanyLogisticsCatalog/);
   assert.doesNotMatch(index, /v2RouteNetworkCatalog/);
   const { generateCompanyContractOffersCommand } = await import('../functions/lib/devContract.js');

@@ -127,7 +127,7 @@ test('unexpected command errors: public error carries only the fixed code; the l
 });
 
 test('callable wiring: every state-changing callable is rate-limited, reads are not, all share CALLABLE_OPTIONS', async () => {
-  const source = await readFile(new URL('../functions/src/index.ts', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../functions/src/callables.ts', import.meta.url), 'utf8');
   const exports = new Map([...source.matchAll(/^export const (\w+) = (\w+)\(/gm)].map(m => [m[1], m[2]]));
   const commands = ['quoteCompanyLoan', 'cancelCompanyLoanQuote', 'takeCompanyLoan', 'repayCompanyLoan', 'createCompany',
     'initializeCompanyEconomy', 'provisionCompanyStarterFleet', 'generateCompanyContractOffers', 'acceptContract', 'startDelivery',
@@ -144,8 +144,9 @@ test('callable wiring: every state-changing callable is rate-limited, reads are 
   // Every onCall goes through the one options constant (App Check is switched there for the live launch).
   const onCalls = [...source.matchAll(/onCall\(([^,]+),/g)].map(m => m[1]);
   assert.ok(onCalls.length >= 3 && onCalls.every(arg => arg === 'CALLABLE_OPTIONS'), onCalls.join(' '));
-  assert.match(source, /const CALLABLE_OPTIONS: CallableOptions = \{ region: "us-central1", maxInstances: 1, enforceAppCheck: false \};/);
-  assert.match(source, /await enforceCommandRate\(localFirestore, request\.auth\);\s*return handler/);
+  assert.match(source, /const LOCAL_OPTIONS: CallableOptions = \{ region: "us-central1", maxInstances: 1, enforceAppCheck: false \};/);
+  assert.match(source, /const CALLABLE_OPTIONS: CallableOptions = !isLive\(\) \? LOCAL_OPTIONS :/);
+  assert.match(source, /await enforceCommandRate\(database, request\.auth\);\s*await readyForPlayers\(database\);\s*return handler/);
   // D-3/D-6/D-7: each read logs under its own export name; every callable checks the body size first.
   for (const m of source.matchAll(/^export const (\w+) = read\("(\w+)", /gm)) assert.equal(m[2], m[1]);
   assert.equal([...source.matchAll(/enforceRequestSize\(request\.rawRequest\);/g)].length, 3);

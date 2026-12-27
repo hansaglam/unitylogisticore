@@ -60,6 +60,7 @@ crashlytics-buildid.txt
 # Backend local dependencies, outputs and private configuration
 /backend/**/node_modules/
 /backend/functions/lib/
+/backend/.live/
 /backend/coverage/
 /backend/.local/
 /backend/.firebase/

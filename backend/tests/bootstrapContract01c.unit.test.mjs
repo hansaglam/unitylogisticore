@@ -169,7 +169,7 @@ test('generate still pins server-owned v2 in source; re-pin remains unpublished'
   assert.match(contracts, /devRouteNetworkV2Digest/);
   assert.doesNotMatch(contracts, /devRouteNetworkDigest\(\)/);
   assert.doesNotMatch(contracts, /networkVersion/);
-  const index = readFileSync(fileURLToPath(new URL('../functions/src/index.ts', import.meta.url)), 'utf8');
+  const index = readFileSync(fileURLToPath(new URL('../functions/src/callables.ts', import.meta.url)), 'utf8');
   assert.match(index, /generateCompanyContractOffers/);
   assert.doesNotMatch(index, /repinCompanyLogisticsCatalog/);
   const { parseCommandRequest } = await import('../functions/lib/commands.js');

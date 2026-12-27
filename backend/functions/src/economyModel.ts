@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { canonicalJson, CommandError } from "./commands";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const ECONOMY_READY = "economy_ready";
 export function invalid(): never { throw new CommandError("FAILED_PRECONDITION"); }
@@ -22,7 +23,7 @@ export function versionId(value: unknown): string {
 }
 export function validateConfig(data: DocumentData | undefined, version: string) {
   exact(data, "schemaVersion,version,approval,currency,scale,maxBalance,startingBalance,maxXp,initialXp,thresholds,rulesVersion");
-  if (data.schemaVersion !== 1 || data.version !== version || data.approval !== "synthetic_emulator_only" ||
+  if (data.schemaVersion !== 1 || data.version !== version || data.approval !== catalogApproval() ||
       typeof data.currency !== "string" || !/^[A-Z]{3}$/.test(data.currency)) invalid();
   versionId(version); versionId(data.rulesVersion);
   safe(data.scale, 6); safe(data.maxBalance); safe(data.startingBalance, data.maxBalance);
@@ -31,7 +32,7 @@ export function validateConfig(data: DocumentData | undefined, version: string) 
   data.thresholds.forEach((n: unknown, i: number) => {
     safe(n, data.maxXp); if (i > 0 && (n as number) <= data.thresholds[i - 1]) invalid();
   });
-  return { schemaVersion: 1, version, approval: "synthetic_emulator_only", currency: data.currency as string,
+  return { schemaVersion: 1, version, approval: catalogApproval(), currency: data.currency as string,
     scale: data.scale as number, maxBalance: data.maxBalance as number, startingBalance: data.startingBalance as number,
     maxXp: data.maxXp as number, initialXp: data.initialXp as number, thresholds: data.thresholds as number[], rulesVersion: data.rulesVersion as string };
 }

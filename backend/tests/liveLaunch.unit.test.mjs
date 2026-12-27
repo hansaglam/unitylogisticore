@@ -4,15 +4,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const { LIVE_CALLABLES, LIVE_CLOSED_CALLABLES, LIVE_MAX_INSTANCES } = await import('../functions/lib/liveCallables.js');
+const { LIVE_CALLABLES, LIVE_CLOSED_CALLABLES, LIVE_LAUNCH_APPROVED, LIVE_LAUNCH_CALLABLES, LIVE_MAX_INSTANCES, liveExports } = await import('../functions/lib/liveCallables.js');
 
 test('10 Dec: live callables run with maxInstances 10; the emulator entrypoint keeps 1', async () => {
   assert.equal(LIVE_MAX_INSTANCES, 10);
-  // index.ts is emulator-only. More than one instance makes the Functions emulator start extra workers,
+  // LOCAL_OPTIONS are the emulator's; the live ones are read from the loaded live entry in liveEntry.unit.test.mjs. More than one instance makes the Functions emulator start extra workers,
   // whose cold start exceeded the 20 s request timeout of the emulator tests on Windows.
-  const source = await readFile(new URL('../functions/src/index.ts', import.meta.url), 'utf8');
-  const options = source.match(/const CALLABLE_OPTIONS: CallableOptions = \{([^}]*)\};/);
-  assert.ok(options, 'CALLABLE_OPTIONS literal');
+  const source = await readFile(new URL('../functions/src/callables.ts', import.meta.url), 'utf8');
+  const options = source.match(/const LOCAL_OPTIONS: CallableOptions = \{([^}]*)\};/);
+  assert.ok(options, 'LOCAL_OPTIONS literal');
   assert.match(options[1], /\bmaxInstances: 1\b/);
   assert.match(options[1], /\bregion: "us-central1"/);
   assert.match(options[1], /\benforceAppCheck: false\b/);
@@ -40,7 +40,7 @@ test('10 Dec: Firestore TTL on expiresAt for command receipts and command rate c
 });
 
 test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unused by the client), the dev offer generator and localHealth; İ3 reroute and road events stay closed until İ9', async () => {
-  const source = await readFile(new URL('../functions/src/index.ts', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../functions/src/callables.ts', import.meta.url), 'utf8');
   const exported = [...source.matchAll(/^export const (\w+) = /gm)].map(m => m[1]);
   assert.equal(exported.length, 58);
   assert.ok(Object.isFrozen(LIVE_CALLABLES) && Object.isFrozen(LIVE_CLOSED_CALLABLES));
@@ -53,6 +53,12 @@ test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unus
   // Every export is decided exactly once: open in live or closed with a reason. A new callable must be added to one side.
   assert.deepEqual([...LIVE_CALLABLES, ...Object.keys(LIVE_CLOSED_CALLABLES)].sort(), [...exported].sort());
   for (const reason of Object.values(LIVE_CLOSED_CALLABLES)) assert.ok(typeof reason === 'string' && reason.length > 0);
+  // 27 Dec: what the launch opens is written down, and the four that stay closed after it; nothing opens before the owner's word.
+  assert.equal(LIVE_LAUNCH_APPROVED, false, 'the owner approves the live launch in a reviewed commit of its own');
+  assert.ok(Object.isFrozen(LIVE_LAUNCH_CALLABLES)); assert.equal(new Set(LIVE_LAUNCH_CALLABLES).size, 16);
+  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).filter(name => !LIVE_LAUNCH_CALLABLES.includes(name)).sort(), ['generateCompanyContractOffers', 'getMyMarketState', 'getMyWorldEvents', 'localHealth']);
+  for (const name of LIVE_LAUNCH_CALLABLES) assert.ok(name in LIVE_CLOSED_CALLABLES, name);
+  assert.deepEqual(liveExports(), [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES]);
   // No production configuration is written before the owner approves it (CLAUDE.md HOLD).
   const live = await readFile(new URL('../functions/src/liveCallables.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(live, /projectId|GCLOUD_PROJECT|region|europe-|us-central1|initializeApp|onCall/);

@@ -1,5 +1,6 @@
 import { invalid } from "./economyModel";
 import { digest, LogisticsCatalog, validateCatalog } from "./logisticsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** Next emulator logistics document id. Never overwrite lc_dev_fleet_v1. */
 export const LOCAL_DEV_FLEET_V2 = "lc_dev_fleet_v2";
@@ -12,7 +13,7 @@ export function devFleetV2Document(): Record<string, unknown> {
   return {
     schemaVersion: 2,
     version: LOCAL_DEV_FLEET_V2,
-    approval: "synthetic_emulator_only",
+    approval: catalogApproval(),
     assets: [
       { id: "lc_starter_truck", kind: "truck", capabilities: ["road_freight"], capacity: { unit: "kg", amount: 5000 } },
       { id: "lc_starter_driver", kind: "driver", capabilities: ["road_driver"], capacity: null },

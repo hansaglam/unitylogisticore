@@ -3,7 +3,7 @@ import { FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/fi
 import { HttpsError, FunctionsErrorCode } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { requireUid } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 
 const errors = {
   BANK_RATE_LIMITED: "resource-exhausted", BANK_QUOTE_STALE: "failed-precondition", BANK_ACTIVE_LOAN: "failed-precondition",
@@ -153,7 +153,7 @@ function responseFromReceipt(data: FirebaseFirestore.DocumentData | undefined, h
 export async function executeCommand<P extends Json>(
   db: Firestore, auth: { uid: string } | undefined, data: unknown, definition: CommandDefinition<P>,
 ) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   let uid: string;
   try { uid = requireUid(auth); } catch { throw new CommandError("UNAUTHENTICATED"); }
   const request = parseCommandRequest(data);

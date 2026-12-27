@@ -2,6 +2,7 @@ import { configHash, EconomyConfig } from "./economyModel";
 import { FacilityCatalog, facilityCatalogHash } from "./facilityModel";
 import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_NO_STAFF, LOCAL_DEV_OFFLINE_RULES_VERSION } from "./facility";
 import { StaffCatalog, staffCatalogHash } from "./staffModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** Immutable in-source emulator fixtures (FACILITY_CONTRACT §2/§3, OFFLINE_EARNINGS_CONTRACT §2).
  * UNAPPROVED CANDIDATE values from docs/design/v2-ekonomi-tablosu.md. Not a Firestore write and not a
@@ -21,7 +22,7 @@ export function devFacilityCatalogDocument(economy: EconomyConfig): Record<strin
   const tier = (ordinal: number, requiredLevel: number, deliveries: number, minutes: number) =>
     ({ ordinal, requiredLevel, price: deliveries * DELIVERY_NET_UNIT_MINOR, durationMs: minutes * MINUTE_MS, xp: 30 });
   return {
-    schemaVersion: 3, version: LOCAL_DEV_FACILITY_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 3, version: LOCAL_DEV_FACILITY_VERSION, approval: catalogApproval(),
     economyVersion: economy.version, economyHash: configHash(economy), rulesVersion: economy.rulesVersion,
     plotId: "starter_46x24",
     grid: { width: 46, height: 24 },
@@ -58,7 +59,7 @@ export function devFacilityCatalogDocument(economy: EconomyConfig): Record<strin
  */
 export function devOfflineRulesDocument(economy: EconomyConfig, facility: FacilityCatalog, staff: StaffCatalog | null = null): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: staff ? LOCAL_DEV_OFFLINE_RULES_VERSION : LOCAL_DEV_OFFLINE_RULES_NO_STAFF, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: staff ? LOCAL_DEV_OFFLINE_RULES_VERSION : LOCAL_DEV_OFFLINE_RULES_NO_STAFF, approval: catalogApproval(),
     economyVersion: economy.version, economyHash: configHash(economy),
     facilityCatalogVersion: facility.version, facilityCatalogHash: facilityCatalogHash(facility),
     staffCatalogVersion: staff ? staff.version : null, staffCatalogHash: staff ? staffCatalogHash(staff) : null,

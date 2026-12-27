@@ -3,6 +3,7 @@ import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 import { FacilityCatalog, facilityCatalogHash, fixedRampCount, MAX_DURATION_MS, StructureType, structureDef } from "./facilityModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** OFFLINE_EARNINGS_CONTRACT v2.0 pure model. Deterministic: no Firestore, clock or randomness. */
 export const HOUR_MS = 3600000;
@@ -11,7 +12,7 @@ export const OFFLINE_POLICY = "offline_facility_v1";
 export function validateOfflineRules(data: DocumentData | undefined, version: string, economy: EconomyConfig, facility: FacilityCatalog) {
   exact(data, "schemaVersion,version,approval,economyVersion,economyHash,facilityCatalogVersion,facilityCatalogHash," +
     "staffCatalogVersion,staffCatalogHash,policy,baseArrivalPerHour,arrivalPerQueueSlot,baseFeePerLoad,baseCapMs,managerCapBonusMs,premiumCapBonusMs,minClaimWindowMs,maxClaimMinor");
-  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== catalogApproval() ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) ||
       data.facilityCatalogVersion !== facility.version || data.facilityCatalogHash !== facilityCatalogHash(facility) ||
       data.policy !== OFFLINE_POLICY) invalid();
@@ -20,7 +21,7 @@ export function validateOfflineRules(data: DocumentData | undefined, version: st
   else if (versionId(data.staffCatalogVersion) && (typeof data.staffCatalogHash !== "string" || !/^[a-f0-9]{64}$/.test(data.staffCatalogHash))) invalid();
   const baseCapMs = safe(data.baseCapMs, MAX_DURATION_MS);
   if (baseCapMs < 1 || data.premiumCapBonusMs !== 0) invalid();
-  return { schemaVersion: 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
+  return { schemaVersion: 1, version, approval: catalogApproval(), economyVersion: economy.version, economyHash: configHash(economy),
     facilityCatalogVersion: facility.version, facilityCatalogHash: facilityCatalogHash(facility),
     staffCatalogVersion: data.staffCatalogVersion as string | null, staffCatalogHash: data.staffCatalogHash as string | null, policy: OFFLINE_POLICY,
     baseArrivalPerHour: safe(data.baseArrivalPerHour, 1000000), arrivalPerQueueSlot: safe(data.arrivalPerQueueSlot, 1000000), baseFeePerLoad: safe(data.baseFeePerLoad, economy.maxBalance), baseCapMs,

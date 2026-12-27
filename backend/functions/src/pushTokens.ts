@@ -3,7 +3,7 @@ import { DocumentData, DocumentReference, FieldValue, Firestore } from "firebase
 import { HttpsError } from "firebase-functions/v2/https";
 import { CommandError, unexpectedCommandError } from "./commands";
 import { assertIdentityRecord, requireUid } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 
 /** PUSH_TOKEN_CONTRACT §3: at most this many device tokens per user; the oldest goes first. */
 export const MAX_PUSH_TOKENS = 10;
@@ -61,7 +61,7 @@ function requireUidAsCommand(auth: { uid: string } | undefined): string {
 
 /** registerMyPushToken (PUSH_TOKEN_CONTRACT §1, §3). One transaction, fixed paths, no query. */
 export async function registerMyPushTokenCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUidAsCommand(auth);
   const { token, platform } = validateRegisterPushTokenRequest(data);
   const id = pushTokenId(token);
@@ -98,7 +98,7 @@ export async function registerMyPushTokenCommand(db: Firestore, auth: { uid: str
 
 /** clearMyPushToken (PUSH_TOKEN_CONTRACT §2): removes the token only when it is this user's; always cleared:true. */
 export async function clearMyPushTokenCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUidAsCommand(auth);
   const { token } = validateClearPushTokenRequest(data);
   const id = pushTokenId(token);

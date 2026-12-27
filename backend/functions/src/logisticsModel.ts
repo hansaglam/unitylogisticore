@@ -3,6 +3,7 @@ import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { canonicalJson, CommandError } from "./commands";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import { driverName, effectivePlate, plateNumber } from "./fleetIdentity";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export type AssetKind = "truck" | "driver" | "trailer";
 export function assetKind(value: unknown): AssetKind {
@@ -12,7 +13,7 @@ export function assetKind(value: unknown): AssetKind {
 export function digest(value: unknown): string { return createHash("sha256").update(canonicalJson(value, 32768)).digest("hex"); }
 export function validateCatalog(data: DocumentData | undefined, version: string) {
   exact(data, "schemaVersion,version,approval,assets,starter,cities,warehouses");
-  if (![1, 2].includes(data.schemaVersion) || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only") invalid();
+  if (![1, 2].includes(data.schemaVersion) || data.version !== versionId(version) || data.approval !== catalogApproval()) invalid();
   for (const list of [data.assets, data.cities, data.warehouses]) {
     if (!Array.isArray(list) || list.length > 32) invalid();
   }
@@ -48,7 +49,7 @@ export function validateCatalog(data: DocumentData | undefined, version: string)
   exact(data.starter, "packageVersion,truck,driver");
   const starter = { packageVersion: versionId(data.starter.packageVersion), truck: versionId(data.starter.truck), driver: versionId(data.starter.driver) };
   if (!assets.some(a => a.id === starter.truck && a.kind === "truck") || !assets.some(a => a.id === starter.driver && a.kind === "driver")) invalid();
-  return { schemaVersion: data.schemaVersion as number, version, approval: "synthetic_emulator_only", assets, cities, warehouses, starter };
+  return { schemaVersion: data.schemaVersion as number, version, approval: catalogApproval(), assets, cities, warehouses, starter };
 }
 export type LogisticsCatalog = ReturnType<typeof validateCatalog>;
 export function validateAsset(data: DocumentData | undefined, id: string, companyId: string, catalog: LogisticsCatalog) {

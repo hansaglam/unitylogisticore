@@ -1,6 +1,7 @@
 import { configHash, EconomyConfig } from "./economyModel";
 import { FacilityCatalog, facilityCatalogHash } from "./facilityModel";
 import { LOCAL_DEV_STAFF_VERSION } from "./facility";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** Immutable in-source emulator fixture (STAFF_CONTRACT §2). UNAPPROVED CANDIDATE values from
  * docs/design/v2-ekonomi-tablosu.md §4 (level 1); levels 2–3 are new candidates. Not a Firestore write and
@@ -14,7 +15,7 @@ const level = (n: number, requiredLevel: number, hirePrice: number, salaryPerHou
 
 export function devStaffCatalogDocument(economy: EconomyConfig, facility: FacilityCatalog): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: LOCAL_DEV_STAFF_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: LOCAL_DEV_STAFF_VERSION, approval: catalogApproval(),
     economyVersion: economy.version, economyHash: configHash(economy),
     facilityCatalogVersion: facility.version, facilityCatalogHash: facilityCatalogHash(facility),
     maxStaffTotal: 16,

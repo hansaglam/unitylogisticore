@@ -10,10 +10,11 @@ import { assertLocalEnvironment } from "./localEnvironment";
 import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
 import { marketEpoch, marketSnapshot } from "./marketModel";
+import { assertRuntimeEnvironment, catalogApproval } from "./runtimeEnvironment";
 
 /** Recompute only at the ORIGINAL pinned epoch. No current-market selector is read here. */
 export async function readPinnedMarket(tx:Transaction,db:Firestore,state:CompanyState,t:ContractTerms){
-  assertLocalEnvironment(process.env,true);if(!t.market)return;
+  assertRuntimeEnvironment();if(!t.market)return;
   const {config,costs,market,liveOps}=await readContractConfig(tx,db,state,t.configVersion);
   if(![4,5].includes(config.schemaVersion)||!market||digest(config)!==t.configHash)invalid();
   const slot=config.templates.findIndex(x=>x.id===t.templateId);if(slot<0)invalid();
@@ -29,7 +30,7 @@ export async function readMyMarketState(db:Firestore,auth:{uid:string}|undefined
     const s=await readFoundation(tx,db,uid);if(!s.economy||!(await readStarter(tx,db,s)).ready)invalid();
     const selector=(await tx.get(db.collection("v2MarketSelection").doc(s.economy.config.version))).data();
     exact(selector,"schemaVersion,approval,contractVersion,contractHash");
-    if(selector.schemaVersion!==1||selector.approval!=="synthetic_emulator_only")invalid();
+    if(selector.schemaVersion!==1||selector.approval!==catalogApproval())invalid();
     const {config,market}=await readContractConfig(tx,db,s,versionId(selector.contractVersion));
     if(!market||digest(config)!==selector.contractHash)invalid();
     const now=clockTime(clock),epoch=marketEpoch(now,market.periodMs);

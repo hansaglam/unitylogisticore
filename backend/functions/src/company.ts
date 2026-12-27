@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { assertIdentityRecord, requireUid, validateIdentityRequest } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { readCompanyScore } from "./companyScore";
 import { readFounder, readFounderGold } from "./founder";
 import { readHoldings } from "./storeState";
@@ -152,7 +152,7 @@ export function createCompanyCommand(db: Firestore, auth: { uid: string } | unde
 }
 
 export async function readMyCompanyState(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: () => number = Date.now) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth);
   validateIdentityRequest(data);
   try {

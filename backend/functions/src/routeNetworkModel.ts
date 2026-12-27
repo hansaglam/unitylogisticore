@@ -2,6 +2,7 @@ import { DocumentData } from "firebase-admin/firestore";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 import type { ContractConfig } from "./contractModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const ROUTE_NETWORK_COLLECTION = "v2RouteNetworkCatalog";
 export const DISTANCE_PROVENANCE_LEGACY_APPROXIMATE = "legacy_approximate";
@@ -59,7 +60,7 @@ function verificationFor(provenance: DistanceProvenance): RouteVerification {
 export function validateRouteNetwork(data: DocumentData | undefined, version: string) {
   exact(data, "schemaVersion,version,approval,cityIds,distanceUnit,distanceProvenance,routes");
   const distanceProvenance = provenanceOf(data.distanceProvenance);
-  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only") invalid();
+  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== catalogApproval()) invalid();
   const distanceUnit = versionId(data.distanceUnit);
   if (!Array.isArray(data.cityIds) || data.cityIds.length !== 8 || !Array.isArray(data.routes) || data.routes.length !== 56) invalid();
   const cityIds = (data.cityIds as unknown[]).map(versionId);
@@ -77,7 +78,7 @@ export function validateRouteNetwork(data: DocumentData | undefined, version: st
     if (distanceProvenance === DISTANCE_PROVENANCE_KGM_IL_MERKEZ_2026_03_03 && forward.distance !== reverse.distance) invalid();
   }
   return {
-    schemaVersion: 1 as const, version, approval: "synthetic_emulator_only" as const, cityIds, distanceUnit,
+    schemaVersion: 1 as const, version, approval: catalogApproval(), cityIds, distanceUnit,
     distanceProvenance, routes,
   };
 }

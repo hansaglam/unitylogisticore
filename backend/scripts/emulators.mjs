@@ -51,6 +51,8 @@ Object.assign(env, LOCAL_ENDPOINTS, {
   CI: 'true',
   FIREBASE_CLI_DISABLE_TELEMETRY: 'true',
   NO_UPDATE_NOTIFIER: '1',
+  // Seconds. The default 10 is too short beside a busy editor: the emulator then starts with no functions at all (every call 404).
+  FUNCTIONS_DISCOVERY_TIMEOUT: '90',
 });
 const args = [path.join(root, 'node_modules/firebase-tools/lib/bin/firebase.js'),
   mode === 'test' ? 'emulators:exec' : 'emulators:start',

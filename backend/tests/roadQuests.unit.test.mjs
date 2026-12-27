@@ -194,7 +194,7 @@ const req = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, p
 
 /** A fresh company under the given rules (the rules are swapped only before a company opens its first day). */
 async function company(rules) {
-  db.seed(V4_PATH, rules);
+  db.seed(V4_PATH, rules); db.docs.delete('v2DailyQuestRules/lc_dev_daily_quests_v5');
   const uid = `roadq_${++companies}`, auth = { uid };
   await initializeIdentity(db, auth, { protocolVersion: 1 });
   await createCompanyCommand(db, auth, req('company', { name: `Road Quest Company ${companies}` }));

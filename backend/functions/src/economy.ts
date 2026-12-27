@@ -7,7 +7,7 @@ import { FOUNDER_REASON, FOUNDER_SOURCE, founderCredit } from "./founder";
 import { goldRef, planGoldMutation, readGold } from "./gold";
 import { NO_GOLD } from "./goldModel";
 import { requireUid, validateIdentityRequest } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment, catalogApproval } from "./runtimeEnvironment";
 import { checkedAdd, configHash, ECONOMY_READY, exact, invalid, levelBand, levelFor, safe, validateConfig, versionId } from "./economyModel";
 
 export function operationId(companyId: string, source: string): string {
@@ -69,7 +69,7 @@ export function runEconomyCommand(db: Firestore, auth: { uid: string } | undefin
         config = state.economy.config;
         const entitlement = (await tx.get(state.companyRef.collection("entitlements").doc(id))).data();
         exact(entitlement, "schemaVersion,approval,ownerUid,companyId,configVersion,configHash,currency,scale,delta,xpDelta,reason");
-        if (entitlement.schemaVersion !== 1 || entitlement.approval !== "synthetic_emulator_only" || entitlement.ownerUid !== uid ||
+        if (entitlement.schemaVersion !== 1 || entitlement.approval !== catalogApproval() || entitlement.ownerUid !== uid ||
             entitlement.companyId !== state.companyId || entitlement.configVersion !== config.version || entitlement.configHash !== configHash(config) ||
             entitlement.currency !== config.currency || entitlement.scale !== config.scale || !Number.isSafeInteger(entitlement.delta)) invalid();
         safe(Math.abs(entitlement.delta), config.maxBalance); safe(entitlement.xpDelta, config.maxXp);
@@ -88,7 +88,7 @@ export function runEconomyCommand(db: Firestore, auth: { uid: string } | undefin
 }
 
 export async function readMyEconomyState(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     const { state, gold } = await db.runTransaction(async tx => {
@@ -112,7 +112,7 @@ export async function readMyEconomyState(db: Firestore, auth: { uid: string } | 
  * founder > 0 (initialization only) adds the one founder_reward row and claim to the same commit. */
 export function planEconomyMutation(tx: Transaction, state: Awaited<ReturnType<typeof readFoundation>>, config: EconomyConfig,
   source: string, delta: number, xpDelta: number, reason: string, initialize = false, founder = 0) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const opId = operationId(state.companyId, source);
   if (founder !== 0 && !initialize) invalid();
   const balanceAfter = checkedAdd(state.economy?.balance ?? 0, delta, config.maxBalance);
@@ -149,7 +149,7 @@ export function planEconomyMutation(tx: Transaction, state: Awaited<ReturnType<t
 export async function prepareEconomyReward(tx: Transaction, state: Awaited<ReturnType<typeof readFoundation>>,
   sourceId: string, reward: number, xp: number, currency: string, scale: number, expectedConfigHash: string,
   reason:"delivery_reward"|"delivery_net_reward"="delivery_reward") {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   if (!state.economy) invalid();
   const config = state.economy.config;
   safe(reward, config.maxBalance); safe(xp, config.maxXp);

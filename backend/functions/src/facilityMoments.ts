@@ -14,7 +14,7 @@ import {
 import { facilityCapacity } from "./facilityModel";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { readOffline, readOfflineStaff } from "./offlineEarnings";
 
 /** FACILITY_MOMENTS_CONTRACT callables (LOCAL emulator only). Identity from Auth; moments are computed, never stored. */
@@ -41,7 +41,7 @@ async function readMomentFacility(tx: Transaction, db: Firestore, state: Company
 
 /** §3 getMyFacilityMoments. Read-only: never writes the counter or a receipt. */
 export async function readMyFacilityMoments(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     return await db.runTransaction(async tx => {

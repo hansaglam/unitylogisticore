@@ -11,6 +11,7 @@ import { validateWarehouseQuote, WAREHOUSE_BONUS_POLICY, WarehouseInputs, Wareho
 import { CityAccess, makeRoadTerms, RoadContext, RoadContractConfig, routeDto, Routing, validateCityAccess, validateRoadContractConfig, validateRouting } from "./roadContractModel";
 import { MAX_POOL_SLOTS, RouteVariety, validateRouteVariety } from "./offerPoolModel";
 import { OPTION_ROUTE_ID, optionTerms, RouteChoice, validateRouteChoice } from "./routePlanModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const CONTRACT_STATUSES = ["offered", "accepted", "in_progress", "completed", "failed"] as const;
 export type ContractStatus = typeof CONTRACT_STATUSES[number];
@@ -24,7 +25,7 @@ export function validateContractConfig(data: DocumentData | undefined, version: 
   exact(data, "schemaVersion,version,approval,logisticsVersion,logisticsHash,economyVersion,economyHash,epochDurationMs,offerTtlMs,maxOffers,maxAcceptedPerEpoch,routes,cargo,templates"+(data?.schemaVersion>=2?",costCatalogVersion,costCatalogHash":"")+(data?.schemaVersion>=3?",bankPolicy":"")+(data?.schemaVersion>=4?",marketVersion,marketHash":"")+(data?.schemaVersion===5?",liveOpsVersion,liveOpsHash":"")+(data&&Object.hasOwn(data,"warehouseBonusPolicy")?",warehouseBonusPolicy":""));
   const warehousePolicy=data.warehouseBonusPolicy===undefined?undefined:data.warehouseBonusPolicy;
   if(warehousePolicy!==undefined&&(warehousePolicy!==WAREHOUSE_BONUS_POLICY||data.schemaVersion<2))invalid();
-  if (![1,2,3,4,5].includes(data.schemaVersion) || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+  if (![1,2,3,4,5].includes(data.schemaVersion) || data.version !== versionId(version) || data.approval !== catalogApproval() ||
       logistics.schemaVersion !== 2 || data.logisticsVersion !== logistics.version || data.logisticsHash !== digest(logistics) ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy)) invalid();
   if (safe(data.epochDurationMs, 604800000) < 1 || safe(data.offerTtlMs, data.epochDurationMs) < 1 ||
@@ -60,7 +61,7 @@ export function validateContractConfig(data: DocumentData | undefined, version: 
   if(data.schemaVersion>=4){costPin.marketVersion=versionId(data.marketVersion);if(typeof data.marketHash!=="string"||!/^[a-f0-9]{64}$/.test(data.marketHash))invalid();costPin.marketHash=data.marketHash;}
   if(data.schemaVersion>=2){costPin.costCatalogVersion=versionId(data.costCatalogVersion);
     if(typeof data.costCatalogHash!=="string"||!/^[a-f0-9]{64}$/.test(data.costCatalogHash))invalid();costPin.costCatalogHash=data.costCatalogHash;}
-  return { schemaVersion: data.schemaVersion as 1|2|3|4|5, ...costPin, ...(warehousePolicy?{warehouseBonusPolicy:WAREHOUSE_BONUS_POLICY}:{}), ...(data.schemaVersion>=3?{bankPolicy:validateBankPolicy(data.bankPolicy)}:{}), version, approval: "synthetic_emulator_only", logisticsVersion: logistics.version, logisticsHash: digest(logistics),
+  return { schemaVersion: data.schemaVersion as 1|2|3|4|5, ...costPin, ...(warehousePolicy?{warehouseBonusPolicy:WAREHOUSE_BONUS_POLICY}:{}), ...(data.schemaVersion>=3?{bankPolicy:validateBankPolicy(data.bankPolicy)}:{}), version, approval: catalogApproval(), logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     economyVersion: economy.version, economyHash: configHash(economy), epochDurationMs: data.epochDurationMs as number,
     offerTtlMs: data.offerTtlMs as number, maxOffers: data.maxOffers as number, maxAcceptedPerEpoch: data.maxAcceptedPerEpoch as number,
     routes, cargo, templates };

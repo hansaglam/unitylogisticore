@@ -4,7 +4,7 @@ import * as logger from "firebase-functions/logger";
 import { CommandError, unexpectedCommandError } from "./commands";
 import { companyIdForUid } from "./company";
 import { requireUid } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { pushTokenIdsOf } from "./pushTokens";
 
 /** ACCOUNT_CONTRACT: the exact confirmation word the request must carry (guards against an accidental call). */
@@ -54,7 +54,7 @@ export function ownedDocumentPaths(uid: string): string[] {
  * by the client. Order: mark deleting → delete the player's trees (player document last) → delete the Auth user. */
 export async function deleteMyAccountCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown,
   removeAuthUser: DeleteAuthUser = deleteAuthUser) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUidAsCommand(auth);
   validateDeleteRequest(data);
   const playerRef = db.collection("v2Players").doc(uid);

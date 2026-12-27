@@ -1,7 +1,7 @@
 import { DocumentReference, FieldValue, Firestore, Timestamp } from "firebase-admin/firestore";
 import { CommandError, unexpectedCommandError } from "./commands";
 import { requireUid } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 
 /** COMMAND_CONTRACT "UID başına komut hızı": fixed window per trusted UID, commands only (reads are not counted). */
 export const COMMAND_RATE_LIMIT = { windowMs: 60_000, maxCommands: 60 } as const;
@@ -17,7 +17,7 @@ export function commandRateRef(db: Firestore, uid: string, windowIndex: number):
  */
 export async function enforceCommandRate(db: Firestore, auth: { uid: string } | undefined,
   clock: () => number = Date.now, limit: CommandRateLimit = COMMAND_RATE_LIMIT): Promise<void> {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   let uid: string;
   try { uid = requireUid(auth); } catch { return; }
   const now = clock();

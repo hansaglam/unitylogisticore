@@ -5,6 +5,7 @@ import { REROUTE_ROUTE_ID } from "./routePlanModel";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import { assignmentId, Selection, validateSelection } from "./fleet";
 import { digest } from "./logisticsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const MAX_TIMESTAMP = 253402300799999;
 export function arrivalTime(start: number, duration: number) {
@@ -15,9 +16,9 @@ export const ROUTING_RULES_POLICY = "terms_routing_v1";
 /** İ2 (DELIVERY_CONTRACT İ2 eki): schemaVersion 2 rules carry no rows; duration and XP are the pinned terms.routing values. */
 export function validateRoutingDeliveryRules(raw: DocumentData | undefined, pins: { configVersion: string; configHash: string; logisticsHash: string; economyHash: string }) {
   exact(raw, "schemaVersion,version,approval,contractConfigHash,logisticsHash,economyHash,policy");
-  if (raw.schemaVersion !== 2 || raw.version !== pins.configVersion || raw.approval !== "synthetic_emulator_only" || raw.policy !== ROUTING_RULES_POLICY ||
+  if (raw.schemaVersion !== 2 || raw.version !== pins.configVersion || raw.approval !== catalogApproval() || raw.policy !== ROUTING_RULES_POLICY ||
       raw.contractConfigHash !== pins.configHash || raw.logisticsHash !== pins.logisticsHash || raw.economyHash !== pins.economyHash) invalid();
-  return { schemaVersion: 2 as const, version: raw.version as string, approval: "synthetic_emulator_only", contractConfigHash: pins.configHash,
+  return { schemaVersion: 2 as const, version: raw.version as string, approval: catalogApproval(), contractConfigHash: pins.configHash,
     logisticsHash: pins.logisticsHash, economyHash: pins.economyHash, policy: ROUTING_RULES_POLICY };
 }
 export function validateDeliveryRules(raw: DocumentData | undefined, terms: ContractTerms) {
@@ -29,7 +30,7 @@ export function validateDeliveryRules(raw: DocumentData | undefined, terms: Cont
   }
   if (terms.routing) invalid();
   exact(raw, "schemaVersion,version,approval,contractConfigHash,logisticsHash,economyHash,routes");
-  if (raw.schemaVersion !== 1 || raw.version !== terms.configVersion || raw.approval !== "synthetic_emulator_only" ||
+  if (raw.schemaVersion !== 1 || raw.version !== terms.configVersion || raw.approval !== catalogApproval() ||
       raw.contractConfigHash !== terms.configHash || raw.logisticsHash !== terms.logisticsHash || raw.economyHash !== terms.economyHash ||
       !Array.isArray(raw.routes) || raw.routes.length < 1 || raw.routes.length > 5) invalid();
   const routes = (raw.routes as DocumentData[]).map(r => {
@@ -38,7 +39,7 @@ export function validateDeliveryRules(raw: DocumentData | undefined, terms: Cont
   });
   if (new Set(routes.map(r => `${r.routeId}:${r.cargoId}`)).size !== routes.length) invalid();
   const rule = routes.find(r => r.routeId === terms.route.id && r.cargoId === terms.cargo.id);if (!rule) invalid();
-  return { rules: {schemaVersion:1,version:raw.version as string,approval:"synthetic_emulator_only",contractConfigHash:terms.configHash,
+  return { rules: {schemaVersion:1,version:raw.version as string,approval:catalogApproval(),contractConfigHash:terms.configHash,
     logisticsHash:terms.logisticsHash,economyHash:terms.economyHash,routes}, rule };
 }
 export function deliveryIdFor(companyId:string, contractId:string) { return digest({companyId,contractId:versionId(contractId),domain:"delivery_v1"}); }

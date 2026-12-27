@@ -11,7 +11,7 @@ import { readFacility } from "./facility";
 import { facilityCapacity } from "./facilityModel";
 import { companyTrucks } from "./fleet";
 import { requireUid, validateIdentityRequest } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 
 /** The cities the player opened: with LGC, with Altın or by a pack; never the ones every company starts with. */
 function openedCityCount(cities: CityState | null): number {
@@ -20,7 +20,7 @@ function openedCityCount(cities: CityState | null): number {
 
 /** ACHIEVEMENT_CONTRACT §3 getMyAchievements. Read-only: every badge follows from state the server already keeps. */
 export async function readMyAchievements(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     return await db.runTransaction(async tx => {

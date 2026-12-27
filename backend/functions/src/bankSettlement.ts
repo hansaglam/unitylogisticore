@@ -6,11 +6,11 @@ import { operationId, prepareEconomyReward } from "./economy";
 import { exact, invalid, safe } from "./economyModel";
 import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { paidNetReward } from "./operatingCosts";
 
 export async function prepareBankSettlement(tx:Transaction,s:CompanyState,id:string,t:ContractTerms,xp:number){
-  assertLocalEnvironment(process.env,true);validateBankPolicy(t.bankPolicy!);if(!t.settlement||!s.economy)invalid();
+  assertRuntimeEnvironment();validateBankPolicy(t.bankPolicy!);if(!t.settlement||!s.economy)invalid();
   const b=await readBank(tx,s.companyRef.firestore,s),profit=paidNetReward(t),source=`delivery_${id}`,op=operationId(s.companyId,source);
   const ref=s.companyRef.collection("settlementJournals").doc(op);if((await tx.get(ref)).exists)invalid();
   const loan=b.loan,available=BigInt(s.economy.balance)+BigInt(profit);
@@ -28,7 +28,7 @@ export async function prepareBankSettlement(tx:Transaction,s:CompanyState,id:str
   }};
 }
 export async function validateBankSettlement(tx:Transaction,s:CompanyState,id:string,t:ContractTerms,xp:number){
-  assertLocalEnvironment(process.env,true);validateBankPolicy(t.bankPolicy!);if(!t.settlement||!s.economy)invalid();
+  assertRuntimeEnvironment();validateBankPolicy(t.bankPolicy!);if(!t.settlement||!s.economy)invalid();
   const source=`delivery_${id}`,op=operationId(s.companyId,source),e=s.economy.config;
   const [js,ls,cs]=await tx.getAll(s.companyRef.collection("settlementJournals").doc(op),s.companyRef.collection("ledger").doc(op),s.companyRef.collection("claims").doc(source));
   const j=js!.data(),l=ls!.data(),c=cs!.data();

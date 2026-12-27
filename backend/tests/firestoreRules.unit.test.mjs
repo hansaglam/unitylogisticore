@@ -72,13 +72,16 @@ test('İ9 indexes: every query in functions/src is inventoried and needs no comp
   }
 });
 
-test('İ9 config: firebase.json stays emulator-only; firebase.production.json names no project and deploys no functions', async () => {
+test('İ9 config: firebase.json stays emulator-only; firebase.production.json names no project and takes the functions only from the owner\'s build folder', async () => {
   const local = JSON.parse(await read('firebase.json'));
   assert.deepEqual(Object.keys(local).sort(), ['emulators', 'firestore', 'functions']);
   assert.equal(local.functions[0].codebase, 'local-foundation');
   const raw = await read('firebase.production.json');
   const prod = JSON.parse(raw);
-  assert.ok(!('emulators' in prod) && !('functions' in prod), 'functions come with the live entrypoint (PRODUCTION_ENTRYPOINT_PLAN §1.2)');
+  assert.ok(!('emulators' in prod));
+  // 27 Dec: the folder scripts/build-live.mjs makes, never the repository's own functions folder, whose entry is the emulator's.
+  assert.deepEqual(prod.functions.map(f => [f.source, f.codebase, f.runtime]), [['.live/functions', 'game-v2', 'nodejs22']]);
+  assert.match(await readFile(new URL('../.gitignore', backend), 'utf8'), /^\/backend\/\.live\/$/m);
   assert.deepEqual(prod.firestore, { rules: 'firestore.rules', indexes: 'firestore.indexes.json' });
   assert.deepEqual(prod.firestore, local.firestore, 'production and emulator load the same rules and indexes');
   assert.doesNotMatch(raw, /project|demo-|logisticore-|firebaseapp|web\.app|127\.0\.0\.1|localhost|us-central1|europe-/i);

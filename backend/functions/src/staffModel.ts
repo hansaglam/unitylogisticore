@@ -5,6 +5,7 @@ import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./ec
 import { digest } from "./logisticsModel";
 import { FacilityCatalog, facilityCatalogHash, isClaimed, Structure, STRUCTURE_TYPES, StructureType } from "./facilityModel";
 import { rampLoadsPerHour, StaffCapacity } from "./offlineEarningsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** STAFF_CONTRACT v2.0 pure model: catalog, roster state, hire rules and aggregated capacity.
  * No Firestore, clock or randomness. Callers pass trusted server time in milliseconds.
@@ -26,7 +27,7 @@ const MAX_EFFECT = 1000000;
 
 export function validateStaffCatalog(data: DocumentData | undefined, version: string, economy: EconomyConfig, facility: FacilityCatalog) {
   exact(data, "schemaVersion,version,approval,economyVersion,economyHash,facilityCatalogVersion,facilityCatalogHash,maxStaffTotal,roles");
-  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== catalogApproval() ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) ||
       data.facilityCatalogVersion !== facility.version || data.facilityCatalogHash !== facilityCatalogHash(facility)) invalid();
   const maxStaffTotal = safe(data.maxStaffTotal, MAX_STAFF_TOTAL);
@@ -63,12 +64,18 @@ export function validateStaffCatalog(data: DocumentData | undefined, version: st
     });
     return { role, specialty: SPECIALTIES[role], limit, levels };
   });
-  return { schemaVersion: 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
+  return { schemaVersion: 1, version, approval: catalogApproval(), economyVersion: economy.version, economyHash: configHash(economy),
     facilityCatalogVersion: facility.version, facilityCatalogHash: facilityCatalogHash(facility), maxStaffTotal, roles };
 }
 export type StaffCatalog = ReturnType<typeof validateStaffCatalog>;
 export function staffCatalogHash(catalog: StaffCatalog): string { return digest(catalog); }
 export function roleDef(catalog: StaffCatalog, role: StaffRole) { return catalog.roles.find(r => r.role === role)!; }
+/** The hire a company can make first (OFFLINE_EARNINGS_CONTRACT §7): the lowest required level, then the lowest price. */
+export function firstHire(catalog: StaffCatalog): { requiredLevel: number; priceMinor: string } {
+  const first = catalog.roles.map(r => r.levels[0]!)
+    .reduce((a, b) => (b.requiredLevel < a.requiredLevel || (b.requiredLevel === a.requiredLevel && b.hirePrice < a.hirePrice) ? b : a));
+  return { requiredLevel: first.requiredLevel, priceMinor: String(first.hirePrice) };
+}
 export function levelDef(catalog: StaffCatalog, role: StaffRole, level: number) { return roleDef(catalog, role).levels.find(l => l.level === level); }
 
 export function staffIdFor(companyId: string, hireSeq: number): string {

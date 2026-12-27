@@ -16,6 +16,10 @@ export const LIVE_CALLABLES: readonly string[] = Object.freeze([
   "getMyBankState", "quoteCompanyLoan", "cancelCompanyLoanQuote", "takeCompanyLoan", "repayCompanyLoan",
 ]);
 
+/** The owner's word for the live launch, given by changing this line in a reviewed commit together with the client's switches
+ * (ClientLaunchSwitches.cs). While it is false no live build can be made and a live build that exists does not start. */
+export const LIVE_LAUNCH_APPROVED: boolean = false;
+
 /** maxInstances for every live callable (10 Dec decision). The emulator entrypoint keeps 1. */
 export const LIVE_MAX_INSTANCES = 10;
 
@@ -42,3 +46,13 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   getMyStore: "25 Dec packs and Altın (STORE_PURCHASE_CONTRACT): opens in live with the real store checks (plan step 8), with the owner.",
   claimStorePurchase: "25 Dec packs and Altın (STORE_PURCHASE_CONTRACT): opens in live with the real store checks (plan step 8), with the owner.",
 });
+
+/** The closed ones that open with the launch, all at the same moment: v2.0 cannot be played without them (release checklist 3.3,
+ * 3.10, 3.12, 3.14). The other four stay closed after it. */
+export const LIVE_LAUNCH_CALLABLES: readonly string[] = Object.freeze([
+  "refreshMyAcquisitionOffers", "buyTruckWithDriver", "deleteMyAccount", "rerouteDelivery", "resolveRoadMoment", "getMyRoadEvents",
+  "getMyFacilityMoments", "resolveFacilityMoment", "getMyAchievements", "registerMyPushToken", "clearMyPushToken",
+  "selectHeadquarters", "unlockCity", "getMyCityState", "getMyStore", "claimStorePurchase",
+]);
+/** What live.ts exports; it only runs after the approval above. */
+export const liveExports = (): readonly string[] => [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES];

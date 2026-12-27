@@ -23,10 +23,11 @@ import { validateStaffCatalog } from "./staffModel";
 import { validateOfflineRules } from "./offlineEarningsModel";
 import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION } from "./facility";
 import { devDailyQuestRulesDocument } from "./devDailyQuests";
-import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_V4, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
+import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_V4, LOCAL_DEV_DAILY_QUEST_RULES_V5, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
 import { devCommerceCatalogDocument, devCommerceCatalogV2Document, LOCAL_DEV_COMMERCE_V2, LOCAL_DEV_COMMERCE_VERSION } from "./devCommerceCatalog";
 import { validateCommerceCatalog } from "./commerceModel";
 import { validateDailyQuestRules } from "./dailyQuestsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** Full emulator dev world (seed + tests). UNAPPROVED CANDIDATE numbers from docs/design/v2-ekonomi-tablosu.md
  * (§2 R1/R2 net, §7 thresholds). Not a runtime default: callables only read the seeded, validated documents.
@@ -36,7 +37,7 @@ export const LOCAL_DEV_COST_CATALOG_VERSION = "lc_dev_operating_cost_v1";
 
 export function devEconomyDocument(): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: LOCAL_DEV_ECONOMY_VERSION, approval: "synthetic_emulator_only", currency: "LGC", scale: 2,
+    schemaVersion: 1, version: LOCAL_DEV_ECONOMY_VERSION, approval: catalogApproval(), currency: "LGC", scale: 2,
     maxBalance: 100000000000, startingBalance: 1500000, maxXp: 1000000, initialXp: 0,
     thresholds: [0, 100, 250, 500, 850, 1300, 1900, 2600, 3500, 4600], rulesVersion: "synthetic_v1",
   };
@@ -45,7 +46,7 @@ export function devEconomyDocument(): Record<string, unknown> {
 /** lc_dev_fleet_v1: the catalog provisionCompanyStarterFleet pins; the repin moves companies to lc_dev_fleet_v2. */
 export function devFleetV1Document(): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: LOCAL_DEV_FLEET_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: LOCAL_DEV_FLEET_VERSION, approval: catalogApproval(),
     assets: [{ id: "lc_starter_truck", kind: "truck" }, { id: "lc_starter_driver", kind: "driver" }],
     starter: { packageVersion: "lc_starter_pkg_v1", truck: "lc_starter_truck", driver: "lc_starter_driver" },
     cities: [...DEV_FLEET_V2_CITIES], warehouses: [],
@@ -173,14 +174,14 @@ export function devWorldDocuments(): SeedDocument[] {
   const routes = [...new Set(DEV_WORLD_JOBS.map(j => j.routeId))].map(contractRouteFromNetworkV2);
   const cargo = { id: C.cargoId, unit: "kg", capability: C.cargoCapability };
   const costDoc = {
-    schemaVersion: 1, version: LOCAL_DEV_COST_CATALOG_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: LOCAL_DEV_COST_CATALOG_VERSION, approval: catalogApproval(),
     economyVersion: economy.version, economyHash: configHash(economy), logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     policy: "synthetic_net_claim_v1", currency: economy.currency, scale: economy.scale, maxCost: 10000000,
     entries: DEV_WORLD_JOBS.map(j => ({ templateId: j.id, routeId: j.routeId, cargoId: cargo.id, costs: { ...TIERS[j.tier].costs } })),
   };
   const costs = validateCostCatalog(costDoc, LOCAL_DEV_COST_CATALOG_VERSION, logistics, economy);
   const contractDoc = {
-    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_VERSION, approval: catalogApproval(),
     logisticsVersion: logistics.version, logisticsHash: digest(logistics), economyVersion: economy.version, economyHash: configHash(economy),
     epochDurationMs: C.epochDurationMs, offerTtlMs: C.offerTtlMs, maxOffers: DEV_WORLD_JOBS.length, maxAcceptedPerEpoch: DEV_WORLD_JOBS.length,
     routes, cargo: [cargo],
@@ -193,7 +194,7 @@ export function devWorldDocuments(): SeedDocument[] {
   const config = validateContractConfig(contractDoc, LOCAL_DEV_CONTRACT_VERSION, logistics, economy);
   assertContractRoutesOnNetwork(config, network);
   const rulesDoc = {
-    schemaVersion: 1, version: LOCAL_DEV_CONTRACT_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: LOCAL_DEV_CONTRACT_VERSION, approval: catalogApproval(),
     contractConfigHash: digest(config), logisticsHash: config.logisticsHash, economyHash: config.economyHash,
     routes: DEV_WORLD_JOBS.map(j => ({ routeId: j.routeId, cargoId: cargo.id, durationMs: TIERS[j.tier].durationMs, xp: TIERS[j.tier].xp })),
   };
@@ -204,13 +205,13 @@ export function devWorldDocuments(): SeedDocument[] {
   // İ2 network world: road network, rate cost catalog, network contract catalog, routing delivery rules.
   const roadDoc = trRoadNetworkDocument(), road = trRoadNetwork();
   const costV2Doc = {
-    schemaVersion: 2, version: LOCAL_DEV_COST_CATALOG_V2, approval: "synthetic_emulator_only",
+    schemaVersion: 2, version: LOCAL_DEV_COST_CATALOG_V2, approval: catalogApproval(),
     economyVersion: economy.version, economyHash: configHash(economy), logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     policy: "synthetic_net_claim_v1", currency: economy.currency, scale: economy.scale, maxCost: 10000000, rates: { ...ROAD_RATES },
   };
   const costsV2 = validateCostCatalog(costV2Doc, LOCAL_DEV_COST_CATALOG_V2, logistics, economy);
   const contractV2Doc = {
-    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V2, approval: "synthetic_emulator_only",
+    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V2, approval: catalogApproval(),
     logisticsVersion: logistics.version, logisticsHash: digest(logistics), economyVersion: economy.version, economyHash: configHash(economy),
     epochDurationMs: C.epochDurationMs, offerTtlMs: C.offerTtlMs, maxOffers: DEV_ROAD_JOBS.length, maxAcceptedPerEpoch: DEV_ROAD_JOBS.length,
     roadNetwork: { version: TR_ROAD_NETWORK_VERSION, hash: trRoadNetworkDigest(), routeKind: "shortest", ...ROAD_TIMING },
@@ -222,7 +223,7 @@ export function devWorldDocuments(): SeedDocument[] {
   const configV2 = validateRoadContractConfig(contractV2Doc, LOCAL_DEV_CONTRACT_V2, logistics, economy);
   assertRoadConfigOnNetwork(configV2, road);
   const rulesV2Doc = {
-    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V2, approval: "synthetic_emulator_only", contractConfigHash: digest(configV2),
+    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V2, approval: catalogApproval(), contractConfigHash: digest(configV2),
     logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash, policy: ROUTING_RULES_POLICY,
   };
   validateRoutingDeliveryRules(rulesV2Doc, { configVersion: configV2.version, configHash: digest(configV2), logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash });
@@ -238,7 +239,7 @@ export function devWorldDocuments(): SeedDocument[] {
   const costV3Doc = { ...costV2Doc, version: LOCAL_DEV_COST_CATALOG_V3, rates: { ...ROAD_RATES_V3 } };
   const costsV3 = validateCostCatalog(costV3Doc, LOCAL_DEV_COST_CATALOG_V3, logistics, economy);
   const contractV4Doc = {
-    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V4, approval: "synthetic_emulator_only",
+    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V4, approval: catalogApproval(),
     logisticsVersion: logistics.version, logisticsHash: digest(logistics), economyVersion: economy.version, economyHash: configHash(economy),
     epochDurationMs: DEV_CONTRACT_V4_POOL.epochDurationMs, offerTtlMs: DEV_CONTRACT_V4_POOL.offerTtlMs,
     maxOffers: DEV_ROAD_JOBS_V4.length, maxAcceptedPerEpoch: DEV_ROAD_JOBS_V4.length,
@@ -345,6 +346,8 @@ export function devWorldDocuments(): SeedDocument[] {
   validateDailyQuestRules(dailyV3Doc, LOCAL_DEV_DAILY_QUEST_RULES_V3, economy);
   const dailyV4Doc = devDailyQuestRulesDocument(economy, LOCAL_DEV_DAILY_QUEST_RULES_V4);
   validateDailyQuestRules(dailyV4Doc, LOCAL_DEV_DAILY_QUEST_RULES_V4, economy);
+  const dailyV5Doc = devDailyQuestRulesDocument(economy, LOCAL_DEV_DAILY_QUEST_RULES_V5);
+  validateDailyQuestRules(dailyV5Doc, LOCAL_DEV_DAILY_QUEST_RULES_V5, economy);
   return [
     { path: `v2WorldConfig/${LOCAL_DEV_ECONOMY_VERSION}`, data: economyDoc },
     { path: `v2LogisticsCatalog/${LOCAL_DEV_FLEET_VERSION}`, data: fleetV1 },
@@ -389,5 +392,7 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V12}`, data: rulesV12Doc },
     // 25 Dec: 5 Altın on login day 7 (DAILY_QUESTS_CONTRACT §3.3); active over v3 once seeded.
     { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V4}`, data: dailyV4Doc },
+    // 27 Dec: three different things to do every day (DAILY_QUESTS_CONTRACT §3.4); active over v4 once seeded.
+    { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V5}`, data: dailyV5Doc },
   ];
 }

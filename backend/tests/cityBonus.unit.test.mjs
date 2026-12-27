@@ -22,6 +22,7 @@ const { generateCompanyContractOffersCommand, DEV_CONTRACT_V4_POOL } = await imp
 const { acceptContractCommand } = await import('../functions/lib/contracts.js');
 
 const { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries } = await import('../functions/lib/deliveries.js');
+const { readMyFleetState } = await import('../functions/lib/logisticsReads.js');
 const { readFoundation } = await import('../functions/lib/company.js');
 const { operationId } = await import('../functions/lib/economy.js');
 const { cityTerms } = await import('../functions/lib/cityUnlockModel.js');
@@ -80,7 +81,11 @@ const VAN_FREE = freeNeighbourCityIds(network, 'tr-65-van'); // Bitlis, Hakkari
 
 test('destination: a free neighbour pays 25% (rounded to 50) once, as its own ledger line; the HQ as destination never does', async () => {
   const x = await company();
+  const plates = async () => (await readMyFleetState(db, x.auth, { protocolVersion: 1 })).result.items.flatMap(i => i.plate ?? []);
+  assert.deepEqual(await plates(), ['06 LX 001'], 'before a headquarters');
   await C.selectHeadquartersCommand(db, x.auth, req('hq', { cityId: 'tr-65-van' }));
+  assert.deepEqual(await plates(), ['65 LX 001'], 'the truck carries its headquarters province');
+  assert.equal(db.get(`v2Companies/${x.cid}/assets/starter_truck`).plate, '06 LX 001', 'the document does not change');
   const free = VAN_FREE[0];
   const id = await x.offerWhere(`into ${free}`, (o, d) => d === free && !VAN_FREE.includes(o));
   const ledgerBefore = x.ledger().length, before = x.balance();

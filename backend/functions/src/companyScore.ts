@@ -3,7 +3,7 @@ import { readBank } from "./bank";
 import { operationId } from "./economy";
 import { exact, invalid, safe } from "./economyModel";
 import { CompanyState } from "./logisticsContext";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import {
   applyScoreEvent, ScoreEconomy, ScoreEvent, scoreDto, SCORE_REASONS, SCORE_RULES_HASH, SCORE_VERSION, validateScoreDoc,
 } from "./companyScoreModel";
@@ -22,7 +22,7 @@ function scoreEconomy(state: CompanyState): ScoreEconomy {
  * The returned apply() is write-only (no reads) and returns the settlement field (§5.1).
  */
 export async function prepareCompanyScore(tx: Transaction, state: CompanyState, source: string) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const economy = scoreEconomy(state), ref = scoreRef(state), ledgerRef = scoreLedgerRef(state, source);
   const [doc, ledger] = await tx.getAll(ref, ledgerRef);
   if (ledger!.exists) invalid();

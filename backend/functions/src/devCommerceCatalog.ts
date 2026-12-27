@@ -1,5 +1,6 @@
 import { configHash, EconomyConfig } from "./economyModel";
 import { digest, LogisticsCatalog } from "./logisticsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** İ6b (owner APPROVED 12 Dec 2026): the first dev commerce catalog (COMMERCE_CONTRACT "İ6b eki"). Never overwrite it. */
 export const LOCAL_DEV_COMMERCE_VERSION = "lc_dev_commerce_v1";
@@ -15,7 +16,7 @@ export const DEV_FLEET_REQUIRED_LEVEL = 3;
 /** Prices only: which item a company is offered (by its truck count) is the future offer publisher's decision. */
 export function devCommerceCatalogDocument(economy: EconomyConfig, logistics: LogisticsCatalog): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: LOCAL_DEV_COMMERCE_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: LOCAL_DEV_COMMERCE_VERSION, approval: catalogApproval(),
     economyVersion: economy.version, economyHash: configHash(economy), rulesVersion: economy.rulesVersion,
     logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     items: [

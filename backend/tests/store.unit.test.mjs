@@ -346,7 +346,7 @@ test('LGC refund: asked at most once a day; cities close, badge goes, LGC back a
   await p.claim(id); w.asked.length = 0; w.refund(id);
   assert.equal((await p.pack(ANADOLU)).status, 'owned'); w.at.now += DAY - 1; assert.equal((await p.pack(ANADOLU)).status, 'owned'); assert.equal(w.asked.length, 0);
   p.spendTo(1000000); w.at.now += 1;
-  w.down(true); assert.equal((await p.pack(ANADOLU)).status, 'owned', 'a store that does not answer changes nothing'); w.down(false);
+  w.down(true); assert.equal((await p.pack(ANADOLU)).status, 'owned', 'a store that does not answer changes nothing'); w.down(false); assert.equal((await p.pack(ANADOLU)).status, 'owned', 'and is asked again after an hour'); w.at.now += 60 * 60 * 1000;
   const { packs, refunds } = await p.store();
   assert.equal(packs[2].status, 'refunded'); assert.deepEqual([refunds[0].takenLgc, refunds[0].owedLgc, refunds[0].closedCityIds.length], ['1000000', '2930000', 9]);
   assert.equal(p.balance(), 0); assert.equal(await p.badge(), undefined); assert.equal(p.doc().purchasedMinor, 2930000);
@@ -356,10 +356,11 @@ test('LGC refund: asked at most once a day; cities close, badge goes, LGC back a
   assert.deepEqual(p.ledger(), [['store_pack', 3000000], ['store_pack_city', 930000], ['store_pack_refund', -1000000]]);
 });
 
-test('one silent answer: the purchases the store did answer for are settled, the silent one is asked again on the next call', async () => {
+test('one silent answer: the purchases the store did answer for are settled, the silent one is asked again an hour later, not on every call', async () => {
   const w = world(), p = w.player('silent'), [a, b] = [w.pay(KUCUK.productId), w.pay(KUCUK.productId)]; await p.claim(a); await p.claim(b);
   w.refund(a); w.refund(b); w.silent.add(b); w.at.now += DAY; assert.equal((await p.store()).goldBalance, 20);
-  w.silent.clear(); assert.equal((await p.store()).goldBalance, 0, 'not a day later'); const asked = w.asked.length; await p.store(); assert.equal(w.asked.length, asked);
+  const once = w.asked.length; await p.store(); w.at.now += 59 * 60 * 1000; await p.store(); assert.equal(w.asked.length, once, 'a silent store is left alone for an hour');
+  w.silent.clear(); w.at.now += 60 * 1000; assert.equal((await p.store()).goldBalance, 0, 'not a day later'); const asked = w.asked.length; await p.store(); assert.equal(w.asked.length, asked);
 });
 
 test('buy, spend, refund, buy again: the unpaid LGC is shown before paying and taken; the loop never gives LGC twice', async () => {

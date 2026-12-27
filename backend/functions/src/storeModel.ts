@@ -57,8 +57,9 @@ export type StoreEnvironment = typeof STORE_ENVIRONMENTS[number];
 export const FULL_REFUND = 100000;
 
 const KEY = /^[a-f0-9]{64}$/;
-/** Store transaction numbers (Apple digits, Google purchase tokens); kept only in the company's own document. */
-export const STORE_REF = /^[A-Za-z0-9._-]{1,512}$/;
+/** Store transaction numbers (Apple digits, Google purchase tokens); kept only in the company's own document. Google calls
+ * its token a string and names no greatest length, so only what could not be one is refused. */
+export const STORE_REF = /^[\x21-\x7e]{1,2000}$/;
 
 /** Contract §5a: the record's document id. The number itself is never stored outside the company. */
 export function purchaseKey(store: StoreName, transactionId: string): string {

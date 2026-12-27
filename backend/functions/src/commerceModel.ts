@@ -3,6 +3,7 @@ import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest, LogisticsCatalog, warehouseId } from "./logisticsModel";
 import { MAX_TIMESTAMP } from "./deliveryModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const commerceKinds = ["buyVehicle", "hireDriver", "acquireTrailer", "openWarehouse", "upgradeWarehouse", "buyTruckWithDriver"] as const;
 export type CommerceKind = typeof commerceKinds[number];
@@ -24,7 +25,7 @@ export function packageAssetId(companyId: string, offerId: string, role: "truck"
 export function acquisitionSource(companyId: string, offerId: string) { return `commerce_${acquisitionId(companyId, offerId)}`; }
 export function validateCommerceCatalog(raw: DocumentData | undefined, version: string, logistics: LogisticsCatalog, economy: EconomyConfig) {
   exact(raw, "schemaVersion,version,approval,economyVersion,economyHash,rulesVersion,logisticsVersion,logisticsHash,items");
-  if (raw.schemaVersion !== 1 || raw.version !== versionId(version) || raw.approval !== "synthetic_emulator_only" ||
+  if (raw.schemaVersion !== 1 || raw.version !== versionId(version) || raw.approval !== catalogApproval() ||
       raw.economyVersion !== economy.version || raw.economyHash !== configHash(economy) || raw.rulesVersion !== economy.rulesVersion ||
       raw.logisticsVersion !== logistics.version || raw.logisticsHash !== digest(logistics) || logistics.schemaVersion !== 2 ||
       !Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 32) invalid();
@@ -49,7 +50,7 @@ export function validateCommerceCatalog(raw: DocumentData | undefined, version: 
       ...(pack ? { driverCatalogId: item.driverCatalogId as string, truckPrice: item.truckPrice as number, truckNumber: item.truckNumber as number } : {}) };
   });
   if (new Set(items.map(i => i.id)).size !== items.length) invalid();
-  return { schemaVersion: 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version,
+  return { schemaVersion: 1, version, approval: catalogApproval(), economyVersion: economy.version,
     economyHash: configHash(economy), rulesVersion: economy.rulesVersion, logisticsVersion: logistics.version, logisticsHash: digest(logistics), items };
 }
 export type CommerceCatalog = ReturnType<typeof validateCommerceCatalog>;

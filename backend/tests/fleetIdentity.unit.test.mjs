@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { Timestamp } = await import('firebase-admin/firestore');
-const { DRIVER_GIVEN_NAMES, DRIVER_SURNAME_INITIALS, driverName, effectivePlate, formatPlate, legacyPlate, nextPlate, plateNumber } = await import('../functions/lib/fleetIdentity.js');
+const { DRIVER_GIVEN_NAMES, DRIVER_SURNAME_INITIALS, driverName, effectivePlate, formatPlate, legacyPlate, nextPlate, plateNumber, shownPlate } = await import('../functions/lib/fleetIdentity.js');
 const { digest, validateAsset, validateCatalog } = await import('../functions/lib/logisticsModel.js');
 
 // FLEET_CONTRACT "Plaka ve sürücü adı eki" (13 Dec 2026).
@@ -29,6 +29,11 @@ test('legacy trucks derive a stable plate: starter 001, others 500-999', () => {
   assert.equal(effectivePlate('c1', 'starter_truck', undefined), '06 LX 001');
   assert.equal(effectivePlate('c1', 'x', '06 LX 007'), '06 LX 007');
   assert.throws(() => effectivePlate('c1', 'x', 'bad'));
+});
+test('the player reads the plate under the headquarters province; the stored number stays', () => {
+  assert.equal(shownPlate('06 LX 001', null), '06 LX 001', 'no headquarters yet');
+  assert.equal(shownPlate('06 LX 001', 'tr-35-izmir'), '35 LX 001');
+  assert.equal(shownPlate('06 LX 014', 'tr-01-adana'), '01 LX 014');
 });
 test('driver names are fictional given name + surname initial, deterministic per company and driver', () => {
   assert.equal(DRIVER_GIVEN_NAMES.length, 20);assert.equal(DRIVER_SURNAME_INITIALS.length, 15);

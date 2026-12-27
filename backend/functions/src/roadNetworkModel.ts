@@ -5,6 +5,7 @@ import { digest } from "./logisticsModel";
 import {
   TR_CITY_CATALOG_VERSION, TR_CITY_ROWS, TR_JUNCTION_ROWS, TR_ROAD_NETWORK_VERSION, TR_ROAD_ROWS, TR_SPEEDS_KMH,
 } from "./trGeoData";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /**
  * İ2 Türkiye road network (ROAD_NETWORK_CONTRACT). Immutable world graph: 81 province centres, junction nodes and
@@ -23,7 +24,7 @@ type RoadClass = typeof ROAD_CLASSES[number];
 
 export function trRoadNetworkDocument(): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: TR_ROAD_NETWORK_VERSION, approval: "synthetic_emulator_only", cityCatalogVersion: TR_CITY_CATALOG_VERSION,
+    schemaVersion: 1, version: TR_ROAD_NETWORK_VERSION, approval: catalogApproval(), cityCatalogVersion: TR_CITY_CATALOG_VERSION,
     speedsKmh: { ...TR_SPEEDS_KMH },
     cities: TR_CITY_ROWS.map(r => [r[0], r[1], r[2], r[3], r[4], r[5], r[6] ?? ""].join("|")),
     junctions: TR_JUNCTION_ROWS.map(r => r.join("|")),
@@ -44,7 +45,7 @@ export type RoadEdge = { id: string; a: string; b: string; km: number; roadClass
 /** Strict parse of the Firestore/source document. Throws INVALID unless it is exactly the 81-province connected graph. */
 export function validateRoadNetwork(data: DocumentData | undefined, version: string) {
   exact(data, "schemaVersion,version,approval,cityCatalogVersion,speedsKmh,cities,junctions,edges");
-  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only") invalid();
+  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== catalogApproval()) invalid();
   const cityCatalogVersion = versionId(data.cityCatalogVersion);
   exact(data.speedsKmh, "motorway,state_road,mountain_pass");
   const speedsKmh = { motorway: safe(data.speedsKmh.motorway, 130), state_road: safe(data.speedsKmh.state_road, 130),
@@ -86,7 +87,7 @@ export function validateRoadNetwork(data: DocumentData | undefined, version: str
   });
   if (new Set(edges.map(e => e.id)).size !== edges.length ||
       new Set(edges.map(e => [e.a, e.b].sort().join("|"))).size !== edges.length) invalid();
-  const network = { schemaVersion: 1 as const, version, approval: "synthetic_emulator_only" as const, cityCatalogVersion, speedsKmh,
+  const network = { schemaVersion: 1 as const, version, approval: catalogApproval(), cityCatalogVersion, speedsKmh,
     cities, junctions, edges };
   // Every node reaches every other node (one component).
   const adjacency = adjacencyOf(network);

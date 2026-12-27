@@ -9,6 +9,7 @@ import { requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { digest } from "./logisticsModel";
 import { eventStatus } from "./liveOpsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 /** Bounded immutable calendar; no activation, initialization or financial writes. */
 export async function readMyWorldEvents(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock){
@@ -17,7 +18,7 @@ export async function readMyWorldEvents(db:Firestore,auth:{uid:string}|undefined
     const s=await readFoundation(tx,db,uid);if(!s.economy||!(await readStarter(tx,db,s)).ready)invalid();
     const selector=(await tx.get(db.collection("v2MarketSelection").doc(s.economy.config.version))).data();
     exact(selector,"schemaVersion,approval,contractVersion,contractHash");
-    if(selector.schemaVersion!==1||selector.approval!=="synthetic_emulator_only")invalid();
+    if(selector.schemaVersion!==1||selector.approval!==catalogApproval())invalid();
     const {config,liveOps}=await readContractConfig(tx,db,s,versionId(selector.contractVersion));
     if(!liveOps||digest(config)!==selector.contractHash)invalid();
     const now=clockTime(clock);

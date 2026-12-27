@@ -71,6 +71,7 @@ test('not ready before provisioning and for a company provisioned with the pre-S
   await assert.rejects(s.cmd(S.hireStaffCommand, 'h1', { role: 'warehouse_worker', level: 1, staffSeq: 0 }), code('STAFF_NOT_READY'));
   assert.equal((await s.read(S.readMyStaff)).result.staffReady, false);
   assert.equal((await s.read(O.readMyOfflineEarnings)).result.staffReady, false);
+  assert.equal((await s.read(O.readMyOfflineEarnings)).result.staffHire, null, 'no staff catalog: nothing to hire');
 });
 
 test('hire debits the catalog price once, pins the catalog, replays and conflicts', async () => {
@@ -156,6 +157,7 @@ test('"While you were away" is non-zero with staff: contract example 500000 mino
   await s.hire('warehouse_worker'); await s.hire('forklift_operator');
   s.clock.now = T0 + 5 * H;
   const view = (await s.read(O.readMyOfflineEarnings)).result;
+  assert.deepEqual(view.staffHire, { requiredLevel: 2, priceMinor: '300000' }, 'the hire a company can make first');
   assert.equal(view.staffReady, true); assert.equal(view.claimable, true); assert.equal(view.capped, true);
   assert.deepEqual(view.estimate, { grossMinor: '800000', salaryMinor: '300000', pendingMinor: '0', claimableMinor: '500000' });
   assert.deepEqual(view.rate, { loadsPerHour: 4, feePerLoad: '50000', grossPerHour: '200000', salaryPerHour: '75000', netPerHour: '125000' });

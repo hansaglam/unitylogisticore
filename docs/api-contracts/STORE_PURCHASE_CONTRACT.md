@@ -210,26 +210,26 @@ Bütün belgeler strict şemadır, her okumada yeniden doğrulanır; bozuk belge
 
 ## 6. Mağaza bağlantısı ve taklit mağaza
 
-Server mağazayı tek arayüzle görür: `verify(store, evidence)` ve `state(store, numara)`; sonuç ürün, adet, ortam, durum (`purchased`, `pending`, `refunded`) ve iade oranıdır.
+Server mağazayı tek arayüzle görür: `verify(store, evidence)` ve `state(store, numara, ortam)` (ortam satın alma kaydından gelir; Apple'da yalnız o ortamın sunucusuna sorulur); sonuç ürün, adet, ortam, durum (`purchased`, `pending`, `refunded`) ve iade oranıdır.
 
 - Yerel emülatörde **taklit mağaza** bağlanır (`v2FakeStore`; yalnız server ve test betikleri yazar, istemci yazamaz). Kanıt oradaki satın almayla birebir eşleşmezse sahtedir.
 - Emülatör dışında taklit mağaza **hiçbir ayarla açılmaz**: bağlantı `STORE_UNAVAILABLE` döndürür, taklit mağazanın kendi kodu çalışmayı reddeder ve `environment: "fake"` taşıyan bir kayıt geçersiz sayılır. Üçü ayrı ayrı test edilir.
-- Gerçek bağlantı (6. adım): Apple imza zinciri ve App Store Server API; Google satın alma sorgusu, onaylama ve tüketme. İmza kontrolünün testleri o adımdadır; taklit mağaza imzayı denemez.
+- Gerçek bağlantı yazıldı (27 Aralık; `storeApple.ts`, `storeGoogle.ts`, `storeReal.ts`), yalnız canlı derlemede ve sahip o mağazayı açtıysa bağlanır (`build-live --apple-store`, `--google-store`); açılmayan mağaza `STORE_UNAVAILABLE` döndürür. Apple: imza zinciri Apple'ın kök sertifikasına kadar denetlenir, imza 5 dakikadan eskiyse ayrıca App Store Server API "Get Transaction Info" ile sorulur (iadeden önce saklanmış bir kanıt iadeyi geri çeviremez; cevap gelmezse `STORE_UNAVAILABLE`, ürün verilmez, telefon yeniden gönderir). Google: satın alma sorgusu. "Teslim edildi" bilgisini (Google'da onaylama ve tüketme) mağazaya telefondaki kütüphane, sunucu "verdim" dedikten sonra verir. Ayrıntı ve sınanamayanlar: `docs/backend/magaza-dogrulama.md`.
 - Apple'ın test ortamındaki satın almalar (`sandbox`) canlıda da kabul edilecek (TestFlight), kayıtta işaretli kalır ve gelir sayılmaz.
-- Canlı kanıtın 7000 karakter sınırına sığdığı 6. adımda gerçek kanıtla ölçülür.
+- Canlı kanıtın 7000 karakter sınırına sığdığı mağazaların test ortamında gerçek kanıtla ölçülür (sahibin hesapları gerekir). Mağazadaki numara 1–2000 görünür karakterdir (Google'ın belirteci uzundur).
 
 ## 7. İade
 
-**Ne zaman öğrenilir.** Mağazadan alımı olan şirket için `getMyStore` ve `claimDeliveryReward` çağrılarında, **24 saatte en çok bir** soru (`refundCheckedAt`); şirketin bütün satın almalarını kapsar. Mağaza bir satın almaya bile cevap vermezse çağrı normal sürer, gelen cevaplar işlenir ve sonraki çağrıda yeniden sorulur. Aynı paketi **başka** bir satın almayla gönderen şirkette etkin paketin durumu 24 saat beklenmeden sorulur; iade edip hemen yeniden alan oyuncu "zaten sende var" yanıtı almaz.
+**Ne zaman öğrenilir.** Mağazadan alımı olan şirket için `getMyStore` ve `claimDeliveryReward` çağrılarında, **24 saatte en çok bir** soru (`refundCheckedAt`); şirketin bütün satın almalarını kapsar. Mağaza bir satın almaya bile cevap vermezse çağrı normal sürer, gelen cevaplar işlenir ve soru bir saat sonra yinelenir (27 Aralık; her çağrıda yeniden sormak, mağaza sustuğunda oyunu yavaşlatırdı). Aynı paketi **başka** bir satın almayla gönderen şirkette etkin paketin durumu 24 saat beklenmeden sorulur; iade edip hemen yeniden alan oyuncu "zaten sende var" yanıtı almaz.
 
 **Anlık bildirim v2.0'da şart değildir** (resmi belgelerden doğrulandı, 25 Aralık; kaynaklar planda):
 
 | | Apple | Google |
 |---|---|---|
-| Altın iadesi sorulabilir mi | Evet: iade geçmişi sorgusu oyuncunun bütün iadelerini verir, tüketilen ürünler dahil | Evet: satın alma sorgusu; ayrıca uygulamanın iptal listesi (son 30 gün, banka itirazları dahil) |
+| Altın iadesi sorulabilir mi | Evet: işlemin kendisi sorulur (Get Transaction Info); iade edilmişse geri alınma tarihi ve oranı döner | Evet: satın alma sorgusu; iade edilen adet `refundableQuantity` ile görülür |
 | Kısmi iade | Oran bildirilir | Yalnız biz konsoldan yaparız; yapılmaz |
 
-v2.0'da Altın yalnız şehir açar ve bu geri alınabilir; bir günlük gecikme yeterlidir. Altın geri alınamayan bir şey (hızlandırma) aldığında anlık bildirim gerekir (v2.1). Google'ın iptal listesi bütün uygulama içindir; server onu saatte en çok bir kez okur ve listedeki kayıtları işaretler.
+v2.0'da Altın yalnız şehir açar ve bu geri alınabilir; bir günlük gecikme yeterlidir. Altın geri alınamayan bir şey (hızlandırma) aldığında anlık bildirim gerekir (v2.1). Google'ın uygulama geneli iptal listesi v2.0'da okunmaz (satın alma sorgusu yeterli); banka itirazları için v2.1'de eklenir.
 
 **İade görülünce** (tek transaction):
 
@@ -277,4 +277,4 @@ Hesap silme penceresi, hesapta Altın ya da mağaza alımı varsa bunu silmeden 
 
 ## 10. Açık
 
-Sahipten bekleyen karar yok. Gerçek mağaza doğrulaması (6. adım). Anlık iade bildirimleri (v2.1). Gizlilik metni, saklama süresi ve Altın'ın iade kuralının yazımı (hukukçu; plan bölüm 10).
+Sahipten bekleyen karar yok. Gerçek mağaza doğrulamasının mağazaların test ortamında denenmesi (hesap ve anahtar sahipte). Anlık iade bildirimleri (v2.1). Gizlilik metni, saklama süresi ve Altın'ın iade kuralının yazımı (hukukçu; plan bölüm 10).

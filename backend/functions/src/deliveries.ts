@@ -12,7 +12,7 @@ import { prepareAssignment, readStarter, requireAssignmentRecord } from "./fleet
 import { requireUid } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { digest, pageRequest } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { deliveryScoreDelta, outstandingDebt, prepareCompanyScore } from "./companyScore";
 import { readFounder } from "./founder";
 import { purchasedLgcMinor } from "./storeState";
@@ -173,7 +173,7 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
   });
 }
 export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
-  assertLocalEnvironment(process.env,true);const uid=requireUid(auth),page=pageRequest(data),gamePage=isGamePage(data);
+  assertRuntimeEnvironment();const uid=requireUid(auth),page=pageRequest(data),gamePage=isGamePage(data);
   try{
     const result=await db.runTransaction(async tx=>{
       const state=await readFoundation(tx,db,uid);if(!state.companyData)invalid();
@@ -322,7 +322,7 @@ const MAX_EVENT_DELIVERIES = 20;
 /** İ3 getMyRoadEvents (ROUTE_CHOICE_CONTRACT §4): the world's active road events, and those on the edges the player's active
  * deliveries have not entered yet. Computed from server time; nothing is stored. */
 export async function readMyRoadEvents(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
-  assertLocalEnvironment(process.env,true);const uid=requireUid(auth);validateIdentityRequest(data);
+  assertRuntimeEnvironment();const uid=requireUid(auth);validateIdentityRequest(data);
   try{
     const result=await db.runTransaction(async tx=>{
       const state=await readFoundation(tx,db,uid);if(!state.companyData)invalid();

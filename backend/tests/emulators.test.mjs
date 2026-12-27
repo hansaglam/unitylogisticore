@@ -704,3 +704,5 @@ await import('./cityCharacter.emulators.test.mjs');
 // ACHIEVEMENT_CONTRACT: badges read from existing state, nothing written.
 await import('./achievements.emulators.test.mjs');
 await import('./firestoreRules.emulators.test.mjs');
+// PRODUCTION_ENTRYPOINT_PLAN: the live deploy folder itself, against an empty database under an invented project id.
+await import('./liveFlow.emulators.test.mjs');

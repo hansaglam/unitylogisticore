@@ -1,6 +1,13 @@
 # PRODUCTION_ENTRYPOINT_PLAN — Canlı giriş noktası planı (D-5 taslağı, 9 Aralık 2026)
 
-Durum: **TASLAK, yalnız belge.** Bu belge kod, yapılandırma veya deploy edebilen bir şey eklemez. CLAUDE.md BLOCK'ları (production, deploy, migration, emulator dışı bağlantı) yerindedir; aşağıdaki her adım **15–18 Aralık canlı gününde sahibin (owner) onayıyla, birlikte** yapılır. Kaynaklar: `SECURITY_AUDIT_V2.md` (D-1…D-11), `docs/api-contracts/COMMAND_CONTRACT.md`, `docs/design/yil-sonu-plani.md` ("Canlı ortama geçiş").
+**27 Aralık 2026: kod yazıldı ve yerelde denendi; kapalı duruyor, hiçbir şey yüklenmedi.** Canlı geçiş gününün adımları: [`docs/release/canli-kurulum.md`](../release/canli-kurulum.md). Aşağıdaki plan 9 Aralık'taki hâliyle durur; uygulanan hâlin farkları:
+
+- Ortam seçici `runtimeEnvironment.ts`, ortak komutlar `callables.ts`, canlı giriş `live.ts`. Canlı proje kimliği **koda yazılmadı** (21 Aralık kararı): yüklenecek klasör üretilirken `--project` ile verilir ve yalnız o klasördeki `liveBuild.json`'da durur; klasör başka projede çalışmaz.
+- Kilit `LIVE_LAUNCH_APPROVED` (`liveCallables.ts`), bugün `false`. Açılınca 38 komutun yanına lansman için gereken 16 komut da aynı anda açılır (`LIVE_LAUNCH_CALLABLES`), toplam 54.
+- Kataloglar ayrı bir adım değildir: yüklemeden sonraki ilk çağrı eksikleri yazar, var olanı değiştirmez (`liveCatalogs.ts`). Sürüm adları yerelle aynı kaldı (`lc_dev_*`), `approval` değeri canlıda `owner_approved_v2_0`.
+- Ayarlar: 512 MiB, 60 sn, en çok 10 kopya, App Check kapalı (v2.1). Mağaza anahtarları Secret Manager'dan, yalnız o mağaza açılırsa.
+
+Bu belge kod, yapılandırma veya deploy edebilen bir şey eklemez. CLAUDE.md BLOCK'ları (production, deploy, migration, emulator dışı bağlantı) yerindedir; aşağıdaki her adım **15–18 Aralık canlı gününde sahibin (owner) onayıyla, birlikte** yapılır. Kaynaklar: `SECURITY_AUDIT_V2.md` (D-1…D-11), `docs/api-contracts/COMMAND_CONTRACT.md`, `docs/design/yil-sonu-plani.md` ("Canlı ortama geçiş").
 
 ## 0. Bugünkü durum (neden ayrı bir giriş noktası gerekir)
 

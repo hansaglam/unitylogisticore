@@ -1,7 +1,7 @@
 import { FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { exact, invalid, versionId } from "./economyModel";
 import { catalogReader, CompanyState, logisticsCommand } from "./logisticsContext";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { AssetKind, assetKind, digest, validateAsset } from "./logisticsModel";
 import { effectivePlate, formatPlate, MAX_PLATE_NUMBER, nextPlate } from "./fleetIdentity";
 
@@ -18,7 +18,7 @@ export function provisionCompanyStarterFleetCommand(
 }
 /** Absence is pending; any partial or inconsistent package is an error, including on replay. */
 export async function readStarter(tx: Transaction, db: Firestore, state: CompanyState, getCatalog = catalogReader(tx, db)) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const markerRef = state.companyRef.collection("provisioning").doc("starterFleet");
   const truckRef = state.companyRef.collection("assets").doc(STARTER_TRUCK);
   const driverRef = state.companyRef.collection("assets").doc(STARTER_DRIVER);
@@ -75,7 +75,7 @@ export function assignmentId(companyId: string, source: string): string { return
  */
 export async function prepareAssignment(tx: Transaction, db: Firestore, state: CompanyState, selection: Selection,
   source: string, action: "reserve" | "release") {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   if (!state.economy || !["reserve", "release"].includes(action)) invalid();
   const entries = validateSelection(selection);
   const id = assignmentId(state.companyId, source);

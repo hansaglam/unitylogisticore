@@ -1,6 +1,7 @@
 import { DocumentData } from "firebase-admin/firestore";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest, LogisticsCatalog } from "./logisticsModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const MARKET_POLICY = {version:1,policy:"synthetic_destination_pressure_v1",rounding:"floor",seedPolicy:"sha256_epoch_city_cargo_v1"} as const;
 export const marketPolicyHash = () => digest(MARKET_POLICY);
@@ -10,7 +11,7 @@ function signed(n:unknown,min:number,max:number):number {
 }
 export function validateMarketCatalog(raw:DocumentData|undefined,version:string,l:LogisticsCatalog,e:EconomyConfig,cargoIds:string[]){
   exact(raw,"schemaVersion,version,approval,economyVersion,economyHash,logisticsVersion,logisticsHash,currency,scale,policy,policyHash,periodMs,indexMax,jitter,seed,sensitivityBps,minAdjustmentBps,maxAdjustmentBps,maxGrossReward,regions,cargo");
-  if(raw.schemaVersion!==1||raw.version!==versionId(version)||raw.approval!=="synthetic_emulator_only"||raw.economyVersion!==e.version||raw.economyHash!==configHash(e)||
+  if(raw.schemaVersion!==1||raw.version!==versionId(version)||raw.approval!==catalogApproval()||raw.economyVersion!==e.version||raw.economyHash!==configHash(e)||
     raw.logisticsVersion!==l.version||raw.logisticsHash!==digest(l)||raw.currency!==e.currency||raw.scale!==e.scale||digest(raw.policy)!==digest(MARKET_POLICY)||raw.policyHash!==marketPolicyHash())invalid();
   if(safe(raw.periodMs,604800000)<1||safe(raw.indexMax,10000)<1||safe(raw.maxGrossReward,e.maxBalance)<1)invalid();
   safe(raw.jitter,raw.indexMax);safe(raw.sensitivityBps,1000);versionId(raw.seed);
@@ -24,7 +25,7 @@ export function validateMarketCatalog(raw:DocumentData|undefined,version:string,
     exact(c,"cargoId,weightBps");if(!cargoIds.includes(versionId(c.cargoId)))invalid();return {cargoId:c.cargoId as string,weightBps:safe(c.weightBps,10000)};
   });
   if(new Set(regions.map(r=>r.cityId)).size!==regions.length||new Set(cargo.map(c=>c.cargoId)).size!==cargo.length)invalid();
-  return {schemaVersion:1,version,approval:"synthetic_emulator_only",economyVersion:e.version,economyHash:configHash(e),logisticsVersion:l.version,logisticsHash:digest(l),
+  return {schemaVersion:1,version,approval:catalogApproval(),economyVersion:e.version,economyHash:configHash(e),logisticsVersion:l.version,logisticsHash:digest(l),
     currency:e.currency,scale:e.scale,policy:MARKET_POLICY,policyHash:marketPolicyHash(),periodMs:raw.periodMs as number,indexMax:raw.indexMax as number,jitter:raw.jitter as number,
     seed:raw.seed as string,sensitivityBps:raw.sensitivityBps as number,minAdjustmentBps:raw.minAdjustmentBps as number,maxAdjustmentBps:raw.maxAdjustmentBps as number,
     maxGrossReward:raw.maxGrossReward as number,regions,cargo};

@@ -110,7 +110,7 @@ Sahibinin kararı: iş kartı otomatik seçilen tırı ve sürücüyü `06 LX 00
 
 | Alan | Hangi item'da | Biçim |
 |---|---|---|
-| `plate` | yalnız `kind:"truck"` | `06 LX NNN`, `NNN` = `001`–`999` (üç hane, baştaki sıfırlar dahil). Regex `^06 LX [0-9]{3}$`, `000` yok |
+| `plate` | yalnız `kind:"truck"` | `PP LX NNN`; `PP` = merkez şehrinin il kodu `01`–`81` (merkez seçilmemişse `06`), `NNN` = `001`–`999` (üç hane, baştaki sıfırlar dahil). Regex `^(0[1-9]|[1-7][0-9]|8[01]) LX [0-9]{3}$`, `000` yok |
 | `driverName` | yalnız `kind:"driver"` | Türkçe ad + boşluk + soyadı baş harfi + nokta, ör. `Murat K.` |
 
 Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverName` hiç gönderilmez (null değil, alan yok). Örnek:
@@ -120,7 +120,7 @@ Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverNam
 {"assetId":"starter_driver","kind":"driver","catalogId":"lc_starter_driver","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"driverName":"Murat K."}
 ```
 
-**Plaka (kurgusal):** Ankara il kodu `06` (v2.0'da herkes Ankara'dan başlar), sabit harf grubu `LX`, üç haneli sıra numarası. `X` Türk alfabesinde ve Türk plakalarında kullanılmaz; bu yüzden plaka gerçek bir araçla eşleşmez. Plaka backend'de, tır oluşturulurken atanır ve varlık belgesine `plate` alanı olarak yazılır; sonra değişmez:
+**Plaka (kurgusal):** merkez şehrinin il kodu (27 Aralık; İzmir'de kurulan şirketin ilk tırı `35 LX 001`), sabit harf grubu `LX`, üç haneli sıra numarası. İl kodu yalnız okumada konur (`shownPlate`): belgede plaka her zaman `06 LX NNN` olarak durur, çünkü başlangıç tırı merkez seçilmeden verilir. Merkez bir kez seçildiği için oyuncunun gördüğü plaka sonradan değişmez; merkez seçilince istemci filoyu yeniden okur. `X` Türk alfabesinde ve Türk plakalarında kullanılmaz; bu yüzden plaka gerçek bir araçla eşleşmez. Plaka backend'de, tır oluşturulurken atanır ve varlık belgesine `plate` alanı olarak yazılır; sonra değişmez:
 - Başlangıç tırı (`starter_truck`) her şirkette `06 LX 001`.
 - Satın alınan tır (`buyVehicle`, katalog türü `truck`; 22 Aralık'tan beri şoförüyle birlikte `buyTruckWithDriver`): aynı transaction'da şirketin tır belgeleri (`kind == "truck"`, en çok 1000) okunur ve kullanılmayan en küçük numara verilir. Plaka şirket içinde tektir ve deterministiktir (aynı belgeler → aynı numara). 999 tır doluysa satın alma `FAILED_PRECONDITION` ile reddedilir.
 
@@ -132,4 +132,4 @@ Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverNam
 
 **Araç join'i:** sözleşme okumalarındaki `eligibleAssets` (23 Aralık; bu işi şimdi yapabilecek bütün araçlar, satın alınanlar dahil) ve öneri olan `candidateAssets` yalnız `{assetId,kind}` taşır. Bir tırın belirli bir şoförü yoktur, her boş tır her boş şoförle gidebilir; aynı araç aynı anda iki işe ayrılamaz (`prepareAssignment`). İstemci aracı ve sürücüyü `getMyFleetState` item'larıyla `assetId` üzerinden eşler (`MapJobsCandidateJoin`), plaka ve ad oradan gelir.
 
-**Maliyet:** okuma maliyeti değişmez. `buyVehicle` (tır) transaction'ı tır sayısı kadar ek belge okur (sorgu en az 1 okuma).
+**Maliyet:** `getMyFleetState` merkez şehri için bir belge daha okur (`state/cities`). `buyVehicle` (tır) transaction'ı tır sayısı kadar ek belge okur (sorgu en az 1 okuma).

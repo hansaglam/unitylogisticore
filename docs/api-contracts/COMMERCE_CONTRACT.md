@@ -99,7 +99,7 @@ Owner onaylı İ6b: 2., 3. ve 4. tır **şoförüyle birlikte** 80.000 / 120.000
 
 ## Plaka eki (13 Aralık 2026)
 
-`buyVehicle` ile oluşan tır belgesine aynı transaction'da `plate` yazılır (`06 LX NNN`, şirket içinde kullanılmayan en küçük numara; okuma yazmadan önce yapılır). Sonuç DTO'su değişmez; plaka `getMyFleetState` item'ında `plate` olarak okunur. `hireDriver` belgesi değişmez, sürücü adı okumada türetilir (`driverName`). Ayrıntı: [FLEET_CONTRACT](FLEET_CONTRACT.md) "Plaka ve sürücü adı eki".
+`buyVehicle` ile oluşan tır belgesine aynı transaction'da `plate` yazılır (`06 LX NNN`; oyuncu merkez şehrinin il kodunu görür, `FLEET_CONTRACT` "Plaka ve sürücü adı eki"; şirket içinde kullanılmayan en küçük numara; okuma yazmadan önce yapılır). Sonuç DTO'su değişmez; plaka `getMyFleetState` item'ında `plate` olarak okunur. `hireDriver` belgesi değişmez, sürücü adı okumada türetilir (`driverName`). Ayrıntı: [FLEET_CONTRACT](FLEET_CONTRACT.md) "Plaka ve sürücü adı eki".
 
 ## Mağaza eki — tır + şoför paketi ve teklif üretici (22 Aralık 2026, APPROVED)
 

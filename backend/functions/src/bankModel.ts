@@ -3,6 +3,7 @@ import { CommandError } from "./commands";
 import { EconomyConfig, checkedAdd as boundedAdd, configHash, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 import { NET_POLICY } from "./operatingCosts";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const checkedAdd=(value:number,delta:number,max=Number.MAX_SAFE_INTEGER)=>boundedAdd(value,delta,max);
 export const BANK_POLICY = { settlementVersion: 3, policy: "synthetic_current_loan_fee_first_v1" } as const;
@@ -18,7 +19,7 @@ export function amountIntent(raw: unknown): number {
 }
 export function bankCatalog(raw: DocumentData | undefined, version: string, economy: EconomyConfig) {
   exact(raw,"schemaVersion,version,approval,economyVersion,economyHash,operatingPolicy,bankPolicyHash,currency,scale,minLevel,maxLevel,tiers,minPrincipal,increment,chargeBps,minFee,repaymentBps,reserve,quoteTtlMs,budgetWindowMs,maxQuoteRequests,maxQuoteWrites,maxLiability");
-  if(raw.schemaVersion!==1 || raw.version!==versionId(version) || raw.approval!=="synthetic_emulator_only" || raw.economyVersion!==economy.version ||
+  if(raw.schemaVersion!==1 || raw.version!==versionId(version) || raw.approval!==catalogApproval() || raw.economyVersion!==economy.version ||
     raw.economyHash!==configHash(economy) || raw.currency!==economy.currency || raw.scale!==economy.scale || raw.operatingPolicy!==NET_POLICY ||
     raw.bankPolicyHash!==bankPolicy().policyHash || raw.minLevel!==1 || raw.maxLevel!==economy.thresholds.length) invalid();
   const minPrincipal=safe(raw.minPrincipal,economy.maxBalance),increment=safe(raw.increment,economy.maxBalance);

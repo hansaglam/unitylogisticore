@@ -4,7 +4,7 @@ import { operationId, prepareEconomyReward } from "./economy";
 import { checkedAdd, exact, invalid, safe } from "./economyModel";
 import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { paidNetReward } from "./operatingCosts";
 import { prepareBankSettlement, validateBankSettlement } from "./bankSettlement";
 
@@ -15,7 +15,7 @@ export function settlementAccounting(terms:ContractTerms,eligibleXp:number,deliv
     finalWalletDelta:terms.settlement?paidNetReward(terms):grossRevenue,eligibleXp,source:`delivery_${deliveryId}`};
 }
 export async function prepareDeliverySettlement(tx:Transaction,state:CompanyState,deliveryId:string,terms:ContractTerms,xp:number) {
-  assertLocalEnvironment(process.env,true);
+  assertRuntimeEnvironment();
   if(terms.bankPolicy)return prepareBankSettlement(tx,state,deliveryId,terms,xp);
   const accounting=settlementAccounting(terms,xp,deliveryId),opId=operationId(state.companyId,accounting.source);
   const journalRef=state.companyRef.collection("settlementJournals").doc(opId);
@@ -33,7 +33,7 @@ export async function prepareDeliverySettlement(tx:Transaction,state:CompanyStat
 }
 /** Completed v2 reads validate explanation against the original financial claim; never repair it. */
 export async function validateSettlementJournal(tx:Transaction,state:CompanyState,deliveryId:string,terms:ContractTerms,xp:number) {
-  assertLocalEnvironment(process.env,true);
+  assertRuntimeEnvironment();
   if(terms.bankPolicy)return validateBankSettlement(tx,state,deliveryId,terms,xp);
   if(!terms.settlement)return;
   if(!state.economy)invalid();

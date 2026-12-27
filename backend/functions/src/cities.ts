@@ -6,7 +6,7 @@ import { readFoundation } from "./company";
 import { operationId, planEconomyMutation } from "./economy";
 import { exact, invalid } from "./economyModel";
 import { requireUid, validateIdentityRequest } from "./identity";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { CompanyState } from "./logisticsContext";
 import { CITY_UNLOCK_RULES_V1, cityTerms, cityTermsTable, freeNeighbourCityIds, levelAllowsUnlock, startCityIds } from "./cityUnlockModel";
 import { canonicalCityId, RoadNetwork, trRoadNetwork } from "./roadNetworkModel";
@@ -259,7 +259,7 @@ export function headquartersOptions(network: RoadNetwork): { cityId: string; fre
 
 /** getMyCityState (§7). Read-only; every number comes from cityUnlockModel. */
 export async function readMyCityState(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
-  assertLocalEnvironment(process.env, true);
+  assertRuntimeEnvironment();
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
     const { state, cities, paid } = await db.runTransaction(async tx => {

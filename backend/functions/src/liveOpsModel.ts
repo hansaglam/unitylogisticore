@@ -2,6 +2,7 @@ import { DocumentData } from "firebase-admin/firestore";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest, LogisticsCatalog } from "./logisticsModel";
 import { adjustedReward, MarketCatalog, MarketQuote } from "./marketModel";
+import { catalogApproval } from "./runtimeEnvironment";
 
 export const LIVEOPS_POLICY = {version:1,selection:"highest_priority_then_ascii_id",composition:"add_bps_clamp_single_floor",maxEffectiveEvents:1} as const;
 export const liveOpsPolicyHash=()=>digest(LIVEOPS_POLICY);
@@ -27,7 +28,7 @@ function eventDefinition(raw:DocumentData,cities:string[],cargo:string[],min:num
 }
 export function validateLiveOpsCatalog(raw:DocumentData|undefined,version:string,e:EconomyConfig,l:LogisticsCatalog,m:MarketCatalog){
   exact(raw,"schemaVersion,version,approval,economyVersion,economyHash,logisticsVersion,logisticsHash,marketVersion,marketHash,policy,policyHash,currency,scale,minEventBps,maxEventBps,minCombinedBps,maxCombinedBps,maxEvents,events");
-  if(raw.schemaVersion!==1||raw.version!==versionId(version)||raw.approval!=="synthetic_emulator_only"||raw.economyVersion!==e.version||raw.economyHash!==configHash(e)||
+  if(raw.schemaVersion!==1||raw.version!==versionId(version)||raw.approval!==catalogApproval()||raw.economyVersion!==e.version||raw.economyHash!==configHash(e)||
     raw.logisticsVersion!==l.version||raw.logisticsHash!==digest(l)||raw.marketVersion!==m.version||raw.marketHash!==digest(m)||
     raw.currency!==e.currency||raw.scale!==e.scale||digest(raw.policy)!==digest(LIVEOPS_POLICY)||raw.policyHash!==liveOpsPolicyHash())invalid();
   const minEventBps=eventBps(raw.minEventBps,-1000,0),maxEventBps=eventBps(raw.maxEventBps,0,1500);
@@ -37,7 +38,7 @@ export function validateLiveOpsCatalog(raw:DocumentData|undefined,version:string
   const maxEvents=safe(raw.maxEvents,16);if(maxEvents<1||!Array.isArray(raw.events)||raw.events.length>maxEvents)invalid();
   const events=(raw.events as DocumentData[]).map(v=>eventDefinition(v,l.cities,m.cargo.map(c=>c.cargoId),minEventBps,maxEventBps));
   if(new Set(events.map(v=>v.eventId)).size!==events.length)invalid();
-  const catalog={schemaVersion:1,version,approval:"synthetic_emulator_only",economyVersion:e.version,economyHash:configHash(e),logisticsVersion:l.version,logisticsHash:digest(l),
+  const catalog={schemaVersion:1,version,approval:catalogApproval(),economyVersion:e.version,economyHash:configHash(e),logisticsVersion:l.version,logisticsHash:digest(l),
     marketVersion:m.version,marketHash:digest(m),policy:LIVEOPS_POLICY,policyHash:liveOpsPolicyHash(),currency:e.currency,scale:e.scale,minEventBps,maxEventBps,minCombinedBps,maxCombinedBps,maxEvents,events};
   digest(catalog);return catalog;
 }

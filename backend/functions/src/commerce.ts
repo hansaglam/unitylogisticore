@@ -10,7 +10,7 @@ import { companyTrucks, nextTruckPlate, readStarter } from "./fleet";
 import { requireUid } from "./identity";
 import { catalogReader, CompanyState } from "./logisticsContext";
 import { digest, pageRequest, validateAsset, validateWarehouse } from "./logisticsModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { acquisitionPayload, CommerceKind, packageAssetId, validateAcquisitionOffer, validateCommerceCatalog } from "./commerceModel";
 
 /** All objects and caches belong to this transaction attempt. No client-selected config. */
@@ -145,7 +145,7 @@ export function acquisitionCommand(db: Firestore, auth: {uid:string} | undefined
   });
 }
 export async function readMyAcquisitionOffers(db: Firestore, auth: {uid:string} | undefined, data: unknown, clock: ServerClock = serverClock) {
-  assertLocalEnvironment(process.env,true); const uid = requireUid(auth), page = pageRequest(data);
+  assertRuntimeEnvironment(); const uid = requireUid(auth), page = pageRequest(data);
   try {
     const result = await db.runTransaction(async tx => {
       const state = await readFoundation(tx,db,uid); if (!state.economy) invalid();

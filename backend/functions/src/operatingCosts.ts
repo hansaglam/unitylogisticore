@@ -6,7 +6,7 @@ import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./ec
 import { digest, LogisticsCatalog } from "./logisticsModel";
 import { catalogReader, CompanyState } from "./logisticsContext";
 import type { ContractTerms } from "./contractModel";
-import { assertLocalEnvironment } from "./localEnvironment";
+import { assertRuntimeEnvironment, catalogApproval } from "./runtimeEnvironment";
 import { speedPremiumOf } from "./speedPremium";
 
 export const NET_POLICY = "synthetic_net_claim_v1";
@@ -18,7 +18,7 @@ export function costTotal(costs: {fuelCost:number;driverCost:number;maintenanceC
 /** İ2: schemaVersion 2 carries per-km/per-hour rates instead of per-template entries (OPERATING_COST_CONTRACT İ2 eki). */
 function validateRateCostCatalog(raw:DocumentData,version:string,logistics:LogisticsCatalog,economy:EconomyConfig) {
   exact(raw,"schemaVersion,version,approval,economyVersion,economyHash,logisticsVersion,logisticsHash,policy,currency,scale,maxCost,rates");
-  if(raw.version!==versionId(version) || raw.approval!=="synthetic_emulator_only" ||
+  if(raw.version!==versionId(version) || raw.approval!==catalogApproval() ||
     raw.economyVersion!==economy.version || raw.economyHash!==configHash(economy) ||
     raw.logisticsVersion!==logistics.version || raw.logisticsHash!==digest(logistics) || logistics.schemaVersion!==2 ||
     raw.policy!==NET_POLICY || raw.currency!==economy.currency || raw.scale!==economy.scale)invalid();
@@ -26,13 +26,13 @@ function validateRateCostCatalog(raw:DocumentData,version:string,logistics:Logis
   exact(raw.rates,"fuelPerKm,maintenancePerKm,tollPerMotorwayKm,driverPerDriveHour");
   const rates={fuelPerKm:safe(raw.rates.fuelPerKm,maxCost),maintenancePerKm:safe(raw.rates.maintenancePerKm,maxCost),
     tollPerMotorwayKm:safe(raw.rates.tollPerMotorwayKm,maxCost),driverPerDriveHour:safe(raw.rates.driverPerDriveHour,maxCost)};
-  return {schemaVersion:2 as const,version,approval:"synthetic_emulator_only",economyVersion:economy.version,economyHash:configHash(economy),
+  return {schemaVersion:2 as const,version,approval:catalogApproval(),economyVersion:economy.version,economyHash:configHash(economy),
     logisticsVersion:logistics.version,logisticsHash:digest(logistics),policy:NET_POLICY,currency:economy.currency,scale:economy.scale,maxCost,rates};
 }
 export function validateCostCatalog(raw:DocumentData|undefined,version:string,logistics:LogisticsCatalog,economy:EconomyConfig) {
   if(raw?.schemaVersion===2)return validateRateCostCatalog(raw,version,logistics,economy);
   exact(raw,"schemaVersion,version,approval,economyVersion,economyHash,logisticsVersion,logisticsHash,policy,currency,scale,maxCost,entries");
-  if(raw.schemaVersion!==1 || raw.version!==versionId(version) || raw.approval!=="synthetic_emulator_only" ||
+  if(raw.schemaVersion!==1 || raw.version!==versionId(version) || raw.approval!==catalogApproval() ||
     raw.economyVersion!==economy.version || raw.economyHash!==configHash(economy) ||
     raw.logisticsVersion!==logistics.version || raw.logisticsHash!==digest(logistics) || logistics.schemaVersion!==2 ||
     raw.policy!==NET_POLICY || raw.currency!==economy.currency || raw.scale!==economy.scale ||
@@ -44,7 +44,7 @@ export function validateCostCatalog(raw:DocumentData|undefined,version:string,lo
       costs:{fuelCost:e.costs.fuelCost as number,driverCost:e.costs.driverCost as number,maintenanceCost:e.costs.maintenanceCost as number,tollCost:e.costs.tollCost as number}};
   });
   if(new Set(entries.map(e=>e.templateId)).size!==entries.length)invalid();
-  return {schemaVersion:1 as const,version,approval:"synthetic_emulator_only",economyVersion:economy.version,economyHash:configHash(economy),
+  return {schemaVersion:1 as const,version,approval:catalogApproval(),economyVersion:economy.version,economyHash:configHash(economy),
     logisticsVersion:logistics.version,logisticsHash:digest(logistics),policy:NET_POLICY,currency:economy.currency,scale:economy.scale,maxCost,entries};
 }
 export type CostCatalog=ReturnType<typeof validateCostCatalog>;
@@ -90,7 +90,7 @@ export function routeCostInputs(terms:{route:{distance:number};routing?:{motorwa
 }
 /** Re-read the pinned immutable version, never a latest catalog pointer. Drift rejects; it never reprices. */
 export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyState,terms:ContractTerms):Promise<CostCatalog|undefined> {
-  assertLocalEnvironment(process.env,true);
+  assertRuntimeEnvironment();
   if(!terms.settlement)return undefined;
   await readPinnedMarket(tx,db,state,terms);
   if(!state.economy)invalid();
