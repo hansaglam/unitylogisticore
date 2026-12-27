@@ -1,6 +1,6 @@
 # Yol haritası — fikir defteri
 
-Son güncelleme: 25 Aralık 2026
+Son güncelleme: 27 Aralık 2026
 
 Konuştuğumuz ama **şimdi yapmayacağımız** her şey burada durur. Amaç hiçbir fikri kaybetmemek: dosyayı açar, birlikte konuşur, seçileni plana alırız.
 
@@ -27,6 +27,8 @@ Oyunun içinde yaşayan bir ekosistem kurup bütün dünyaya açmak; herkesin ze
 | Reklam ihaleleri | Karar | v2.1 | Kurgusal markanın giydirmesi tıra uygulanır, sevkiyat başına ek kazanç |
 | Yeni şehirde ikinci tesis | Fikir | v2.1 sonrası | Biriken parayı harcayacak büyük hedef |
 | Zamanında teslim ödülü | Öneri | v2.1 | Hız priminin gerçek varışa bağlanması |
+| Dört tırı da alan oyuncuya yeni hedef | Öneri | v2.1 | "Sıradaki hedef" kartı orada bitmesin; uzun oynayanın sıkılmasını önler |
+| İşlere "kısa" ve "ayrılmadan önce" etiketi | Öneri | v2.1 | Oyuncu o an kalacağı süreye göre iş seçer |
 
 ### Şehirde bağlantı ve kaçak iş (sahip, 25 Aralık)
 
@@ -112,6 +114,9 @@ Ayrıntı: [harita-genisleme.md](harita-genisleme.md).
 | İş | Durum | Hedef | Not |
 | --- | --- | --- | --- |
 | App Check | Karar | v2.1 | Sahte istemcilere karşı ek koruma |
+| Tır varınca telefon bildirimi | Öneri | v2.0 ya da v2.1 | Oyuncu yorumlarında en çok beğenilen istek ([araştırma](piyasa-arastirmasi.md)). Unity bildirim paketi onayı ister |
+| Çökme raporu (Crashlytics) | Öneri | v2.0 ya da v2.1 | Paket onayı ve gizlilik metnine bir satır ister |
+| Mağazada puan isteme penceresi | Öneri | v2.1 | iOS'ta hazır, Android'de paket ister. İyi bir andan sonra, nadiren |
 | Elle yönetilen olay takvimi ve yönetim paneli | Fikir | Açık | Bayram, hava olayı gibi özel günleri kolayca ekleme |
 
 ## Burada olmayanlar

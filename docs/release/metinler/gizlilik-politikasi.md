@@ -1,0 +1,193 @@
+# Gizlilik politikası taslağı (v2.0)
+
+27 Aralık 2026. **Taslaktır, yayımlanmadı.** Yayındaki metin (`https://hansaglam.github.io/logisticore-legal/privacy-policy/`, 5 Eylül 2026) eski oyunu anlatıyor: AdMob reklamı, reklam kimliği, araç pazarı, kullanıcı adı ve sıralama tablosu yazıyor; satın alma, bildirim ve saklama süreleri yazmıyor. v2.0 bununla uyuşmaz.
+
+**Öneri:** Adres değişmesin, aynı sayfanın metni bununla değiştirilsin. "Privacy Choices" ve "Support" sayfalarındaki AdMob ve pazar bölümleri de çıkarılsın. Oyundaki "Gizlilik politikası" düğmesi `AccountFeatures.PrivacyUrl` boş olduğu sürece görünmez; adres kesinleşince oraya yazılır.
+
+**Hukukçuya sorulacaklar:** Türkiye'de KVKK aydınlatma metni olarak yeterli mi, veri sorumlusunun açık adresi gerekir mi, yurt dışına aktarım için ne yazılmalı; Avrupa Birliği'nde temsilci gerekir mi; satın alma kaydının özeti kişisel veri sayılır mı ve ne kadar saklanabilir ([satis-paketi-plani](../../design/satis-paketi-plani.md) bölüm 10).
+
+**Metin kodla nasıl eşleşiyor**
+
+| Cümle | Dayanak |
+| --- | --- |
+| Reklam yok, reklam kimliği okunmuyor | Reklam kütüphanesi yok; `AndroidManifest.xml` AD_ID iznini çıkarır |
+| Kullanım ölçümü yok | `AnalyticsUpload.Enabled` kapalı; paket `AndroidManifest.xml` ve `Info.plist` ile varsayılan kapalı. **Açılırsa aşağıdaki ek bölüm eklenir** |
+| Apple'dan ad ve e-posta istenmiyor | `LogistiCoreAppleSignIn.mm` `requestedScopes = @[]` |
+| Bildirim adresi bizde durmuyor | `FirebaseNotificationPlatform`: belirteç okunmaz, yalnız konuya abone olunur |
+| İşlem kayıtları 30 gün | `RECEIPT_RETENTION_MS` ve Firestore TTL ([firestore-ve-hosting](../firestore-ve-hosting.md)) |
+| Satın alma özeti kalır | [ACCOUNT_CONTRACT](../../api-contracts/ACCOUNT_CONTRACT.md) "Saklanan veri" |
+| Bildirimde ve girişte Google'ın topladıkları | [Android listesi](https://firebase.google.com/docs/android/play-data-disclosure), [iOS listesi](https://firebase.google.com/docs/ios/app-store-data-collection), 27 Aralık'ta okundu |
+| Sunucu ABD'de | Functions `us-central1`. **Firestore'un konumu canlı projede bakılıp yazılmalı** |
+
+## Türkçe
+
+```text
+LogistiCore Gizlilik Politikası
+Son güncelleme: [yayın tarihi]
+
+LogistiCore'u Ethem Sincar geliştirir ("biz"). Bu metin, LogistiCore mobil oyununda hangi bilgilerin neden işlendiğini anlatır.
+İletişim: ethemsincarbusiness@gmail.com
+
+1. Kısaca
+• Reklam göstermeyiz, reklam kimliğini okumayız, verini satmayız.
+• Konumunu, rehberini, fotoğraflarını, kameranı ve mikrofonunu istemeyiz.
+• Misafir olarak, ad ya da e-posta vermeden oynayabilirsin.
+• Hesabını ve oyun verilerini oyunun içinden istediğin an silebilirsin.
+
+2. Hangi bilgileri işliyoruz ve neden
+Hesap: Oyunu açtığında sana rastgele bir hesap numarası verilir. Google ile giriş yaparsan Google bize hesap numaranı, adını, e-posta adresini ve profil resmi bağlantını iletebilir. Apple'dan adını ve e-postanı istemeyiz; Apple yine de bir hesap numarası verir. Neden: şirketini sana bağlamak ve başka telefonda açabilmen için.
+Oyun verileri: Şirket adın, tırların, şoförlerin, tesisin, sözleşmelerin, teslimatların, oyun paran, ödüllerin ve ilerlemen. Neden: oyunun çalışması için. Şirket adına gerçek adını yazman gerekmez.
+Satın almalar: Ödemeyi Apple ya da Google alır; kart bilgini görmeyiz. Bize ürün, işlem numarası, tarih ve iade bilgisi gelir. Neden: satın aldığını vermek, geri yüklemek ve iadeleri işlemek için.
+Bildirimler: İzin verirsen telefonun duyuru konularımıza abone olur. Aboneliği; telefon modeli, dil, saat dilimi ve uygulama sürümüyle birlikte Google'ın bildirim servisi tutar. İzni telefonun ayarlarından her an kapatabilirsin.
+Teknik kayıtlar: Sunucumuz her bağlantıda IP adresi, zaman ve hata türü gibi kayıtlar tutar. Neden: güvenlik, kötüye kullanımı önleme ve arızaları bulma.
+Destek: Bize yazarsan e-posta adresini ve yazdıklarını cevap vermek için kullanırız.
+
+3. Hukuki dayanak
+Hesap, oyun verisi ve satın almalar: seninle aramızdaki sözleşmeyi yerine getirmek. Teknik kayıtlar: oyunu güvende tutmaktaki meşru menfaatimiz. Bildirimler: iznin. Mali kayıtlar: yasal yükümlülüklerimiz.
+
+4. Kimlerle paylaşılıyor
+Verini satmayız ve reklam için paylaşmayız. Oyunu çalıştıran hizmetler:
+• Google (Firebase: giriş, veritabanı, sunucu, bildirim; Google ile giriş; Google Play ödemeleri)
+• Apple (Apple ile giriş; App Store ödemeleri)
+Yasa gerektirirse yetkili kurumlarla da paylaşılabilir.
+
+5. Nerede tutuluyor
+Sunucularımız Google'ın Amerika Birleşik Devletleri'ndeki veri merkezlerindedir. Bilgilerin bu yüzden ülkenin dışında işlenir. Bağlantılar şifrelidir.
+
+6. Ne kadar saklanıyor
+• Hesap ve oyun verileri: hesabını silene kadar.
+• Oyun içi işlem kayıtları: 30 gün.
+• Teknik kayıtlar: en çok 30 gün.
+• Satın alma: hesabını silsen de işlem numarasının geri çevrilemeyen bir özeti, ürün ve iade bilgisi kalır. İçinde adın, e-postan ya da hesap numaran yoktur. Aynı ödemenin ikinci kez kullanılmasını önler.
+• Destek yazışmaları: konu kapandıktan sonra en çok [süre].
+
+7. Hesabını silme
+Oyunda Ayarlar → Hesap → Hesabı sil. Silme hemen yapılır ve geri alınamaz; Altın ve LGC geri gelmez, satın alınan paketler aynı mağaza hesabıyla geri yüklenebilir. Oyunu açamıyorsan: https://hansaglam.github.io/logisticore-legal/account-deletion/
+
+8. Hakların
+Bilgilerine erişmeyi, düzeltilmesini, silinmesini, bir kopyasını almayı ve işlenmesine itiraz etmeyi isteyebilirsin. ethemsincarbusiness@gmail.com adresine yaz; en geç 30 gün içinde cevap veririz. Türkiye'de Kişisel Verileri Koruma Kurumu'na, Avrupa'da yaşadığın ülkenin veri koruma kurumuna şikâyet edebilirsin.
+
+9. Çocuklar
+LogistiCore 13 yaşından küçüklere yönelik değildir ve onlardan bilerek bilgi toplamaz. Çocuğunun bize bilgi verdiğini düşünüyorsan yaz, sileriz.
+
+10. Değişiklikler
+Bu metni değiştirirsek tarihi günceller, önemli bir değişikliği oyunda da duyururuz.
+```
+
+## English
+
+```text
+LogistiCore Privacy Policy
+Last updated: [release date]
+
+LogistiCore is developed by Ethem Sincar ("we"). This page explains which information the LogistiCore mobile game processes, and why.
+Contact: ethemsincarbusiness@gmail.com
+
+1. In short
+• We show no ads, do not read the advertising identifier and do not sell your data.
+• We do not ask for your location, contacts, photos, camera or microphone.
+• You can play as a guest, without giving a name or an e-mail address.
+• You can delete your account and game data inside the game at any time.
+
+2. What we process, and why
+Account: When you open the game you get a random account number. If you sign in with Google, Google may pass us your account number, name, e-mail address and a link to your profile picture. We do not ask Apple for your name or e-mail; Apple still gives an account number. Why: to tie your company to you and open it on another phone.
+Game data: your company name, trucks, drivers, depot, contracts, deliveries, in-game money, rewards and progress. Why: the game needs it to run. You do not have to use your real name as company name.
+Purchases: Apple or Google takes the payment; we never see your card. We receive the product, transaction number, date and refund status. Why: to deliver, restore and refund what you bought.
+Notifications: If you allow them, your phone subscribes to our announcement topics. Google's notification service keeps the subscription, together with your phone model, language, time zone and app version. You can switch it off in your phone's settings at any time.
+Technical records: Our server records the IP address, time and kind of error of each connection. Why: security, preventing abuse and finding faults.
+Support: If you write to us, we use your e-mail address and message to answer you.
+
+3. Legal basis
+Account, game data and purchases: performing our contract with you. Technical records: our legitimate interest in keeping the game safe. Notifications: your consent. Financial records: our legal obligations.
+
+4. Who receives it
+We do not sell your data or share it for advertising. These services run the game:
+• Google (Firebase: sign-in, database, server, notifications; Google Sign-In; Google Play payments)
+• Apple (Sign in with Apple; App Store payments)
+We may also share data with authorities when the law requires it.
+
+5. Where it is kept
+Our servers are in Google data centres in the United States, so your information is processed outside your country. Connections are encrypted.
+
+6. How long we keep it
+• Account and game data: until you delete your account.
+• In-game transaction records: 30 days.
+• Technical records: at most 30 days.
+• Purchases: even after you delete your account, an irreversible digest of the transaction number, the product and the refund status remain. They hold no name, e-mail or account number, and stop the same payment from being used twice.
+• Support messages: at most [period] after the matter is closed.
+
+7. Deleting your account
+In the game: Settings → Account → Delete account. Deletion is immediate and cannot be undone; Gold and LGC do not come back, packs you bought can be restored with the same store account. If you cannot open the game: https://hansaglam.github.io/logisticore-legal/account-deletion/
+
+8. Your rights
+You can ask to see, correct, delete or receive a copy of your information, and object to its processing. Write to ethemsincarbusiness@gmail.com; we answer within 30 days. You can also complain to the data protection authority of your country.
+
+9. Children
+LogistiCore is not directed at children under 13 and does not knowingly collect information from them. If you believe your child has given us information, write to us and we will delete it.
+
+10. Changes
+If we change this text we update the date, and announce important changes in the game as well.
+```
+
+## Deutsch
+
+```text
+LogistiCore Datenschutzerklärung
+Letzte Aktualisierung: [Veröffentlichungsdatum]
+
+LogistiCore wird von Ethem Sincar entwickelt („wir“). Diese Seite erklärt, welche Daten das Handyspiel LogistiCore verarbeitet und warum.
+Kontakt: ethemsincarbusiness@gmail.com
+
+1. Kurz gesagt
+• Wir zeigen keine Werbung, lesen keine Werbe-ID und verkaufen deine Daten nicht.
+• Wir fragen nicht nach Standort, Kontakten, Fotos, Kamera oder Mikrofon.
+• Du kannst als Gast spielen, ohne Namen oder E-Mail-Adresse anzugeben.
+• Du kannst dein Konto und deine Spieldaten jederzeit im Spiel löschen.
+
+2. Was wir verarbeiten und warum
+Konto: Beim Öffnen des Spiels bekommst du eine zufällige Kontonummer. Meldest du dich mit Google an, kann Google uns deine Kontonummer, deinen Namen, deine E-Mail-Adresse und einen Link zu deinem Profilbild übermitteln. Apple fragen wir nicht nach Name oder E-Mail; Apple gibt dennoch eine Kontonummer weiter. Warum: damit deine Firma dir gehört und auf einem anderen Handy geöffnet werden kann.
+Spieldaten: Firmenname, Lkw, Fahrer, Standort, Aufträge, Lieferungen, Spielgeld, Belohnungen und Fortschritt. Warum: Das Spiel braucht sie. Du musst als Firmennamen nicht deinen echten Namen verwenden.
+Käufe: Die Zahlung übernimmt Apple oder Google; deine Karte sehen wir nie. Wir erhalten Produkt, Transaktionsnummer, Datum und Erstattungsstatus. Warum: um Gekauftes zu liefern, wiederherzustellen und Erstattungen zu bearbeiten.
+Mitteilungen: Wenn du sie erlaubst, abonniert dein Handy unsere Ankündigungen. Das Abo speichert der Mitteilungsdienst von Google zusammen mit Handymodell, Sprache, Zeitzone und App-Version. Du kannst sie jederzeit in den Einstellungen deines Handys abschalten.
+Technische Protokolle: Unser Server speichert bei jeder Verbindung IP-Adresse, Zeit und Fehlerart. Warum: Sicherheit, Schutz vor Missbrauch und Fehlersuche.
+Support: Wenn du uns schreibst, nutzen wir deine E-Mail-Adresse und Nachricht, um zu antworten.
+
+3. Rechtsgrundlage
+Konto, Spieldaten und Käufe: Erfüllung unseres Vertrags mit dir. Technische Protokolle: unser berechtigtes Interesse an einem sicheren Spiel. Mitteilungen: deine Einwilligung. Finanzunterlagen: unsere gesetzlichen Pflichten.
+
+4. Wer die Daten erhält
+Wir verkaufen deine Daten nicht und geben sie nicht für Werbung weiter. Diese Dienste betreiben das Spiel:
+• Google (Firebase: Anmeldung, Datenbank, Server, Mitteilungen; Google-Anmeldung; Zahlungen über Google Play)
+• Apple (Mit Apple anmelden; Zahlungen über den App Store)
+Wenn das Gesetz es verlangt, geben wir Daten auch an Behörden weiter.
+
+5. Wo die Daten liegen
+Unsere Server stehen in Rechenzentren von Google in den USA. Deine Daten werden daher außerhalb deines Landes verarbeitet. Verbindungen sind verschlüsselt.
+
+6. Wie lange wir sie speichern
+• Konto und Spieldaten: bis du dein Konto löschst.
+• Buchungen im Spiel: 30 Tage.
+• Technische Protokolle: höchstens 30 Tage.
+• Käufe: Auch nach dem Löschen bleiben ein nicht umkehrbarer Prüfwert der Transaktionsnummer, das Produkt und der Erstattungsstatus gespeichert. Sie enthalten weder Namen noch E-Mail noch Kontonummer und verhindern, dass dieselbe Zahlung zweimal verwendet wird.
+• Support-Nachrichten: höchstens [Zeitraum] nach Abschluss.
+
+7. Konto löschen
+Im Spiel: Einstellungen → Konto → Konto löschen. Das geschieht sofort und lässt sich nicht rückgängig machen; Gold und LGC kommen nicht zurück, gekaufte Pakete lassen sich mit demselben Store-Konto wiederherstellen. Wenn du das Spiel nicht öffnen kannst: https://hansaglam.github.io/logisticore-legal/account-deletion/
+
+8. Deine Rechte
+Du kannst Auskunft, Berichtigung, Löschung oder eine Kopie deiner Daten verlangen und der Verarbeitung widersprechen. Schreib an ethemsincarbusiness@gmail.com; wir antworten innerhalb von 30 Tagen. Du kannst dich auch bei der Datenschutzbehörde deines Landes beschweren.
+
+9. Kinder
+LogistiCore richtet sich nicht an Kinder unter 13 Jahren und sammelt wissentlich keine Daten von ihnen. Wenn du glaubst, dass dein Kind uns Daten gegeben hat, schreib uns, und wir löschen sie.
+
+10. Änderungen
+Wenn wir diesen Text ändern, aktualisieren wir das Datum und kündigen wichtige Änderungen auch im Spiel an.
+```
+
+## Yalnız kullanım ölçümü açılırsa eklenecek
+
+Bugün kapalı. `AnalyticsUpload.Enabled` açılırsa birinci bölüme dokunulmaz, ikinci bölüme şu eklenir. **Avrupa'daki oyuncuya ölçümden önce izin sorulması gerekir; oyunda bugün böyle bir soru yok.** Bu yüzden önerim v2.0'da kapalı kalması: App Store Connect ve Play Console geri dönüş oranlarını kendi başlarına gösterir.
+
+```text
+Kullanım ölçümü: İznin varsa oyunun açılışını ve son oynadığın günden bu yana geçen gün sayısını Google Analytics for Firebase ile ölçeriz. Google buna telefon modeli, işletim sistemi, dil, ülke ve rastgele bir kurulum numarası ekler. Reklam kimliği kullanılmaz.
+```

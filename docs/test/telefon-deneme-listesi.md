@@ -1,0 +1,45 @@
+# Telefonda deneme (tek sayfa)
+
+27 Aralık 2026. Bilgisayarda denenemeyen her şey. Bir iPhone ve bir Android ile yapılır. Yanına ✓ ya da gördüğünüz sorunu yazın; ekran görüntüsü yeter.
+
+## 1. İlk beş dakika
+- [ ] Oyun açılıyor; açılıştan haritaya kaç saniye sürdü?
+- [ ] "Misafir olarak devam et" → şirket adı → merkez şehri → rehber. Klavye açılınca ad kutusu görünüyor mu?
+- [ ] İlk iş: şerit tırdan başlıyor, "Yola çık" tek dokunuşla gidiyor.
+- [ ] Çentik ve alt çizgi hiçbir düğmenin üstüne gelmiyor (telefonu iki yöne de çevirin).
+
+## 2. Harita ve tesis
+- [ ] Tır haritada titremeden, tekerleği dönerek gidiyor; virajda kaymıyor.
+- [ ] Tesis'te tır rampaya düzgün yanaşıyor; bir işarete dokununca para bir kez geliyor.
+- [ ] Varsa çentiksiz eski bir telefon (iPhone SE gibi): 4-5 rampalı Tesis'te her rampanın adı görünüyor, kapıya dokununca doğru rampa açılıyor.
+- [ ] Yolda bir karar anı geldi; iki cevabın kazancı ve bedeli okunuyor.
+
+## 3. Bağlantı
+- [ ] Uçak modunda "Bağlantı yok" kartı geliyor; bağlantı dönünce kendi kapanıyor.
+- [ ] Uçak modunda "Ödülü al"a basın, sonra bağlantıyı açıp yeniden basın: ödül **bir kez** geliyor.
+
+## 4. Hesap
+- [ ] Misafirken Google / Apple ile giriş: aynı şirket duruyor.
+- [ ] Oyunu silip kurun, aynı hesapla girin: şirket geri geliyor.
+- [ ] Apple ile girilmiş hesabı silin: Apple'ın sayfası bir kez açılıyor, sonra hesap siliniyor. iPhone Ayarlar → Apple Hesabı → "Apple ile Giriş" listesinde oyun kalmamalı.
+- [ ] Apple sayfasını kapatın: hiçbir şey silinmiyor.
+- [ ] Apple'ı onayladıktan hemen sonra "Vazgeç"e basın: hesap duruyor. ("Vazgeç" basılamıyorsa istek gitmiştir, hesap silinir.)
+
+## 5. Satın alma (test hesabıyla)
+- [ ] Altı ürünün fiyatı mağazadan geliyor. Gelmezse düğme kapalı kalıyor.
+- [ ] Bir paket: şehirler açılıyor, LGC bir kez geliyor.
+- [ ] Altın'ı art arda iki kez alın: ikisi de geliyor.
+- [ ] Ödeme sırasında oyunu kapatın, yeniden açın: satın alınan geliyor.
+- [ ] Geciken ve reddedilen ödeme (Android test kartları).
+- [ ] Ayarlar → Satın alımları geri yükle.
+- [ ] İade: şehirler kilitleniyor, bakiye doğru düşüyor.
+
+## 6. Bildirim
+- [ ] İlk teslimattan sonra bir kez soruluyor.
+- [ ] Firebase'den `lang_tr` konusuna gönderilen deneme bildirimi geliyor; dokununca harita açılıyor.
+
+## 7. Telefonun sağlığı
+- [ ] 20 dakika haritada oynayın: telefon ısındı mı, pil yüzde kaç düştü?
+- [ ] Düşük güç modunda oyun akıcı mı?
+- [ ] Oyundan çıkıp 10 dakika sonra dönün: kaldığı yerden devam ediyor.
+- [ ] Ses: telefon sessizdeyken oyun susuyor; arka planda müzik varken ne oluyor?

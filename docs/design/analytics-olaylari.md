@@ -64,6 +64,12 @@ Bağlantı noktaları: `AppTutorial` (Open/Next/Skip), `MapJobsView.TryAccept`, 
 
 `session_return` için son oturum günü cihazda `PlayerPrefs` içinde tutulur (`logisticore.analytics.last_session_day`); oyun durumu değildir, backend'e gitmez. 1. ve 7. gün geri dönüşü Firebase kendi kohort raporlarıyla da hesaplar; bu olay döngüde nerede bırakıldığını görmek için yardımcıdır.
 
+## Telefonda varsayılan kapalı (27 Aralık)
+
+Firebase Analytics, native ayar dosyası uygulamaya girince kendiliğinden veri toplamaya başlar; `AnalyticsUpload.Enabled` kapalı olsa bile. Bu yüzden toplama uygulamanın kendi dosyalarında kapatıldı: Android'de `Assets/Plugins/Android/AndroidManifest.xml`, iOS'ta `IosBuildCapabilities` ile `Info.plist`. Reklam kimliği, cihaz satıcı kimliği (IDFV) ve reklam kişiselleştirme kalıcı olarak kapalıdır; Android'de `AD_ID` izinleri çıkarıldı (oyunda reklam yok).
+
+`AnalyticsUpload.Enabled` açılırsa ilk olay toplamayı da açar (`SetAnalyticsCollectionEnabled`). Firebase hazır olmadan üretilen olaylar en çok 32 taneye kadar sırada bekler (`AnalyticsWaitingLine`); böylece Analytics, Firebase'i `FirebaseClient`'tan önce başlatmaz. **Açmadan önce** Avrupa'daki oyuncuya izin sorusu gerekir; oyunda bugün böyle bir soru yok.
+
 ## Firebase Analytics sink'i sonra nasıl takılır
 
 1. Sahip onayıyla `com.google.firebase.analytics` (13.17.0, diğer Firebase paketleriyle aynı sürüm) `GooglePackages/` + `Packages/manifest.json`'a eklenir; `ProjectSettings/GvhProjectSettings.xml` içindeki Analytics kapatma ayarı açılır; EDM4U çözümü yapılır.

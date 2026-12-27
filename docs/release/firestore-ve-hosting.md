@@ -8,7 +8,7 @@
 |---|---|---|
 | `backend/firestore.rules` | Tek kural: her yol için `allow read, write: if false;` | İstemci Firestore'u hiç okumaz ve yazmaz; her şey Cloud Functions callable'larından geçer (Admin SDK kurallara tabi değildir). Emulator ve canlı aynı dosyayı kullanır; emulator/demo dalı yok. |
 | `backend/firestore.indexes.json` | Bileşik indeks yok; iki TTL politikası (`commands.expiresAt`, `rateLimits.expiresAt`, 30 gün) | Aşağıdaki sorgu listesine bakın. |
-| `backend/firebase.production.json` | Canlı yapılandırması: `firestore` (kurallar + indeksler) ve `hosting` (hesap silme sayfası, bölüm 4). Proje kimliği **yok**. | `firebase.json` emulator için kalır. `functions` bölümü canlı giriş noktası (`PRODUCTION_ENTRYPOINT_PLAN` bölüm 1.2) yazılınca eklenir; bugünkü `index.ts` emulator dışında yüklenmeyi reddeder, bu yüzden bu dosyadan functions deploy edilemez. |
+| `backend/firebase.production.json` | Canlı yapılandırması: `firestore` (kurallar + indeksler) ve `hosting` (hesap silme sayfası, bölüm 4). Proje kimliği **yok**. | `firebase.json` emulator için kalır. `functions` bölümü 27 Aralık'ta eklendi: yalnız `.live/functions` klasörünü yükler; o klasörü `npm run build:live` üretir ve sahip onaylamadan üretmez ([canli-kurulum.md](canli-kurulum.md)). |
 
 `.firebaserc` repoya girmez (`.gitignore`). Proje her komutta `--project <PROJECT_ID>` ile açıkça seçilir.
 
@@ -30,7 +30,7 @@ Geri kalan her okuma belge kimliğiyle doğrudan okumadır. Yeni bir sorgu eklen
 
 ### Testler
 
-- `tests/firestoreRules.unit.test.mjs` (`npm run check`): kural dosyasında tek `allow ... if false`, `request.`/emulator/demo dalı yok; fonksiyonların kullandığı her koleksiyon test listesinde; her sorgu listede ve bileşik indeks gerektirmiyor; `firebase.production.json` proje adı içermiyor, functions/emulator bölümü yok.
+- `tests/firestoreRules.unit.test.mjs` (`npm run check`): kural dosyasında tek `allow ... if false`, `request.`/emulator/demo dalı yok; fonksiyonların kullandığı her koleksiyon test listesinde; her sorgu listede ve bileşik indeks gerektirmiyor; `firebase.production.json` proje adı içermiyor, functions yalnız üretilen canlı klasörden, emulator bölümü yok.
 - `tests/firestoreRules.emulators.test.mjs` (`npm run test:emulators`): 48 koleksiyonun her biri için, belgeler önceden yazılmışken, girişsiz, belgenin sahibi, başka oyuncu ve anonim oyuncu ile okuma, liste, koleksiyon grubu sorgusu, oluşturma, üzerine yazma, birleştirme, güncelleme ve silme reddedilir.
 
 ## 2. Deploy (sahip çalıştırır)

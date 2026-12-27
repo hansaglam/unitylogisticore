@@ -2,6 +2,60 @@
 
 12 Aralık 2026. Bu adımlar hesap, anahtar veya konsol yetkisi istediği için ajanlar yapamaz. Kaynaklar 12 Aralık 2026'da okundu. "[özet]" işaretli olanlar sayfanın otomatik özetinden alındı; tarayıcıda bir kez bakın. Build adımları: `docs/release/build-ve-yayin.md`.
 
+## Tek liste: yayına kadar sizden gerekenler (27 Aralık)
+
+Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçek telefon istiyor. Sıra önemlidir: üsttekiler beklemesi uzun olanlardır. Ayrıntılar aşağıdaki numaralı bölümlerde.
+
+### A. Hemen başlatılacaklar (bekleme süresi var)
+
+| # | İş | Kim | Ayrıntı |
+|---|---|---|---|
+| A1 | **Android yükleme anahtarını bulmak**; yoksa Play Console'dan sıfırlama istemek | Ethem | Bölüm 4. Onsuz Android sürümü yüklenemez |
+| A2 | **Kapalı test gerekiyor mu:** Play hesabı kişisel mi ve 13 Kasım 2023'ten sonra mı açıldı? Öyleyse 12 kişi, 14 gün | Ethem | [Google](https://support.google.com/googleplay/android-developer/answer/14151465) |
+| A3 | Satış yapılacaksa: ücretli uygulama sözleşmesi, banka ve vergi bilgileri; Avrupa'da satış için tüccar bilgisi | Hesap sahibi | [satis-paketi-plani](../design/satis-paketi-plani.md) bölüm 10 |
+| A4 | Hukukçu ve mali müşavir görüşmesi | Sahipler | Aynı belge, "Hukukçuya sorulacaklar" ve [gizlilik taslağı](metinler/gizlilik-politikasi.md) |
+
+### B. Kararlar (birer cümle yeter)
+
+| # | Soru | Önerim |
+|---|---|---|
+| B1 | Satın alma paketi (Unity IAP 5.3.1) ana projeye kurulsun mu | Evet. Deneme kopyasında iki platformda da derlendi; Google'ın istediği ödeme kütüphanesini (8.3.0) getiriyor |
+| B2 | Tır varınca telefon bildirimi (`com.unity.mobile.notifications`) eklensin mi | Evet. Oyuncuların en çok beğendiği özellik |
+| B3 | Çökme raporu (Firebase Crashlytics) eklensin mi | Evet; gizlilik metnine bir satır eklenir |
+| B4 | "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" yazısı | "Yakında" olarak yumuşatmak |
+| B5 | Şirket ekranındaki "Pazar · Yakında" düğmesi | v2.3'e kadar gizlemek |
+| B6 | Sunucudaki beş banka komutu canlıda açılıyor ama oyunda kullanılmıyor | Kapalı tutmak |
+| B7 | Kullanım ölçümü (Analytics) | v2.0'da kapalı. Açılırsa Avrupa'daki oyuncuya önce izin sorusu gerekir |
+
+### C. Konsollar
+
+| # | İş | Ayrıntı |
+|---|---|---|
+| C1 | Firebase: Blaze planı, 20 $ ve 50 $ bütçe uyarısı, Anonymous + Google + Apple girişi açık | Bölüm 2, 3, 3a |
+| C2 | Firebase'de Apple için **Services ID ve OAuth code flow configuration** (Team ID, Key ID, `.p8`) | Hesap silinince Apple bağının kesilmesi buna bağlı |
+| C3 | Android'in dört SHA parmak izi, sonra iki ayar dosyasını **yeniden indirmek** | Bölüm 1, 3 |
+| C4 | Bildirim: APNs anahtarı Firebase'e | Bölüm 7 |
+| C5 | Satın alma açılacaksa: altı ürün, App Store In-App Purchase anahtarı, Play Developer API ve hesap izinleri | [magaza-dogrulama](../backend/magaza-dogrulama.md) |
+| C6 | TestFlight'ın **herkese açık bağlantısını açmamak**, Google test hesaplarını tanıdık kişilerle sınırlamak | Ücretsiz deneme alımları canlıda gerçek şehir ve Altın verir; Apple incelemesi için böyle olmak zorunda |
+
+### D. Mağaza kaydı
+
+| # | İş | Hazır taslak |
+|---|---|---|
+| D1 | Açıklama, anahtar kelime, sürüm notu, ürün adları | [magaza-metni](metinler/magaza-metni.md) |
+| D2 | Gizlilik politikası: yayındaki sayfa eski oyunu (reklam, pazar) anlatıyor, metni değişmeli | [gizlilik-politikasi](metinler/gizlilik-politikasi.md) |
+| D3 | Hesap silme sayfası: uygulama içi yol artık Ayarlar → Hesap → Hesabı sil; Altın ve satın alma cümleleri | `backend/hosting/public/hesap-silme/index.html` metni kopyalanabilir |
+| D4 | App Privacy, Data safety, yaş anketi, reklam kimliği beyanı | [formlar](metinler/formlar.md) |
+| D5 | Uygulama ikonu seçimi ve açılış görseli; Apple logosunun kullanım kuralı | Arkadaş |
+| D6 | Ekran görüntüleri ve 1024×500 tanıtım görseli | [vitrin](../design/vitrin/README.md) |
+
+### E. Birlikte, aynı gün
+
+1. Telefonda deneme: [telefon-deneme-listesi](../test/telefon-deneme-listesi.md).
+2. Canlı geçiş: [canli-kurulum](canli-kurulum.md) sırasıyla. Yüklemeyi siz çalıştırırsınız.
+
+---
+
 ## 1. Firebase ayar dosyaları
 
 - [ ] Firebase Console > Project settings > Your apps: canlı projede Android (`com.ethemsincar.logisticore`) ve iOS (`com.ethemsincar.logisticore`) uygulamaları kayıtlı mı? Eski uygulama aynı id'leri kullandığı için büyük olasılıkla kayıtlı.
@@ -19,7 +73,7 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 - [ ] **Keys** > Sign in with Apple yetkili bir anahtar (`.p8`) var mı? Yoksa oluşturulur. `.p8` bir kez indirilir, parola yöneticisi veya şifreli yedekte saklanır, repoya konmaz. Key ID ve Team ID not edilir.
 - [ ] **Services ID**: Firebase sayfası kurulumda bir Service ID istiyor (dönüş URL'si `https://<proje>.firebaseapp.com/__/auth/handler`). Eski repoda `docs/release-audit/APPLE_SIGNIN_SECRET_*.md` raporları var; mevcut değerler oradan kontrol edilebilir.
 - [ ] Firebase Console > Authentication > Sign-in method > **Apple** etkin: "specify your Apple Team ID and the private key and key ID you created in the previous section." — aynı Firebase sayfası.
-- [ ] Hesap silmede Apple token'ı iptal edilmeli. Firebase: kullanıcının silmeden önce Apple ile tekrar giriş yapması gerekir. İ7'de yöntem yazıldı, kod İ9'da: `.p8` anahtarının sunucuda (Secret Manager) tutulmasına karar ver (`docs/release/giris.md` bölüm 6).
+- [ ] Hesap silmede Apple token'ı iptal edilmeli. Firebase: kullanıcının silmeden önce Apple ile tekrar giriş yapması gerekir. **Kod hazır (27 Aralık):** bağı telefon keser, sunucuya anahtar konmaz. Sizden yalnız yukarıdaki Firebase Apple ayarının dolu olması gerekir ([ACCOUNT_CONTRACT](../api-contracts/ACCOUNT_CONTRACT.md) "Apple token iptali").
 - [x] Apple girişini cihazda alma yöntemi: kendi iOS köprümüz (sahip kararı 21 Aralık, G4). Kod: `Assets/Game/Plugins/iOS/LogistiCoreAppleSignIn.mm` + `AppleNativeTokenSource`. Ek paket yok.
 - [x] Xcode'da **Sign in with Apple** capability: her iOS build'inde `IosBuildCapabilities` (post-process) `Unity-iPhone/LogistiCore.entitlements` dosyasına yazar; elle eklemek gerekmez. İmzalama Xcode'da seçilir.
 - [ ] İlk cihaz denemesi (canlı geçişte, LIVE_HOLD kalktıktan sonra): Ayarlar → Hesap → "Apple ile giriş" → Apple sayfası açılır → misafir şirket Apple'a bağlanır ("Apple ile bağlı"). Firebase'e bağlanılamayan build'de (bugünkü durum) Apple düğmesi görünmez.

@@ -78,7 +78,7 @@ Sonuç: Kimlik bilgisini Firebase'e verme ve hesap bağlama kodu hazır. Token'�
 |---|---|---|---|
 | `AccountFeatures.SignIn` | `Assets/Game/Backend/AccountAuth.cs` | `false` (her Play başında sıfırlanır) | Token kaynakları eklenince açılır (ör. açılışta `AccountFeatures.SignIn = true;` ve `AccountProviders.Register(...)`) |
 | `AccountFeatures.DeletionWebUrl` | aynı dosya | `""` | Sahibin yayınladığı silme sayfası |
-| `deleteMyAccount` | `backend/functions/src/liveCallables.ts` | `LIVE_CLOSED_CALLABLES` | `LIVE_CALLABLES`'a taşınır (`tests/liveLaunch.unit.test.mjs` güncellenir) |
+| `deleteMyAccount` | `backend/functions/src/liveCallables.ts` | `LIVE_CLOSED_CALLABLES` | `LIVE_LAUNCH_APPROVED` ile öbür 15 komutla birlikte açılır |
 | LIVE_HOLD | `ClientCommandAuthorization.AllowsLiveFunctions` | `false` | Canlı geçişte sahibiyle birlikte |
 
 `AnalyticsUpload.Enabled` ve `UiFeatures.RewardedAds` ile aynı kalıp. Testler açar ve kapatır.
@@ -87,7 +87,7 @@ Sonuç: Kimlik bilgisini Firebase'e verme ve hesap bağlama kodu hazır. Token'�
 
 Ayrıntı `ACCOUNT_CONTRACT.md`. Özet: kimlik yalnız doğrulanmış Auth bağlamından; istek `{protocolVersion: 1, confirmation: "DELETE_MY_ACCOUNT"}`. Önce oyuncu `deleting` olarak işaretlenir (o andan sonra her komut reddedilir), sonra şirket ağacı, eski oyunun kaydı (`users/{uid}`), taşıma işareti ve oyuncu ağacı silinir, en son Firebase Auth kullanıcısı Admin SDK ile silinir. İdempotent (yarıda kalırsa elle tekrar çağrı tamamlar), komut hız sınırına tabi. Hiçbir şey saklanmaz: v2.0'da başka oyunculara görünen ortak kayıt yok (haftalık sıralama v2.1'de; o zaman satırlar anonimleştirilecek, sözleşmede yazılı).
 
-**Apple token iptali (DEFERRED, İ9):** Apple girişli hesap silinirken Apple token'ı da iptal edilmeli. Yöntem: silmeden önce Apple ile yeniden giriş → yeni `authorizationCode` → backend `.p8` anahtarıyla imzalı `client_secret` ile token'a çevirip Apple'ın revoke ucunu çağırır. `.p8` Secret Manager'da durur. Apple'ın bu konudaki sayfası 12 Aralık'ta okunamadı ("Token revocation" sayfası içeriksiz döndü); İ9'da tarayıcıda bir kez bakılmalı: https://developer.apple.com/documentation/sign_in_with_apple/revoke_tokens
+**Apple token iptali (27 Aralık, kod hazır):** Apple ile girmiş oyuncu hesabını silerken Apple bir kez daha onay ister; iPhone'daki Firebase kütüphanesi yeni kodla bağı keser, sonra hesap silinir. Sunucuda anahtar yok; `.p8` yalnız Firebase Console → Authentication → Apple → "OAuth code flow configuration"a girilir. Oyuncu Apple'ın sayfasını kapatırsa hiçbir şey silinmez; bağ kesilemezse silme yine yapılır. Ayrıntı `ACCOUNT_CONTRACT.md`. Gerçek iPhone'da denenmedi.
 
 ## 7. Emulator testi
 
@@ -101,5 +101,5 @@ Ayrıntı `ACCOUNT_CONTRACT.md`. Özet: kimlik yalnız doğrulanmış Auth bağl
 3. **Düğme görselleri:** Apple ve Google'ın resmi düğme/logo görselleri kullanılsın mı? Material Symbols kuralının istisnası olur ve `docs/assets-lisanslar.md`'ye marka kullanım koşullarıyla satır girer. Kullanılmazsa düğmeler bugünkü gibi `login` simgesiyle kalır (mağaza incelemesi için riskli olabilir).
 4. **İlk açılış akışı (İ9):** Oyuncu anonim başlayıp sonra Ayarlar'dan mı bağlar, yoksa ilk açılışta giriş paneli mi çıkar? Kod iki yolu da destekliyor (anonimse bağlar). Karar (22 Aralık): ilk açılışta hoş geldin ekranı; "Misafir olarak devam et" anonim oturum açar, sonraki Apple/Google girişi ona bağlanır.
 5. **Web silme sayfası** adresi (Google Play şartı).
-6. **Apple token iptali** için `.p8` anahtarının sunucuda (Secret Manager) tutulması.
+6. ~~Apple token iptali için `.p8` anahtarının sunucuda tutulması.~~ Gerekmiyor (27 Aralık): telefon Firebase üzerinden yapar.
 7. **Eski oyunun kayıtları:** silmede `users/{uid}` ağacı ve `v2MigrationRecords/{uid}` silinir. Canlı projede eski şemanın başka koleksiyonları (ör. eski sıralama satırları) varsa İ9 keşfinde listelenip sözleşmeye eklenmeli.
