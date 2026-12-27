@@ -52,10 +52,28 @@ Oyun komutları (sözleşme kabul, teslimat başlat, ödül, tesis, günlük gö
 
 Repoda `LiveCommands` kapalı: her ortamda her canlı komut eskisi gibi `LIVE_HOLD` ile düşer. LocalEmulator, Development ve Unconfigured'da komutlar anahtardan bağımsız kapalı kalır (önceki davranış). İki anahtar artık okumaları ve komutları birlikte açar: Production'da canlı okumalar (`ClientReadAuthorization.AllowsLiveReads`) komutlarla aynı koşulu (`ClientLiveLaunchGate`) kullanır; repoda ikisi de kapalı (sahibin 21 Aralık kararı (a)).
 
+## Öteki anahtarlar (27 Aralık)
+
+Hepsi `ClientLaunchSwitches.cs` içinde, repoda kapalı. Her biri canlı ortamla **birlikte** çalışır: `ProductionApproved` kapalıyken açılsa da bir şey yapmaz.
+
+| Anahtar | Açılınca | Açmadan önce |
+|---|---|---|
+| `StorePurchases` | Mağaza gerçek App Store / Google Play fiyatlarını gösterir ve ödeme alır (`UnityStoreFront`, Unity IAP 5.3.1). Kapalıyken satış düğmeleri kapalı kalır | Altı ürün iki mağazada da kayıtlı, sunucu `--apple-store --google-store` ile yüklü, test hesabıyla deneme bitmiş |
+| `CrashReports` | Oyun çökünce Firebase Crashlytics'e teknik rapor gider (`CrashReports.cs`). Kapalıyken hiçbir şey toplanmaz; `AndroidManifest.xml` ve `Info.plist` de varsayılanı kapalı tutar | Yeni gizlilik metni yayında, mağaza formlarında "Diagnostics / Crash logs" işaretli |
+
+**Çökme raporunun okunur olması için** (her mağaza build'inde):
+
+- **iPhone:** Xcode projesine "Crashlytics Run Script" adımı kendiliğinden eklenir (`IosCrashSymbols.cs`) ve sembolleri yükler. `GoogleService-Info.plist` Xcode projesinin yanında olmalı; yoksa build durmaz, yalnız uyarı verir ve raporlar satır numarası göstermez.
+- **Android:** Unity'nin ürettiği sembol dosyası elle yüklenir. `<ANDROID_APP_ID>`, `google-services.json` içindeki `mobilesdk_app_id` değeridir ([Firebase](https://firebase.google.com/docs/crashlytics/unity/get-deobfuscated-reports)):
+
+```powershell
+npx firebase crashlytics:symbols:upload --app=<ANDROID_APP_ID> <symbols.zip yolu>
+```
+
 ## Canlı geçişte (sahiple birlikte)
 
 1. `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur ve `messagingSenderId` alanına projenin GCM gönderen kimliğini (proje numarası, `GoogleService-Info.plist` > `GCM_SENDER_ID`) gir; boş kalırsa canlıda bildirim olmaz. Menüyle kontrol et: "Production profile ... complete yes", "Why: ClientLaunchSwitches.ProductionApproved is off."
-2. **Tek satır:** `Assets/Game/Backend/ClientLaunchSwitches.cs` içinde `ProductionApproved` ve `LiveCommands` sabitlerini `true` yap. Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır; backend'deki `LIVE_CLOSED_CALLABLES` ayrıca açılır.
+2. **Tek satır:** `Assets/Game/Backend/ClientLaunchSwitches.cs` içinde `ProductionApproved` ve `LiveCommands` sabitlerini `true` yap; satış ve çökme raporu da açılacaksa `StorePurchases` ve `CrashReports` aynı commit'te. Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır; backend'deki `LIVE_CLOSED_CALLABLES` ayrıca açılır.
 
 ## Açık kararlar (canlıdan önce)
 

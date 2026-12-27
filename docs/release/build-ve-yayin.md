@@ -138,7 +138,7 @@ Sahibin kararı (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son sürü
 2. `Assets > External Dependency Manager > Android Resolver > Force Resolve` (Firebase'in Gradle bağımlılıkları). `google-services.json` `Assets/` altında olmalı (sahibin listesi).
 3. Player Settings > Publishing Settings > Custom Keystore: keystore dosyasını seç, alias ve şifreleri gir.
 4. Build Profile'da **Build App Bundle (Google Play)** işaretli olsun; Development Build kapalı. "From August 2021, new apps are required to publish with the Android App Bundle on Google Play." — https://developer.android.com/guide/app-bundle
-5. İsteğe bağlı: Debug Symbols = Public, Play Console'da çökme yığınlarını okunur yapar (sembol zip'i AAB'nin yanına çıkar).
+5. Debug Symbols = Public: çökme raporlarını okunur yapar (sembol zip'i AAB'nin yanına çıkar). Aynı zip Crashlytics'e de yüklenir ([canli-ortam](canli-ortam.md) "Öteki anahtarlar").
 6. **Build** → `Builds/Android/LogistiCore-2.0.0-200.aab` (`Builds/` git dışı).
 7. Play Console > Test and release > Testing > Internal testing > Create new release > AAB'yi yükle. Önce iç test, sonra üretim.
 
@@ -162,7 +162,7 @@ Sahibin kararı (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son sürü
 - [ ] Sürüm `2.0.0`, Android versionCode ve iOS Build canlıdan büyük (bölüm 5)
 - [ ] `ClientEnvironment` canlı ayarı sahibiyle yapıldı, LIVE_HOLD kararı verildi (İ9, `docs/release/canli-ortam.md`; **LogistiCore → Backend → Show Active Environment** ile kontrol). Bu belge canlı bağlantı açmaz
 - [ ] Firebase config dosyaları yerelde, `git status` temiz
-- [ ] `AnalyticsUpload.Enabled` canlı geçiş kararına göre ayarlandı
+- [ ] `AnalyticsUpload.Enabled` kapalı (27 Aralık kararı); `StorePurchases` ve `CrashReports` canlı geçiş kararına göre ayarlandı
 - [ ] Unity logosu kapalı (Personal uygunluğu teyitli)
 - [ ] Target Device kararı verildi
 - [ ] Development Build kapalı

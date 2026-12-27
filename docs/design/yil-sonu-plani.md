@@ -293,6 +293,13 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 - Sahada tır rampaya gerçek manevrayla yanaşır ve çıkar (`FacilityManoeuvre`); tekerlekler yana sürüklenmez. Yanaşma 31–32, çıkış 19 saniye sürer (eskiden 25–28 ve 13–17). Tır çıkarken biraz daha açıldığı için şerit lambaları 0,8 m güneye, çitin dibine alındı. Sahada ziyaretçi tır varken aynı anda en çok 8 tır olur (`FacilityTruckYard.MaxBesideVisitors`); sonraki tır kapının dışında bekler.
 - **Sürücüler ne seçti** (sahip, sesli görüşme): yol anına cevap verince öteki sürücülerin yüzdesi görünür. Cevaptan önce gösterilmez, seçimi etkilemez. Her türde 50 cevap birikene kadar satır hiç çıkmaz; uydurma ya da örnek sayı oyuncuya gösterilmez. Kimin ne seçtiği saklanmaz. Kurallar: `ROAD_MOMENTS_CONTRACT` §5a. Arkadaşa bağlantı gönderme fikri bekletildi (`yol-haritasi-fikirler.md`).
 
+**Yayın hazırlığı: yedi karar** (sahip, "Evet, uygula").
+- Unity IAP 5.3.1 kuruldu; gerçek mağazaya bağlanan kod hazır ve kapalı (`ClientLaunchSwitches.StorePurchases`).
+- **Varış bildirimi** v2.0'da (`com.unity.mobile.notifications` 2.4.3): "Tırın varıyor". Telefonun kendisi kurar, sunucu istemez. Günde en çok 3; 22:00–09:00 arası (Türkiye) susar ve sabah 9'da haber verir; 15 dakika içinde varanlar tek bildirimde. Yukarıdaki "sevkiyat ve inşaat bitişi" planından yalnız sevkiyat yapıldı.
+- **Çökme raporu** (Firebase Crashlytics 13.17.0) kuruldu ve kapalı (`ClientLaunchSwitches.CrashReports`); yalnız canlıda, yeni gizlilik metni yayımlanınca açılır. Rapora hesap numarası eklenmez.
+- "Haftalık sıralama yeni sezonla **yakında** dönüyor" (tarih kalktı). Şirket ekranındaki "Pazar · Yakında" düğmesi v2.3'e kadar gizli.
+- Beş banka komutu canlıda kapalı: 49 komut açılacak. Kullanım ölçümü (Analytics) v2.0'da kapalı.
+
 ## Oyuncuyu tutacak sistemler
 
 Tycoon oyunlarında geri dönüşü en çok bu dört sistem belirliyor. Çevrimdışı kazanç ve günlük görevler oyunda zaten var, v2.0'da genişletiliyor; bildirimler ve ilk oyun rehberi yeni ekleniyor.

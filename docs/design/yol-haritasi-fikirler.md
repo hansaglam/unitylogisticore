@@ -116,8 +116,8 @@ Ayrıntı: [harita-genisleme.md](harita-genisleme.md).
 | İş | Durum | Hedef | Not |
 | --- | --- | --- | --- |
 | App Check | Karar | v2.1 | Sahte istemcilere karşı ek koruma |
-| Tır varınca telefon bildirimi | Öneri | v2.0 ya da v2.1 | Oyuncu yorumlarında en çok beğenilen istek ([araştırma](piyasa-arastirmasi.md)). Unity bildirim paketi onayı ister |
-| Çökme raporu (Crashlytics) | Öneri | v2.0 ya da v2.1 | Paket onayı ve gizlilik metnine bir satır ister |
+| Tır varınca telefon bildirimi | **Yapıldı** (27 Aralık) | v2.0 | Oyuncu yorumlarında en çok beğenilen istek ([araştırma](piyasa-arastirmasi.md)). İnşaat bitişi bildirimi bilerek eklenmedi; istenirse aynı yapıya eklenir |
+| Çökme raporu (Crashlytics) | **Yapıldı**, kapalı (27 Aralık) | v2.0 | Canlı geçişte gizlilik metniyle birlikte açılır |
 | Mağazada puan isteme penceresi | Öneri | v2.1 | iOS'ta hazır, Android'de paket ister. İyi bir andan sonra, nadiren |
 | Elle yönetilen olay takvimi ve yönetim paneli | Fikir | Açık | Bayram, hava olayı gibi özel günleri kolayca ekleme |
 

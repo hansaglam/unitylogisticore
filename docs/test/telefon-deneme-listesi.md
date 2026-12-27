@@ -27,7 +27,7 @@
 - [ ] Apple'ı onayladıktan hemen sonra "Vazgeç"e basın: hesap duruyor. ("Vazgeç" basılamıyorsa istek gitmiştir, hesap silinir.)
 
 ## 5. Satın alma (test hesabıyla)
-- [ ] Altı ürünün fiyatı mağazadan geliyor. Gelmezse düğme kapalı kalıyor.
+- [ ] (`StorePurchases` açık sürümde) Altı ürünün fiyatı mağazadan geliyor. Gelmezse düğme kapalı kalıyor.
 - [ ] Bir paket: şehirler açılıyor, LGC bir kez geliyor.
 - [ ] Altın'ı art arda iki kez alın: ikisi de geliyor.
 - [ ] Ödeme sırasında oyunu kapatın, yeniden açın: satın alınan geliyor.
@@ -36,11 +36,16 @@
 - [ ] İade: şehirler kilitleniyor, bakiye doğru düşüyor.
 
 ## 6. Bildirim
-- [ ] İlk teslimattan sonra bir kez soruluyor.
+- [ ] İlk teslimattan sonra bir kez soruluyor ("Tırın varınca haberin olsun").
+- [ ] Yolda bir tır varken oyundan çıkın: varış saatinde "Tırın varıyor" geliyor (birkaç dakika kayabilir). Dokununca harita açılıyor. **iPhone'da özellikle bakın.**
+- [ ] Oyuna dönünce eski varış bildirimleri telefonun listesinden siliniyor.
+- [ ] Ayarlar → Bildirimler kapalıyken varış bildirimi gelmiyor.
+- [ ] Android'de bildirimin yanındaki küçük simge beyaz bir tır.
 - [ ] Firebase'den `lang_tr` konusuna gönderilen deneme bildirimi geliyor; dokununca harita açılıyor.
 
 ## 7. Telefonun sağlığı
 - [ ] 20 dakika haritada oynayın: telefon ısındı mı, pil yüzde kaç düştü?
 - [ ] Düşük güç modunda oyun akıcı mı?
 - [ ] Oyundan çıkıp 10 dakika sonra dönün: kaldığı yerden devam ediyor.
+- [ ] (`CrashReports` açık sürümde) Oyun bir kez çöktükten ve yeniden açıldıktan sonra Firebase → Crashlytics'te rapor görünüyor, satırlar okunuyor.
 - [ ] Ses: telefon sessizdeyken oyun susuyor; arka planda müzik varken ne oluyor?

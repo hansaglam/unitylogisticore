@@ -3,7 +3,7 @@
 **27 Aralık 2026: kod yazıldı ve yerelde denendi; kapalı duruyor, hiçbir şey yüklenmedi.** Canlı geçiş gününün adımları: [`docs/release/canli-kurulum.md`](../release/canli-kurulum.md). Aşağıdaki plan 9 Aralık'taki hâliyle durur; uygulanan hâlin farkları:
 
 - Ortam seçici `runtimeEnvironment.ts`, ortak komutlar `callables.ts`, canlı giriş `live.ts`. Canlı proje kimliği **koda yazılmadı** (21 Aralık kararı): yüklenecek klasör üretilirken `--project` ile verilir ve yalnız o klasördeki `liveBuild.json`'da durur; klasör başka projede çalışmaz.
-- Kilit `LIVE_LAUNCH_APPROVED` (`liveCallables.ts`), bugün `false`. Açılınca 38 komutun yanına lansman için gereken 16 komut da aynı anda açılır (`LIVE_LAUNCH_CALLABLES`), toplam 54.
+- Kilit `LIVE_LAUNCH_APPROVED` (`liveCallables.ts`), bugün `false`. Açılınca 33 komutun yanına lansman için gereken 16 komut da aynı anda açılır (`LIVE_LAUNCH_CALLABLES`), toplam 49. Beş banka komutu canlıda **kapalı** (sahip, 27 Aralık): v2.0'da banka ekranı yok, oyun onları hiç çağırmıyor.
 - Kataloglar ayrı bir adım değildir: yüklemeden sonraki ilk çağrı eksikleri yazar, var olanı değiştirmez (`liveCatalogs.ts`). Sürüm adları yerelle aynı kaldı (`lc_dev_*`), `approval` değeri canlıda `owner_approved_v2_0`.
 - Ayarlar: 512 MiB, 60 sn, en çok 10 kopya, App Check kapalı (v2.1). Mağaza anahtarları Secret Manager'dan, yalnız o mağaza açılırsa.
 
@@ -77,11 +77,11 @@ Bugün 42 export. Canlıda:
 | Tesis | `getMyFacilityState`, `placeStructure`, `cancelConstruction`, `claimStructureCompletion` | Evet |
 | Personel / çevrimdışı | `getMyStaff`, `getStaffHiringOptions`, `hireStaff`, `fireStaff`, `getMyOfflineEarnings`, `claimOfflineEarnings` | Evet |
 | Günlük | `getMyDailyState`, `claimLoginReward`, `claimQuestReward` | Evet |
-| Banka | `getMyBankState`, `quoteCompanyLoan`, `cancelCompanyLoanQuote`, `takeCompanyLoan`, `repayCompanyLoan` | Evet |
+| Banka | `getMyBankState`, `quoteCompanyLoan`, `cancelCompanyLoanQuote`, `takeCompanyLoan`, `repayCompanyLoan` | **Hayır** (27 Aralık, sahip): v2.0'da banka ekranı yok; o ekranla birlikte açılır |
 | Dünya / piyasa | `getMyWorldEvents`, `getMyMarketState` | **Hayır** (10 Aralık kararı). `getMyMarketState` canlıda kapalı (pazar v2.3). `getMyWorldEvents` yalnız istemci kullanıyorsa açılacaktı; Unity istemcisi onu hiç çağırmıyor (`ClientProtocol.cs`'te yalnız ad sabiti ve `ReadKind` eşlemesi var), bu yüzden kapalı. İstemci çağırmaya başlarsa listeye eklenir |
 | Yerel | `localHealth` | **Hayır** (yalnız emulator sağlık kontrolü) |
 
-Kural: canlı `index.ts` export listesi bu tabloyla birebir aynıdır. Liste kodda `functions/src/liveCallables.ts` içindedir (10 Aralık): `LIVE_CALLABLES` (38 callable) ve gerekçeli `LIVE_CLOSED_CALLABLES` (`generateCompanyContractOffers` — dev teklif üreteci, 10 Aralık sahip kararıyla canlıda yok —, `getMyMarketState`, `getMyWorldEvents`, `localHealth`; 12 Aralık İ7: `deleteMyAccount` — istemcideki giriş ayarıyla birlikte İ9'da `LIVE_CALLABLES`'a taşınır, mağazalar gönderimde ister). Modül yalnız veridir; proje kimliği, bölge veya deploy ayarı taşımaz ve emulator giriş noktası onu kullanmaz (emulator 43 callable'ın hepsini dışa aktarmaya devam eder). `tests/liveLaunch.unit.test.mjs` bugünkü her export'un iki listeden tam birinde olduğunu sabitler; yeni callable eklenince karar verilmeden test geçmez. Canlı giriş noktası (bölüm 1.2) yalnız `LIVE_CALLABLES`'ı dışa aktarır.
+Kural: canlı `index.ts` export listesi bu tabloyla birebir aynıdır. Liste kodda `functions/src/liveCallables.ts` içindedir (10 Aralık): `LIVE_CALLABLES` (33 callable; 27 Aralık'a kadar banka komutlarıyla 38) ve gerekçeli `LIVE_CLOSED_CALLABLES` (`generateCompanyContractOffers` — dev teklif üreteci, 10 Aralık sahip kararıyla canlıda yok —, `getMyMarketState`, `getMyWorldEvents`, `localHealth`; 12 Aralık İ7: `deleteMyAccount` — istemcideki giriş ayarıyla birlikte İ9'da `LIVE_CALLABLES`'a taşınır, mağazalar gönderimde ister). Modül yalnız veridir; proje kimliği, bölge veya deploy ayarı taşımaz ve emulator giriş noktası onu kullanmaz (emulator 43 callable'ın hepsini dışa aktarmaya devam eder). `tests/liveLaunch.unit.test.mjs` bugünkü her export'un iki listeden tam birinde olduğunu sabitler; yeni callable eklenince karar verilmeden test geçmez. Canlı giriş noktası (bölüm 1.2) yalnız `LIVE_CALLABLES`'ı dışa aktarır.
 
 ## 5. Firestore TTL ve indeks ayarı (D-4) — canlıda sahip çalıştırır, kod çalıştırmaz
 

@@ -1,6 +1,6 @@
 # BANK_CONTRACT — BANK-01 LOCAL uygulama
 
-26 Ekim 2026 kapanışı. **Functional PASS; LOCAL SECURITY CONDITIONAL PASS; GENERAL AUDIT HOLD.**24 Ekim final validate95/95 emulator PASS. Production/real DEV/deploy/migration/untrusted CI BLOCK. Bu sözleşme yalnız sentetik LOCAL uygulamayı tanımlar. Ayrıntı: [BANK-01_REPORT](../backend/BANK-01_REPORT.md).
+26 Ekim 2026 kapanışı. **Functional PASS; LOCAL SECURITY CONDITIONAL PASS; GENERAL AUDIT HOLD.**24 Ekim final validate95/95 emulator PASS. Production/real DEV/deploy/migration/untrusted CI BLOCK. Bu sözleşme yalnız sentetik LOCAL uygulamayı tanımlar. Beş banka komutu canlı derlemede yoktur (sahip, 27 Aralık; `LIVE_CLOSED_CALLABLES`): v2.0'da banka ekranı olmadığı için oyun onları çağırmaz. Ayrıntı: [BANK-01_REPORT](../backend/BANK-01_REPORT.md).
 
 ## Yetki ve kapsam
 

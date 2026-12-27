@@ -15,17 +15,17 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 | A3 | Satış yapılacaksa: ücretli uygulama sözleşmesi, banka ve vergi bilgileri; Avrupa'da satış için tüccar bilgisi | Hesap sahibi | [satis-paketi-plani](../design/satis-paketi-plani.md) bölüm 10 |
 | A4 | Hukukçu ve mali müşavir görüşmesi | Sahipler | Aynı belge, "Hukukçuya sorulacaklar" ve [gizlilik taslağı](metinler/gizlilik-politikasi.md) |
 
-### B. Kararlar (birer cümle yeter)
+### B. Kararlar (yedisi de 27 Aralık'ta cevaplandı ve uygulandı)
 
-| # | Soru | Önerim |
+| # | Soru | Karar |
 |---|---|---|
-| B1 | Satın alma paketi (Unity IAP 5.3.1) ana projeye kurulsun mu | Evet. Deneme kopyasında iki platformda da derlendi; Google'ın istediği ödeme kütüphanesini (8.3.0) getiriyor |
-| B2 | Tır varınca telefon bildirimi (`com.unity.mobile.notifications`) eklensin mi | Evet. Oyuncuların en çok beğendiği özellik |
-| B3 | Çökme raporu (Firebase Crashlytics) eklensin mi | Evet; gizlilik metnine bir satır eklenir |
-| B4 | "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" yazısı | "Yakında" olarak yumuşatmak |
-| B5 | Şirket ekranındaki "Pazar · Yakında" düğmesi | v2.3'e kadar gizlemek |
-| B6 | Sunucudaki beş banka komutu canlıda açılıyor ama oyunda kullanılmıyor | Kapalı tutmak |
-| B7 | Kullanım ölçümü (Analytics) | v2.0'da kapalı. Açılırsa Avrupa'daki oyuncuya önce izin sorusu gerekir |
+| B1 | Satın alma paketi (Unity IAP 5.3.1) ana projeye kurulsun mu | **Kuruldu.** Gerçek mağazaya bağlanan kod hazır (`UnityStoreFront`), `ClientLaunchSwitches.StorePurchases` ile kapalı duruyor |
+| B2 | Tır varınca telefon bildirimi (`com.unity.mobile.notifications`) eklensin mi | **Eklendi**: "Tırın varıyor". Günde en çok 3, 22:00–09:00 arası susar, 15 dakika içinde varanlar tek bildirimde. Sunucu istemez |
+| B3 | Çökme raporu (Firebase Crashlytics) eklensin mi | **Eklendi**, `ClientLaunchSwitches.CrashReports` ile kapalı. Gizlilik metni taslağına ve formlara satırı yazıldı |
+| B4 | "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" yazısı | "Haftalık sıralama yeni sezonla yakında dönüyor" oldu |
+| B5 | Şirket ekranındaki "Pazar · Yakında" düğmesi | Gizlendi (`CompanyShellLayout.Marketplace`) |
+| B6 | Sunucudaki beş banka komutu canlıda açılıyor ama oyunda kullanılmıyor | Kapalı; canlıda 54 yerine 49 komut var |
+| B7 | Kullanım ölçümü (Analytics) | v2.0'da kapalı kalıyor. Açılırsa Avrupa'daki oyuncuya önce izin sorusu gerekir |
 
 ### C. Konsollar
 
@@ -37,6 +37,7 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 | C4 | Bildirim: APNs anahtarı Firebase'e | Bölüm 7 |
 | C5 | Satın alma açılacaksa: altı ürün, App Store In-App Purchase anahtarı, Play Developer API ve hesap izinleri | [magaza-dogrulama](../backend/magaza-dogrulama.md) |
 | C6 | TestFlight'ın **herkese açık bağlantısını açmamak**, Google test hesaplarını tanıdık kişilerle sınırlamak | Ücretsiz deneme alımları canlıda gerçek şehir ve Altın verir; Apple incelemesi için böyle olmak zorunda |
+| C7 | Çökme raporu: Firebase Console → **Crashlytics** sayfası bir kez açılır; ilk rapor telefonda denenir | [canli-ortam](canli-ortam.md) "Öteki anahtarlar" |
 
 ### D. Mağaza kaydı
 
@@ -149,7 +150,9 @@ Yükleme anahtarının parmak izi kayıtlı ama **anahtar dosyası bu bilgisayar
 
 ## 7. Bildirimler (v2.0 plan B5)
 
-Kod hazır (B1–B4): Firebase Cloud Messaging 13.17.0, ilk teslimattan sonra bir kez sorulan açıklama ("Etkinlikleri ve duyuruları kaçırma"), Ayarlar → Bildirimler anahtarı, `all` ve `lang_tr` / `lang_en` / `lang_de` konuları, bildirime dokununca dünya haritası. Cihaz belirteci okunmaz, backend'e gitmez; gönderim yalnız konuya yapılır. Firebase'e bağlanılamayan build'de (bugünkü durum, LIVE_HOLD) hiçbir şey sorulmaz ve hiçbir konuya abone olunmaz.
+Kod hazır (B1–B4): Firebase Cloud Messaging 13.17.0, ilk teslimattan sonra bir kez sorulan açıklama ("Tırın varınca haberin olsun"), Ayarlar → Bildirimler anahtarı, `all` ve `lang_tr` / `lang_en` / `lang_de` konuları, bildirime dokununca dünya haritası. Cihaz belirteci okunmaz, backend'e gitmez; gönderim yalnız konuya yapılır. Firebase'e bağlanılamayan build'de (bugünkü durum, LIVE_HOLD) hiçbir konuya abone olunmaz.
+
+**Varış bildirimi (27 Aralık).** "Tırın varıyor" telefonun kendi zamanlayıcısıyla gelir: oyun arka plana geçerken, sunucunun verdiği varış saatlerine göre kurulur; sunucu, Firebase ve APNs anahtarı gerekmez. Aynı izni ve aynı Ayarlar anahtarını kullanır. Kurallar: günde en çok 3, 22:00–09:00 (Türkiye) arasında varan tır sabah 9'da haber verilir, 15 dakika içinde varanlar tek bildirimde, hesap değişince eski hesabın bildirimleri silinir. Android'de saat birkaç dakika kayabilir (özel "kesin alarm" izni istemiyoruz). İnşaat bitişi için bildirim yok.
 
 - [ ] **Gönderen kimliği (canlı build makinesinde).** `LocalClientEnvironment.asset` > `messagingSenderId`: projenin GCM gönderen kimliği, yani proje numarası (`GoogleService-Info.plist` > `GCM_SENDER_ID`; Firebase Console > Project settings > Cloud Messaging > Sender ID). Yalnız bu yerel dosyaya girilir, repoya yazılmaz. Boşsa bildirimler hiç başlatılmaz (iOS SDK'sı gönderen kimliği olmadan Messaging'i kurarken uygulamayı kapatıyor, 6154137 simülatör denemesi); emülatör ayarlarında bu alan boştur, emülatörde bildirim yoktur.
 - [ ] **APNs anahtarı (iOS).** developer.apple.com > Keys > yeni anahtar, **Apple Push Notifications service (APNs)** işaretli. `.p8` bir kez indirilir; parola yöneticisinde veya şifreli yedekte saklanır, **repoya ve paylaşılan klasörlere konmaz**. Key ID ve Team ID (`BJ24XW4P9M`) not edilir. Sign in with Apple anahtarıyla aynı anahtar da olabilir (iki yetki birden işaretlenirse).

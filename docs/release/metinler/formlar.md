@@ -19,7 +19,9 @@
 | Purchases → Purchase History | Evet | Evet | App Functionality | Paket ve Altın alımları (mağaza bu sürümdeyse) |
 | User Content → Gameplay Content | Evet | Evet | App Functionality | Şirket ve oyun ilerlemesi |
 | User Content → Customer Support | Evet | Evet | App Functionality | Oyundan destek e-postası yazılınca |
-| Usage Data, Diagnostics, Location, Contacts, Browsing, Health, Financial Info, Sensitive Info | **Hayır** | | | Ölçüm kapalı, hata raporu paketi yok |
+| Diagnostics → Crash Data | Evet | Hayır | App Functionality | Firebase Crashlytics (`ClientLaunchSwitches.CrashReports` açılırsa). Hesap numarası eklenmez. Anahtar kapalı kalırsa bu satır "Hayır" olur |
+| Diagnostics → Other Diagnostic Data | Evet | Hayır | App Functionality | Raporla giden telefon modeli, işletim sistemi, boş bellek. Aynı anahtar |
+| Usage Data, Location, Contacts, Browsing, Health, Financial Info, Sensitive Info | **Hayır** | | | Ölçüm kapalı |
 
 ## 2. Google Play → Data safety
 
@@ -32,6 +34,7 @@
 | Personal info → User IDs | Zorunlu | App functionality, Account management |
 | Financial info → Purchase history | İsteğe bağlı | App functionality |
 | App activity → Other user-generated content | Zorunlu | App functionality (oyun ilerlemesi, şirket adı) |
+| App info and performance → Crash logs, Diagnostics | Zorunlu | App functionality (Firebase Crashlytics; `CrashReports` kapalı kalırsa işaretlenmez) |
 | Device or other IDs | Zorunlu | App functionality, Fraud prevention and security (Firebase kurulum numarası) |
 
 - **Reklam kimliği beyanı (Advertising ID):** uygulama kullanıyor mu → **Hayır**. İzin `AndroidManifest.xml` içinde çıkarıldı; yükledikten sonra Play Console'un izin listesinde `AD_ID` görünmemeli.

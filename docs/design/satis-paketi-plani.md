@@ -413,7 +413,7 @@ Her adımın sonunda durup size gösteririm. Canlı proje yalnız son adımda, s
 | 2 | Sunucu: katalog ve üç paket; Altın cüzdanı, Altınla şehir açma, Kurucu'nun 50 Altın'ı; iade ve kısmi iade. Mağaza taklidiyle emülatör testleri | Kod, canlıda kapalı (**bitti**, 25 Aralık; emülatörde denendi) |
 | 3 | Ekran tasarımı: mağaza, paket ayrıntısı, Altın, şehir panelinde iki fiyat, üst bar, kutlama, rozet, iade mesajı, misafir ve silme uyarıları. **Onayınız** | Gerçek oyun görüntüleri (**bitti**, 25 Aralık; onaylandı) |
 | 4 | İstemci, taklit mağazayla: bütün durumlar ve üç dil | Kod (**bitti**, 25 Aralık; editörde yerel sunucuyla denendi, telefonda denenmedi) |
-| 5 | Unity IAP'ı ayrı bir proje kopyasında kurmak, Android ve iOS build'i. **Önce** lisans ve disk alanı gösterilir | Build sonucu ve çakışma raporu (**kopyada bitti**, 25 Aralık; sürüm kararı ve Mac adımı bekliyor) |
+| 5 | Unity IAP'ı ayrı bir proje kopyasında kurmak, Android ve iOS build'i. **Önce** lisans ve disk alanı gösterilir | Build sonucu ve çakışma raporu (**bitti**: 25 Aralık'ta kopyada, 27 Aralık'ta 5.3.1 ana projede; Mac'te Xcode derlemesi bekliyor) |
 | 6 | Gerçek mağaza bağlantısı: Apple ve Google doğrulaması, iade sorguları; mağaza çağrılarına süre sınırı (aşağıdaki not) | Kod, canlıda kapalı |
 | 7 | Telefonda test hesabıyla deneme (bölüm 9) | Deneme listesi |
 | 8 | Canlı geçişte açma: anahtarlar, izinler, komutlar, gerçek bir satın alma ve iadesi | Birlikte |
@@ -465,7 +465,7 @@ Yine yalnız deneme kopyasında. Ana projenin paket listesi değişmedi.
 
 Ağ trafiği telefonda ölçülmedi. Denenmeyenler ilk denemedekiyle aynı: telefonda açılmadı, satın alma yapılmadı, Xcode derlemesi Ethem'in Mac'ini bekliyor.
 
-**Durum:** teknik engel çıkmadı, önerim B (5.3.1). Ana projeye kurmak ayrı bir onay ister.
+**Durum (27 Aralık):** sahip onayladı, 5.3.1 ana projeye kuruldu. Oyunu gerçek mağazaya bağlayan kod da yazıldı (`UnityStoreFront.cs`, sahte kütüphaneyle test edildi) ve `ClientLaunchSwitches.StorePurchases` ile kapalı duruyor. Gerçek mağaza, gerçek ödeme ve telefon denenmedi.
 
 **6. adım için not (25 Aralık, sahip):** iade kontrolü teslimat ödülü alınırken de çalışır, yani oyuncu ödülünü beklerken mağazaya sorulur. Taklit mağaza hemen cevap verir, gerçeği geç kalabilir ya da hiç vermeyebilir. Gerçek bağlantı yazılırken:
 

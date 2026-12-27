@@ -15,7 +15,7 @@ Bu türde oyunlar en çok dört şeyden ceza alıyor: ilerlemenin parayla kilitl
 | 3 | Bekleme kısa olsun | ~13 | İlk işler kısa. İnşaat süreleri canlıda izlenmeli |
 | 4 | Çok tırda tek tek uğraşmayayım | büyük filolar | En çok dört tır; İşler ekranı sıradaki boş tıra kendi geçer |
 | 5 | Oyun açılsın, çökmesin, kesinti söylensin | ~10 | **Eklendi:** "Bağlantı yok" kartı ve yeniden dene |
-| 6 | Ne zaman döneceğimi söyle | Transit King'de +679 beğeni | **Eksik:** tır vardığında telefon bildirimi. Paket onayı ister |
+| 6 | Ne zaman döneceğimi söyle | Transit King'de +679 beğeni | **Eklendi** (27 Aralık): tır varınca telefon bildirimi |
 | 7 | Hesabım kaybolmasın | | **Eklendi:** misafire giriş hatırlatması |
 | 8 | Daha çok tır, süsleme, derinlik | | Yol haritasında (tır süsleme, yeni iş kolları) |
 | 9 | Türkçe ve 81 il | | Var; mağaza metninde ikinci sırada |

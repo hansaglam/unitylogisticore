@@ -42,7 +42,7 @@ npm run validate
 npm run build:live -- --project <PROJE> --founder-cutoff 2027-01-15T12:00+03:00 --apple-store --google-store
 ```
 
-Çıktıda proje adını, 54 komutu ve açılan mağazaları okuyun.
+Çıktıda proje adını, 49 komutu ve açılan mağazaları okuyun.
 
 **3. Oturum**
 
@@ -50,7 +50,7 @@ npm run build:live -- --project <PROJE> --founder-cutoff 2027-01-15T12:00+03:00 
 npx firebase login
 ```
 
-**4. Ad çakışması kontrolü.** Eski oyunun fonksiyonları aynı projede duruyor. Listede bizim 54 adımızdan biri varsa **durun**: yükleme eskisinin üstüne yazar.
+**4. Ad çakışması kontrolü.** Eski oyunun fonksiyonları aynı projede duruyor. Listede bizim 49 adımızdan biri varsa **durun**: yükleme eskisinin üstüne yazar.
 
 ```powershell
 npx firebase functions:list --project <PROJE>
@@ -121,7 +121,7 @@ Kurucu ödülünün zamanı sonradan değişirse Firestore'da `v2WorldConfig/fou
 ## Bilgisayarda denenenler (27 Aralık)
 
 - Üretilen klasör, boş bir veritabanıyla yerelde çalıştı: kataloglar kendiliğinden yazıldı, yeni oyuncu ilk gününü oynadı, eski oyuncu Kurucu ödülünü aldı, 26 saat sonra başka bir sunucu kopyası teslimatın parasını verdi (`tests/liveFlow.emulators.test.mjs`).
-- Firebase aracının yüklemeden önce okuduğu liste alındı: 54 komut, `us-central1`, en çok 10 kopya, yalnız Apple mağaza anahtarlarının adları.
+- Firebase aracının yüklemeden önce okuduğu liste alındı: o gün 54 komut (beş banka komutu aynı gün çıkarıldı, şimdi 49), `us-central1`, en çok 10 kopya, yalnız Apple mağaza anahtarlarının adları.
 - Yanlış proje, onaysız derleme, eksik ayar ve değişmiş katalog reddediliyor (`tests/liveEntry.unit.test.mjs`).
 
 Denenmeyenler: gerçek proje, gerçek mağaza cevabı, gerçek telefon.

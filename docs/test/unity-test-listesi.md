@@ -42,7 +42,7 @@ Sıra: önce yukarıdaki 1–4 (kurulum menüsü zorunlu: kapı/bariyer animasyo
 | 7b.2 | Bir tırın yanaşmasını izle | Rampa kapısı yanaşırken açılır, tır ayrılınca kapanır | `integration/v2-day7` |
 | 7b.3 | Kapıya gelen tırı izle | Giriş/çıkış bariyeri tır gelince kalkar | `integration/v2-day7` |
 | 7b.4 | Yanaşık tırı izle | Forklift paletleri tırla bina kapısı arasında taşır | `integration/v2-day7` |
-| 7b.5 | Şirket sekmesi | Demo Şirket Puanı kutusu (toplam + bu hafta) ve "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" notu | `integration/v2-day7` |
+| 7b.5 | Şirket sekmesi | Demo Şirket Puanı kutusu (toplam + bu hafta) ve "Haftalık sıralama yeni sezonla yakında dönüyor" notu (27 Aralık'a kadar "Ocak'ta") | `integration/v2-day7` |
 | 7b.6 | Şirket → **Günlük** | 7 günlük giriş şeridi (bugün vurgulu), 3 görev (ilerleme çubuğu, ödül, teslim al), yeni güne kalan süre; reklam düğmesi yok | `integration/v2-day7` |
 
 ### 7c. Emulatorlu Play (giriş: **LogistiCore → Dev → Emulator Auth Test**)

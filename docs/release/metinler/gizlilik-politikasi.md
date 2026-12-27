@@ -4,7 +4,7 @@
 
 **Öneri:** Adres değişmesin, aynı sayfanın metni bununla değiştirilsin. "Privacy Choices" ve "Support" sayfalarındaki AdMob ve pazar bölümleri de çıkarılsın. Oyundaki "Gizlilik politikası" düğmesi `AccountFeatures.PrivacyUrl` boş olduğu sürece görünmez; adres kesinleşince oraya yazılır.
 
-**Hukukçuya sorulacaklar:** Türkiye'de KVKK aydınlatma metni olarak yeterli mi, veri sorumlusunun açık adresi gerekir mi, yurt dışına aktarım için ne yazılmalı; Avrupa Birliği'nde temsilci gerekir mi; satın alma kaydının özeti kişisel veri sayılır mı ve ne kadar saklanabilir ([satis-paketi-plani](../../design/satis-paketi-plani.md) bölüm 10).
+**Hukukçuya sorulacaklar:** Türkiye'de KVKK aydınlatma metni olarak yeterli mi, veri sorumlusunun açık adresi gerekir mi, yurt dışına aktarım için ne yazılmalı; Avrupa Birliği'nde temsilci gerekir mi; Avrupa'da çökme raporu için oyuncudan önce izin istemek gerekir mi (metinde meşru menfaat yazıyor); satın alma kaydının özeti kişisel veri sayılır mı ve ne kadar saklanabilir ([satis-paketi-plani](../../design/satis-paketi-plani.md) bölüm 10).
 
 **Metin kodla nasıl eşleşiyor**
 
@@ -14,6 +14,8 @@
 | Kullanım ölçümü yok | `AnalyticsUpload.Enabled` kapalı; paket `AndroidManifest.xml` ve `Info.plist` ile varsayılan kapalı. **Açılırsa aşağıdaki ek bölüm eklenir** |
 | Apple'dan ad ve e-posta istenmiyor | `LogistiCoreAppleSignIn.mm` `requestedScopes = @[]` |
 | Bildirim adresi bizde durmuyor | `FirebaseNotificationPlatform`: belirteç okunmaz, yalnız konuya abone olunur |
+| Çökme raporu | `CrashReports.cs`: yalnız canlı sürümde ve `ClientLaunchSwitches.CrashReports` açıkken. Bizden hesap numarası ya da ek bilgi eklenmez. Google'ın topladıkları ve 90 günlük süre: [Firebase gizlilik sayfası](https://firebase.google.com/support/privacy), 27 Aralık'ta okundu |
+| Varış bildirimi telefonda kurulur | `DeviceNotifications`, `MapArrivalNotices`: sunucuya ya da Google'a bir şey gitmez |
 | İşlem kayıtları 30 gün | `RECEIPT_RETENTION_MS` ve Firestore TTL ([firestore-ve-hosting](../firestore-ve-hosting.md)) |
 | Satın alma özeti kalır | [ACCOUNT_CONTRACT](../../api-contracts/ACCOUNT_CONTRACT.md) "Saklanan veri" |
 | Bildirimde ve girişte Google'ın topladıkları | [Android listesi](https://firebase.google.com/docs/android/play-data-disclosure), [iOS listesi](https://firebase.google.com/docs/ios/app-store-data-collection), 27 Aralık'ta okundu |
@@ -38,16 +40,17 @@ LogistiCore'u Ethem Sincar geliştirir ("biz"). Bu metin, LogistiCore mobil oyun
 Hesap: Oyunu açtığında sana rastgele bir hesap numarası verilir. Google ile giriş yaparsan Google bize hesap numaranı, adını, e-posta adresini ve profil resmi bağlantını iletebilir. Apple'dan adını ve e-postanı istemeyiz; Apple yine de bir hesap numarası verir. Neden: şirketini sana bağlamak ve başka telefonda açabilmen için.
 Oyun verileri: Şirket adın, tırların, şoförlerin, tesisin, sözleşmelerin, teslimatların, oyun paran, ödüllerin ve ilerlemen. Neden: oyunun çalışması için. Şirket adına gerçek adını yazman gerekmez. Yoldaki sorulara verilen cevapları bütün oyuncular için toplu sayarız ("sürücülerin çoğu bunu seçti"); bu sayıda kimin ne seçtiği yazmaz.
 Satın almalar: Ödemeyi Apple ya da Google alır; kart bilgini görmeyiz. Bize ürün, işlem numarası, tarih ve iade bilgisi gelir. Neden: satın aldığını vermek, geri yüklemek ve iadeleri işlemek için.
-Bildirimler: İzin verirsen telefonun duyuru konularımıza abone olur. Aboneliği; telefon modeli, dil, saat dilimi ve uygulama sürümüyle birlikte Google'ın bildirim servisi tutar. İzni telefonun ayarlarından her an kapatabilirsin.
+Bildirimler: İzin verirsen tırın varınca haber veririz; bu bildirimi telefonun kendisi kurar, bize bir şey gitmez. Telefonun duyuru konularımıza da abone olur. Aboneliği; telefon modeli, dil, saat dilimi ve uygulama sürümüyle birlikte Google'ın bildirim servisi tutar. İzni telefonun ayarlarından her an kapatabilirsin.
 Teknik kayıtlar: Sunucumuz her bağlantıda IP adresi, zaman ve hata türü gibi kayıtlar tutar. Neden: güvenlik, kötüye kullanımı önleme ve arızaları bulma.
+Çökme raporları: Oyun kapanır ya da hata verirse Google'ın Firebase Crashlytics servisine teknik bir rapor gider: hatanın kodda nerede olduğu, telefon modeli, işletim sistemi, oyun sürümü ve rastgele bir kurulum numarası. Adın, e-postan ve hesap numaran bu raporda yoktur. Neden: hatayı bulup düzeltmek.
 Destek: Bize yazarsan e-posta adresini ve yazdıklarını cevap vermek için kullanırız.
 
 3. Hukuki dayanak
-Hesap, oyun verisi ve satın almalar: seninle aramızdaki sözleşmeyi yerine getirmek. Teknik kayıtlar: oyunu güvende tutmaktaki meşru menfaatimiz. Bildirimler: iznin. Mali kayıtlar: yasal yükümlülüklerimiz.
+Hesap, oyun verisi ve satın almalar: seninle aramızdaki sözleşmeyi yerine getirmek. Teknik kayıtlar ve çökme raporları: oyunu güvende ve çalışır tutmaktaki meşru menfaatimiz. Bildirimler: iznin. Mali kayıtlar: yasal yükümlülüklerimiz.
 
 4. Kimlerle paylaşılıyor
 Verini satmayız ve reklam için paylaşmayız. Oyunu çalıştıran hizmetler:
-• Google (Firebase: giriş, veritabanı, sunucu, bildirim; Google ile giriş; Google Play ödemeleri)
+• Google (Firebase: giriş, veritabanı, sunucu, bildirim, çökme raporu; Google ile giriş; Google Play ödemeleri)
 • Apple (Apple ile giriş; App Store ödemeleri)
 Yasa gerektirirse yetkili kurumlarla da paylaşılabilir.
 
@@ -58,6 +61,7 @@ Sunucularımız Google'ın Amerika Birleşik Devletleri'ndeki veri merkezlerinde
 • Hesap ve oyun verileri: hesabını silene kadar.
 • Oyun içi işlem kayıtları: 30 gün.
 • Teknik kayıtlar: en çok 30 gün.
+• Çökme raporları: 90 gün; sonra Google silmeye başlar.
 • Satın alma: hesabını silsen de işlem numarasının geri çevrilemeyen bir özeti, ürün ve iade bilgisi kalır. İçinde adın, e-postan ya da hesap numaran yoktur. Aynı ödemenin ikinci kez kullanılmasını önler.
 • Destek yazışmaları: konu kapandıktan sonra en çok [süre].
 
@@ -93,16 +97,17 @@ Contact: ethemsincarbusiness@gmail.com
 Account: When you open the game you get a random account number. If you sign in with Google, Google may pass us your account number, name, e-mail address and a link to your profile picture. We do not ask Apple for your name or e-mail; Apple still gives an account number. Why: to tie your company to you and open it on another phone.
 Game data: your company name, trucks, drivers, depot, contracts, deliveries, in-game money, rewards and progress. Why: the game needs it to run. You do not have to use your real name as company name. Answers to questions on the road are counted for all players together ("most drivers chose this"); the count does not say who chose what.
 Purchases: Apple or Google takes the payment; we never see your card. We receive the product, transaction number, date and refund status. Why: to deliver, restore and refund what you bought.
-Notifications: If you allow them, your phone subscribes to our announcement topics. Google's notification service keeps the subscription, together with your phone model, language, time zone and app version. You can switch it off in your phone's settings at any time.
+Notifications: If you allow them, we tell you when a truck arrives; your phone sets that notification itself and nothing is sent to us. Your phone also subscribes to our announcement topics. Google's notification service keeps the subscription, together with your phone model, language, time zone and app version. You can switch it off in your phone's settings at any time.
 Technical records: Our server records the IP address, time and kind of error of each connection. Why: security, preventing abuse and finding faults.
+Crash reports: If the game closes or runs into an error, a technical report goes to Google's Firebase Crashlytics service: where in the code it happened, phone model, operating system, game version and a random installation number. It holds no name, e-mail or account number. Why: to find and fix the fault.
 Support: If you write to us, we use your e-mail address and message to answer you.
 
 3. Legal basis
-Account, game data and purchases: performing our contract with you. Technical records: our legitimate interest in keeping the game safe. Notifications: your consent. Financial records: our legal obligations.
+Account, game data and purchases: performing our contract with you. Technical records and crash reports: our legitimate interest in keeping the game safe and working. Notifications: your consent. Financial records: our legal obligations.
 
 4. Who receives it
 We do not sell your data or share it for advertising. These services run the game:
-• Google (Firebase: sign-in, database, server, notifications; Google Sign-In; Google Play payments)
+• Google (Firebase: sign-in, database, server, notifications, crash reports; Google Sign-In; Google Play payments)
 • Apple (Sign in with Apple; App Store payments)
 We may also share data with authorities when the law requires it.
 
@@ -113,6 +118,7 @@ Our servers are in Google data centres in the United States, so your information
 • Account and game data: until you delete your account.
 • In-game transaction records: 30 days.
 • Technical records: at most 30 days.
+• Crash reports: 90 days; then Google starts removing them.
 • Purchases: even after you delete your account, an irreversible digest of the transaction number, the product and the refund status remain. They hold no name, e-mail or account number, and stop the same payment from being used twice.
 • Support messages: at most [period] after the matter is closed.
 
@@ -148,16 +154,17 @@ Kontakt: ethemsincarbusiness@gmail.com
 Konto: Beim Öffnen des Spiels bekommst du eine zufällige Kontonummer. Meldest du dich mit Google an, kann Google uns deine Kontonummer, deinen Namen, deine E-Mail-Adresse und einen Link zu deinem Profilbild übermitteln. Apple fragen wir nicht nach Name oder E-Mail; Apple gibt dennoch eine Kontonummer weiter. Warum: damit deine Firma dir gehört und auf einem anderen Handy geöffnet werden kann.
 Spieldaten: Firmenname, Lkw, Fahrer, Standort, Aufträge, Lieferungen, Spielgeld, Belohnungen und Fortschritt. Warum: Das Spiel braucht sie. Du musst als Firmennamen nicht deinen echten Namen verwenden. Antworten auf Fragen unterwegs zählen wir für alle Spieler zusammen („die meisten Fahrer wählten das“); wer was gewählt hat, steht dort nicht.
 Käufe: Die Zahlung übernimmt Apple oder Google; deine Karte sehen wir nie. Wir erhalten Produkt, Transaktionsnummer, Datum und Erstattungsstatus. Warum: um Gekauftes zu liefern, wiederherzustellen und Erstattungen zu bearbeiten.
-Mitteilungen: Wenn du sie erlaubst, abonniert dein Handy unsere Ankündigungen. Das Abo speichert der Mitteilungsdienst von Google zusammen mit Handymodell, Sprache, Zeitzone und App-Version. Du kannst sie jederzeit in den Einstellungen deines Handys abschalten.
+Mitteilungen: Wenn du sie erlaubst, melden wir uns, wenn ein Lkw ankommt; diese Mitteilung stellt dein Handy selbst, an uns wird nichts gesendet. Außerdem abonniert dein Handy unsere Ankündigungen. Das Abo speichert der Mitteilungsdienst von Google zusammen mit Handymodell, Sprache, Zeitzone und App-Version. Du kannst sie jederzeit in den Einstellungen deines Handys abschalten.
 Technische Protokolle: Unser Server speichert bei jeder Verbindung IP-Adresse, Zeit und Fehlerart. Warum: Sicherheit, Schutz vor Missbrauch und Fehlersuche.
+Absturzberichte: Wenn das Spiel abstürzt oder ein Fehler auftritt, geht ein technischer Bericht an den Dienst Firebase Crashlytics von Google: die Stelle im Code, Handymodell, Betriebssystem, Spielversion und eine zufällige Installationsnummer. Name, E-Mail und Kontonummer stehen nicht darin. Warum: um den Fehler zu finden und zu beheben.
 Support: Wenn du uns schreibst, nutzen wir deine E-Mail-Adresse und Nachricht, um zu antworten.
 
 3. Rechtsgrundlage
-Konto, Spieldaten und Käufe: Erfüllung unseres Vertrags mit dir. Technische Protokolle: unser berechtigtes Interesse an einem sicheren Spiel. Mitteilungen: deine Einwilligung. Finanzunterlagen: unsere gesetzlichen Pflichten.
+Konto, Spieldaten und Käufe: Erfüllung unseres Vertrags mit dir. Technische Protokolle und Absturzberichte: unser berechtigtes Interesse an einem sicheren und funktionierenden Spiel. Mitteilungen: deine Einwilligung. Finanzunterlagen: unsere gesetzlichen Pflichten.
 
 4. Wer die Daten erhält
 Wir verkaufen deine Daten nicht und geben sie nicht für Werbung weiter. Diese Dienste betreiben das Spiel:
-• Google (Firebase: Anmeldung, Datenbank, Server, Mitteilungen; Google-Anmeldung; Zahlungen über Google Play)
+• Google (Firebase: Anmeldung, Datenbank, Server, Mitteilungen, Absturzberichte; Google-Anmeldung; Zahlungen über Google Play)
 • Apple (Mit Apple anmelden; Zahlungen über den App Store)
 Wenn das Gesetz es verlangt, geben wir Daten auch an Behörden weiter.
 
@@ -168,6 +175,7 @@ Unsere Server stehen in Rechenzentren von Google in den USA. Deine Daten werden 
 • Konto und Spieldaten: bis du dein Konto löschst.
 • Buchungen im Spiel: 30 Tage.
 • Technische Protokolle: höchstens 30 Tage.
+• Absturzberichte: 90 Tage; danach beginnt Google mit dem Löschen.
 • Käufe: Auch nach dem Löschen bleiben ein nicht umkehrbarer Prüfwert der Transaktionsnummer, das Produkt und der Erstattungsstatus gespeichert. Sie enthalten weder Namen noch E-Mail noch Kontonummer und verhindern, dass dieselbe Zahlung zweimal verwendet wird.
 • Support-Nachrichten: höchstens [Zeitraum] nach Abschluss.
 
