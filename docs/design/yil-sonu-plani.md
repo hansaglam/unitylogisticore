@@ -280,6 +280,18 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 - Dört anın da boyalı resmi var (27 Aralık, sahibin Gemini resmi); "Yol yardımı çağır" cevabının sonucunda ve günlükte servis minibüsü görünür.
 - Sonraki iş: oyunu canlı sunucuya bağlamak ve yayın hazırlığı, sahiple birlikte.
 
+### 27 Aralık kararları
+
+**Yol anlarının bedeli var** (`road_moments_v2`, ROAD_MOMENTS_CONTRACT). (Sahip: "her şeyin bir bedeli olması lazım"; çeşitlendirme de istendi. Kurallar, sayılar ve ekranlar aynı gün onaylandı.)
+- Her cevabın düğmesinin altında kazancı ve bedeli yazar: süre, para, XP ya da şans. "Bir şey değişmez" diyen cevap kalktı. Kartı kapatmak ya da cevap vermemek yine hiçbir şey kaybettirmez.
+- Sekiz tür: yolda kalmış araç, düğün konvoyu, patlayan lastik, ek koli; yeniler kestirme yol, mola zamanı, gevşemiş yük, ucuz mazot. Uygun başka bir an varken son üç türden biri tekrar gelmez.
+- İş gelirine katkısı en çok %2,15 (v1'de %2,85); hep hızlı cevabı seçenin geliri %0,3'e kadar azalır.
+- Sekiz anın da boyalı resmi var (düğün konvoyu haritadaki resmini kullanır).
+
+**Tırın hareketi.** (Sahip: haritada "titriyor, takılarak gidiyor, yoldan çıkıyor gibi", sahada "kayıyor gibi".)
+- Haritada tır, yol çizgisinin küçük kırıklarını izlemez; yumuşatılmış bir izde gider (`MapTruckTrack`) ve sürekli döner. Yol çizgisinin kendisi değişmedi.
+- Sahada tır rampaya gerçek manevrayla yanaşır ve çıkar (`FacilityManoeuvre`); tekerlekler yana sürüklenmez. Yanaşma 31–32, çıkış 19 saniye sürer (eskiden 25–28 ve 13–17). Tır çıkarken biraz daha açıldığı için şerit lambaları 0,8 m güneye, çitin dibine alındı. Sahada ziyaretçi tır varken aynı anda en çok 8 tır olur (`FacilityTruckYard.MaxBesideVisitors`); sonraki tır kapının dışında bekler.
+
 ## Oyuncuyu tutacak sistemler
 
 Tycoon oyunlarında geri dönüşü en çok bu dört sistem belirliyor. Çevrimdışı kazanç ve günlük görevler oyunda zaten var, v2.0'da genişletiliyor; bildirimler ve ilk oyun rehberi yeni ekleniyor.

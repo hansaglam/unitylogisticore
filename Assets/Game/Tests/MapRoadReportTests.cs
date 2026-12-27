@@ -259,6 +259,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Bolu Dağı · Kar +54sn", entries[1].Words, "the longest first");
             Assert.AreEqual("Kar +54sn", entries[1].ShortWords);
             Assert.AreEqual("Rota değişti", entries[3].Words);
+            Assert.AreEqual("Ek koli +9 XP · +35sn", Diary(Trip(Moment("tea", 35000, 0, 9), 0))[0].Words, "what it gave, also without money");
         }
 
         [Test]

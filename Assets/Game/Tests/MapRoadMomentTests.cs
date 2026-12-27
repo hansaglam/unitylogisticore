@@ -63,6 +63,7 @@ namespace LogistiCore.Tests
             Drop();
             MapDispatchDemo.End();
             MapDispatchDemo.UseClockForTests(null);
+            MapDispatchDemo.MomentTurnForTests = -1;
             MapDispatch.ResetForTests();
             MapJobsEquipmentSelection.Clear();
             MapRoadDeliveryStore.ClearOverride();
@@ -115,13 +116,13 @@ namespace LogistiCore.Tests
 
         static Dictionary<string, object> Open(string type, params Dictionary<string, object>[] choices)
         {
-            return Map("policy", "road_moments_v1", "type", type, "opensAt", "2026-12-26T08:59:00.000Z", "closesAt", "2026-12-26T09:02:00.000Z",
+            return Map("policy", "road_moments_v2", "type", type, "opensAt", "2026-12-26T08:59:00.000Z", "closesAt", "2026-12-26T09:02:00.000Z",
                 "currency", "LGC", "scale", 2, "choices", choices.Cast<object>().ToArray());
         }
 
         static Dictionary<string, object> Answered(string choice, int extraMs, string minor, int xp)
         {
-            return Map("policy", "road_moments_v1", "type", "flat_tire", "opensAt", "2026-12-26T08:59:00.000Z", "currency", "LGC", "scale", 2,
+            return Map("policy", "road_moments_v2", "type", "flat_tire", "opensAt", "2026-12-26T08:59:00.000Z", "currency", "LGC", "scale", 2,
                 "answer", Map("choiceId", choice, "answeredAt", "2026-12-26T09:00:00.000Z", "extraMs", extraMs, "rewardMinor", minor, "rewardXp", xp));
         }
 
@@ -188,6 +189,7 @@ namespace LogistiCore.Tests
             var lucky = Choice("overtake", -25000, "0", 0);
             lucky["luckPct"] = 60;
             lucky["otherwiseMs"] = 15000;
+            lucky["otherwiseMinor"] = "-9000";
             var moment = ClientRoadMomentParser.Parse(Open("convoy", Choice("join", 15000, "16000", 4), lucky));
             Assert.AreEqual(ClientRoadMomentType.Convoy, moment.Type);
             Assert.AreEqual(2, moment.Choices.Length);
@@ -195,6 +197,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(moment.Choices[0].HasLuck);
             Assert.IsTrue(moment.Choices[1].HasLuck);
             Assert.AreEqual(15000, moment.Choices[1].OtherwiseMs);
+            Assert.AreEqual(-9000, moment.Choices[1].OtherwiseMinor);
             Assert.IsTrue(moment.IsOpen(Now));
             Assert.IsFalse(moment.IsOpen(Now.AddMinutes(-2)), "it has not happened yet");
             Assert.IsFalse(moment.IsOpen(Now.AddMinutes(2)), "it is over");
@@ -204,6 +207,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual(-12000, said.Answer.RewardMinor);
             Assert.IsFalse(said.IsOpen(Now));
 
+            lucky.Remove("otherwiseMinor");
+            Assert.IsNull(ClientRoadMomentParser.Parse(Open("convoy", Choice("join", 15000, "16000", 4), lucky)), "a chance says both ways it can go");
             Assert.IsNull(ClientRoadMomentParser.Parse(null));
             Assert.IsNull(ClientRoadMomentParser.Parse(Open("meteor", Choice("a1", 0, "0", 0), Choice("bb", 0, "0", 0))), "a kind this version does not know");
             Assert.IsNull(ClientRoadMomentParser.Parse(Open("convoy", Choice("join", 0, "0", 0))), "one choice is no choice");
@@ -284,9 +289,12 @@ namespace LogistiCore.Tests
 
         DateTime _demoNow;
 
+        /// <summary>The demo's eight kinds: a job's first moment (0–3) or its second (4–7).</summary>
         string Demo(int job)
         {
             _demoNow = Now;
+            MapDispatchDemo.MomentTurnForTests = job / DemoJobs.Length;
+            job %= DemoJobs.Length;
             MapDispatchDemo.UseClockForTests(() => _demoNow);
             MapDispatchDemo.End();
             MapDispatchDemo.Begin();
@@ -326,17 +334,18 @@ namespace LogistiCore.Tests
         static Rect Safe(Vector2 screen) => screen.x == 852f ? new Rect(59f, 21f, 734f, 372f) : new Rect(Vector2.zero, screen);
 
         [Test]
-        public void EveryWord_IsWhole_InEveryLanguage_OnEveryScreen([Values("en", "tr", "de")] string code, [Values(0, 1, 2, 3)] int job)
+        public void EveryWord_IsWhole_InEveryLanguage_OnEveryScreen([Values("en", "tr", "de")] string code, [Values(0, 1, 2, 3, 4, 5, 6, 7)] int job)
         {
             Say(code);
             foreach (var screen in Screens)
             {
-                var told = 0;
-                for (var choice = 0; choice < 2; choice++)
+                // Each answer, and each way a chance in it can go.
+                for (var turn = 0; turn < 4; turn++)
                 {
+                    var choice = turn % 2;
                     var id = Demo(job);
                     var strip = Strip(screen);
-                    var where = code + " " + DemoJobs[job] + " " + screen;
+                    var where = code + " " + strip.Moment.Moment.Type + " " + screen;
                     Assert.IsTrue(strip.Showing, where);
                     Whole(strip, where);
                     for (var i = 0; i < 2; i++)
@@ -344,24 +353,69 @@ namespace LogistiCore.Tests
                         var touch = UiButtons.TouchSize(strip.AnswerButton(i)) * MapHudLayout.CanvasScale(screen.x, screen.y) / UiScale.Screen(screen.y);
                         Assert.GreaterOrEqual(touch.x, 43.9f, where);
                         Assert.GreaterOrEqual(touch.y, 43.9f, where);
+                        // Owner, 27 Dec: everything has a price, and the player sees it before choosing.
+                        Assert.IsNotEmpty(strip.CaptionText(i), where + " gives");
+                        Assert.IsNotEmpty(strip.CostText(i), where + " costs");
                     }
 
+                    _demoNow = _demoNow.AddSeconds(turn < 2 ? 0 : 4);
                     strip.Answer(choice);
                     strip.Tick(0.1f);
                     MapDispatch.Road.TryGet(id, out var item);
                     var answer = item.Moment.Answer;
                     Assert.IsTrue(answer.Present, where + " answer " + choice);
-                    // "Drive on" changed nothing: the question just goes.
-                    var changed = answer.ExtraMs != 0 || answer.RewardMinor != 0 || answer.RewardXp != 0;
-                    Assert.AreEqual(changed, strip.ShowingResult, where + " answer " + choice);
-                    if (!changed)
-                        continue;
-                    told++;
-                    Whole(strip, where + " answer " + choice);
+                    if (answer.HasLuck)
+                        Assert.AreEqual(turn < 2, answer.Lucky, where + " both ways are looked at");
+                    Assert.IsTrue(answer.ExtraMs != 0 || answer.RewardMinor != 0 || answer.RewardXp != 0, where + " answer " + choice);
+                    Assert.IsTrue(strip.ShowingResult, where + " answer " + choice);
+                    Whole(strip, where + " answer " + choice + (answer.HasLuck && !answer.Lucky ? " unlucky" : ""));
                 }
-
-                Assert.GreaterOrEqual(told, 1, code + " " + DemoJobs[job]);
             }
+        }
+
+        [Test]
+        public void AnAnswer_SaysWhatItGives_ThenWhatItCosts()
+        {
+            var culture = LocaleService.CurrentCulture;
+            Func<string, string> line = key => MapDispatchCard.Resolve(key);
+            string Gain(ClientRoadMomentChoice choice) => MapRoadMomentCopy.Gain(choice, "LGC", 2, culture, line).Replace('\u00a0', ' ');
+            string Cost(ClientRoadMomentChoice choice) => MapRoadMomentCopy.Cost(choice, "LGC", 2, culture, line).Replace('\u00a0', ' ');
+            var help = new ClientRoadMomentChoice("help", 30000, 29000, 3);
+            StringAssert.Contains("+290", Gain(help));
+            StringAssert.Contains("3 XP", Gain(help));
+            StringAssert.Contains("geç", Cost(help));
+            StringAssert.DoesNotContain("290", Cost(help));
+            var fee = new ClientRoadMomentChoice("roadside", -35000, -11000, 0);
+            StringAssert.Contains("erken", Gain(fee));
+            StringAssert.Contains("\u2212110", Cost(fee));
+            var chance = new ClientRoadMomentChoice("squeeze", 0, 41000, 0, 60, 0, -24000);
+            StringAssert.Contains("%60", Gain(chance));
+            StringAssert.Contains("+410", Gain(chance));
+            StringAssert.StartsWith("yoksa", Cost(chance));
+            StringAssert.Contains("\u2212240", Cost(chance));
+        }
+
+        [Test]
+        public void TheDemo_ShowsAJobsTwoMomentsByTurns()
+        {
+            Demo(0);
+            MapDispatchDemo.MomentTurnForTests = -1;
+            MapDispatchDemo.End();
+            MapDispatchDemo.Begin();
+            var seen = new List<ClientRoadMomentType>();
+            var trucks = new[] { MapDispatchDemo.TruckA, MapDispatchDemo.TruckB };
+            var drivers = new[] { MapDispatchDemo.DriverA, MapDispatchDemo.DriverB };
+            for (var i = 0; i < 2; i++)
+            {
+                Assert.IsTrue(MapDispatch.TryAccept(DemoJobs[i]));
+                Assert.IsTrue(MapDispatch.Jobs.TryGet(DemoJobs[i], out var accepted));
+                Assert.IsTrue(MapJobsEquipmentSelection.TrySelect(accepted, MapDispatch.Fleet, MapFleetKind.Truck, trucks[i]));
+                Assert.IsTrue(MapJobsEquipmentSelection.TrySelect(accepted, MapDispatch.Fleet, MapFleetKind.Driver, drivers[i]));
+                Assert.IsTrue(MapDispatch.TryStart(DemoJobs[i]));
+                seen.Add(MapDispatch.Road.Items.First(item => item.ContractId == DemoJobs[i]).Moment.Type);
+            }
+
+            CollectionAssert.AreEqual(new[] { ClientRoadMomentType.FlatTire, ClientRoadMomentType.LooseLoad }, seen);
         }
 
         static void Whole(MapRoadMomentStrip strip, string where)
@@ -423,9 +477,9 @@ namespace LogistiCore.Tests
             var balance = long.Parse(MapDispatchDemo.BalanceMinor, CultureInfo.InvariantCulture);
             Assert.IsTrue(MapRoadMoments.TryAnswer(id, "change"));
             MapDispatch.Road.TryGet(id, out var after);
-            Assert.AreEqual(30d, (DateTime.Parse(after.ExpectedArrivalAt, null, DateTimeStyles.RoundtripKind)
+            Assert.AreEqual(35d, (DateTime.Parse(after.ExpectedArrivalAt, null, DateTimeStyles.RoundtripKind)
                 - DateTime.Parse(before.ExpectedArrivalAt, null, DateTimeStyles.RoundtripKind)).TotalSeconds, 0.01d);
-            Assert.AreEqual(18000, long.Parse(MapDispatchDemo.BalanceMinor, CultureInfo.InvariantCulture) - balance);
+            Assert.AreEqual(11000, long.Parse(MapDispatchDemo.BalanceMinor, CultureInfo.InvariantCulture) - balance);
             Assert.IsTrue(after.Moment.Answer.Present);
         }
 
@@ -433,23 +487,32 @@ namespace LogistiCore.Tests
         public void EveryKind_HasItsOwnPicture_AndTheCalledVanComes()
         {
             var seen = new HashSet<Sprite>();
+            var icons = new HashSet<string>();
             foreach (ClientRoadMomentType type in Enum.GetValues(typeof(ClientRoadMomentType)))
             {
                 if (type == ClientRoadMomentType.Unknown)
                     continue;
+                Assert.That(icons.Add(MapRoadMomentCopy.Icon(type)), Is.True, type + " shares an icon");
+                Assert.That(UiIcons.Get(MapRoadMomentCopy.Icon(type)), Is.Not.Null, type.ToString());
                 var picture = MapRoadMomentCopy.Picture(type);
                 Assert.That(picture, Is.Not.Null, type.ToString());
                 Assert.That(seen.Add(picture), Is.True, type + " shares a picture");
             }
 
-            Assert.That(seen.Count, Is.EqualTo(4));
+            Assert.That(icons.Count, Is.EqualTo(8));
+            Assert.That(seen.Count, Is.EqualTo(8));
             var van = MapRoadMomentCopy.Picture(ClientRoadMomentType.FlatTire, "roadside");
             Assert.That(van, Is.Not.Null);
             Assert.That(seen.Contains(van), Is.False);
+            Assert.That(MapRoadMomentCopy.Picture(ClientRoadMomentType.StrandedCar, "tow"), Is.SameAs(van));
             Assert.That(MapRoadMomentCopy.Picture(ClientRoadMomentType.FlatTire, "change"), Is.SameAs(MapRoadMomentCopy.Picture(ClientRoadMomentType.FlatTire)));
             Assert.That(MapRoadMomentCopy.Picture(ClientRoadMomentType.Convoy, "overtake"), Is.SameAs(MapRoadMomentCopy.Picture(ClientRoadMomentType.Convoy)));
-            var sheet = Resources.Load<Texture2D>(MapMomentSheet.Resource);
-            Assert.That(new Vector2Int(sheet.width, sheet.height), Is.EqualTo(new Vector2Int(MapMomentSheet.Cell * MapMomentSheet.Columns, MapMomentSheet.Cell)));
+            foreach (var name in new[] { MapMomentSheet.Resource, MapMomentSheet.MoreResource })
+            {
+                var sheet = Resources.Load<Texture2D>(name);
+                Assert.That(sheet, Is.Not.Null, name);
+                Assert.That(new Vector2Int(sheet.width, sheet.height), Is.EqualTo(new Vector2Int(MapMomentSheet.Cell * MapMomentSheet.Columns, MapMomentSheet.Cell)), name);
+            }
         }
 
         [Test]

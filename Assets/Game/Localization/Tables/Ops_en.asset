@@ -3144,7 +3144,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331460
-    m_Localized: Drive on
+    m_Localized: Call a tow truck
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331461
@@ -3212,19 +3212,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331477
-    m_Localized: There is a parcel for {0} on the way.
+    m_Localized: A parcel for {0} is waiting, but space is tight.
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331478
-    m_Localized: Take it
+    m_Localized: Make room
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331479
-    m_Localized: Leave it
+    m_Localized: Squeeze it in
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331480
-    m_Localized: The parcel is on board.
+    m_Localized: You made room. The parcel is on board.
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331481
@@ -3232,11 +3232,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331482
-    m_Localized: Nothing changes
+    m_Localized: else {0}
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331483
-    m_Localized: '{0} chance {1}, else {2}'
+    m_Localized: '{0} chance: {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331484
@@ -3313,6 +3313,150 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18494151709331502
     m_Localized: '{0} roads'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331503
+    m_Localized: The tow truck is on its way. They thank you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331504
+    m_Localized: It fits! You lost no time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331505
+    m_Localized: The parcel was crushed. You paid for it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331506
+    m_Localized: A shortcut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331507
+    m_Localized: '{0} sees a village road that looks shorter.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331508
+    m_Localized: Village road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331509
+    m_Localized: Toll road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331510
+    m_Localized: The village road was empty. You saved fuel too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331511
+    m_Localized: The road was rough and cost you time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331512
+    m_Localized: The toll road was clear all the way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331513
+    m_Localized: Shortcut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331514
+    m_Localized: Time for a break
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331515
+    m_Localized: '{0} has been driving for hours and is yawning.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331516
+    m_Localized: Stop for tea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331517
+    m_Localized: Buy a coffee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331518
+    m_Localized: The tea did good. Your driver is rested.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331519
+    m_Localized: 'The coffee helped: wide awake again.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331520
+    m_Localized: Break
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331521
+    m_Localized: A loose load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331522
+    m_Localized: '{0} sees the tarpaulin flapping in the mirror.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331523
+    m_Localized: Stop and tie it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331524
+    m_Localized: Keep going
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331525
+    m_Localized: The load is safe. The customer left a tip.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331526
+    m_Localized: Lucky! The load stayed in place.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331527
+    m_Localized: A box fell off. You paid for it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331528
+    m_Localized: Loose load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331529
+    m_Localized: Cheap diesel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331530
+    m_Localized: '{0} sees a cheap station with a long queue.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331531
+    m_Localized: Join the queue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331532
+    m_Localized: Haggle elsewhere
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331533
+    m_Localized: The tank is full, and it was cheap.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331534
+    m_Localized: The haggling worked, without a queue.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331535
+    m_Localized: Long talk, no discount.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331536
+    m_Localized: Cheap diesel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331537
+    m_Localized: '{0} sooner'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331538
+    m_Localized: '{0} later'
     m_Metadata:
       m_Items: []
   references:

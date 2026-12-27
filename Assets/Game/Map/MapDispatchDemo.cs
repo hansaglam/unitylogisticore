@@ -156,20 +156,32 @@ namespace LogistiCore.Map
             new DemoEvent(EventLateSnow, "e-42-07", MapRoadEventType.Snow, 90, 54000, 90, MapContent.PlaceAlacabel);
 
         /// <summary>
-        /// The road moments of the demo's jobs (ROAD_MOMENTS_CONTRACT), each with the numbers the server would send. The
-        /// near job to Çankırı has none, as most deliveries do.
+        /// The road moments of the demo's jobs (ROAD_MOMENTS_CONTRACT), each with the numbers the server would send. A
+        /// job has two, which come by turns from one departure to the next; the near job to Çankırı has none, as most
+        /// deliveries do.
         /// </summary>
         static readonly DemoMoment[] Moments =
         {
             new DemoMoment(JobYalova, ClientRoadMomentType.ExtraParcel, "tr-81-duzce",
-                new ClientRoadMomentChoice("take", 35000, 50000, 2), new ClientRoadMomentChoice("skip", 0, 0, 0)),
+                new ClientRoadMomentChoice("take", 35000, 49000, 1), new ClientRoadMomentChoice("squeeze", 0, 41000, 0, 60, 0, -24000)),
             new DemoMoment(JobKayseri, ClientRoadMomentType.FlatTire, "",
-                new ClientRoadMomentChoice("change", 30000, 18000, 2), new ClientRoadMomentChoice("roadside", -25000, -12000, 0)),
+                new ClientRoadMomentChoice("change", 35000, 11000, 6), new ClientRoadMomentChoice("roadside", -35000, -11000, 0)),
             new DemoMoment(JobIzmir, ClientRoadMomentType.StrandedCar, "",
-                new ClientRoadMomentChoice("help", 30000, 29000, 3), new ClientRoadMomentChoice("pass", 0, 0, 0)),
+                new ClientRoadMomentChoice("help", 30000, 29000, 3), new ClientRoadMomentChoice("tow", 0, -10000, 8)),
             new DemoMoment(JobAntalya, ClientRoadMomentType.Convoy, "",
-                new ClientRoadMomentChoice("join", 15000, 16000, 4), new ClientRoadMomentChoice("overtake", -25000, 0, 0, 60, 15000))
+                new ClientRoadMomentChoice("join", 30000, 19000, 4), new ClientRoadMomentChoice("overtake", -30000, 0, 0, 60, 30000, 0)),
+            new DemoMoment(JobYalova, ClientRoadMomentType.LooseLoad, "",
+                new ClientRoadMomentChoice("tie", 25000, 20000, 3), new ClientRoadMomentChoice("risk", -20000, 0, 0, 65, 0, -24000)),
+            new DemoMoment(JobKayseri, ClientRoadMomentType.RestStop, "",
+                new ClientRoadMomentChoice("tea", 35000, 0, 9), new ClientRoadMomentChoice("coffee", -30000, -10000, 0)),
+            new DemoMoment(JobIzmir, ClientRoadMomentType.Shortcut, "",
+                new ClientRoadMomentChoice("shortcut", -40000, 10000, 0, 60, 40000, 0), new ClientRoadMomentChoice("toll", -35000, -14000, 0)),
+            new DemoMoment(JobAntalya, ClientRoadMomentType.CheapFuel, "",
+                new ClientRoadMomentChoice("queue", 45000, 46000, 0), new ClientRoadMomentChoice("haggle", 0, 31000, 0, 55, 25000, 0))
         };
+
+        /// <summary>Tests and pictures pick a job's first (0) or second (1) moment; −1 lets the departures decide.</summary>
+        internal static int MomentTurnForTests = -1;
 
         /// <summary>The share of the trip after which a demo truck's moment opens.</summary>
         const double MomentOpensShare = 0.2;
@@ -312,9 +324,9 @@ namespace LogistiCore.Map
             var moment = state?.Moment();
             if (moment == null || !moment.IsOpen(now) || !moment.TryChoice(choiceId, out var choice))
                 return false;
-            var lucky = choice.HasLuck && now.Second % 10 < choice.LuckPct / 10;
+            var lucky = choice.HasLuck && now.Second % 10 * 10 < choice.LuckPct;
             answer = new ClientRoadMomentAnswer(choiceId, choice.HasLuck && !lucky ? choice.OtherwiseMs : choice.ExtraMs,
-                choice.RewardMinor, choice.RewardXp, choice.HasLuck, lucky);
+                choice.HasLuck && !lucky ? choice.OtherwiseMinor : choice.RewardMinor, choice.RewardXp, choice.HasLuck, lucky);
             state.Answer = answer;
             state.AnsweredAt = now;
             _earned += answer.RewardMinor;
@@ -697,6 +709,7 @@ namespace LogistiCore.Map
                 state.Reroutes = 0;
                 state.DepartedAt = state.LegStarted;
                 state.Answer = default;
+                state.MomentTurn = MomentTurnForTests >= 0 ? MomentTurnForTests : (_serial - 1) % 2;
                 MapRoadEventsStore.ApplyDemo(EventsSnapshot());
                 Notify();
                 done(MapDispatchResult.Success());
@@ -751,6 +764,7 @@ namespace LogistiCore.Map
             public int Reroutes;
             public DateTime DepartedAt;
             public ClientRoadMomentAnswer Answer;
+            public int MomentTurn;
             public DateTime AnsweredAt;
 
             public DateTime ArrivalAt => ArrivalTime();
@@ -888,6 +902,8 @@ namespace LogistiCore.Map
                 var index = Array.FindIndex(Moments, item => item.Job == Job.Id);
                 if (index < 0)
                     return null;
+                if (MomentTurn == 1)
+                    index = Array.FindLastIndex(Moments, item => item.Job == Job.Id);
                 var found = Moments[index];
                 var opens = DepartedAt.AddMilliseconds(Job.Routes[0].DurationMs * MomentOpensShare);
                 if (Answer.Present)

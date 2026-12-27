@@ -3171,7 +3171,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331460
-    m_Localized: Devam et
+    m_Localized: "\xC7ekici \xE7a\u011F\u0131r"
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331461
@@ -3239,19 +3239,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331477
-    m_Localized: "Yol \xFCst\xFCnde bir koli var, gidece\u011Fi yer {0}."
+    m_Localized: "{0} i\xE7in bir koli bekliyor ama kasada yer dar."
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331478
-    m_Localized: Koliyi al
+    m_Localized: "Yer a\xE7, al"
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331479
-    m_Localized: "Almadan ge\xE7"
+    m_Localized: "Araya s\u0131k\u0131\u015Ft\u0131r"
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331480
-    m_Localized: Koli kasada, yola devam.
+    m_Localized: "Yer a\xE7t\u0131n, koli kasada."
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331481
@@ -3259,11 +3259,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331482
-    m_Localized: "Bir \u015Fey de\u011Fi\u015Fmez"
+    m_Localized: yoksa {0}
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331483
-    m_Localized: "{0} \u015Fansla {1}, yoksa {2}"
+    m_Localized: "{0} \u015Fans: {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331484
@@ -3340,6 +3340,150 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18494151709331502
     m_Localized: '{0} yol'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331503
+    m_Localized: "\xC7ekici yolda, sana te\u015Fekk\xFCr ettiler."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331504
+    m_Localized: "Koli s\u0131\u011Fd\u0131, hi\xE7 zaman kaybetmedin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331505
+    m_Localized: "Koli ezildi, paras\u0131n\u0131 \xF6dedin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331506
+    m_Localized: Kestirme yol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331507
+    m_Localized: "{0} daha k\u0131sa g\xF6r\xFCnen bir k\xF6y yolu g\xF6rd\xFC."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331508
+    m_Localized: "K\xF6y yoluna gir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331509
+    m_Localized: "Paral\u0131 yola \xE7\u0131k"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331510
+    m_Localized: "K\xF6y yolu bo\u015Ftu, yak\u0131ttan da kazand\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331511
+    m_Localized: "Yol bozuk \xE7\u0131kt\u0131, zaman kaybettin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331512
+    m_Localized: "Paral\u0131 yol bombo\u015Ftu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331513
+    m_Localized: Kestirme yol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331514
+    m_Localized: "Mola zaman\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331515
+    m_Localized: "{0} saatlerdir yolda, esnemeye ba\u015Flad\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331516
+    m_Localized: "\xC7ay molas\u0131 ver"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331517
+    m_Localized: "Kahve \u0131smarla"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331518
+    m_Localized: "\xC7ay iyi geldi, s\xFCr\xFCc\xFCn dinlendi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331519
+    m_Localized: "Kahve iyi geldi, uykusu a\xE7\u0131ld\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331520
+    m_Localized: Mola
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331521
+    m_Localized: "Y\xFCk gev\u015Femi\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331522
+    m_Localized: "{0} aynada brandan\u0131n salland\u0131\u011F\u0131n\u0131 g\xF6rd\xFC."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331523
+    m_Localized: "Durup ba\u011Fla"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331524
+    m_Localized: "Hi\xE7 durma"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331525
+    m_Localized: "Y\xFCk sa\u011Flam, m\xFC\u015Fteri bah\u015Fi\u015F verdi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331526
+    m_Localized: "\u015Eans\u0131n yaver gitti, y\xFCk yerinde kald\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331527
+    m_Localized: "Bir koli d\xFC\u015Ft\xFC, paras\u0131n\u0131 \xF6dedin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331528
+    m_Localized: "Gev\u015Fek y\xFCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331529
+    m_Localized: Ucuz mazot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331530
+    m_Localized: "{0} ucuz bir istasyon g\xF6rd\xFC, \xF6n\xFCnde kuyruk var."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331531
+    m_Localized: "S\u0131raya gir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331532
+    m_Localized: "Ba\u015Fka yerde pazarl\u0131k"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331533
+    m_Localized: Depo ucuza doldu.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331534
+    m_Localized: "Pazarl\u0131k tuttu, s\u0131ra da beklemedin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331535
+    m_Localized: "Pazarl\u0131k uzad\u0131, indirim \xE7\u0131kmad\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331536
+    m_Localized: Ucuz mazot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331537
+    m_Localized: '{0} erken'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331538
+    m_Localized: "{0} ge\xE7"
     m_Metadata:
       m_Items: []
   references:

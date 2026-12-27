@@ -55,6 +55,9 @@ namespace LogistiCore.Map
                 var money = MapRoadMomentCopy.Money(moment.Answer.RewardMinor, moment.Currency, moment.Scale, culture);
                 if (moment.Answer.RewardMinor > 0 && money.Length > 0)
                     money = moneyOpen + money + moneyClose;
+                // A stop for tea pays in experience: the chip tells that too, not only the time it took.
+                if (money.Length == 0)
+                    money = MapRoadMomentCopy.Xp(moment.Answer.RewardXp, culture, line);
                 var time = MapRoadMomentCopy.Time(moment.Answer.ExtraMs, culture);
                 var name = line(MapRoadMomentCopy.ShortKey(moment.Type));
                 entries.Add(new MapRoadDiaryEntry(

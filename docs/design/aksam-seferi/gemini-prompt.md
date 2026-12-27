@@ -455,7 +455,22 @@ No text, no letters, no numbers, no logos, no license plates, no people.
 
 Dosya: `gemini/an-1.png`. Düğün konvoyunun resmi zaten var (`olay-2.png`).
 
-**Gelen resim (27 Aralık):** ilk denemede oturdu, revize istenmedi. Kesilirken yalnız lastiğin koyu tonları biraz açıldı (koyu camda seçilsin diye). Dosya gelen hâlidir; aslı `LogistiCore-banner-kaynak` klasöründe (`an-1.jpeg`). Oyunda dört sahne tek sayfadadır: `Assets/Game/Map/Resources/MapRoad/MapMoments.png` (768×192, sahne başına 192 piksel, sıra `MapMomentSheet`: araç, lastik, koli, servis minibüsü). Listede bekleyen resim kalmadı.
+**Gelen resim (27 Aralık):** ilk denemede oturdu, revize istenmedi. Kesilirken yalnız lastiğin koyu tonları biraz açıldı (koyu camda seçilsin diye). Dosya gelen hâlidir; aslı `LogistiCore-banner-kaynak` klasöründe (`an-1.jpeg`). Oyunda dört sahne tek sayfadadır: `Assets/Game/Map/Resources/MapRoad/MapMoments.png` (768×192, sahne başına 192 piksel, sıra `MapMomentSheet`: araç, lastik, koli, servis minibüsü).
+
+### An 2: kestirme yol, mola, gevşemiş yük, ucuz mazot. Yeni sohbet, tek görsel `gemini/an-1.png`
+
+```text
+Same painting style, light and flat background as in the attached image, but four new small scenes.
+Square 1:1 picture with four separate scenes in a clean 2 by 2 grid, one in the middle of each quarter, all about the same size, each with free space around it: nothing touches another scene or the edge of the picture. All four are seen from the same high three-quarter angle, clearly from above, like small models standing on a map, lit from the left by warm orange evening light, with a thin cool blue rim light on their dark right side. No road and no ground plate under them.
+Top left: an old wooden signpost with two blank wooden arrow boards pointing in different directions, a few stones and a tuft of grass at its foot. Top right: a tulip-shaped glass of dark red Turkish tea on a small white saucer with two sugar cubes, a little pale steam rising, a small copper teapot beside it. Bottom left: a stack of cargo boxes under a dark blue tarpaulin, one orange strap hanging loose, one corner of the tarpaulin lifted by the wind and one brown box slipping out. Bottom right: a small orange and cream fuel pump with a black hose and nozzle, a red fuel can standing beside it.
+Keep every scene simple, with few big shapes: in the game each one is only as big as a thumbnail. Stylized semi-realistic digital painting with soft visible brushwork, slightly chunky shapes and strong clear silhouettes. Not a 3D render, not low-poly, not flat vector art.
+Background: one perfectly flat dark navy color (#0E1826) everywhere: no gradient, no floor, no shadow on the background, no glow, no frames, no grid lines.
+No text, no letters, no numbers, no logos, no license plates, no people.
+```
+
+Dosya: `gemini/an-2.png`.
+
+**Gelen resim (27 Aralık):** ilk denemede oturdu, revize istenmedi. Yalnız zemininden kesildi. Dosya gelen hâlidir; aslı `LogistiCore-banner-kaynak` klasöründe (`an-2.jpeg`). Oyunda `Assets/Game/Map/Resources/MapRoad/MapMomentsMore.png` (768×192, sıra: tabela, çay, yük, pompa). Listede bekleyen resim kalmadı.
 
 ---
 

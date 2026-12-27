@@ -10,13 +10,17 @@ namespace LogistiCore.Backend
         StrandedCar = 1,
         Convoy = 2,
         FlatTire = 3,
-        ExtraParcel = 4
+        ExtraParcel = 4,
+        Shortcut = 5,
+        RestStop = 6,
+        LooseLoad = 7,
+        CheapFuel = 8
     }
 
     /// <summary>One answer the player may give, with what the server says it does. Money is minor units, signed.</summary>
     public readonly struct ClientRoadMomentChoice
     {
-        public ClientRoadMomentChoice(string choiceId, long extraMs, long rewardMinor, int rewardXp, int luckPct = 0, long otherwiseMs = 0)
+        public ClientRoadMomentChoice(string choiceId, long extraMs, long rewardMinor, int rewardXp, int luckPct = 0, long otherwiseMs = 0, long otherwiseMinor = 0)
         {
             ChoiceId = choiceId ?? "";
             ExtraMs = extraMs;
@@ -24,6 +28,7 @@ namespace LogistiCore.Backend
             RewardXp = rewardXp;
             LuckPct = luckPct;
             OtherwiseMs = otherwiseMs;
+            OtherwiseMinor = otherwiseMinor;
         }
 
         public string ChoiceId { get; }
@@ -35,15 +40,15 @@ namespace LogistiCore.Backend
         public long RewardMinor { get; }
         public int RewardXp { get; }
 
-        /// <summary>The chance that <see cref="ExtraMs"/> comes true, percent; 0 when it is certain.</summary>
+        /// <summary>The chance that <see cref="ExtraMs"/> and <see cref="RewardMinor"/> come true, percent; 0 when they are certain.</summary>
         public int LuckPct { get; }
 
         /// <summary>The time instead of <see cref="ExtraMs"/> when luck is against the player.</summary>
         public long OtherwiseMs { get; }
-        public bool HasLuck => LuckPct > 0;
 
-        /// <summary>The answer that changes nothing ("drive on").</summary>
-        public bool Neutral => ExtraMs == 0 && RewardMinor == 0 && RewardXp == 0 && !HasLuck;
+        /// <summary>The money instead of <see cref="RewardMinor"/> when luck is against the player.</summary>
+        public long OtherwiseMinor { get; }
+        public bool HasLuck => LuckPct > 0;
     }
 
     /// <summary>What the player chose and what it did, as the server keeps it on the delivery.</summary>
@@ -165,9 +170,10 @@ namespace LogistiCore.Backend
                 return true;
             }
 
-            if (!ClientValue.TryInt(luck, out var percent) || percent < 1 || percent > 99 || !ClientValue.TryInt(ClientValue.Get(map, "otherwiseMs"), out var otherwise))
+            if (!ClientValue.TryInt(luck, out var percent) || percent < 1 || percent > 99 || !ClientValue.TryInt(ClientValue.Get(map, "otherwiseMs"), out var otherwise)
+                || !TryMinor(ClientValue.Get(map, "otherwiseMinor") as string, out var otherwiseMinor))
                 return false;
-            choice = new ClientRoadMomentChoice(id, extraMs, minor, xp, percent, otherwise);
+            choice = new ClientRoadMomentChoice(id, extraMs, minor, xp, percent, otherwise, otherwiseMinor);
             return true;
         }
 
@@ -243,6 +249,14 @@ namespace LogistiCore.Backend
                     return ClientRoadMomentType.FlatTire;
                 case "extra_parcel":
                     return ClientRoadMomentType.ExtraParcel;
+                case "shortcut":
+                    return ClientRoadMomentType.Shortcut;
+                case "rest_stop":
+                    return ClientRoadMomentType.RestStop;
+                case "loose_load":
+                    return ClientRoadMomentType.LooseLoad;
+                case "cheap_fuel":
+                    return ClientRoadMomentType.CheapFuel;
                 default:
                     return ClientRoadMomentType.Unknown;
             }

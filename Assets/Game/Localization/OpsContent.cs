@@ -666,7 +666,7 @@ namespace LogistiCore.Localization
         public const string MomentStrandedTitle = "ops.moment.stranded.title";
         public const string MomentStrandedStory = "ops.moment.stranded.story";
         public const string MomentStrandedHelp = "ops.moment.stranded.help";
-        public const string MomentStrandedPass = "ops.moment.stranded.pass";
+        public const string MomentStrandedTow = "ops.moment.stranded.tow";
         public const string MomentStrandedHelped = "ops.moment.stranded.helped";
         public const string MomentPassed = "ops.moment.passed";
         public const string MomentConvoyTitle = "ops.moment.convoy.title";
@@ -685,10 +685,10 @@ namespace LogistiCore.Localization
         public const string MomentParcelTitle = "ops.moment.parcel.title";
         public const string MomentParcelStory = "ops.moment.parcel.story";
         public const string MomentParcelTake = "ops.moment.parcel.take";
-        public const string MomentParcelSkip = "ops.moment.parcel.skip";
+        public const string MomentParcelSqueeze = "ops.moment.parcel.squeeze";
         public const string MomentParcelTaken = "ops.moment.parcel.taken";
         public const string MomentDriver = "ops.moment.driver";
-        public const string MomentNothing = "ops.moment.nothing";
+        public const string MomentElse = "ops.moment.else";
         public const string MomentLuck = "ops.moment.luck";
         public const string MomentLeft = "ops.moment.left";
         public const string MomentLost = "ops.moment.lost";
@@ -697,6 +697,42 @@ namespace LogistiCore.Localization
         public const string MomentConvoyShort = "ops.moment.convoy.short";
         public const string MomentTireShort = "ops.moment.tire.short";
         public const string MomentParcelShort = "ops.moment.parcel.short";
+        public const string MomentStrandedTowed = "ops.moment.stranded.towed";
+        public const string MomentParcelWon = "ops.moment.parcel.won";
+        public const string MomentParcelLost = "ops.moment.parcel.lost";
+        public const string MomentShortcutTitle = "ops.moment.shortcut.title";
+        public const string MomentShortcutStory = "ops.moment.shortcut.story";
+        public const string MomentShortcutTake = "ops.moment.shortcut.take";
+        public const string MomentShortcutToll = "ops.moment.shortcut.toll";
+        public const string MomentShortcutWon = "ops.moment.shortcut.won";
+        public const string MomentShortcutLost = "ops.moment.shortcut.lost";
+        public const string MomentShortcutPaid = "ops.moment.shortcut.paid";
+        public const string MomentShortcutShort = "ops.moment.shortcut.short";
+        public const string MomentRestTitle = "ops.moment.rest.title";
+        public const string MomentRestStory = "ops.moment.rest.story";
+        public const string MomentRestTea = "ops.moment.rest.tea";
+        public const string MomentRestCoffee = "ops.moment.rest.coffee";
+        public const string MomentRestRested = "ops.moment.rest.rested";
+        public const string MomentRestAwake = "ops.moment.rest.awake";
+        public const string MomentRestShort = "ops.moment.rest.short";
+        public const string MomentLoadTitle = "ops.moment.load.title";
+        public const string MomentLoadStory = "ops.moment.load.story";
+        public const string MomentLoadTie = "ops.moment.load.tie";
+        public const string MomentLoadRisk = "ops.moment.load.risk";
+        public const string MomentLoadTied = "ops.moment.load.tied";
+        public const string MomentLoadWon = "ops.moment.load.won";
+        public const string MomentLoadLost = "ops.moment.load.lost";
+        public const string MomentLoadShort = "ops.moment.load.short";
+        public const string MomentFuelTitle = "ops.moment.fuel.title";
+        public const string MomentFuelStory = "ops.moment.fuel.story";
+        public const string MomentFuelQueue = "ops.moment.fuel.queue";
+        public const string MomentFuelHaggle = "ops.moment.fuel.haggle";
+        public const string MomentFuelQueued = "ops.moment.fuel.queued";
+        public const string MomentFuelWon = "ops.moment.fuel.won";
+        public const string MomentFuelLost = "ops.moment.fuel.lost";
+        public const string MomentFuelShort = "ops.moment.fuel.short";
+        public const string MomentSooner = "ops.moment.sooner";
+        public const string MomentLater = "ops.moment.later";
         public const string DiaryRerouted = "ops.diary.rerouted";
         public const string TrafficTitle = "ops.traffic.title";
         public const string TrafficMine = "ops.traffic.mine";
@@ -1531,7 +1567,7 @@ namespace LogistiCore.Localization
             MomentStrandedTitle,
             MomentStrandedStory,
             MomentStrandedHelp,
-            MomentStrandedPass,
+            MomentStrandedTow,
             MomentStrandedHelped,
             MomentPassed,
             MomentConvoyTitle,
@@ -1550,10 +1586,10 @@ namespace LogistiCore.Localization
             MomentParcelTitle,
             MomentParcelStory,
             MomentParcelTake,
-            MomentParcelSkip,
+            MomentParcelSqueeze,
             MomentParcelTaken,
             MomentDriver,
-            MomentNothing,
+            MomentElse,
             MomentLuck,
             MomentLeft,
             MomentLost,
@@ -1562,6 +1598,42 @@ namespace LogistiCore.Localization
             MomentConvoyShort,
             MomentTireShort,
             MomentParcelShort,
+            MomentStrandedTowed,
+            MomentParcelWon,
+            MomentParcelLost,
+            MomentShortcutTitle,
+            MomentShortcutStory,
+            MomentShortcutTake,
+            MomentShortcutToll,
+            MomentShortcutWon,
+            MomentShortcutLost,
+            MomentShortcutPaid,
+            MomentShortcutShort,
+            MomentRestTitle,
+            MomentRestStory,
+            MomentRestTea,
+            MomentRestCoffee,
+            MomentRestRested,
+            MomentRestAwake,
+            MomentRestShort,
+            MomentLoadTitle,
+            MomentLoadStory,
+            MomentLoadTie,
+            MomentLoadRisk,
+            MomentLoadTied,
+            MomentLoadWon,
+            MomentLoadLost,
+            MomentLoadShort,
+            MomentFuelTitle,
+            MomentFuelStory,
+            MomentFuelQueue,
+            MomentFuelHaggle,
+            MomentFuelQueued,
+            MomentFuelWon,
+            MomentFuelLost,
+            MomentFuelShort,
+            MomentSooner,
+            MomentLater,
             DiaryRerouted,
             TrafficTitle,
             TrafficMine,
@@ -2368,7 +2440,7 @@ namespace LogistiCore.Localization
             new Line(MomentStrandedTitle, "A broken-down car", "Yolda kalmış bir araç", "Ein Auto mit Panne"),
             new Line(MomentStrandedStory, "{0} sees someone waving at the roadside.", "{0} yol kenarında el sallayan birini gördü.", "{0} sieht jemanden am Straßenrand winken."),
             new Line(MomentStrandedHelp, "Lend a hand", "Yardım et", "Helfen"),
-            new Line(MomentStrandedPass, "Drive on", "Devam et", "Weiterfahren"),
+            new Line(MomentStrandedTow, "Call a tow truck", "Çekici çağır", "Abschlepper rufen"),
             new Line(MomentStrandedHelped, "The car runs again. They wave goodbye.", "Araç yeniden çalıştı, arkandan el salladılar.", "Das Auto läuft wieder. Sie winken dir nach."),
             new Line(MomentPassed, "{0} drove on.", "{0} yoluna devam etti.", "{0} ist weitergefahren."),
             new Line(MomentConvoyTitle, "A wedding convoy", "Düğün konvoyu", "Ein Hochzeitskonvoi"),
@@ -2385,13 +2457,13 @@ namespace LogistiCore.Localization
             new Line(MomentTireChanged, "The spare is on. You keep the repair money.", "Stepne takıldı, tamir parası sende kaldı.", "Ersatzrad drauf. Das Reparaturgeld bleibt dir."),
             new Line(MomentTireHelped, "New tyre, well set: the truck runs faster.", "Usta lastiği taktı, tır daha hızlı gidiyor.", "Neuer Reifen, der Lkw fährt schneller."),
             new Line(MomentParcelTitle, "A parcel on the way", "Yol üstünde ek koli", "Ein Paket am Weg"),
-            new Line(MomentParcelStory, "There is a parcel for {0} on the way.", "Yol üstünde bir koli var, gideceği yer {0}.", "Am Weg wartet ein Paket für {0}."),
-            new Line(MomentParcelTake, "Take it", "Koliyi al", "Mitnehmen"),
-            new Line(MomentParcelSkip, "Leave it", "Almadan geç", "Nicht mitnehmen"),
-            new Line(MomentParcelTaken, "The parcel is on board.", "Koli kasada, yola devam.", "Das Paket ist an Bord."),
+            new Line(MomentParcelStory, "A parcel for {0} is waiting, but space is tight.", "{0} için bir koli bekliyor ama kasada yer dar.", "Ein Paket für {0} wartet, aber der Platz ist knapp."),
+            new Line(MomentParcelTake, "Make room", "Yer aç, al", "Platz machen"),
+            new Line(MomentParcelSqueeze, "Squeeze it in", "Araya sıkıştır", "Reinquetschen"),
+            new Line(MomentParcelTaken, "You made room. The parcel is on board.", "Yer açtın, koli kasada.", "Platz gemacht. Das Paket ist an Bord."),
             new Line(MomentDriver, "Your driver", "Sürücün", "Dein Fahrer"),
-            new Line(MomentNothing, "Nothing changes", "Bir şey değişmez", "Nichts ändert sich"),
-            new Line(MomentLuck, "{0} chance {1}, else {2}", "{0} şansla {1}, yoksa {2}", "{0} Chance {1}, sonst {2}"),
+            new Line(MomentElse, "else {0}", "yoksa {0}", "sonst {0}"),
+            new Line(MomentLuck, "{0} chance: {1}", "{0} şans: {1}", "Zu {0}: {1}"),
             new Line(MomentLeft, "{0} · {1} left", "{0} · {1} kaldı", "{0} · noch {1}"),
             new Line(MomentLost, "No answer. Tap again; it never counts twice.", "Yanıt gelmedi. Yeniden dokun, iki kez sayılmaz.", "Keine Antwort. Tippe erneut, es zählt nie doppelt."),
             new Line(MomentOver, "This moment has passed.", "Bu an geçti, tır yoluna devam etti.", "Dieser Moment ist vorbei."),
@@ -2399,6 +2471,42 @@ namespace LogistiCore.Localization
             new Line(MomentConvoyShort, "Wedding convoy", "Düğün konvoyu", "Hochzeitskonvoi"),
             new Line(MomentTireShort, "Flat tyre", "Patlayan lastik", "Reifenpanne"),
             new Line(MomentParcelShort, "Extra parcel", "Ek koli", "Extra-Paket"),
+            new Line(MomentStrandedTowed, "The tow truck is on its way. They thank you.", "Çekici yolda, sana teşekkür ettiler.", "Der Abschlepper kommt. Sie danken dir."),
+            new Line(MomentParcelWon, "It fits! You lost no time.", "Koli sığdı, hiç zaman kaybetmedin.", "Es passt! Keine Zeit verloren."),
+            new Line(MomentParcelLost, "The parcel was crushed. You paid for it.", "Koli ezildi, parasını ödedin.", "Das Paket ist zerdrückt. Du hast es bezahlt."),
+            new Line(MomentShortcutTitle, "A shortcut", "Kestirme yol", "Eine Abkürzung"),
+            new Line(MomentShortcutStory, "{0} sees a village road that looks shorter.", "{0} daha kısa görünen bir köy yolu gördü.", "{0} sieht eine Dorfstraße, die kürzer wirkt."),
+            new Line(MomentShortcutTake, "Village road", "Köy yoluna gir", "Dorfstraße"),
+            new Line(MomentShortcutToll, "Toll road", "Paralı yola çık", "Mautstraße"),
+            new Line(MomentShortcutWon, "The village road was empty. You saved fuel too.", "Köy yolu boştu, yakıttan da kazandın.", "Die Dorfstraße war frei. Du sparst auch Diesel."),
+            new Line(MomentShortcutLost, "The road was rough and cost you time.", "Yol bozuk çıktı, zaman kaybettin.", "Die Straße war schlecht und hat Zeit gekostet."),
+            new Line(MomentShortcutPaid, "The toll road was clear all the way.", "Paralı yol bomboştu.", "Die Mautstraße war ganz frei."),
+            new Line(MomentShortcutShort, "Shortcut", "Kestirme yol", "Abkürzung"),
+            new Line(MomentRestTitle, "Time for a break", "Mola zamanı", "Zeit für eine Pause"),
+            new Line(MomentRestStory, "{0} has been driving for hours and is yawning.", "{0} saatlerdir yolda, esnemeye başladı.", "{0} fährt seit Stunden und gähnt."),
+            new Line(MomentRestTea, "Stop for tea", "Çay molası ver", "Teepause machen"),
+            new Line(MomentRestCoffee, "Buy a coffee", "Kahve ısmarla", "Kaffee spendieren"),
+            new Line(MomentRestRested, "The tea did good. Your driver is rested.", "Çay iyi geldi, sürücün dinlendi.", "Der Tee tat gut, dein Fahrer ist ausgeruht."),
+            new Line(MomentRestAwake, "The coffee helped: wide awake again.", "Kahve iyi geldi, uykusu açıldı.", "Der Kaffee hilft: wieder hellwach."),
+            new Line(MomentRestShort, "Break", "Mola", "Pause"),
+            new Line(MomentLoadTitle, "A loose load", "Yük gevşemiş", "Lose Ladung"),
+            new Line(MomentLoadStory, "{0} sees the tarpaulin flapping in the mirror.", "{0} aynada brandanın sallandığını gördü.", "{0} sieht im Spiegel die Plane flattern."),
+            new Line(MomentLoadTie, "Stop and tie it", "Durup bağla", "Anhalten, festzurren"),
+            new Line(MomentLoadRisk, "Keep going", "Hiç durma", "Einfach weiter"),
+            new Line(MomentLoadTied, "The load is safe. The customer left a tip.", "Yük sağlam, müşteri bahşiş verdi.", "Die Ladung sitzt. Der Kunde gab Trinkgeld."),
+            new Line(MomentLoadWon, "Lucky! The load stayed in place.", "Şansın yaver gitti, yük yerinde kaldı.", "Glück gehabt! Die Ladung blieb an ihrem Platz."),
+            new Line(MomentLoadLost, "A box fell off. You paid for it.", "Bir koli düştü, parasını ödedin.", "Eine Kiste fiel herunter. Du hast sie bezahlt."),
+            new Line(MomentLoadShort, "Loose load", "Gevşek yük", "Lose Ladung"),
+            new Line(MomentFuelTitle, "Cheap diesel", "Ucuz mazot", "Günstiger Diesel"),
+            new Line(MomentFuelStory, "{0} sees a cheap station with a long queue.", "{0} ucuz bir istasyon gördü, önünde kuyruk var.", "{0} sieht eine günstige Tankstelle mit Schlange."),
+            new Line(MomentFuelQueue, "Join the queue", "Sıraya gir", "Anstellen"),
+            new Line(MomentFuelHaggle, "Haggle elsewhere", "Başka yerde pazarlık", "Woanders handeln"),
+            new Line(MomentFuelQueued, "The tank is full, and it was cheap.", "Depo ucuza doldu.", "Der Tank ist voll, und günstig war es."),
+            new Line(MomentFuelWon, "The haggling worked, without a queue.", "Pazarlık tuttu, sıra da beklemedin.", "Der Handel klappte, ganz ohne Schlange."),
+            new Line(MomentFuelLost, "Long talk, no discount.", "Pazarlık uzadı, indirim çıkmadı.", "Lange geredet, kein Rabatt."),
+            new Line(MomentFuelShort, "Cheap diesel", "Ucuz mazot", "Günstiger Diesel"),
+            new Line(MomentSooner, "{0} sooner", "{0} erken", "{0} früher"),
+            new Line(MomentLater, "{0} later", "{0} geç", "{0} später"),
             new Line(DiaryRerouted, "Route changed", "Rota değişti", "Route geändert"),
             new Line(TrafficTitle, "Road report", "Yol durumu", "Straßenlage"),
             new Line(TrafficMine, "{0} on your way", "Yolunda {0} olay", "{0} auf deiner Strecke"),

@@ -360,10 +360,10 @@ namespace LogistiCore.Map
                 : MapMomentSheet.Get(MapMomentSheet.IndexOf(type));
         }
 
-        /// <summary>The picture once it is answered: the service van where it was called, otherwise the kind's own.</summary>
+        /// <summary>The picture once it is answered: the service van where one was called, otherwise the kind's own.</summary>
         public static Sprite Picture(ClientRoadMomentType type, string choiceId)
         {
-            return type == ClientRoadMomentType.FlatTire && choiceId == "roadside"
+            return (type == ClientRoadMomentType.FlatTire && choiceId == "roadside") || (type == ClientRoadMomentType.StrandedCar && choiceId == "tow")
                 ? MapMomentSheet.Get(MapMomentSheet.Service)
                 : Picture(type);
         }
@@ -378,6 +378,14 @@ namespace LogistiCore.Map
                     return UiIcons.Music;
                 case ClientRoadMomentType.FlatTire:
                     return UiIcons.Maintenance;
+                case ClientRoadMomentType.Shortcut:
+                    return UiIcons.Reroute;
+                case ClientRoadMomentType.RestStop:
+                    return UiIcons.StaffBreak;
+                case ClientRoadMomentType.LooseLoad:
+                    return UiIcons.Trailer;
+                case ClientRoadMomentType.CheapFuel:
+                    return UiIcons.Toll;
                 default:
                     return UiIcons.StaffWorker;
             }
@@ -393,6 +401,14 @@ namespace LogistiCore.Map
                     return OpsContent.MomentConvoyTitle;
                 case ClientRoadMomentType.FlatTire:
                     return OpsContent.MomentTireTitle;
+                case ClientRoadMomentType.Shortcut:
+                    return OpsContent.MomentShortcutTitle;
+                case ClientRoadMomentType.RestStop:
+                    return OpsContent.MomentRestTitle;
+                case ClientRoadMomentType.LooseLoad:
+                    return OpsContent.MomentLoadTitle;
+                case ClientRoadMomentType.CheapFuel:
+                    return OpsContent.MomentFuelTitle;
                 default:
                     return OpsContent.MomentParcelTitle;
             }
@@ -409,6 +425,14 @@ namespace LogistiCore.Map
                     return OpsContent.MomentConvoyShort;
                 case ClientRoadMomentType.FlatTire:
                     return OpsContent.MomentTireShort;
+                case ClientRoadMomentType.Shortcut:
+                    return OpsContent.MomentShortcutShort;
+                case ClientRoadMomentType.RestStop:
+                    return OpsContent.MomentRestShort;
+                case ClientRoadMomentType.LooseLoad:
+                    return OpsContent.MomentLoadShort;
+                case ClientRoadMomentType.CheapFuel:
+                    return OpsContent.MomentFuelShort;
                 default:
                     return OpsContent.MomentParcelShort;
             }
@@ -424,6 +448,14 @@ namespace LogistiCore.Map
                     return OpsContent.MomentConvoyStory;
                 case ClientRoadMomentType.FlatTire:
                     return OpsContent.MomentTireStory;
+                case ClientRoadMomentType.Shortcut:
+                    return OpsContent.MomentShortcutStory;
+                case ClientRoadMomentType.RestStop:
+                    return OpsContent.MomentRestStory;
+                case ClientRoadMomentType.LooseLoad:
+                    return OpsContent.MomentLoadStory;
+                case ClientRoadMomentType.CheapFuel:
+                    return OpsContent.MomentFuelStory;
                 default:
                     return OpsContent.MomentParcelStory;
             }
@@ -444,8 +476,8 @@ namespace LogistiCore.Map
             {
                 case "help":
                     return OpsContent.MomentStrandedHelp;
-                case "pass":
-                    return OpsContent.MomentStrandedPass;
+                case "tow":
+                    return OpsContent.MomentStrandedTow;
                 case "join":
                     return OpsContent.MomentConvoyJoin;
                 case "overtake":
@@ -456,8 +488,24 @@ namespace LogistiCore.Map
                     return OpsContent.MomentTireRoadside;
                 case "take":
                     return OpsContent.MomentParcelTake;
-                case "skip":
-                    return OpsContent.MomentParcelSkip;
+                case "squeeze":
+                    return OpsContent.MomentParcelSqueeze;
+                case "shortcut":
+                    return OpsContent.MomentShortcutTake;
+                case "toll":
+                    return OpsContent.MomentShortcutToll;
+                case "tea":
+                    return OpsContent.MomentRestTea;
+                case "coffee":
+                    return OpsContent.MomentRestCoffee;
+                case "tie":
+                    return OpsContent.MomentLoadTie;
+                case "risk":
+                    return OpsContent.MomentLoadRisk;
+                case "queue":
+                    return OpsContent.MomentFuelQueue;
+                case "haggle":
+                    return OpsContent.MomentFuelHaggle;
                 default:
                     return "";
             }
@@ -470,6 +518,8 @@ namespace LogistiCore.Map
             {
                 case "help":
                     return line(OpsContent.MomentStrandedHelped);
+                case "tow":
+                    return line(OpsContent.MomentStrandedTowed);
                 case "join":
                     return line(OpsContent.MomentConvoyJoined);
                 case "overtake":
@@ -480,27 +530,62 @@ namespace LogistiCore.Map
                     return line(OpsContent.MomentTireHelped);
                 case "take":
                     return line(OpsContent.MomentParcelTaken);
+                case "squeeze":
+                    return line(answer.Lucky ? OpsContent.MomentParcelWon : OpsContent.MomentParcelLost);
+                case "shortcut":
+                    return line(answer.Lucky ? OpsContent.MomentShortcutWon : OpsContent.MomentShortcutLost);
+                case "toll":
+                    return line(OpsContent.MomentShortcutPaid);
+                case "tea":
+                    return line(OpsContent.MomentRestRested);
+                case "coffee":
+                    return line(OpsContent.MomentRestAwake);
+                case "tie":
+                    return line(OpsContent.MomentLoadTied);
+                case "risk":
+                    return line(answer.Lucky ? OpsContent.MomentLoadWon : OpsContent.MomentLoadLost);
+                case "queue":
+                    return line(OpsContent.MomentFuelQueued);
+                case "haggle":
+                    return line(answer.Lucky ? OpsContent.MomentFuelWon : OpsContent.MomentFuelLost);
                 default:
                     return MapDispatchCopy.Format(line(OpsContent.MomentPassed), Driver(moment.DriverId, line), culture);
             }
         }
 
         /// <summary>
-        /// Under a button: "+30sn · +330 LGC · +3 XP", "%60 şansla −25sn, yoksa +15sn", "Bir şey değişmez". What it
-        /// pays is wrapped in <paramref name="moneyOpen"/>/<paramref name="moneyClose"/> (the reward's colour).
+        /// Under a button, first line, what the answer gives: "+330 LGC · +3 XP", "35sn erken"; with a chance in it, how it
+        /// goes well: "%60 şans: 40sn erken · +120 LGC". Money coming in is wrapped in <paramref name="moneyOpen"/>/
+        /// <paramref name="moneyClose"/> (the reward's colour).
         /// </summary>
-        public static string Effect(ClientRoadMomentChoice choice, string currency, int scale, CultureInfo culture, Func<string, string> line,
+        public static string Gain(ClientRoadMomentChoice choice, string currency, int scale, CultureInfo culture, Func<string, string> line,
             string moneyOpen = "", string moneyClose = "")
         {
-            if (choice.Neutral)
-                return line(OpsContent.MomentNothing);
-            var time = choice.HasLuck
-                ? string.Format(culture, line(OpsContent.MomentLuck), Percent(choice.LuckPct, culture), Time(choice.ExtraMs, culture), Time(choice.OtherwiseMs, culture))
-                : Time(choice.ExtraMs, culture);
             var money = Money(choice.RewardMinor, currency, scale, culture);
             if (choice.RewardMinor > 0 && money.Length > 0)
                 money = moneyOpen + money + moneyClose;
-            return MapDispatchCopy.Join(MapDispatchCopy.Join(time, money), Xp(choice.RewardXp, culture, line));
+            var xp = Xp(choice.RewardXp, culture, line);
+            if (choice.HasLuck)
+                return string.Format(culture, line(OpsContent.MomentLuck), Percent(choice.LuckPct, culture),
+                    MapDispatchCopy.Join(MapDispatchCopy.Join(When(choice.ExtraMs, culture, line), money), xp));
+            return MapDispatchCopy.Join(MapDispatchCopy.Join(choice.ExtraMs < 0 ? When(choice.ExtraMs, culture, line) : "", choice.RewardMinor > 0 ? money : ""), xp);
+        }
+
+        /// <summary>Second line, what it costs: "30sn geç", "−120 LGC"; with a chance in it, how it goes badly: "yoksa 40sn geç".</summary>
+        public static string Cost(ClientRoadMomentChoice choice, string currency, int scale, CultureInfo culture, Func<string, string> line)
+        {
+            if (choice.HasLuck)
+                return MapDispatchCopy.Format(line(OpsContent.MomentElse),
+                    MapDispatchCopy.Join(When(choice.OtherwiseMs, culture, line), Money(choice.OtherwiseMinor, currency, scale, culture)), culture);
+            return MapDispatchCopy.Join(choice.ExtraMs > 0 ? When(choice.ExtraMs, culture, line) : "",
+                choice.RewardMinor < 0 ? Money(choice.RewardMinor, currency, scale, culture) : "");
+        }
+
+        /// <summary>"35sn erken" / "30sn geç"; empty for no change.</summary>
+        public static string When(long ms, CultureInfo culture, Func<string, string> line)
+        {
+            return ms == 0 ? "" : MapDispatchCopy.Format(line(ms < 0 ? OpsContent.MomentSooner : OpsContent.MomentLater),
+                MapDispatchCopy.Duration(ms < 0 ? -ms : ms, culture), culture);
         }
 
         /// <summary>"+30sn" / "−25sn"; empty for no change.</summary>

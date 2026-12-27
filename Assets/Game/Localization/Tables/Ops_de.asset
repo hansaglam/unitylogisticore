@@ -3154,7 +3154,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331460
-    m_Localized: Weiterfahren
+    m_Localized: Abschlepper rufen
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331461
@@ -3222,19 +3222,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331477
-    m_Localized: "Am Weg wartet ein Paket f\xFCr {0}."
+    m_Localized: "Ein Paket f\xFCr {0} wartet, aber der Platz ist knapp."
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331478
-    m_Localized: Mitnehmen
+    m_Localized: Platz machen
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331479
-    m_Localized: Nicht mitnehmen
+    m_Localized: Reinquetschen
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331480
-    m_Localized: Das Paket ist an Bord.
+    m_Localized: Platz gemacht. Das Paket ist an Bord.
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331481
@@ -3242,11 +3242,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331482
-    m_Localized: "Nichts \xE4ndert sich"
+    m_Localized: sonst {0}
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331483
-    m_Localized: '{0} Chance {1}, sonst {2}'
+    m_Localized: 'Zu {0}: {1}'
     m_Metadata:
       m_Items: []
   - m_Id: 18494151709331484
@@ -3323,6 +3323,150 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18494151709331502
     m_Localized: "{0} Stra\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331503
+    m_Localized: Der Abschlepper kommt. Sie danken dir.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331504
+    m_Localized: Es passt! Keine Zeit verloren.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331505
+    m_Localized: "Das Paket ist zerdr\xFCckt. Du hast es bezahlt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331506
+    m_Localized: "Eine Abk\xFCrzung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331507
+    m_Localized: "{0} sieht eine Dorfstra\xDFe, die k\xFCrzer wirkt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331508
+    m_Localized: "Dorfstra\xDFe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331509
+    m_Localized: "Mautstra\xDFe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331510
+    m_Localized: "Die Dorfstra\xDFe war frei. Du sparst auch Diesel."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331511
+    m_Localized: "Die Stra\xDFe war schlecht und hat Zeit gekostet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331512
+    m_Localized: "Die Mautstra\xDFe war ganz frei."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331513
+    m_Localized: "Abk\xFCrzung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331514
+    m_Localized: "Zeit f\xFCr eine Pause"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331515
+    m_Localized: "{0} f\xE4hrt seit Stunden und g\xE4hnt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331516
+    m_Localized: Teepause machen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331517
+    m_Localized: Kaffee spendieren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331518
+    m_Localized: Der Tee tat gut, dein Fahrer ist ausgeruht.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331519
+    m_Localized: 'Der Kaffee hilft: wieder hellwach.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331520
+    m_Localized: Pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331521
+    m_Localized: Lose Ladung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331522
+    m_Localized: '{0} sieht im Spiegel die Plane flattern.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331523
+    m_Localized: Anhalten, festzurren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331524
+    m_Localized: Einfach weiter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331525
+    m_Localized: Die Ladung sitzt. Der Kunde gab Trinkgeld.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331526
+    m_Localized: "Gl\xFCck gehabt! Die Ladung blieb an ihrem Platz."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331527
+    m_Localized: Eine Kiste fiel herunter. Du hast sie bezahlt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331528
+    m_Localized: Lose Ladung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331529
+    m_Localized: "G\xFCnstiger Diesel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331530
+    m_Localized: "{0} sieht eine g\xFCnstige Tankstelle mit Schlange."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331531
+    m_Localized: Anstellen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331532
+    m_Localized: Woanders handeln
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331533
+    m_Localized: "Der Tank ist voll, und g\xFCnstig war es."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331534
+    m_Localized: Der Handel klappte, ganz ohne Schlange.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331535
+    m_Localized: Lange geredet, kein Rabatt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331536
+    m_Localized: "G\xFCnstiger Diesel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331537
+    m_Localized: "{0} fr\xFCher"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18494151709331538
+    m_Localized: "{0} sp\xE4ter"
     m_Metadata:
       m_Items: []
   references:

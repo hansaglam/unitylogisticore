@@ -10,7 +10,8 @@ namespace LogistiCore.Map
 {
     /// <summary>
     /// The road moment strip (owner, 26 Dec): glass above the tab bar when something happens to one of the player's
-    /// trucks: its picture, what the driver sees, and two answers with what each does, as the server sent it. A thin line
+    /// trucks: its picture, what the driver sees, and two answers, each with what it gives and what it costs (27 Dec), as
+    /// the server sent it. A thin line
     /// shows how long there is to choose; nobody has to, the cross puts it away and nothing changes. After an answer the
     /// strip tells what came of it and the coins fly to the balance. <see cref="MapRoadMoments"/> decides what waits.
     /// It keeps out of the way of every panel as <see cref="MapRoadDecisionStrip"/> does, and the two never show
@@ -32,7 +33,7 @@ namespace LogistiCore.Map
         const float MinButtonWidth = 156f;
         const float RoomyTextWidth = 200f;
         const float ButtonHeight = 40f;
-        const float CaptionHeight = 15f;
+        const float CaptionHeight = 14f;
         const float TitleHeight = 19f;
         const float StoryHeight = 33f;
         const float TruckHeight = 15f;
@@ -59,6 +60,7 @@ namespace LogistiCore.Map
         Image _fill;
         readonly Button[] _buttons = new Button[2];
         readonly Text[] _captions = new Text[2];
+        readonly Text[] _costs = new Text[2];
 
         MapRoadMoment _shown;
         bool _has;
@@ -95,11 +97,12 @@ namespace LogistiCore.Map
         internal string MoneyText => _money.gameObject.activeSelf ? _money.text : "";
         internal string XpText => _xp.gameObject.activeSelf ? _xp.text : "";
         internal string CaptionText(int index) => _captions[index].text;
+        internal string CostText(int index) => _costs[index].text;
         internal Button AnswerButton(int index) => _buttons[index];
         internal Button CloseButton => _close;
         internal Button ShowButton => _show;
         internal RectTransform CardRect => _card;
-        internal Text[] Texts => new[] { _title, _story, _truck, _money, _xp, _captions[0], _captions[1] };
+        internal Text[] Texts => new[] { _title, _story, _truck, _money, _xp, _captions[0], _captions[1], _costs[0], _costs[1] };
         internal float LineShare => _fill != null ? _fill.rectTransform.anchorMax.x : 0f;
 
         public static MapRoadMomentStrip Attach(Transform parent)
@@ -187,9 +190,6 @@ namespace LogistiCore.Map
         void OnAnswered(MapRoadMoment moment, ClientRoadMomentAnswer answer)
         {
             _dirty = true;
-            // "Drive on" changed nothing: there is nothing to tell.
-            if (answer.ExtraMs == 0 && answer.RewardMinor == 0 && answer.RewardXp == 0)
-                return;
             _answered = moment;
             _answer = answer;
             _missed = false;
@@ -387,6 +387,7 @@ namespace LogistiCore.Map
             {
                 _buttons[i].gameObject.SetActive(!result);
                 _captions[i].gameObject.SetActive(!result);
+                _costs[i].gameObject.SetActive(!result);
             }
 
             _track.gameObject.SetActive(!result);
@@ -397,7 +398,7 @@ namespace LogistiCore.Map
             if (result)
             {
                 _title.text = _missed ? Line(OpsContent.MomentOver) : MapRoadMomentCopy.Outcome(moment, _answer, culture, Line);
-                _truck.text = MapDispatchCopy.Join(plate, MapRoadMomentCopy.Time(_answer.ExtraMs, culture));
+                _truck.text = MapDispatchCopy.Join(plate, MapRoadMomentCopy.When(_answer.ExtraMs, culture, Line));
                 _truck.color = MapHudPalette.InkMuted;
                 _money.text = MapRoadMomentCopy.Money(_answer.RewardMinor, moment.Moment.Currency, moment.Moment.Scale, culture);
                 _money.color = _answer.RewardMinor > 0 ? MapHudPalette.Amber : MapHudPalette.InkSecondary;
@@ -432,7 +433,8 @@ namespace LogistiCore.Map
                     _buttons[i].interactable = sending.Length == 0;
                 }
 
-                _captions[i].text = MapRoadMomentCopy.Effect(choice, moment.Moment.Currency, moment.Moment.Scale, culture, Line, open, "</color>");
+                _captions[i].text = MapRoadMomentCopy.Gain(choice, moment.Moment.Currency, moment.Moment.Scale, culture, Line, open, "</color>");
+                _costs[i].text = MapRoadMomentCopy.Cost(choice, moment.Moment.Currency, moment.Moment.Scale, culture, Line);
             }
 
             Layout();
@@ -445,7 +447,7 @@ namespace LogistiCore.Map
             var width = Mathf.Min(MaxWidth * point, _safe.width - UiMetrics.Edge * 2f * point);
             var w = width / point;
             const float close = UiMetrics.IconButtonBox;
-            const float buttonsH = ButtonHeight + 3f + CaptionHeight;
+            const float buttonsH = ButtonHeight + 3f + CaptionHeight * 2f;
             var text = Pad + Picture + Gap + 2f;
             // On a tablet-shaped screen the buttons give up a little width before they go under the text: the map stays in sight.
             var free = w - text - Gap * 3f - close - Pad;
@@ -477,7 +479,9 @@ namespace LogistiCore.Map
                 Set((RectTransform)_buttons[i].transform, x, top, each, ButtonHeight);
                 Set(_captions[i].rectTransform, x - Gap * 0.5f, top + ButtonHeight + 3f, each + Gap, CaptionHeight);
                 _buttons[i].GetComponent<UiButtonFace>().FitTouch();
+                Set(_costs[i].rectTransform, x - Gap * 0.5f, top + ButtonHeight + 3f + CaptionHeight, each + Gap, CaptionHeight);
                 Fit(_captions[i], UiType.Label, 10.5f);
+                Fit(_costs[i], UiType.Label, 10.5f);
             }
 
             UiButtons.FillHeight(_buttons[1]);
@@ -592,6 +596,9 @@ namespace LogistiCore.Map
                 _captions[i].color = MapHudPalette.InkSecondary;
                 // Only our own formatted numbers go in: what an answer pays is written in the reward's colour.
                 _captions[i].supportRichText = true;
+                _costs[i] = UiGlass.Label(_card, "Cost" + i, UiType.Label, unit);
+                _costs[i].alignment = TextAnchor.MiddleCenter;
+                _costs[i].color = MapHudPalette.Warn;
             }
 
             _close = UiButtons.Icon(_card, "RoadMomentClose", UiIcons.Close, unit);
