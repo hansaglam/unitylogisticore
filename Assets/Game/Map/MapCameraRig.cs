@@ -388,6 +388,71 @@ namespace LogistiCore.Map
             return true;
         }
 
+        /// <summary>
+        /// As <see cref="Reveal"/>, into whichever of the first <paramref name="windowCount"/> of
+        /// <paramref name="windows"/> takes the least move (<see cref="RevealAnyStep"/>): the map a card leaves free
+        /// can lie on more than one side of it (owner, 28 Dec: the first-run guide). False, and nothing moves, when no
+        /// window can show them.
+        /// </summary>
+        public bool RevealInAny(Vector2[] points, int count, Rect[] windows, int windowCount)
+        {
+            if (_camera == null || points == null || count <= 0 || windows == null)
+                return false;
+
+            var from = _moving ? _targetCenter : new Vector2(transform.position.x, transform.position.y);
+            var size = _moving ? _targetSize : _camera.orthographicSize;
+            var best = RevealAnyStep(_scope, points, count, from, size, Aspect(), Screen.width, Screen.height, Screen.safeArea, windows, windowCount, _worldMin, _worldMax, out _, out _);
+            return best >= 0 && Reveal(points, count, windows[best]);
+        }
+
+        /// <summary>
+        /// The window <see cref="RevealInAny"/> uses (pure): of those where <see cref="RevealStep"/> shows the points,
+        /// one that keeps the zoom before one that does not, then the shortest slide. Returns its index and the view,
+        /// or -1 and the same view when none can show them.
+        /// </summary>
+        public static int RevealAnyStep(
+            MapScope scope,
+            Vector2[] points,
+            int count,
+            Vector2 center,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Rect[] windows,
+            int windowCount,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            newCenter = center;
+            newSize = size;
+            var best = -1;
+            var bestZooms = true;
+            var bestSlide = float.MaxValue;
+            for (var i = 0; windows != null && i < windowCount && i < windows.Length; i++)
+            {
+                var window = windows[i];
+                if (window.width < 1f || window.height < 1f)
+                    continue;
+                if (!RevealStep(scope, points, count, center, size, aspect, screenWidth, screenHeight, safeArea, window, worldMin, worldMax, out var to, out var zoom))
+                    continue;
+                var zooms = !Mathf.Approximately(zoom, size);
+                var slide = (to - center).sqrMagnitude;
+                if (best >= 0 && ((zooms && !bestZooms) || (zooms == bestZooms && slide >= bestSlide)))
+                    continue;
+                best = i;
+                bestZooms = zooms;
+                bestSlide = slide;
+                newCenter = to;
+                newSize = zoom;
+            }
+
+            return best;
+        }
+
         /// <summary>What was revealed is gone: a framed view slides back; a view the player has moved since stays.</summary>
         public void EndReveal()
         {

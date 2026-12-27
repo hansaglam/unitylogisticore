@@ -184,6 +184,8 @@ namespace LogistiCore.UI
                 Apply(Screen.width, Screen.height, Screen.safeArea);
             else
                 Apply(_screen.x, _screen.y, _safe);
+            // Owner, 28 Dec: the first step shows the headquarters where the card leaves the map free.
+            LogistiCore.Map.MapGuideFocus.ShowHeadquarters(gameObject.scene, _metrics.Card);
             PresentCopy();
             AppAnalytics.Events.TutorialStep(_index, Steps.Length, Steps[_index].Tab, _replay);
         }

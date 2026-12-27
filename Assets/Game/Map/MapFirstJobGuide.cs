@@ -197,6 +197,9 @@ namespace LogistiCore.Map
             transform.SetAsLastSibling();
             Apply(Screen.width, Screen.height, Screen.safeArea);
             Refresh();
+            // Owner, 28 Dec: the first step shows the headquarters where the strip leaves the map free.
+            if (_open == this && _step == FirstJobStep.OpenJobs)
+                MapGuideFocus.ShowHeadquarters(gameObject.scene, _stripBox);
             AppAnalytics.Events.TutorialStep((int)_step, StepCount, TabOf(_step), false, AnalyticsEvents.FirstJobFlow);
         }
 
@@ -612,7 +615,6 @@ namespace LogistiCore.Map
         /// </summary>
         void Layout()
         {
-            MapPlayArea.Chrome(_screen.x, _screen.y, _safe, _point, out _, out var bar);
             var inJobs = _step == FirstJobStep.Pick || _step == FirstJobStep.Accept || _step == FirstJobStep.Depart;
             var w = Mathf.Min(MaxWidth, _safe.width / _point - UiMetrics.Edge * 2f);
             var action = (_go.gameObject.activeSelf ? _go : _skip).GetComponent<UiButtonFace>();
@@ -622,8 +624,7 @@ namespace LogistiCore.Map
             _body.fontSize = UiType.Secondary.FontSize(_unit);
             var two = !inJobs && MapTextFit.Width(_body, _body.text) / _unit > textW;
             var h = two ? TwoLines : OneLine;
-            var y = inJobs ? bar.center.y - h * _point * 0.5f : bar.yMax + 12f * _point;
-            _stripBox = new Rect(_safe.center.x - w * _point * 0.5f, Mathf.Max(2f * _point, y), w * _point, h * _point);
+            _stripBox = StripBox(_screen.x, _screen.y, _safe, _point, inJobs, two);
             Place(_strip, _stripBox);
 
             Put(_icon.rectTransform, Pad, (h - UiMetrics.IconTitle) * 0.5f, UiMetrics.IconTitle, UiMetrics.IconTitle);
@@ -639,6 +640,20 @@ namespace LogistiCore.Map
             var high = _go.gameObject.activeSelf ? UiMetrics.SecondaryHeight : button.sizeDelta.y / _unit;
             Put(button, w - Pad - actionW, (h - high) * 0.5f, actionW, high);
             action.FitTouch();
+        }
+
+        /// <summary>
+        /// The strip's box in screen pixels (pure): <see cref="MaxWidth"/> wide at most, centred in
+        /// <paramref name="safe"/>; above the tab bar, or in its place while the Jobs screen is used
+        /// (<paramref name="inJobs"/>); one line or two high.
+        /// </summary>
+        internal static Rect StripBox(float screenWidth, float screenHeight, Rect safe, float point, bool inJobs, bool twoLines)
+        {
+            MapPlayArea.Chrome(screenWidth, screenHeight, safe, point, out _, out var bar);
+            var w = Mathf.Min(MaxWidth, safe.width / point - UiMetrics.Edge * 2f);
+            var h = twoLines ? TwoLines : OneLine;
+            var y = inJobs ? bar.center.y - h * point * 0.5f : bar.yMax + 12f * point;
+            return new Rect(safe.center.x - w * point * 0.5f, Mathf.Max(2f * point, y), w * point, h * point);
         }
 
         void Put(RectTransform rect, float x, float y, float w, float h)
