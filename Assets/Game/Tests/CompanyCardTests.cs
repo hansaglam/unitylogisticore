@@ -38,6 +38,7 @@ namespace LogistiCore.Tests
         [TearDown]
         public void TearDown()
         {
+            CompanyShellLayout.Marketplace = false;
             CompanyShell.LeaderboardNoticeDismissed = false;
             MapCompanyStore.ClearTrusted();
             MapFleetStore.ClearOverride();
@@ -49,15 +50,18 @@ namespace LogistiCore.Tests
 
         // ---- Geometry (engine-free) ----
 
-        [TestCase(844f, 390f, true)]
-        [TestCase(844f, 390f, false)]
-        [TestCase(1920f, 1080f, true)]
-        [TestCase(1920f, 1080f, false)]
-        public void Layout_FitsBetweenTheTopChipsAndTheTabBar(float width, float height, bool strip)
+        [TestCase(844f, 390f, true, false)]
+        [TestCase(844f, 390f, false, false)]
+        [TestCase(1920f, 1080f, true, false)]
+        [TestCase(1920f, 1080f, false, false)]
+        [TestCase(844f, 390f, true, true)]
+        [TestCase(1920f, 1080f, true, true)]
+        public void Layout_FitsBetweenTheTopChipsAndTheTabBar(float width, float height, bool strip, bool market)
         {
+            CompanyShellLayout.Marketplace = market;
             var safe = new Rect(0f, 0f, width, height);
             var m = CompanyShellLayout.Evaluate(width, height, safe, strip);
-            var label = width + "x" + height + (strip ? " strip" : "");
+            var label = width + "x" + height + (strip ? " strip" : "") + (market ? " market" : "");
             var chips = ShellTopBar.HeaderMetrics(width, height, safe).Header;
             var bar = AppTabBarLayout.Evaluate(width, height, safe);
             Assert.IsFalse(m.Overflow, label);
@@ -87,7 +91,10 @@ namespace LogistiCore.Tests
                 Assert.LessOrEqual(m.Tile(i).xMax, m.Tile(i + 1).xMin + 0.5f, label + " tile " + i);
             Assert.AreEqual(m.Tiles.xMax, m.Tile(CompanyShellLayout.TileCount - 1).xMax, 0.5f, label);
             Assert.GreaterOrEqual(m.DailyButton.height, UiMetrics.MinTouch * m.Point - 0.5f, label + " Daily is a touch target");
-            Assert.GreaterOrEqual(m.MarketButton.height, UiMetrics.MinTouch * m.Point - 0.5f, label + " Marketplace is a touch target");
+            if (market)
+                Assert.GreaterOrEqual(m.MarketButton.height, UiMetrics.MinTouch * m.Point - 0.5f, label + " Marketplace is a touch target");
+            else
+                Assert.AreEqual(m.Scene.yMin, m.DailyButton.yMin, 0.5f, label + " Daily has the whole column");
         }
 
         /// <summary>
@@ -463,6 +470,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Daily_CountsDownAndMarketplaceIsLocked()
         {
+            CompanyShellLayout.Marketplace = true;
             var shell = Open(LocaleCodes.Turkish);
             shell.Apply(844f, 390f, new Rect(0f, 0f, 844f, 390f));
             shell.Daily.BindDemo();
@@ -475,6 +483,24 @@ namespace LogistiCore.Tests
             Assert.AreSame(UiIcons.Get(UiIcons.Lock), lockIcon.sprite);
             shell.OpenDaily();
             Assert.IsTrue(shell.Daily.IsOpen, "Daily rewards opens the Daily screen");
+        }
+
+        /// <summary>The Marketplace waits for the market itself (v2.3; owner, 27 Dec): it is not on the screen, and Daily takes its place.</summary>
+        [Test]
+        public void Marketplace_IsNotShownUntilTheMarketComes()
+        {
+            Assert.IsFalse(CompanyShellLayout.Marketplace, "off in the game");
+            var shell = Open(LocaleCodes.Turkish);
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                var label = Screens[s].x + "x" + Screens[s].y;
+                Assert.IsFalse(shell.MarketButton.gameObject.activeInHierarchy, label);
+                Assert.IsEmpty(shell.MarketBadgeText, label);
+                Assert.IsTrue(shell.DailyButton.gameObject.activeInHierarchy, label);
+                foreach (var text in shell.GetComponentsInChildren<Text>(false))
+                    StringAssert.DoesNotContain("Pazar", text.text, label);
+            }
         }
 
         CompanyShell Open(string code)

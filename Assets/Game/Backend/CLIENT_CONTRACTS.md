@@ -104,3 +104,9 @@ First setup (owner, 22 Dec, second round; `MapCompanySetup`, `ClientCompanySetup
 - The reply to `resolveRoadMoment` may carry `crowd:[{choiceId, pct}, {choiceId, pct}]` (§5a, 27 Dec): how all drivers answered this kind, two whole percents adding up to 100, only once the server has counted 50. Read by name; absent, malformed, or 0 for the player's own answer → not shown, the answer still counts. Never shown before the choice, never estimated; `getMyDeliveries` does not carry it.
 - `getMyRoadEvents` events may carry `areaCityId` (snow, fog and storm of `road_events_v5`): rows with the same type, area and `endsAt` are one weather. The map draws one picture for it and the road report one row; the shown time is the largest single one ("up to"), never a sum.
 - The road diary on the reward card is made of the completed row's `roadMoment.answer`, `plan.delays[]` and the number of reroutes; nothing is computed.
+
+## Store, arrival notices and crash reports (27 Dec)
+
+- `UnityStoreFront` (Unity IAP 5.3.1) is the real `IStoreFront`: it names the store's prices and hands `claimStorePurchase` the store's own evidence (Apple signed transaction, Google purchase token); a purchase is finished with the store only after the backend recorded it. It is registered only in a phone build with `ClientLaunchSwitches.StorePurchases` on; otherwise the Shop has no store and its buttons stay closed.
+- `MapArrivalNotices` sets the phone's own "Your truck is arriving" from the `expectedArrivalAt` of the last trusted `getMyDeliveries` page when the game goes to the background. No call, no server and no Firebase is involved, and it never says that a reward is ready: a delay the backend had not told yet can still move the arrival.
+- `CrashReports` turns Crashlytics collection on only when the connection decision is Production and `ClientLaunchSwitches.CrashReports` is on; the game adds no account id, key or log to a report.

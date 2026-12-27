@@ -665,6 +665,13 @@ namespace LogistiCore.Localization
         public const string RouteRoadChanged = "ops.route.road_changed";
 
         // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
+        public const string ArrivalNoticeChannel = "ops.arrival.channel";
+        public const string ArrivalNoticeOne = "ops.arrival.one";
+        public const string ArrivalNoticeOneBody = "ops.arrival.one_body";
+        public const string ArrivalNoticeMany = "ops.arrival.many";
+        public const string ArrivalNoticeManyBody = "ops.arrival.many_body";
+
+        // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
         public const string MomentCrowdMost = "ops.moment.crowd.most";
         public const string MomentCrowdSplit = "ops.moment.crowd.split";
         public const string MomentCrowdFew = "ops.moment.crowd.few";
@@ -1593,6 +1600,11 @@ namespace LogistiCore.Localization
             RoadAtGuzeldere,
             RoadAtIstanbulBridges,
             RouteRoadChanged,
+            ArrivalNoticeChannel,
+            ArrivalNoticeOne,
+            ArrivalNoticeOneBody,
+            ArrivalNoticeMany,
+            ArrivalNoticeManyBody,
             MomentCrowdMost,
             MomentCrowdSplit,
             MomentCrowdFew,
@@ -2173,7 +2185,7 @@ namespace LogistiCore.Localization
             new Line(FounderBody, "LogistiCore has been rebuilt, so everyone starts fresh. As one of our first players, you get {0} and the Founder badge.", "LogistiCore baştan yapıldı, bu yüzden herkes sıfırdan başlıyor. İlk oyuncularımızdan olduğun için {0} ve Kurucu rozeti senin.", "LogistiCore wurde neu gebaut, deshalb fangen alle von vorn an. Als Dank an unsere ersten Spieler bekommst du {0} und das Gründer-Abzeichen."),
             new Line(FounderStart, "Start", "Başla", "Los geht's"),
             new Line(FounderBadge, "Founder", "Kurucu", "Gründer"),
-            new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns with a new season in January.", "Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück."),
+            new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns soon with a new season.", "Haftalık sıralama yeni sezonla yakında dönüyor.", "Die Wochenrangliste kehrt bald mit einer neuen Saison zurück."),
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),
             new Line(CompanyDaily, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
@@ -2487,6 +2499,11 @@ namespace LogistiCore.Localization
             new Line(RoadAtGuzeldere, "at Güzeldere Pass", "Güzeldere Geçidi'nde", "am Güzeldere-Pass"),
             new Line(RoadAtIstanbulBridges, "on the Istanbul bridges", "İstanbul köprülerinde", "auf den Istanbuler Brücken"),
             new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
+            new Line(ArrivalNoticeChannel, "Arrivals", "Varışlar", "Ankünfte"),
+            new Line(ArrivalNoticeOne, "Your truck is arriving", "Tırın varıyor", "Dein Lkw kommt an"),
+            new Line(ArrivalNoticeOneBody, "{0} · Come and collect your reward", "{0} · Ödülünü almaya gel", "{0} · Hol dir deine Belohnung"),
+            new Line(ArrivalNoticeMany, "{0} trucks are arriving", "{0} tırın varıyor", "{0} Lkw kommen an"),
+            new Line(ArrivalNoticeManyBody, "Come and collect your rewards", "Ödüllerini almaya gel", "Hol dir deine Belohnungen"),
             new Line(MomentCrowdMost, "Most drivers chose the same", "Çoğu sürücü senin gibi seçti", "Die meisten wählten dasselbe"),
             new Line(MomentCrowdSplit, "Drivers are split on this", "Sürücüler ikiye bölündü", "Die Fahrer sind gespalten"),
             new Line(MomentCrowdFew, "Most drivers chose otherwise", "Çoğu sürücü ötekini seçti", "Die meisten wählten anders"),

@@ -355,11 +355,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236421
-    m_Localized: "Verpasse keine Events und Ank\u00FCndigungen"
+    m_Localized: Wir sagen dir, wenn dein Lkw ankommt
     m_Metadata:
       m_Items: []
   - m_Id: 372236422
-    m_Localized: "Wir informieren dich \u00FCber neue Events, Saisons und wichtige Neuigkeiten. Du kannst das jederzeit in den Einstellungen ausschalten."
+    m_Localized: Wir melden uns, wenn ein Lkw ankommt, und bei neuen Events und wichtigen
+      Neuigkeiten. Du kannst das jederzeit in den Einstellungen ausschalten.
     m_Metadata:
       m_Items: []
   - m_Id: 372236423

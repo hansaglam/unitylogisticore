@@ -85,7 +85,8 @@ namespace LogistiCore.Backend
             }
         }
 
-        static void RequestAndroid(Action<bool> done)
+        /// <summary>Android 13+: the runtime request; older versions need none. Shared with <see cref="DeviceNotifications"/>.</summary>
+        internal static void RequestAndroid(Action<bool> done)
         {
 #if UNITY_ANDROID
             if (AndroidSdkLevel() < 33 || UnityEngine.Android.Permission.HasUserAuthorizedPermission(AndroidPermission))

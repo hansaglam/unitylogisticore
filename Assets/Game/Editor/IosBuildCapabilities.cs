@@ -26,7 +26,9 @@ namespace LogistiCore.EditorTools
         {
             "FIREBASE_ANALYTICS_COLLECTION_ENABLED",
             "GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED",
-            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS"
+            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS",
+            // Crash reports wait for the game too (CrashReports).
+            "FirebaseCrashlyticsCollectionEnabled"
         };
 
         [PostProcessBuild(100)]

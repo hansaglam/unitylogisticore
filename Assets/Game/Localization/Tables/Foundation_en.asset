@@ -355,11 +355,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236421
-    m_Localized: "Don't miss events and announcements"
+    m_Localized: Know when your truck arrives
     m_Metadata:
       m_Items: []
   - m_Id: 372236422
-    m_Localized: "We'll let you know about new events, seasons and important news. You can turn this off any time in Settings."
+    m_Localized: We'll tell you when a truck arrives, and about new events and important
+      news. You can turn this off any time in Settings.
     m_Metadata:
       m_Items: []
   - m_Id: 372236423

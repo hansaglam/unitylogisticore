@@ -44,19 +44,20 @@ test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unus
   const exported = [...source.matchAll(/^export const (\w+) = /gm)].map(m => m[1]);
   assert.equal(exported.length, 58);
   assert.ok(Object.isFrozen(LIVE_CALLABLES) && Object.isFrozen(LIVE_CLOSED_CALLABLES));
-  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['buyTruckWithDriver', 'claimStorePurchase', 'clearMyPushToken', 'deleteMyAccount', 'generateCompanyContractOffers', 'getMyAchievements', 'getMyCityState',
-    'getMyFacilityMoments', 'getMyMarketState', 'getMyRoadEvents', 'getMyStore', 'getMyWorldEvents', 'localHealth', 'refreshMyAcquisitionOffers', 'registerMyPushToken', 'rerouteDelivery',
-    'resolveFacilityMoment', 'resolveRoadMoment', 'selectHeadquarters', 'unlockCity']);
+  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['buyTruckWithDriver', 'cancelCompanyLoanQuote', 'claimStorePurchase', 'clearMyPushToken', 'deleteMyAccount', 'generateCompanyContractOffers', 'getMyAchievements', 'getMyBankState', 'getMyCityState',
+    'getMyFacilityMoments', 'getMyMarketState', 'getMyRoadEvents', 'getMyStore', 'getMyWorldEvents', 'localHealth', 'quoteCompanyLoan', 'refreshMyAcquisitionOffers', 'registerMyPushToken', 'repayCompanyLoan', 'rerouteDelivery',
+    'resolveFacilityMoment', 'resolveRoadMoment', 'selectHeadquarters', 'takeCompanyLoan', 'unlockCity']);
   for (const name of Object.keys(LIVE_CLOSED_CALLABLES)) assert.ok(!LIVE_CALLABLES.includes(name), name);
   assert.equal(new Set(LIVE_CALLABLES).size, LIVE_CALLABLES.length);
-  assert.equal(LIVE_CALLABLES.length, 38);
+  assert.equal(LIVE_CALLABLES.length, 33);
   // Every export is decided exactly once: open in live or closed with a reason. A new callable must be added to one side.
   assert.deepEqual([...LIVE_CALLABLES, ...Object.keys(LIVE_CLOSED_CALLABLES)].sort(), [...exported].sort());
   for (const reason of Object.values(LIVE_CLOSED_CALLABLES)) assert.ok(typeof reason === 'string' && reason.length > 0);
-  // 27 Dec: what the launch opens is written down, and the four that stay closed after it; nothing opens before the owner's word.
+  // 27 Dec: what the launch opens is written down, and the nine that stay closed after it (the five bank commands since the owner's word that day); nothing opens before the owner's word.
   assert.equal(LIVE_LAUNCH_APPROVED, false, 'the owner approves the live launch in a reviewed commit of its own');
   assert.ok(Object.isFrozen(LIVE_LAUNCH_CALLABLES)); assert.equal(new Set(LIVE_LAUNCH_CALLABLES).size, 16);
-  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).filter(name => !LIVE_LAUNCH_CALLABLES.includes(name)).sort(), ['generateCompanyContractOffers', 'getMyMarketState', 'getMyWorldEvents', 'localHealth']);
+  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).filter(name => !LIVE_LAUNCH_CALLABLES.includes(name)).sort(), ['cancelCompanyLoanQuote', 'generateCompanyContractOffers', 'getMyBankState', 'getMyMarketState', 'getMyWorldEvents', 'localHealth',
+    'quoteCompanyLoan', 'repayCompanyLoan', 'takeCompanyLoan']);
   for (const name of LIVE_LAUNCH_CALLABLES) assert.ok(name in LIVE_CLOSED_CALLABLES, name);
   assert.deepEqual(liveExports(), [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES]);
   // No production configuration is written before the owner approves it (CLAUDE.md HOLD).

@@ -72,8 +72,8 @@ namespace LogistiCore.Backend
 
     /// <summary>
     /// The App Store or Google Play as the game sees it: prices, the store's own pay window, paid purchases and "delivered".
-    /// Nothing here gives anything to the player; the backend does (claimStorePurchase). The real one comes with the store
-    /// package (sales plan, step 5); the Editor has a pretend one for the local emulator. Without a registered front the
+    /// Nothing here gives anything to the player; the backend does (claimStorePurchase). The real one is UnityStoreFront
+    /// (phone builds, once its launch switch is on); the Editor has a pretend one for the local emulator. Without a registered front the
     /// Shop sells nothing and getMyStore is not read.
     /// </summary>
     public interface IStoreFront

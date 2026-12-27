@@ -13,7 +13,6 @@ export const LIVE_CALLABLES: readonly string[] = Object.freeze([
   "getMyFacilityState", "placeStructure", "cancelConstruction", "claimStructureCompletion",
   "getMyStaff", "getStaffHiringOptions", "hireStaff", "fireStaff", "getMyOfflineEarnings", "claimOfflineEarnings",
   "getMyDailyState", "claimLoginReward", "claimQuestReward",
-  "getMyBankState", "quoteCompanyLoan", "cancelCompanyLoanQuote", "takeCompanyLoan", "repayCompanyLoan",
 ]);
 
 /** The owner's word for the live launch, given by changing this line in a reviewed commit together with the client's switches
@@ -23,6 +22,7 @@ export const LIVE_LAUNCH_APPROVED: boolean = false;
 /** maxInstances for every live callable (10 Dec decision). The emulator entrypoint keeps 1. */
 export const LIVE_MAX_INSTANCES = 10;
 
+const BANK_CLOSED = "27 Dec owner decision: v2.0 has no bank screen, so nothing in the game calls it; opens with that screen (BANK_CONTRACT).";
 /** Callables that stay closed in live, with the reason. They remain exported on the emulator. */
 export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.freeze({
   generateCompanyContractOffers: "Dev offer generator (devContract.ts); owner decision 10 Dec: not exported in live.",
@@ -31,6 +31,11 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   getMyMarketState: "10 Dec decision: the market stays closed in live (market arrives in v2.3).",
   getMyWorldEvents: "10 Dec decision: opened only if the client uses it; the Unity client never invokes it.",
   localHealth: "Emulator health check only.",
+  getMyBankState: BANK_CLOSED,
+  quoteCompanyLoan: BANK_CLOSED,
+  cancelCompanyLoanQuote: BANK_CLOSED,
+  takeCompanyLoan: BANK_CLOSED,
+  repayCompanyLoan: BANK_CLOSED,
   deleteMyAccount: "İ7: opens at İ9 together with the client sign-in flag (AccountFeatures.SignIn). Both stores require it at launch.",
   rerouteDelivery: "İ3 reroute (ROUTE_CHOICE_CONTRACT §5): opens at İ9 once the client offers route changes.",
   resolveRoadMoment: "26 Dec road moments (ROAD_MOMENTS_CONTRACT): opens in live together with rerouteDelivery and getMyRoadEvents, with the owner.",
@@ -48,7 +53,7 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
 });
 
 /** The closed ones that open with the launch, all at the same moment: v2.0 cannot be played without them (release checklist 3.3,
- * 3.10, 3.12, 3.14). The other four stay closed after it. */
+ * 3.10, 3.12, 3.14). The other nine stay closed after it. */
 export const LIVE_LAUNCH_CALLABLES: readonly string[] = Object.freeze([
   "refreshMyAcquisitionOffers", "buyTruckWithDriver", "deleteMyAccount", "rerouteDelivery", "resolveRoadMoment", "getMyRoadEvents",
   "getMyFacilityMoments", "resolveFacilityMoment", "getMyAchievements", "registerMyPushToken", "clearMyPushToken",

@@ -5,14 +5,14 @@ namespace LogistiCore.UI
     /// <summary>
     /// Landscape geometry for the Company tab, in the frame between the shared top bar and the tab bar, in screen
     /// pixels (y up). One design pattern (owner, 21 Dec, item 2): the Company screen is one Fleet-style card. While
-    /// it shows, the season notice ("The weekly leaderboard returns with a new season in January", v2.0) is a thin
+    /// it shows, the season notice ("The weekly leaderboard returns soon with a new season", v2.0) is a thin
     /// strip above the card (<see cref="Metrics.Band"/>, <see cref="Metrics.Announcement"/>). The card
     /// (<see cref="Metrics.Notice"/>) opens with the company's own depot at dusk, from its upper left corner to the
     /// right column (<see cref="Metrics.Scene"/>, 25 Dec); the words stand on its dark left side: the title row
     /// (<see cref="Metrics.Header"/>) over the company's identity (<see cref="Metrics.Identity"/>: badges, name, level
     /// and XP bar, headquarters, founded). On the right a tall Daily rewards card with its picture and countdown
-    /// (<see cref="Metrics.DailyButton"/>) over the locked Marketplace (<see cref="Metrics.MarketButton"/>); at the
-    /// bottom, across the whole card under both columns, one row of four stat tiles (<see cref="Metrics.Tiles"/>, the
+    /// (<see cref="Metrics.DailyButton"/>), over the locked Marketplace (<see cref="Metrics.MarketButton"/>) once that
+    /// shows (<see cref="Marketplace"/>); at the bottom, across the whole card under both columns, one row of four stat tiles (<see cref="Metrics.Tiles"/>, the
     /// Company Score tile first, <see cref="Metrics.Score"/>; owner's decision 5, 21 Dec). Sizes are design points
     /// (<see cref="UiScale.Factor(float)"/> pixels each), as on the map's Fleet card; 844×390 is exactly the design.
     /// Pure arithmetic.
@@ -156,6 +156,12 @@ namespace LogistiCore.UI
         const float LeastSeen = 0.8f;
         const float CutBelow = 0.2f;
 
+        /// <summary>
+        /// Whether the locked Marketplace shows under the Daily card. Off until the market itself comes (v2.3; owner,
+        /// 27 Dec): the Daily card has the whole column.
+        /// </summary>
+        public static bool Marketplace { get; internal set; }
+
         /// <summary>The stat tiles: Company Score, this week, trucks, drivers (the data the client really has).</summary>
         public const int TileCount = 4;
 
@@ -237,11 +243,11 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// The top row's least height in points at <paramref name="point"/> pixels per point: the title over the
-        /// identity, or the Daily card over the Marketplace.
+        /// identity, or the Daily card (over the Marketplace while that shows).
         /// </summary>
         public static float TopRowHeight(float point)
         {
-            return Mathf.Max(HeaderHeight + IdentityHeight, DailyMin + StackGap + MarketHeight(point));
+            return Mathf.Max(HeaderHeight + IdentityHeight, Marketplace ? DailyMin + StackGap + MarketHeight(point) : DailyMin);
         }
 
         /// <summary>The Marketplace's height in points: a touch target of at least <see cref="ShellFrameLayout.MinButtonPixels"/>.</summary>
@@ -289,8 +295,9 @@ namespace LogistiCore.UI
             var rightW = Mathf.Clamp(top.width * RightShare, RightMin * p, RightMax * p);
             var right = new Rect(top.xMax - rightW, top.yMin, rightW, top.height);
             var marketH = MarketHeight(p) * p;
-            var market = new Rect(right.xMin, right.yMin, right.width, marketH);
-            var daily = Rect.MinMaxRect(right.xMin, market.yMax + StackGap * p, right.xMax, Mathf.Max(market.yMax + StackGap * p + 1f, right.yMax));
+            var market = Marketplace ? new Rect(right.xMin, right.yMin, right.width, marketH) : new Rect(right.xMin, right.yMin, 0f, 0f);
+            var dailyBottom = Marketplace ? market.yMax + StackGap * p : right.yMin;
+            var daily = Rect.MinMaxRect(right.xMin, dailyBottom, right.xMax, Mathf.Max(dailyBottom + 1f, right.yMax));
 
             // The picture runs out of the card's corner; the words keep the card's padding.
             var scene = Rect.MinMaxRect(card.xMin, top.yMin, Mathf.Max(card.xMin + 1f, right.xMin - ColumnGap * p), card.yMax);

@@ -15,5 +15,18 @@ namespace LogistiCore.Backend
         /// environment, and every Production read is refused.
         /// </summary>
         public const bool LiveCommands = false;
+
+        /// <summary>
+        /// The App Store and Google Play are connected in a phone build (UnityStoreFront). Off: the store is never asked,
+        /// getMyStore is not read and the Shop shows no packs or Altın to buy. It opens with the store checks of the live backend;
+        /// a launch without sales leaves it off.
+        /// </summary>
+        public const bool StorePurchases = false;
+
+        /// <summary>
+        /// Firebase Crashlytics may send crash reports from the live project (CrashReports). Off: nothing is collected, in
+        /// any environment. It opens together with the live launch, once the privacy text that names it is published.
+        /// </summary>
+        public const bool CrashReports = false;
     }
 }

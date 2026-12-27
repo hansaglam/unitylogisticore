@@ -1078,7 +1078,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301527
-    m_Localized: "Haftal\u0131k s\u0131ralama yeni sezonla Ocak'ta d\xF6n\xFCyor."
+    m_Localized: "Haftal\u0131k s\u0131ralama yeni sezonla yak\u0131nda d\xF6n\xFCyor."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301610
@@ -3573,6 +3573,26 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18998577414967303
     m_Localized: "\xC7o\u011Fu s\xFCr\xFCc\xFC \xF6tekini se\xE7ti"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967304
+    m_Localized: "Var\u0131\u015Flar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967305
+    m_Localized: "T\u0131r\u0131n var\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967306
+    m_Localized: "{0} \xB7 \xD6d\xFCl\xFCn\xFC almaya gel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967307
+    m_Localized: "{0} t\u0131r\u0131n var\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967308
+    m_Localized: "\xD6d\xFCllerini almaya gel"
     m_Metadata:
       m_Items: []
   references:

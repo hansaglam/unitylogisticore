@@ -11,6 +11,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Firebase.Functions",
+        "Unity.Purchasing",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

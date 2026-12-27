@@ -17,7 +17,7 @@ namespace LogistiCore.Tests
 {
     /// <summary>
     /// Day 7 on the Company screen: the Company Score tile (total and this week's score, demo values
-    /// without a session) next to the "weekly leaderboard returns in January" notice, and the Daily
+    /// without a session) next to the "weekly leaderboard returns soon" notice, and the Daily
     /// rewards screen it opens: the 7-day login strip (today highlighted, collected days checked, the
     /// streak), three daily quests with progress and claim buttons, claims answered by LIVE_HOLD with
     /// the hold copy, no ad button, inside the frame at 2868×1320, 1920×1080 and 932×430, and every key

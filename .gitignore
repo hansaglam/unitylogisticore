@@ -91,6 +91,9 @@ GoogleService-Info.plist
 GoogleService-Info.plist.meta
 /[Aa]ssets/[Pp]lugins/[Aa]ndroid/FirebaseApp.androidlib/
 /[Aa]ssets/[Pp]lugins/[Aa]ndroid/FirebaseApp.androidlib.meta
+# Crashlytics writes a new build id here at every Android build.
+/[Aa]ssets/[Pp]lugins/[Aa]ndroid/FirebaseCrashlytics.androidlib/
+/[Aa]ssets/[Pp]lugins/[Aa]ndroid/FirebaseCrashlytics.androidlib.meta
 *.keystore
 *.jks
 keystore.properties

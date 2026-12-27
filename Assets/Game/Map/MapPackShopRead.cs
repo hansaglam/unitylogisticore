@@ -289,13 +289,38 @@ namespace LogistiCore.Map
         static void Connect()
         {
             var front = StoreFronts.Current;
-            if (front == null || _state.HeadquartersRequired || (ReferenceEquals(_front, front) && _connectedFor == _state.AccountToken))
+            if (front == null || _state.HeadquartersRequired)
                 return;
+            if (ReferenceEquals(_front, front) && _connectedFor == _state.AccountToken)
+            {
+                // The Shop was opened again and the store had named no price (it was out of reach): it is asked once more.
+                if (_answered && !Priced(front))
+                    Reconnect();
+                return;
+            }
+
             _front = front;
             _connectedFor = _state.AccountToken;
             _connectedAt = Clock();
             _answered = false;
             MapPackPurchase.Connect(front, _connectedFor, Products(_state), OnPrices);
+        }
+
+        static bool Priced(IStoreFront front)
+        {
+            for (var i = 0; i < _state.Packs.Length; i++)
+            {
+                if (front.TryPrice(_state.Packs[i].ProductId, out _))
+                    return true;
+            }
+
+            for (var i = 0; i < _state.GoldProducts.Length; i++)
+            {
+                if (front.TryPrice(_state.GoldProducts[i].ProductId, out _))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>

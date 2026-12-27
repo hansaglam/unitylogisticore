@@ -107,7 +107,11 @@ namespace LogistiCore.Backend
         internal const string EnabledKey = "logisticore.notify.enabled";
         internal const string TopicsKey = "logisticore.notify.topics";
 
+        /// <summary>Frames after a start or a return in which a tap may still arrive; it is looked for three times.</summary>
+        const int TapFrames = 30;
+
         static INotificationPlatform _platform;
+        static IDeviceNotifications _device;
         static readonly List<string> Current = new List<string>();
         static readonly List<string> WantedNow = new List<string>();
         static readonly List<string> Add = new List<string>();
@@ -119,6 +123,8 @@ namespace LogistiCore.Backend
         static bool _syncedEnabled;
         static int _enabled = -1;
         static int _asked = -1;
+        static int _tapFrames = TapFrames;
+        static string _openedWith = "";
 
         /// <summary>A notification was tapped: the game opens the world map.</summary>
         public static event Action Opened;
@@ -138,6 +144,9 @@ namespace LogistiCore.Backend
         static void Reset()
         {
             _platform = null;
+            _device = null;
+            _tapFrames = TapFrames;
+            _openedWith = "";
             Current.Clear();
             _loaded = false;
             _started = false;
@@ -152,10 +161,14 @@ namespace LogistiCore.Backend
 
         static INotificationPlatform Platform => _platform ??= new FirebaseNotificationPlatform();
 
-        internal static void UsePlatformForTests(INotificationPlatform platform)
+        /// <summary>The phone's own timed notifications ("your truck is arriving"); no server and no Firebase.</summary>
+        internal static IDeviceNotifications Device => _device ??= new DeviceNotifications();
+
+        internal static void UsePlatformForTests(INotificationPlatform platform, IDeviceNotifications device = null)
         {
             Reset();
             _platform = platform;
+            _device = device;
         }
 
         internal static void ResetForTests()
@@ -166,7 +179,8 @@ namespace LogistiCore.Backend
             PlayerPrefs.DeleteKey(TopicsKey);
         }
 
-        public static bool Available => Platform.Available;
+        /// <summary>This build can show the player something: announcements, or at least the phone's own notifications.</summary>
+        public static bool Available => Platform.Available || Device.Available;
         public static bool Asked
         {
             get
@@ -232,21 +246,50 @@ namespace LogistiCore.Backend
 
         static void TurnOn(Action<bool> done)
         {
-            if (_asking || !Platform.Available)
+            if (_asking || !Available)
             {
                 done?.Invoke(Enabled);
                 return;
             }
 
             _asking = true;
-            EnsureStarted();
-            Platform.RequestPermission(granted =>
+            void Answered(bool granted)
             {
                 _asking = false;
                 Mark(EnabledKey, granted);
                 Sync();
                 done?.Invoke(granted);
-            });
+            }
+
+            // One permission covers both kinds; without Firebase Cloud Messaging the phone itself is asked.
+            if (Platform.Available)
+            {
+                EnsureStarted();
+                Platform.RequestPermission(Answered);
+            }
+            else
+            {
+                Device.RequestPermission(Answered);
+            }
+        }
+
+        /// <summary>The game came back to the front: a tap on one of the phone's notifications may have brought it.</summary>
+        public static void Returned()
+        {
+            _tapFrames = TapFrames;
+        }
+
+        static void LookForTap()
+        {
+            if (_tapFrames <= 0 || --_tapFrames % (TapFrames / 3) != 0)
+                return;
+            var mark = Device.OpenedWith;
+            // Android keeps the notification the game was opened with until the next one: the same mark is the same tap.
+            if (mark.Length == 0 || mark == _openedWith)
+                return;
+            _openedWith = mark;
+            _openedPending = true;
+            Opened?.Invoke();
         }
 
         /// <summary>
@@ -255,6 +298,8 @@ namespace LogistiCore.Backend
         /// </summary>
         public static void Tick(string languageCode)
         {
+            Device.Pump();
+            LookForTap();
             if (_asking)
                 return;
             var enabled = Enabled;

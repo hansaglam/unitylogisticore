@@ -144,7 +144,8 @@ namespace LogistiCore.Tests
                 {
                     "firebase_analytics_collection_enabled",
                     "google_analytics_adid_collection_enabled",
-                    "google_analytics_default_allow_ad_personalization_signals"
+                    "google_analytics_default_allow_ad_personalization_signals",
+                    "firebase_crashlytics_collection_enabled"
                 },
                 off);
 
@@ -157,6 +158,7 @@ namespace LogistiCore.Tests
 
             CollectionAssert.Contains(removed, "com.google.android.gms.permission.AD_ID");
             CollectionAssert.Contains(IosBuildCapabilities.MeasurementOff, "FIREBASE_ANALYTICS_COLLECTION_ENABLED");
+            CollectionAssert.Contains(IosBuildCapabilities.MeasurementOff, "FirebaseCrashlyticsCollectionEnabled");
         }
 
         static void LogAssertIgnoringFailures()

@@ -253,11 +253,14 @@ namespace LogistiCore.UI
             if (paused)
             {
                 OfflineEarnings.Paused();
+                MapArrivalNotices.Leave();
                 AppAnalytics.Events.Background(_bar != null ? _bar.Active : AppTab.None, MapDispatch.TrucksOnRoad);
             }
             else
             {
                 OfflineEarnings.Resumed();
+                MapArrivalNotices.Return();
+                AppNotifications.Returned();
                 MapPackPurchase.Returned();
                 MapReadRecovery.Now();
                 AppAnalytics.Events.Foreground();
@@ -319,6 +322,7 @@ namespace LogistiCore.UI
         /// </summary>
         void CheckNotifications()
         {
+            MapArrivalNotices.Begin();
             AppNotifications.Tick(LocaleService.CurrentCode);
             if (AppNotifications.TakeOpened() && _bar != null && _bar.Active != AppTab.WorldMap)
                 _bar.Select(AppTab.WorldMap);

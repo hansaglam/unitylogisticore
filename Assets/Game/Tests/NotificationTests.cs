@@ -91,7 +91,7 @@ namespace LogistiCore.Tests
         public void Explainer_YesAsksTheSystemOnce_AndSubscribesAllAndTheLanguage()
         {
             var dialog = NotificationPromptDialog.Open(_root.transform);
-            Assert.AreEqual("Don't miss events and announcements", dialog.TitleText);
+            Assert.AreEqual("Know when your truck arrives", dialog.TitleText);
             Assert.AreEqual("Turn on notifications", dialog.YesText);
             Assert.AreEqual("Not now", dialog.NoText);
             Assert.AreEqual(0, _platform.Requests, "the system prompt only after our explainer");
@@ -151,8 +151,8 @@ namespace LogistiCore.Tests
             Assert.IsFalse(AppNotifications.TakeOpened(), "once per tap");
         }
 
-        [TestCase(LocaleCodes.Turkish, "Etkinlikleri ve duyuruları kaçırma", "Bildirimleri aç", "Şimdi değil")]
-        [TestCase(LocaleCodes.German, "Verpasse keine Events und Ankündigungen", "Benachrichtigungen an", "Nicht jetzt")]
+        [TestCase(LocaleCodes.Turkish, "Tırın varınca haberin olsun", "Bildirimleri aç", "Şimdi değil")]
+        [TestCase(LocaleCodes.German, "Wir sagen dir, wenn dein Lkw ankommt", "Benachrichtigungen an", "Nicht jetzt")]
         public void Explainer_Copy(string code, string title, string yes, string no)
         {
             Assert.IsTrue(LocaleService.TrySelect(code));

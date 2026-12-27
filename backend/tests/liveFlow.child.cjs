@@ -50,8 +50,8 @@ async function second() {
   // Every other read a screen makes on its own answers in the live project.
   for (const name of ['getMyFleetState', 'getMyWarehouseState', 'getMyDeliveries', 'getMyAcquisitionOffers', 'getMyFacilityState', 'getMyOfflineEarnings', 'getMyStaff', 'getStaffHiringOptions', 'getMyDailyState',
     'getMyAchievements', 'getMyFacilityMoments', 'getMyRoadEvents', 'getMyCityState', 'getMyCompanyState']) await p.read(name);
-  // BANK_CONTRACT: v2.0 has no bank screen and no player has a bank yet, so its calls are open but refuse.
-  await assert.rejects(p.read('getMyBankState'), refused('FAILED_PRECONDITION'));
+  // BANK_CONTRACT: v2.0 has no bank screen, so its commands are not in the live build (owner, 27 Dec).
+  for (const name of ['getMyBankState', 'quoteCompanyLoan', 'cancelCompanyLoanQuote', 'takeCompanyLoan', 'repayCompanyLoan']) assert.equal(live[name], undefined);
   await p.does('claimLoginReward', { dayKey: (await p.read('getMyDailyState')).dayKey }); await p.does('refreshMyAcquisitionOffers');
   const locked = (await p.read('getMyCityState')).cities.find(c => !c.open); await assert.rejects(p.does('unlockCity', { cityId: locked.cityId, payWith: 'gold' }), refused('INSUFFICIENT_GOLD'));
 

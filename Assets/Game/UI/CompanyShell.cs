@@ -23,7 +23,7 @@ namespace LogistiCore.UI
     /// what tomorrow brings) and the countdown to the next day (it opens the <see cref="DailyPanel"/>) and the locked
     /// "Marketplace · Coming soon" (a short note says vehicle trading
     /// arrives in March; nothing opens or is sent). The season notice (v2.0: the weekly leaderboard returns in
-    /// January) is a thin strip above the card; its close button hides it for the session. Without data a value
+    /// soon) is a thin strip above the card; its close button hides it for the session. Without data a value
     /// reads "—" in its place; the old "Not connected yet" box is gone. A failed read shows "Try again" on a plate over
     /// the picture.
     ///
@@ -1398,22 +1398,28 @@ namespace LogistiCore.UI
                 In(_tileValues[i].rectTransform, tile, tile, tileX, top + 14f, tileW - tileX - 4f, 24f, p, scale);
             }
 
-            // Daily: three lines on the left, the reward's picture in its light on the right.
+            // Daily: three lines on the left, the reward's picture in its light on the right. With the whole column to
+            // itself the title stands on top, the picture is larger under it and what waits is at the foot.
             var daily = m.DailyButton;
             OverlayWidgets.PlaceIn((RectTransform)_dailyButton.transform, card, daily, scale);
             var dailyW = daily.width / p;
             var dailyH = daily.height / p;
-            var picture = Mathf.Clamp(dailyW - 12f - DailyWords - 6f, 0f, dailyH - 8f);
+            var tall = dailyH >= DailyTall;
+            var under = tall ? 12f + 20f : 0f;
+            var picture = Mathf.Clamp(dailyW - 12f - DailyWords - 6f, 0f, dailyH - under - 8f);
             var pictureX = dailyW - picture - 4f;
-            In(_dailyPicture.rectTransform, daily, daily, pictureX, (dailyH - picture) * 0.5f, picture, picture, p, scale);
+            var pictureY = under + (dailyH - under - picture) * 0.5f;
+            In(_dailyPicture.rectTransform, daily, daily, pictureX, pictureY, picture, picture, p, scale);
             var light = Mathf.Min(dailyH, picture * 1.3f);
-            In(_dailyLight.rectTransform, daily, daily, pictureX + (picture - light) * 0.5f, (dailyH - light) * 0.5f, light, light, p, scale);
-            var dailyTop = Mathf.Max(4f, (dailyH - 20f - 4f - 18f - 16f) * 0.5f);
-            In(_dailyLabel.rectTransform, daily, daily, 12f, dailyTop, pictureX - 14f, 20f, p, scale);
-            In(_dailyStatus.rectTransform, daily, daily, 12f, dailyTop + 24f, pictureX - 14f, 18f, p, scale);
-            In(_dailyCountdown.rectTransform, daily, daily, 12f, dailyTop + 42f, pictureX - 14f, 16f, p, scale);
+            In(_dailyLight.rectTransform, daily, daily, pictureX + (picture - light) * 0.5f, Mathf.Min(pictureY + (picture - light) * 0.5f, dailyH - light), light, light, p, scale);
+            var dailyTop = tall ? 12f : Mathf.Max(4f, (dailyH - 20f - 4f - 18f - 16f) * 0.5f);
+            var statusTop = tall ? dailyH - 12f - 16f - 18f : dailyTop + 24f;
+            In(_dailyLabel.rectTransform, daily, daily, 12f, dailyTop, tall ? dailyW - 24f : pictureX - 14f, 20f, p, scale);
+            In(_dailyStatus.rectTransform, daily, daily, 12f, statusTop, pictureX - 14f, 18f, p, scale);
+            In(_dailyCountdown.rectTransform, daily, daily, 12f, statusTop + 18f, pictureX - 14f, 16f, p, scale);
 
             var market = m.MarketButton;
+            SetActive(_marketButton.gameObject, market.height > 0f);
             OverlayWidgets.PlaceIn((RectTransform)_marketButton.transform, card, market, scale);
             In(_marketIcon.rectTransform, market, market, 12f, (market.height / p - UiMetrics.IconNav) * 0.5f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
             In(_marketLabel.rectTransform, market, market, 12f + UiMetrics.IconNav + 8f, (market.height / p - 20f) * 0.5f, market.width / p - 40f - 12f, 20f, p, scale);
@@ -1427,6 +1433,9 @@ namespace LogistiCore.UI
         const float FootHeight = 67f;
         const float TileWords = 78f;
         const float DailyWords = 163f;
+
+        /// <summary>From this height on the Daily card's title stands over its picture.</summary>
+        const float DailyTall = 116f;
 
         void PlaceScene(CompanyShellLayout.Metrics m)
         {

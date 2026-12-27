@@ -382,6 +382,7 @@ namespace LogistiCore.Backend
                         _sdkAppReady = true;
                         _sdkAppHasMessagingSender = settings.ConnectionMessagingSenderId.Length > 0;
                     }
+                    CrashReports.Apply(decision);
                     if (decision == ClientConnectionDecision.ConnectToEmulator)
                         ApplyEmulator(app, settings);
                     completed(ClientSdkResult.Ready);

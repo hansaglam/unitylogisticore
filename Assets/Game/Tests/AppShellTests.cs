@@ -312,7 +312,7 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(shell.TopBar.RegionChip);
 
                 var safe = FindNamed(shell.transform, "Safe");
-                // On the card and its strip (one design pattern, owner 21 Dec): Daily rewards, Market, the season
+                // On the card and its strip (one design pattern, owner 21 Dec): Daily rewards, Market (hidden until v2.3), the season
                 // strip's close button and the title row's "Try again" (hidden until a read fails); the badges on the picture (hidden until they are read).
                 Assert.AreEqual(5, safe.GetComponentsInChildren<Button>(true).Length);
                 Assert.IsFalse(shell.RetryVisible, "no failed read: no Try again");
@@ -398,7 +398,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.MarketButton), label);
 
             // One design pattern (owner, 21 Dec): one card under the (here closed) season strip. In it the depot's
-            // picture with the title row and the identity on its left, Daily rewards over the Marketplace on the right,
+            // picture with the title row and the identity on its left, Daily rewards on the right,
             // and the stat tiles in one row under both (owner's decision 5).
             Assert.AreEqual(metrics.Content.yMax, metrics.Band.yMax, 0.5f, label);
             Assert.LessOrEqual(metrics.Notice.yMax, metrics.Band.yMin + 0.5f, label);
@@ -415,18 +415,15 @@ namespace LogistiCore.Tests
             Assert.LessOrEqual(metrics.Scene.xMax, metrics.DailyButton.xMin + 0.5f, label);
             Assert.LessOrEqual(metrics.Tiles.yMax, metrics.Scene.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.Tiles.yMax, metrics.Identity.yMin + 0.5f, label);
-            Assert.LessOrEqual(metrics.MarketButton.yMax, metrics.DailyButton.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.Identity.xMax, metrics.DailyButton.xMin + 0.5f, label);
             // Owner's decision 5 (21 Dec): the tiles are one row across the whole card, under both columns.
-            Assert.LessOrEqual(metrics.Tiles.yMax, metrics.MarketButton.yMin + 0.5f, label);
+            Assert.LessOrEqual(metrics.Tiles.yMax, metrics.DailyButton.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.Tiles.xMin, metrics.Identity.xMin + 0.5f, label);
-            Assert.GreaterOrEqual(metrics.Tiles.xMax, metrics.MarketButton.xMax - 0.5f, label);
-            Assert.AreEqual(metrics.DailyButton.width, metrics.MarketButton.width, 0.5f, label);
-            Assert.AreEqual(metrics.ButtonHeight, metrics.MarketButton.height, 0.01f, label);
-            // Daily rewards is the taller of the two: it carries the picture of what waits.
-            Assert.Greater(metrics.DailyButton.height, metrics.MarketButton.height, label);
+            Assert.GreaterOrEqual(metrics.Tiles.xMax, metrics.DailyButton.xMax - 0.5f, label);
+            // The Marketplace is not on the screen until v2.3 (owner, 27 Dec): Daily rewards has the whole column.
+            Assert.AreEqual(0f, metrics.MarketButton.height, 0.01f, label);
+            Assert.AreEqual(metrics.Scene.yMin, metrics.DailyButton.yMin, 0.5f, label);
             Assert.GreaterOrEqual(metrics.DailyButton.height, ShellFrameLayout.MinButtonPixels, label);
-            Assert.GreaterOrEqual(metrics.MarketButton.height, ShellFrameLayout.MinButtonPixels, label);
             Assert.GreaterOrEqual(metrics.Tiles.height, CompanyShellLayout.TileMin * metrics.Point - 0.5f, label);
             Assert.GreaterOrEqual(metrics.Identity.height, CompanyShellLayout.IdentityHeight * metrics.Point - 0.5f, label);
             Assert.IsFalse(metrics.Overflow, label);
@@ -442,18 +439,33 @@ namespace LogistiCore.Tests
             var safe = new Rect(186f, 60f, 2496f, 1200f);
             var company = CompanyShellLayout.Evaluate(2868f, 1320f, safe);
             Assert.IsTrue(ShellFrameLayout.Contains(safe, company.Notice));
+            Assert.IsTrue(ShellFrameLayout.Contains(company.Notice, company.DailyButton));
+            Assert.GreaterOrEqual(company.ButtonLabelSize * company.CanvasScale, 48f);
+            Assert.IsFalse(company.Overflow);
+            CompanyShellLayout.Marketplace = true;
+            try
+            {
+                company = CompanyShellLayout.Evaluate(2868f, 1320f, safe);
+            }
+            finally
+            {
+                CompanyShellLayout.Marketplace = false;
+            }
+
+            // Once it shows (v2.3), the Marketplace sits in the one card (owner, 21 Dec), under Daily rewards.
             Assert.IsTrue(ShellFrameLayout.Contains(safe, company.MarketButton));
-            // The Marketplace sits in the one card (owner, 21 Dec), no longer under it.
             Assert.IsTrue(ShellFrameLayout.Contains(company.Notice, company.MarketButton));
             Assert.GreaterOrEqual(company.MarketButton.height, 132f);
             Assert.GreaterOrEqual(company.MarketButton.yMin, company.Content.yMin - 0.01f);
-            Assert.GreaterOrEqual(company.ButtonLabelSize * company.CanvasScale, 48f);
+            Assert.LessOrEqual(company.MarketButton.yMax, company.DailyButton.yMin + 0.5f);
+            Assert.AreEqual(company.DailyButton.width, company.MarketButton.width, 0.5f);
+            Assert.Greater(company.DailyButton.height, company.MarketButton.height);
             Assert.IsFalse(company.Overflow);
         }
 
         /// <summary>
         /// The leaderboard's place on the Company screen holds a small notice ("The weekly leaderboard
-        /// returns with a new season in January."), closable for the session, inside the frame at every
+        /// returns soon with a new season."), closable for the session, inside the frame at every
         /// screen and never over the market button.
         /// </summary>
         [Test]
@@ -487,9 +499,9 @@ namespace LogistiCore.Tests
                 {
                     StringAssert.DoesNotContain("ops.", text);
                     Assert.IsTrue(
-                        text == "The weekly leaderboard returns with a new season in January." ||
-                        text == "Haftalık sıralama yeni sezonla Ocak'ta dönüyor." ||
-                        text == "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück.", text);
+                        text == "The weekly leaderboard returns soon with a new season." ||
+                        text == "Haftalık sıralama yeni sezonla yakında dönüyor." ||
+                        text == "Die Wochenrangliste kehrt bald mit einer neuen Saison zurück.", text);
                 }
 
                 Assert.IsNotNull(shell.AnnouncementCloseButton);

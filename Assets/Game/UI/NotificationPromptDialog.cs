@@ -8,7 +8,7 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// v2.0 plan B3: our explainer before the system's notification prompt, once, after the player's first collected
-    /// delivery: "Don't miss events and announcements", one line, "Turn on notifications" and "Not now". Either answer
+    /// delivery: "Know when your truck arrives", one line, "Turn on notifications" and "Not now". Either answer
     /// is final for the ask (<see cref="AppNotifications.Asked"/>); Settings keeps the switch.
     /// </summary>
     [DisallowMultipleComponent]

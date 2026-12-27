@@ -1078,7 +1078,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301527
-    m_Localized: "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zur\xFCck."
+    m_Localized: "Die Wochenrangliste kehrt bald mit einer neuen Saison zur\xFCck."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301610
@@ -3551,11 +3551,31 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18998577414967302
-    m_Localized: "Die Fahrer sind gespalten"
+    m_Localized: Die Fahrer sind gespalten
     m_Metadata:
       m_Items: []
   - m_Id: 18998577414967303
     m_Localized: "Die meisten w\xE4hlten anders"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967304
+    m_Localized: "Ank\xFCnfte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967305
+    m_Localized: Dein Lkw kommt an
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967306
+    m_Localized: "{0} \xB7 Hol dir deine Belohnung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967307
+    m_Localized: '{0} Lkw kommen an'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967308
+    m_Localized: Hol dir deine Belohnungen
     m_Metadata:
       m_Items: []
   references:

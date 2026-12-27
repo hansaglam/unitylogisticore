@@ -115,6 +115,8 @@ namespace LogistiCore.Map
             _session = session;
             if (_uid == uid)
                 return;
+            if (_uid.Length > 0)
+                MapArrivalNotices.Forget();
             _uid = uid;
             Forget();
             RoadApplied();
@@ -122,6 +124,9 @@ namespace LogistiCore.Map
 
         public static void SignOut()
         {
+            // At a start nobody is signed in yet, and the last plan is still theirs.
+            if (_uid.Length > 0)
+                MapArrivalNotices.Forget();
             _uid = "";
             _session = null;
             Forget();

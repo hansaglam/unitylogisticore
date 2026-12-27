@@ -183,14 +183,12 @@ namespace LogistiCore.Tests
                     Assert.IsNull(FindNamed(company.transform, "Home"));
                     company.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
                     Assert.IsNotNull(company.MarketButton);
-                    Assert.IsTrue(company.MarketButton.interactable);
+                    Assert.IsFalse(company.MarketButton.gameObject.activeInHierarchy, "the Marketplace waits for v2.3 (owner, 27 Dec)");
                     Assert.IsNotNull(company.TabBar);
                     Assert.AreEqual(AppTab.Company, company.TabBar.Active);
                     Assert.IsNotNull(company.TopBar);
                     Assert.AreEqual("LogistiCore", company.TopBar.BrandText);
                     Assert.IsTrue(company.TopBar.RegionChip.interactable);
-                    // One design pattern (owner, 21 Dec): the locked Marketplace reads "Marketplace · Coming soon".
-                    yield return WaitForLabel(company.MarketButton, "Marketplace \u00b7 Coming soon", "Pazar \u00b7 Yakında", "Marktplatz \u00b7 Demnächst");
                     var ready = 0f;
                     while (ready < 8f && string.IsNullOrEmpty(company.TitleText))
                     {

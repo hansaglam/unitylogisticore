@@ -1076,7 +1076,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301527
-    m_Localized: The weekly leaderboard returns with a new season in January.
+    m_Localized: The weekly leaderboard returns soon with a new season.
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301610
@@ -3537,15 +3537,35 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18998577414967301
-    m_Localized: "Most drivers chose the same"
+    m_Localized: Most drivers chose the same
     m_Metadata:
       m_Items: []
   - m_Id: 18998577414967302
-    m_Localized: "Drivers are split on this"
+    m_Localized: Drivers are split on this
     m_Metadata:
       m_Items: []
   - m_Id: 18998577414967303
-    m_Localized: "Most drivers chose otherwise"
+    m_Localized: Most drivers chose otherwise
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967304
+    m_Localized: Arrivals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967305
+    m_Localized: Your truck is arriving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967306
+    m_Localized: "{0} \xB7 Come and collect your reward"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967307
+    m_Localized: '{0} trucks are arriving'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967308
+    m_Localized: Come and collect your rewards
     m_Metadata:
       m_Items: []
   references:

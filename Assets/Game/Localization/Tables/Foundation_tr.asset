@@ -355,11 +355,13 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236421
-    m_Localized: "Etkinlikleri ve duyurular\u0131 ka\u00E7\u0131rma"
+    m_Localized: "T\u0131r\u0131n var\u0131nca haberin olsun"
     m_Metadata:
       m_Items: []
   - m_Id: 372236422
-    m_Localized: "Yeni etkinlikler, sezonlar ve \u00F6nemli haberler i\u00E7in sana haber verelim. \u0130stedi\u011Fin zaman Ayarlar'dan kapatabilirsin."
+    m_Localized: "T\u0131r\u0131n vard\u0131\u011F\u0131nda, yeni etkinliklerde ve
+      \xF6nemli haberlerde sana bildirim g\xF6nderelim. \u0130stedi\u011Fin zaman
+      Ayarlar'dan kapatabilirsin."
     m_Metadata:
       m_Items: []
   - m_Id: 372236423

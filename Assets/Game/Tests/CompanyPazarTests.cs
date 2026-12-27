@@ -18,7 +18,7 @@ namespace LogistiCore.Tests
     /// Day 8 Pazar (9 December decision): the old commodity market screen is gone from the client, and the
     /// Company screen's "Marketplace" (Pazar, Marktplatz) button is visible but locked with a "Coming soon"
     /// badge. A tap opens nothing and sends nothing; it shows a short "vehicle trading arrives in March" note
-    /// that hides by itself. Checked at 2868×1320, 1920×1080 and 932×430, in English, Turkish and German.
+    /// that hides by itself. Hidden in the game until the market comes (v2.3). Checked at 2868×1320, 1920×1080 and 932×430, in English, Turkish and German.
     /// </summary>
     public sealed class CompanyPazarTests
     {
@@ -27,9 +27,17 @@ namespace LogistiCore.Tests
 
         Scene _company;
 
+        /// <summary>The button waits for v2.3 (owner, 27 Dec); its look stays checked with it switched on.</summary>
+        [SetUp]
+        public void SetUp()
+        {
+            CompanyShellLayout.Marketplace = true;
+        }
+
         [TearDown]
         public void TearDown()
         {
+            CompanyShellLayout.Marketplace = false;
             CompanyShell.LeaderboardNoticeDismissed = false;
             AppNavigation.BlockSceneLoad = false;
             if (_company.IsValid() && _company.isLoaded)

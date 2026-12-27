@@ -200,8 +200,8 @@ namespace LogistiCore.Tests
                 Assert.Contains(keys[i], OpsContent.Keys, keys[i] + " is listed");
             }
 
-            Assert.AreEqual("Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", Turkish(OpsContent.CompanyLeaderboardNotice));
-            Assert.AreEqual("The weekly leaderboard returns with a new season in January.", English(OpsContent.CompanyLeaderboardNotice));
+            Assert.AreEqual("Haftalık sıralama yeni sezonla yakında dönüyor.", Turkish(OpsContent.CompanyLeaderboardNotice));
+            Assert.AreEqual("The weekly leaderboard returns soon with a new season.", English(OpsContent.CompanyLeaderboardNotice));
             Assert.AreEqual("Takip Et", Turkish(OpsContent.FleetFollow));
             Assert.AreEqual("Boşta", Turkish(OpsContent.FleetDutyIdle));
             Assert.AreEqual("Sevkiyatta", Turkish(OpsContent.FleetDutyOnDelivery));
