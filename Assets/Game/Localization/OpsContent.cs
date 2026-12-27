@@ -665,6 +665,11 @@ namespace LogistiCore.Localization
         public const string RouteRoadChanged = "ops.route.road_changed";
 
         // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
+        public const string MomentCrowdMost = "ops.moment.crowd.most";
+        public const string MomentCrowdSplit = "ops.moment.crowd.split";
+        public const string MomentCrowdFew = "ops.moment.crowd.few";
+
+        // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
         public const string DeleteAppleNote = "ops.account.delete_apple";
 
         // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
@@ -1588,6 +1593,9 @@ namespace LogistiCore.Localization
             RoadAtGuzeldere,
             RoadAtIstanbulBridges,
             RouteRoadChanged,
+            MomentCrowdMost,
+            MomentCrowdSplit,
+            MomentCrowdFew,
             DeleteAppleNote,
             StaffNeedsOperator,
             StaffNeedsWorker,
@@ -2479,6 +2487,9 @@ namespace LogistiCore.Localization
             new Line(RoadAtGuzeldere, "at Güzeldere Pass", "Güzeldere Geçidi'nde", "am Güzeldere-Pass"),
             new Line(RoadAtIstanbulBridges, "on the Istanbul bridges", "İstanbul köprülerinde", "auf den Istanbuler Brücken"),
             new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
+            new Line(MomentCrowdMost, "Most drivers chose the same", "Çoğu sürücü senin gibi seçti", "Die meisten wählten dasselbe"),
+            new Line(MomentCrowdSplit, "Drivers are split on this", "Sürücüler ikiye bölündü", "Die Fahrer sind gespalten"),
+            new Line(MomentCrowdFew, "Most drivers chose otherwise", "Çoğu sürücü ötekini seçti", "Die meisten wählten anders"),
             new Line(DeleteAppleNote, "Apple asks you to confirm once more, so the link to your Apple account ends too.", "Apple hesabınla bağlantı da kesilsin diye Apple bir kez daha onay ister.", "Apple fragt noch einmal nach, damit auch die Verbindung zu deinem Apple-Konto endet."),
             new Line(StaffNeedsOperator, "Add a forklift operator to earn while you are away.", "Forklift operatörü de alınca sen yokken kazanırsın.", "Mit einem Staplerfahrer verdienst du auch offline."),
             new Line(StaffNeedsWorker, "Add a warehouse worker to earn while you are away.", "Depo işçisi de alınca sen yokken kazanırsın.", "Mit einem Lagerarbeiter verdienst du auch offline."),

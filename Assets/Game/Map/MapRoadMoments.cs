@@ -553,6 +553,13 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>How the drivers chose, in a sentence: with most of them, evenly split (45–55 percent) or against most.</summary>
+        public static string Crowd(ClientRoadMomentCrowd crowd, Func<string, string> line)
+        {
+            return !crowd.Present ? "" : line(crowd.SamePct > 55 ? OpsContent.MomentCrowdMost
+                : crowd.SamePct >= 45 ? OpsContent.MomentCrowdSplit : OpsContent.MomentCrowdFew);
+        }
+
         /// <summary>
         /// Under a button, first line, what the answer gives: "+330 LGC · +3 XP", "35sn erken"; with a chance in it, how it
         /// goes well: "%60 şans: 40sn erken · +120 LGC". Money coming in is wrapped in <paramref name="moneyOpen"/>/
@@ -608,7 +615,7 @@ namespace LogistiCore.Map
             return xp > 0 ? MapDispatchCopy.Format(line(OpsContent.DailyRewardXp), xp.ToString(culture), culture) : "";
         }
 
-        static string Percent(int percent, CultureInfo culture)
+        internal static string Percent(int percent, CultureInfo culture)
         {
             return (percent / 100m).ToString("P0", culture);
         }

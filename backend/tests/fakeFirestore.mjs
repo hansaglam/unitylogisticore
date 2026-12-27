@@ -4,7 +4,15 @@
 // buffer writes, and resolve FieldValue.serverTimestamp() at commit. Not a production substitute.
 import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 
-const SERVER_TS = FieldValue.serverTimestamp();
+const SERVER_TS = FieldValue.serverTimestamp(), PLUS_ONE = FieldValue.increment(1);
+/** set(..., {merge: true}): maps merge key by key, increment(1) adds to what is there. */
+function merged(current, value, now) {
+  if (value instanceof FieldValue && value.isEqual(PLUS_ONE)) return (typeof current === 'number' ? current : 0) + 1;
+  if (value === null || typeof value !== 'object' || Array.isArray(value) || value instanceof FieldValue || value instanceof Timestamp) return clone(value, now);
+  const base = current !== null && typeof current === 'object' && !Array.isArray(current) ? { ...current } : {};
+  for (const [k, v] of Object.entries(value)) base[k] = merged(base[k], v, now);
+  return base;
+}
 function clone(value, now) {
   if (value instanceof FieldValue) {
     if (value.isEqual(SERVER_TS)) return Timestamp.fromMillis(now());
@@ -74,16 +82,16 @@ export class FakeFirestore {
       if (!(ref instanceof DocRef)) throw Error('fake supports document reads and document-id queries only');
       return this.snapshot(ref.path);
     };
-    const write = (kind, ref, data) => {
+    const write = (kind, ref, data, merge = false) => {
       if (options.readOnly) throw Error('write in read-only transaction');
-      wrote = true; writes.push({ kind, path: ref.path, data });
+      wrote = true; writes.push({ kind, path: ref.path, data, merge });
     };
     const tx = {
       get: async ref => read(ref),
       getAll: async (...refs) => refs.map(read),
       create: (ref, data) => write('create', ref, data),
       update: (ref, data) => write('update', ref, data),
-      set: (ref, data) => write('set', ref, data),
+      set: (ref, data, opts) => write('set', ref, data, opts?.merge === true),
       delete: ref => write('delete', ref),
     };
     const result = await fn(tx);
@@ -93,6 +101,7 @@ export class FakeFirestore {
       if (w.kind === 'create' && current !== undefined) throw Object.assign(Error('already exists'), { code: 6 });
       if (w.kind === 'update' && current === undefined) throw Object.assign(Error('not found'), { code: 5 });
       if (w.kind === 'delete') next.delete(w.path);
+      else if (w.merge) next.set(w.path, merged(current, w.data, this.now));
       else next.set(w.path, clone(w.kind === 'update' ? { ...current, ...w.data } : w.data, this.now));
     }
     this.docs = next;

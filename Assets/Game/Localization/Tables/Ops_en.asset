@@ -3536,6 +3536,18 @@ MonoBehaviour:
       ends too.
     m_Metadata:
       m_Items: []
+  - m_Id: 18998577414967301
+    m_Localized: "Most drivers chose the same"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967302
+    m_Localized: "Drivers are split on this"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967303
+    m_Localized: "Most drivers chose otherwise"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

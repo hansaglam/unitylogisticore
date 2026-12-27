@@ -9,6 +9,7 @@ import { FakeFirestore } from './fakeFirestore.mjs';
 
 Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, ...LOCAL_ENDPOINTS, FUNCTIONS_EMULATOR: 'true' });
 const M = await import('../functions/lib/roadMomentsModel.js');
+const CR = await import('../functions/lib/roadMomentCrowd.js');
 const RP = await import('../functions/lib/routePlanModel.js');
 const { trRoadNetwork } = await import('../functions/lib/roadNetworkModel.js');
 const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
@@ -285,4 +286,67 @@ test('answer then reroute, and reroute then answer: every read and the claim sti
     assert.equal((await x.finish(d.id)).status, 'completed');
   }
   assert.ok(answeredFirst >= 2 && reroutedFirst >= 2, `${answeredFirst} ${reroutedFirst}`);
+});
+
+// ---- What the other drivers chose (§5a) ----------------------------------------------------------------------------------
+
+test('shares: whole percents that add up to 100, nothing below fifty answers, never 0 for an answer somebody gave', () => {
+  const pct = (help, tow) => CR.crowdShares('stranded_car', { help, tow })?.map(x => x.pct) ?? null;
+  assert.equal(CR.CROWD_RULES.minAnswers, 50);
+  assert.equal(pct(0, 0), null); assert.equal(pct(30, 19), null); assert.deepEqual(pct(30, 20), [60, 40]); assert.deepEqual(pct(1, 2 * 100), [1, 99]);
+  assert.deepEqual(pct(1, 99999), [1, 99]); assert.deepEqual(pct(99999, 1), [99, 1]); assert.deepEqual(pct(50, 0), [100, 0]); assert.deepEqual(pct(0, 50), [0, 100]);
+  assert.deepEqual(CR.crowdShares('convoy', { join: 10, overtake: 50 }), [{ choiceId: 'join', pct: 17 }, { choiceId: 'overtake', pct: 83 }]);
+  for (const t of R.types) assert.equal(t.choices.length, 2, `${t.type}: a third answer needs its own rounding`);
+});
+
+const crowdDocs = type => [0, 1, 2, 3, 4].map(i => `v2RoadMomentCrowd/road_moments_v2_${type}_${i}`);
+const counted = type => crowdDocs(type).reduce((sum, p) => { for (const [k, n] of Object.entries(db.get(p)?.counts ?? {})) sum[k] = (sum[k] ?? 0) + n; return sum; }, {});
+const clearCrowd = type => { for (const p of crowdDocs(type)) db.docs.delete(p); clock.now += CR.CROWD_RULES.cacheMs; };
+/** A new company whose truck waits with `type`. */
+async function waiting(type) {
+  const x = await company(), d = await x.start(DUE); become(x, d.id, type);
+  clock.now = Date.parse((await x.item(d.id)).roadMoment.opensAt) + 1000;
+  return { x, id: d.id };
+}
+
+test('an answer is counted once, without the player; its reply has no shares while there are few', async () => {
+  clearCrowd('rest_stop');
+  const { x, id: d } = await waiting('rest_stop'), r = await x.answer(d, 'tea', 'same');
+  assert.ok(!Object.hasOwn(r, 'crowd')); assert.deepEqual(counted('rest_stop'), { tea: 1 });
+  assert.deepEqual(await x.answer(d, 'tea', 'same'), r); await assert.rejects(x.answer(d, 'coffee'), code('MOMENT_ALREADY_RESOLVED'));
+  assert.deepEqual(counted('rest_stop'), { tea: 1 }, 'neither the same tap nor a refused one counts');
+  const written = crowdDocs('rest_stop').filter(p => db.get(p));
+  assert.equal(written.length, 1); assert.deepEqual(db.get(written[0]), { schemaVersion: 1, policy: 'road_moments_v2', type: 'rest_stop', counts: { tea: 1 } });
+});
+
+test('with enough answers the reply says how all drivers chose, the own answer included; the receipt does not keep it', async () => {
+  clearCrowd('cheap_fuel');
+  const seed = (i, queue, haggle) => db.seed(crowdDocs('cheap_fuel')[i], { schemaVersion: 1, policy: 'road_moments_v2', type: 'cheap_fuel', counts: { queue, haggle } });
+  seed(0, 10, 5); seed(1, 20, 4); seed(4, 5, 5);
+  // The fiftieth answer.
+  const { x, id: d } = await waiting('cheap_fuel'), r = await x.answer(d, 'haggle', 'same');
+  assert.deepEqual(r.crowd, [{ choiceId: 'queue', pct: 70 }, { choiceId: 'haggle', pct: 30 }]);
+  const receipt = db.get(`v2Players/${x.auth.uid}/commands/same`);
+  assert.equal(receipt.result.choiceId, 'haggle'); assert.ok(!Object.hasOwn(receipt.result, 'crowd'));
+  assert.ok(!Object.hasOwn((await x.item(d)).roadMoment.answer, 'crowd'));
+});
+
+test('counts are read at most once in ten minutes, and the own answer still shows', async () => {
+  clearCrowd('loose_load');
+  const seed = (tie, risk) => db.seed(crowdDocs('loose_load')[2], { schemaVersion: 1, policy: 'road_moments_v2', type: 'loose_load', counts: { tie, risk } });
+  seed(60, 0); const now = Date.UTC(2027, 7, 1), at = ms => () => now + ms, said = (choiceId, ms) => CR.crowdAfter(db, { type: 'loose_load', choiceId, answeredAt: new Date(now + ms).toISOString() }, at(ms));
+  assert.deepEqual((await said('tie', 0)).map(x => x.pct), [100, 0]);
+  seed(60, 60);
+  assert.deepEqual((await said('risk', 1000)).map(x => x.pct), [98, 2], 'the first to choose it is not told nobody did');
+  assert.deepEqual((await said('tie', CR.CROWD_RULES.cacheMs)).map(x => x.pct), [50, 50]);
+});
+
+test('counts that cannot be read never fail the answer', async () => {
+  clearCrowd('flat_tire');
+  for (const bad of [{ schemaVersion: 1, policy: 'road_moments_v2', type: 'flat_tire', counts: { change: 100, other: 4 } }, { schemaVersion: 1, policy: 'road_moments_v2', type: 'convoy', counts: {} },
+    { schemaVersion: 1, policy: 'road_moments_v2', type: 'flat_tire', counts: { change: -5 } }]) {
+    clearCrowd('flat_tire'); for (const p of crowdDocs('flat_tire')) db.seed(p, bad);
+    const { x, id: d } = await waiting('flat_tire'), r = await x.answer(d, 'change');
+    assert.equal(r.choiceId, 'change'); assert.ok(!Object.hasOwn(r, 'crowd')); assert.equal((await x.item(d)).roadMoment.answer.choiceId, 'change');
+  }
 });

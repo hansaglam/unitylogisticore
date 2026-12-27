@@ -3546,6 +3546,18 @@ MonoBehaviour:
       Apple-Konto endet.
     m_Metadata:
       m_Items: []
+  - m_Id: 18998577414967301
+    m_Localized: "Die meisten w\xE4hlten dasselbe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967302
+    m_Localized: "Die Fahrer sind gespalten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967303
+    m_Localized: "Die meisten w\xE4hlten anders"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

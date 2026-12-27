@@ -57,6 +57,10 @@ test('road moments on the emulators', { timeout: 300000 }, async () => {
     }
     assert.ok(started, 'no long dry offer');
     const waiting = (await item(started.deliveryId)).roadMoment;
+    // §5a: every answer of all players in five count documents.
+    const crowd = [0, 1, 2, 3, 4].map(i => db.doc(`v2RoadMomentCrowd/road_moments_v2_${waiting.type}_${i}`));
+    const counts = async () => (await Promise.all(crowd.map(r => r.get()))).reduce((sum, d) => { for (const [k, n] of Object.entries(d.data()?.counts ?? {})) sum[k] = (sum[k] ?? 0) + n; return sum; }, {});
+    const countedBefore = await counts(); if (Object.keys(countedBefore).length === 0) cleanup.push(...crowd);
     assert.ok(waiting && Date.parse(waiting.opensAt) > clock.now);
     clock.now = Date.parse(waiting.opensAt) + 1000;
     const before = await item(started.deliveryId), choice = before.roadMoment.choices[0], money = await balance();
@@ -64,6 +68,9 @@ test('road moments on the emulators', { timeout: 300000 }, async () => {
     const won = both.filter(x => x.status === 'fulfilled'), lost = both.filter(x => x.status === 'rejected');
     assert.equal(won.length, 1); assert.equal(lost[0].reason.details.code, 'MOMENT_ALREADY_RESOLVED');
     const answer = won[0].value.result;
+    assert.deepEqual(await counts(), { ...countedBefore, [choice.choiceId]: (countedBefore[choice.choiceId] ?? 0) + 1 }, 'two taps, one answer counted');
+    const total = Object.values(await counts()).reduce((a, b) => a + b, 0);
+    assert.equal(Object.hasOwn(answer, 'crowd'), total >= 50); if (answer.crowd) assert.equal(answer.crowd.reduce((a, c) => a + c.pct, 0), 100);
     const bad = answer.lucky === false, minor = bad ? choice.otherwiseMinor : choice.rewardMinor;
     assert.equal(await balance(), money + Number(minor)); assert.equal(answer.rewardMinor, minor);
     assert.equal(Date.parse(answer.expectedArrivalAt), Date.parse(before.expectedArrivalAt) + (bad ? choice.otherwiseMs : choice.extraMs));

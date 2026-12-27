@@ -11,6 +11,7 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci an üretmez, sonucu
 - An, `startDelivery` anında **bir kez** belirlenir ve teslimat belgesinde saklanır (`roadMoment`). Rota değişikliği anı değiştirmez, yeniden zar atılmaz.
 - **Cevap vermemenin cezası yoktur.** Cevaplanmayan an hiçbir şeyi değiştirmez: süre, ödeme ve XP aynı kalır. Oyuncu yokken kaybedilen bir şey olmaz.
 - Para isteyebilen bir cevapta (şansı kötü giderse isteyecek olan da dahil) bakiye en kötü sonuca yetmezse komut reddedilir. Ret, şansın nasıl gideceğini ele vermez.
+- Cevaptan **sonra** oyuncu öteki sürücülerin ne seçtiğini görür (§5a; 27 Aralık, sahip). Önceden gösterilmez, seçimi etkilemez.
 - An Şirket Puanı vermez (COMPANY_SCORE_CONTRACT "Diğer hiçbir komut puan yazmaz").
 - `road_events_v5`'in haritadaki yol olaylarından ayrıdır: yol olayı herkesin yolundadır, an tek bir tırın başına gelir.
 
@@ -59,6 +60,7 @@ Bir türün ilk cevabı vakti olana, ikincisi acelesi olana göredir: tırını 
 - `deliveries/{id}.roadMoment = {policy, type, opensAtMs, answer?}`; `answer = {choiceId, answeredAtMs, extraMs, rewardMinor, rewardXp, lucky?}` bir kez yazılır; `lucky` yalnız şanslı cevapta vardır ve zarla yeniden doğrulanır. Okumada kurallarla yeniden doğrulanır; uymayan belge okumayı reddeder.
 - `v2Companies/{cid}/roadMoments/pace = {schemaVersion:1, policy, dayKey, today, sinceLast, recent}`: temponun kendisi; `recent` son en çok üç tür, yeniden eskiye. `startDelivery` transaction'ında okunur ve yazılır.
 - Para `economyLedger`'a `road_moment` nedeni ve `roadmoment_<deliveryId>` kaynağıyla bir kez yazılır.
+- `v2RoadMomentCrowd/{policy}_{type}_{0–4} = {schemaVersion:1, policy, type, counts:{<choiceId>: n}}`: bütün oyuncuların cevap sayısı (§5a). İçinde oyuncu, şirket ya da teslimat yoktur; hesap silinince değişmez.
 - İstemci bu belgelere erişemez (default-deny).
 - Bu ekten önce başlamış teslimatlarda alan yoktur; an da yoktur.
 
@@ -92,9 +94,18 @@ Yanıt: `{deliveryId, type, choiceId, answeredAt, extraMs, rewardMinor, rewardXp
 
 Süre etkisi, cevaptan sonra girilen ilk yola eklenir; `expectedArrivalAt` ve düğüm saatleri buna göre döner. Cevaptan sonraki rota değişikliği bu süreyi korur.
 
+## 5a. Öteki sürücüler ne seçti (`crowd`, 27 Aralık)
+
+- Her cevap, cevabı yazan **aynı transaction**'da bir kez sayılır (tür başına 5 sayaç belgesi, teslimata göre seçilir; okunmadan artırılır, komutu bekletmez). Yeniden gönderilen aynı anahtar ikinci kez sayılmaz.
+- `resolveRoadMoment` yanıtı, o türde en az **50** cevap varsa isteğe bağlı `crowd` taşır: `[{"choiceId":"help","pct":68},{"choiceId":"tow","pct":32}]`. Türün bütün cevapları kural sırasıyla vardır, toplam 100'dür; verilmiş bir cevap %0 görünmez. 50'den azsa alan yoktur ve istemci hiçbir şey göstermez: **uydurma ya da tahmini yüzde yoktur.**
+- Sayılar sunucuda 10 dakika bellekte tutulur; oyuncunun kendi cevabı her zaman içindedir. Receipt'e yazılmaz, okunamazsa alan düşer, cevap yine geçerlidir.
+- `getMyDeliveries` bu alanı taşımaz: yanıtı kaybolan cevapta yalnız sonuç gösterilir.
+- Kural değişirse (yeni politika kimliği) sayım baştan başlar.
+
 ## 6. İstemci
 
 - Cevabın sonucu yalnız receipt'ten ya da `getMyDeliveries`'ten gösterilir. Yanıt kaybolursa komut yeniden gönderilmez: teslimatlar okunur, `answer` varsa sonuç gösterilir, yoksa "cevap gitmedi" denir; oyuncunun ikinci dokunuşu aynı anahtarı taşır.
+- `crowd` sonuç kartının altında tek satırdır: bir cümle (çoğunluk / ikiye bölünmüş, %45–55 / azınlık), oyuncunun cevabının yüzdesi, bölünmüş çubuk ve kalan yüzde. Bozuk ya da eksik alan hiç gösterilmez. Örnek veride (demo) yalnız editörde ve geliştirme build'inde örnek yüzde vardır.
 - `MOMENT_NOT_ACTIVE`: "Bu an geçti, yolculuk olduğu gibi sürüyor."
 - Kartı kapatmak hiçbir şey göndermez; tırın üstündeki işaret an bitene kadar kalır ve kartı geri getirir.
 - Analitik: `road_moment` (`event_type`, `choice`, `sent`; kart kapatılınca `choice` = `ignore`), gönderim `AnalyticsUpload.Enabled` kapalıyken yoktur.

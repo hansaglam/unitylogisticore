@@ -51,10 +51,31 @@ namespace LogistiCore.Backend
         public bool HasLuck => LuckPct > 0;
     }
 
+    /// <summary>
+    /// How all drivers answered this kind of moment (ROAD_MOMENTS_CONTRACT §5a), as the server counted them: only in the
+    /// reply to an answer and only once there are enough. Nothing is estimated here.
+    /// </summary>
+    public readonly struct ClientRoadMomentCrowd
+    {
+        public ClientRoadMomentCrowd(int samePct)
+        {
+            SamePct = samePct;
+        }
+
+        public bool Present => SamePct > 0;
+
+        /// <summary>Drivers who chose as the player did, whole percent, 1–100.</summary>
+        public int SamePct { get; }
+
+        /// <summary>Drivers who chose the other answer.</summary>
+        public int OtherPct => Present ? 100 - SamePct : 0;
+    }
+
     /// <summary>What the player chose and what it did, as the server keeps it on the delivery.</summary>
     public readonly struct ClientRoadMomentAnswer
     {
-        public ClientRoadMomentAnswer(string choiceId, long extraMs, long rewardMinor, int rewardXp, bool hasLuck = false, bool lucky = false)
+        public ClientRoadMomentAnswer(string choiceId, long extraMs, long rewardMinor, int rewardXp, bool hasLuck = false, bool lucky = false,
+            ClientRoadMomentCrowd crowd = default)
         {
             ChoiceId = choiceId ?? "";
             ExtraMs = extraMs;
@@ -62,6 +83,7 @@ namespace LogistiCore.Backend
             RewardXp = rewardXp;
             HasLuck = hasLuck;
             Lucky = lucky;
+            Crowd = crowd;
         }
 
         public bool Present => !string.IsNullOrEmpty(ChoiceId);
@@ -73,6 +95,9 @@ namespace LogistiCore.Backend
         /// <summary>The answer had a chance in it; <see cref="Lucky"/> says how it went.</summary>
         public bool HasLuck { get; }
         public bool Lucky { get; }
+
+        /// <summary>What the other drivers chose; absent while there are few answers and on a delivery read again.</summary>
+        public ClientRoadMomentCrowd Crowd { get; }
     }
 
     /// <summary>
@@ -184,8 +209,30 @@ namespace LogistiCore.Backend
                 return false;
             var lucky = ClientValue.Get(map, "lucky");
             ClientValue.TryBool(lucky, out var went);
-            answer = new ClientRoadMomentAnswer(id, extraMs, minor, xp, lucky != null, went);
+            answer = new ClientRoadMomentAnswer(id, extraMs, minor, xp, lucky != null, went, Crowd(ClientValue.Get(map, "crowd"), id));
             return true;
+        }
+
+        /// <summary>The shares of the two answers; absent when anything about them is not as the contract says.</summary>
+        static ClientRoadMomentCrowd Crowd(object value, string choiceId)
+        {
+            if (!ClientValue.TryList(value, out var rows) || rows.Count != 2)
+                return default;
+            var same = 0;
+            var sum = 0;
+            var before = "";
+            for (var i = 0; i < 2; i++)
+            {
+                if (!ClientValue.TryMap(rows[i], out var row) || !ClientValue.TryString(ClientValue.Get(row, "choiceId"), out var id) || !IsChoiceId(id) || id == before
+                    || !ClientValue.TryInt(ClientValue.Get(row, "pct"), out var pct) || pct < 0 || pct > 100)
+                    return default;
+                before = id;
+                sum += pct;
+                if (id == choiceId)
+                    same = pct;
+            }
+
+            return sum == 100 ? new ClientRoadMomentCrowd(same) : default;
         }
 
         static bool TryEffect(IDictionary map, out string choiceId, out long extraMs, out long minor, out int xp)

@@ -13,7 +13,8 @@ namespace LogistiCore.Map
     /// trucks: its picture, what the driver sees, and two answers, each with what it gives and what it costs (27 Dec), as
     /// the server sent it. A thin line
     /// shows how long there is to choose; nobody has to, the cross puts it away and nothing changes. After an answer the
-    /// strip tells what came of it and the coins fly to the balance. <see cref="MapRoadMoments"/> decides what waits.
+    /// strip tells what came of it, how the other drivers chose (27 Dec, once the server has counted enough of them) and
+    /// the coins fly to the balance. <see cref="MapRoadMoments"/> decides what waits.
     /// It keeps out of the way of every panel as <see cref="MapRoadDecisionStrip"/> does, and the two never show
     /// together: the one that is open stays. The copy is rebuilt when something shown changes; a frame allocates nothing.
     /// </summary>
@@ -23,6 +24,9 @@ namespace LogistiCore.Map
         public const string ObjectName = "MapRoadMomentStrip";
         public const float ResultSeconds = 4f;
         public const float MissedSeconds = 2.6f;
+
+        /// <summary>A result with the other drivers' choice has one more line to read.</summary>
+        public const float CrowdSeconds = 6f;
 
         const float MaxWidth = 760f;
         const float ResultWidth = 470f;
@@ -39,6 +43,11 @@ namespace LogistiCore.Map
         const float TruckHeight = 15f;
         const float RewardWidth = 128f;
         const float LineHeight = 3f;
+        const float CrowdHeight = 18f;
+        const float CrowdBar = 8f;
+        const float CrowdTextWidth = 172f;
+        const float CrowdPercentWidth = 42f;
+        const float CrowdSlideSeconds = 0.6f;
 
         /// <summary>Under this width beside the buttons the story would need a third line: the words go above them.</summary>
         const float MinTextWidth = 170f;
@@ -58,6 +67,15 @@ namespace LogistiCore.Map
         Button _close;
         Image _track;
         Image _fill;
+        Text _crowd;
+        Text _crowdSame;
+        Text _crowdOther;
+        Image _crowdSameBar;
+        Image _crowdOtherBar;
+        float _crowdLeft;
+        float _crowdWidth;
+        float _crowdTop;
+        float _crowdSlide;
         readonly Button[] _buttons = new Button[2];
         readonly Text[] _captions = new Text[2];
         readonly Text[] _costs = new Text[2];
@@ -96,13 +114,16 @@ namespace LogistiCore.Map
         internal string TruckText => _truck.text;
         internal string MoneyText => _money.gameObject.activeSelf ? _money.text : "";
         internal string XpText => _xp.gameObject.activeSelf ? _xp.text : "";
+        internal string CrowdText => _crowd.gameObject.activeSelf ? _crowd.text + " " + _crowdSame.text + " " + _crowdOther.text : "";
+        internal RectTransform CrowdSameBar => _crowdSameBar.rectTransform;
+        internal RectTransform CrowdOtherBar => _crowdOtherBar.rectTransform;
         internal string CaptionText(int index) => _captions[index].text;
         internal string CostText(int index) => _costs[index].text;
         internal Button AnswerButton(int index) => _buttons[index];
         internal Button CloseButton => _close;
         internal Button ShowButton => _show;
         internal RectTransform CardRect => _card;
-        internal Text[] Texts => new[] { _title, _story, _truck, _money, _xp, _captions[0], _captions[1], _costs[0], _costs[1] };
+        internal Text[] Texts => new[] { _title, _story, _truck, _money, _xp, _captions[0], _captions[1], _costs[0], _costs[1], _crowd, _crowdSame, _crowdOther };
         internal float LineShare => _fill != null ? _fill.rectTransform.anchorMax.x : 0f;
 
         public static MapRoadMomentStrip Attach(Transform parent)
@@ -194,8 +215,11 @@ namespace LogistiCore.Map
             _answer = answer;
             _missed = false;
             _flown = false;
-            _resultLeft = ResultSeconds;
+            _crowdSlide = 0f;
+            _resultLeft = answer.Crowd.Present ? CrowdSeconds : ResultSeconds;
         }
+
+        internal void ShowForTests(MapRoadMoment moment, ClientRoadMomentAnswer answer) => OnAnswered(moment, answer);
 
         void OnMissed(MapRoadMoment moment)
         {
@@ -254,6 +278,12 @@ namespace LogistiCore.Map
             {
                 _flown = true;
                 Fly();
+            }
+
+            if (_answer.Crowd.Present && _crowdSlide < CrowdSlideSeconds)
+            {
+                _crowdSlide += seconds;
+                SlideCrowd();
             }
 
             _resultLeft -= seconds;
@@ -394,6 +424,12 @@ namespace LogistiCore.Map
             _story.gameObject.SetActive(!result);
             _money.gameObject.SetActive(result && _answer.RewardMinor != 0);
             _xp.gameObject.SetActive(result && _answer.RewardXp > 0);
+            var crowd = result && _answer.Crowd.Present;
+            _crowd.gameObject.SetActive(crowd);
+            _crowdSame.gameObject.SetActive(crowd);
+            _crowdOther.gameObject.SetActive(crowd);
+            _crowdSameBar.gameObject.SetActive(crowd);
+            _crowdOtherBar.gameObject.SetActive(crowd && _answer.Crowd.OtherPct > 0);
             var plate = MapRoadMomentCopy.Truck(moment.TruckId, Line);
             if (result)
             {
@@ -403,6 +439,13 @@ namespace LogistiCore.Map
                 _money.text = MapRoadMomentCopy.Money(_answer.RewardMinor, moment.Moment.Currency, moment.Moment.Scale, culture);
                 _money.color = _answer.RewardMinor > 0 ? MapHudPalette.Amber : MapHudPalette.InkSecondary;
                 _xp.text = MapRoadMomentCopy.Xp(_answer.RewardXp, culture, Line);
+                if (crowd)
+                {
+                    _crowd.text = MapRoadMomentCopy.Crowd(_answer.Crowd, Line);
+                    _crowdSame.text = MapRoadMomentCopy.Percent(_answer.Crowd.SamePct, culture);
+                    _crowdOther.text = MapRoadMomentCopy.Percent(_answer.Crowd.OtherPct, culture);
+                }
+
                 LayoutResult();
                 return;
             }
@@ -494,7 +537,9 @@ namespace LogistiCore.Map
             var w = Mathf.Min(ResultWidth, _safe.width / point - UiMetrics.Edge * 2f);
             const float close = UiMetrics.IconButtonBox;
             const float inner = Picture;
-            Raise(w, inner + Pad * 2f, point);
+            var crowd = _crowd.gameObject.activeSelf;
+            var height = inner + Pad * 2f + (crowd ? Gap + CrowdHeight : 0f);
+            Raise(w, height, point);
             var paid = _money.gameObject.activeSelf || _xp.gameObject.activeSelf;
             var text = Pad + Picture + Gap + 2f;
             var textW = w - text - Pad - close - Gap - (paid ? RewardWidth + Gap : 0f);
@@ -514,7 +559,38 @@ namespace LogistiCore.Map
             Fit(_money, UiType.PanelTitle, 13f);
             Fit(_xp, UiType.Secondary, 11f);
             Set((RectTransform)_close.transform, w - Pad - close, Pad, close, close);
-            Set((RectTransform)_show.transform, 0f, 0f, w - Pad - close - Gap, inner + Pad * 2f);
+            Set((RectTransform)_show.transform, 0f, 0f, w - Pad - close - Gap, height);
+            if (crowd)
+                LayoutCrowd(w, Pad + inner + Gap);
+        }
+
+        /// <summary>One line under the result: the sentence, then the two shares at the ends of one split bar.</summary>
+        void LayoutCrowd(float w, float y)
+        {
+            Set(_crowd.rectTransform, Pad, y, CrowdTextWidth, CrowdHeight);
+            Fit(_crowd, UiType.Secondary, 11f);
+            var x = Pad + CrowdTextWidth + Gap;
+            Set(_crowdSame.rectTransform, x, y, CrowdPercentWidth, CrowdHeight);
+            Fit(_crowdSame, UiType.CardTitleStrong, 11f);
+            Set(_crowdOther.rectTransform, w - Pad - CrowdPercentWidth, y, CrowdPercentWidth, CrowdHeight);
+            Fit(_crowdOther, UiType.Secondary, 11f);
+            _crowdLeft = x + CrowdPercentWidth + Gap;
+            _crowdWidth = w - Pad - CrowdPercentWidth - Gap - _crowdLeft;
+            _crowdTop = y + (CrowdHeight - CrowdBar) * 0.5f;
+            SlideCrowd();
+        }
+
+        /// <summary>The bar starts even and slides to where the drivers are.</summary>
+        void SlideCrowd()
+        {
+            const float seam = 2f;
+            var done = 1f - Mathf.Clamp01(_crowdSlide / CrowdSlideSeconds);
+            var share = Mathf.Lerp(0.5f, _answer.Crowd.SamePct * 0.01f, 1f - done * done * done);
+            var whole = _answer.Crowd.OtherPct == 0;
+            var same = whole ? _crowdWidth : Mathf.Clamp((_crowdWidth - seam) * share, CrowdBar, _crowdWidth - seam - CrowdBar);
+            Set(_crowdSameBar.rectTransform, _crowdLeft, _crowdTop, same, CrowdBar);
+            if (!whole)
+                Set(_crowdOtherBar.rectTransform, _crowdLeft + same + seam, _crowdTop, _crowdWidth - same - seam, CrowdBar);
         }
 
         /// <summary>The card's size in points, centred above the tab bar.</summary>
@@ -584,6 +660,16 @@ namespace LogistiCore.Map
             _money.alignment = TextAnchor.MiddleRight;
             _xp = UiGlass.Label(_card, "Xp", UiType.Secondary, unit);
             _xp.alignment = TextAnchor.MiddleRight;
+            _crowd = UiGlass.Label(_card, "Crowd", UiType.Secondary, unit);
+            _crowd.alignment = TextAnchor.MiddleLeft;
+            _crowdSame = UiGlass.Label(_card, "CrowdSame", UiType.CardTitleStrong, unit);
+            _crowdSame.alignment = TextAnchor.MiddleRight;
+            _crowdSame.color = MapHudPalette.Cyan;
+            _crowdOther = UiGlass.Label(_card, "CrowdOther", UiType.Secondary, unit);
+            _crowdOther.alignment = TextAnchor.MiddleLeft;
+            _crowdOther.color = MapHudPalette.InkMuted;
+            _crowdSameBar = UiGlass.Plate(_card, "CrowdSameBar", MapHudPalette.Cyan, CrowdBar * 0.5f, unit, false);
+            _crowdOtherBar = UiGlass.Plate(_card, "CrowdOtherBar", MapHudPalette.InkMuted, CrowdBar * 0.5f, unit, false);
             for (var i = 0; i < 2; i++)
             {
                 var index = i;

@@ -36,7 +36,7 @@ LogistiCore'u Ethem Sincar geliştirir ("biz"). Bu metin, LogistiCore mobil oyun
 
 2. Hangi bilgileri işliyoruz ve neden
 Hesap: Oyunu açtığında sana rastgele bir hesap numarası verilir. Google ile giriş yaparsan Google bize hesap numaranı, adını, e-posta adresini ve profil resmi bağlantını iletebilir. Apple'dan adını ve e-postanı istemeyiz; Apple yine de bir hesap numarası verir. Neden: şirketini sana bağlamak ve başka telefonda açabilmen için.
-Oyun verileri: Şirket adın, tırların, şoförlerin, tesisin, sözleşmelerin, teslimatların, oyun paran, ödüllerin ve ilerlemen. Neden: oyunun çalışması için. Şirket adına gerçek adını yazman gerekmez.
+Oyun verileri: Şirket adın, tırların, şoförlerin, tesisin, sözleşmelerin, teslimatların, oyun paran, ödüllerin ve ilerlemen. Neden: oyunun çalışması için. Şirket adına gerçek adını yazman gerekmez. Yoldaki sorulara verilen cevapları bütün oyuncular için toplu sayarız ("sürücülerin çoğu bunu seçti"); bu sayıda kimin ne seçtiği yazmaz.
 Satın almalar: Ödemeyi Apple ya da Google alır; kart bilgini görmeyiz. Bize ürün, işlem numarası, tarih ve iade bilgisi gelir. Neden: satın aldığını vermek, geri yüklemek ve iadeleri işlemek için.
 Bildirimler: İzin verirsen telefonun duyuru konularımıza abone olur. Aboneliği; telefon modeli, dil, saat dilimi ve uygulama sürümüyle birlikte Google'ın bildirim servisi tutar. İzni telefonun ayarlarından her an kapatabilirsin.
 Teknik kayıtlar: Sunucumuz her bağlantıda IP adresi, zaman ve hata türü gibi kayıtlar tutar. Neden: güvenlik, kötüye kullanımı önleme ve arızaları bulma.
@@ -91,7 +91,7 @@ Contact: ethemsincarbusiness@gmail.com
 
 2. What we process, and why
 Account: When you open the game you get a random account number. If you sign in with Google, Google may pass us your account number, name, e-mail address and a link to your profile picture. We do not ask Apple for your name or e-mail; Apple still gives an account number. Why: to tie your company to you and open it on another phone.
-Game data: your company name, trucks, drivers, depot, contracts, deliveries, in-game money, rewards and progress. Why: the game needs it to run. You do not have to use your real name as company name.
+Game data: your company name, trucks, drivers, depot, contracts, deliveries, in-game money, rewards and progress. Why: the game needs it to run. You do not have to use your real name as company name. Answers to questions on the road are counted for all players together ("most drivers chose this"); the count does not say who chose what.
 Purchases: Apple or Google takes the payment; we never see your card. We receive the product, transaction number, date and refund status. Why: to deliver, restore and refund what you bought.
 Notifications: If you allow them, your phone subscribes to our announcement topics. Google's notification service keeps the subscription, together with your phone model, language, time zone and app version. You can switch it off in your phone's settings at any time.
 Technical records: Our server records the IP address, time and kind of error of each connection. Why: security, preventing abuse and finding faults.
@@ -146,7 +146,7 @@ Kontakt: ethemsincarbusiness@gmail.com
 
 2. Was wir verarbeiten und warum
 Konto: Beim Öffnen des Spiels bekommst du eine zufällige Kontonummer. Meldest du dich mit Google an, kann Google uns deine Kontonummer, deinen Namen, deine E-Mail-Adresse und einen Link zu deinem Profilbild übermitteln. Apple fragen wir nicht nach Name oder E-Mail; Apple gibt dennoch eine Kontonummer weiter. Warum: damit deine Firma dir gehört und auf einem anderen Handy geöffnet werden kann.
-Spieldaten: Firmenname, Lkw, Fahrer, Standort, Aufträge, Lieferungen, Spielgeld, Belohnungen und Fortschritt. Warum: Das Spiel braucht sie. Du musst als Firmennamen nicht deinen echten Namen verwenden.
+Spieldaten: Firmenname, Lkw, Fahrer, Standort, Aufträge, Lieferungen, Spielgeld, Belohnungen und Fortschritt. Warum: Das Spiel braucht sie. Du musst als Firmennamen nicht deinen echten Namen verwenden. Antworten auf Fragen unterwegs zählen wir für alle Spieler zusammen („die meisten Fahrer wählten das“); wer was gewählt hat, steht dort nicht.
 Käufe: Die Zahlung übernimmt Apple oder Google; deine Karte sehen wir nie. Wir erhalten Produkt, Transaktionsnummer, Datum und Erstattungsstatus. Warum: um Gekauftes zu liefern, wiederherzustellen und Erstattungen zu bearbeiten.
 Mitteilungen: Wenn du sie erlaubst, abonniert dein Handy unsere Ankündigungen. Das Abo speichert der Mitteilungsdienst von Google zusammen mit Handymodell, Sprache, Zeitzone und App-Version. Du kannst sie jederzeit in den Einstellungen deines Handys abschalten.
 Technische Protokolle: Unser Server speichert bei jeder Verbindung IP-Adresse, Zeit und Fehlerart. Warum: Sicherheit, Schutz vor Missbrauch und Fehlersuche.

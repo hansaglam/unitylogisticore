@@ -283,6 +283,79 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapRoadMoments.TryFind(MapDispatch.Road, MapDispatchDemo.UtcNow, out _));
         }
 
+        // --- what the other drivers chose (contract §5a) ------------------------------------------------------------
+
+        static Dictionary<string, object> Share(string id, object pct) => Map("choiceId", id, "pct", pct);
+
+        [Test]
+        public void TheOtherDriversShare_IsReadAsSent_AndAnythingElseIsNotShown()
+        {
+            ClientRoadMomentCrowd Read(params object[] rows)
+            {
+                var receipt = Receipt("change", 30000, "17000", 2);
+                receipt["crowd"] = rows;
+                Assert.IsTrue(ClientRoadMomentParser.TryReceipt(receipt, Id, out var answer), "the answer stands whatever the shares are");
+                return answer.Crowd;
+            }
+
+            Assert.IsTrue(ClientRoadMomentParser.TryReceipt(Receipt("change", 30000, "17000", 2), Id, out var few));
+            Assert.IsFalse(few.Crowd.Present, "few answers: the server sends none");
+            var crowd = Read(Share("change", 68), Share("roadside", 32));
+            Assert.AreEqual(68, crowd.SamePct);
+            Assert.AreEqual(32, crowd.OtherPct);
+            Assert.AreEqual(32, Read(Share("roadside", 68), Share("change", 32)).SamePct, "by name, not by place");
+            Assert.AreEqual(0, Read(Share("change", 100), Share("roadside", 0)).OtherPct);
+            Assert.IsFalse(Read(Share("change", 0), Share("roadside", 100)).Present, "the player is a driver too");
+            Assert.IsFalse(Read(Share("change", 68), Share("roadside", 33)).Present);
+            Assert.IsFalse(Read(Share("change", 50), Share("change", 50)).Present);
+            Assert.IsFalse(Read(Share("change", "68"), Share("roadside", 32)).Present);
+            Assert.IsFalse(Read(Share("change", 100)).Present);
+            Assert.IsFalse(Read(Share("tow", 68), Share("help", 32)).Present, "another kind's answers");
+        }
+
+        [Test]
+        public void TheSentence_FollowsTheShare()
+        {
+            string Key(int same) => MapRoadMomentCopy.Crowd(new ClientRoadMomentCrowd(same), key => key);
+            Assert.AreEqual("", MapRoadMomentCopy.Crowd(default, key => key));
+            Assert.AreEqual(OpsContent.MomentCrowdFew, Key(1));
+            Assert.AreEqual(OpsContent.MomentCrowdFew, Key(44));
+            Assert.AreEqual(OpsContent.MomentCrowdSplit, Key(45));
+            Assert.AreEqual(OpsContent.MomentCrowdSplit, Key(55));
+            Assert.AreEqual(OpsContent.MomentCrowdMost, Key(56));
+            Assert.AreEqual(OpsContent.MomentCrowdMost, Key(100));
+        }
+
+        [Test]
+        public void TheResult_ShowsTheShares_OnlyAfterAnAnswer_AndOnlyWhenTheServerSentThem([Values(1, 50, 83, 100)] int same)
+        {
+            Say("tr");
+            Demo(0);
+            var strip = Strip(Screens[0]);
+            Assert.AreEqual("", strip.CrowdText, "never before the choice: it must not lead");
+            MapRoadMoments.TryFind(MapDispatch.Road, MapDispatchDemo.UtcNow, out var moment);
+            var plain = strip.CardRect.rect.height;
+            strip.ShowForTests(moment, new ClientRoadMomentAnswer("change", 35000, 11000, 6));
+            strip.Tick(0.1f);
+            Assert.AreEqual("", strip.CrowdText);
+            var without = strip.CardRect.rect.height;
+            strip.ShowForTests(moment, new ClientRoadMomentAnswer("change", 35000, 11000, 6, false, false, new ClientRoadMomentCrowd(same)));
+            strip.Tick(0.1f);
+            StringAssert.Contains("%" + same, strip.CrowdText);
+            StringAssert.Contains("%" + (100 - same), strip.CrowdText);
+            Assert.Greater(strip.CardRect.rect.height, without);
+            for (var i = 0; i < 10; i++)
+                strip.Tick(0.1f);
+            Assert.IsTrue(strip.ShowingResult);
+            var mine = strip.CrowdSameBar.rect.width;
+            if (same == 100)
+                Assert.IsFalse(strip.CrowdOtherBar.gameObject.activeSelf);
+            else
+                Assert.AreEqual(same * 0.01f, mine / (mine + strip.CrowdOtherBar.rect.width), 0.045f, "the bar is as long as the number says");
+            Assert.Greater(plain, 0f);
+            Whole(strip, "shares " + same);
+        }
+
         // --- the strip --------------------------------------------------------------------------------------------
 
         static readonly string[] DemoJobs = { MapDispatchDemo.JobKayseri, MapDispatchDemo.JobYalova, MapDispatchDemo.JobIzmir, MapDispatchDemo.JobAntalya };

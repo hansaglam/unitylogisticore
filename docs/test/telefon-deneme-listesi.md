@@ -13,6 +13,7 @@
 - [ ] Tesis'te tır rampaya düzgün yanaşıyor; bir işarete dokununca para bir kez geliyor.
 - [ ] Varsa çentiksiz eski bir telefon (iPhone SE gibi): 4-5 rampalı Tesis'te her rampanın adı görünüyor, kapıya dokununca doğru rampa açılıyor.
 - [ ] Yolda bir karar anı geldi; iki cevabın kazancı ve bedeli okunuyor.
+- [ ] Cevap verince sonuç çıkıyor. Öteki sürücülerin yüzdesi **ilk günlerde görünmez**: her soru türünde önce 50 cevap birikmeli. Hata değildir.
 
 ## 3. Bağlantı
 - [ ] Uçak modunda "Bağlantı yok" kartı geliyor; bağlantı dönünce kendi kapanıyor.

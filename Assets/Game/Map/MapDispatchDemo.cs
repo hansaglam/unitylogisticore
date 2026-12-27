@@ -326,13 +326,48 @@ namespace LogistiCore.Map
                 return false;
             var lucky = choice.HasLuck && now.Second % 10 * 10 < choice.LuckPct;
             answer = new ClientRoadMomentAnswer(choiceId, choice.HasLuck && !lucky ? choice.OtherwiseMs : choice.ExtraMs,
-                choice.HasLuck && !lucky ? choice.OtherwiseMinor : choice.RewardMinor, choice.RewardXp, choice.HasLuck, lucky);
+                choice.HasLuck && !lucky ? choice.OtherwiseMinor : choice.RewardMinor, choice.RewardXp, choice.HasLuck, lucky, SampleCrowd(choiceId));
             state.Answer = answer;
             state.AnsweredAt = now;
             _earned += answer.RewardMinor;
             _xp += answer.RewardXp;
             Notify();
             return true;
+        }
+
+        /// <summary>
+        /// Sample shares for our own eyes (editor and development builds). A player without a connection plays the demo in
+        /// a release build too, and must not be told about drivers nobody counted.
+        /// </summary>
+        static ClientRoadMomentCrowd SampleCrowd(string choiceId)
+        {
+            if (!UnityEngine.Application.isEditor && !UnityEngine.Debug.isDebugBuild)
+                return default;
+            switch (choiceId)
+            {
+                case "help":
+                    return new ClientRoadMomentCrowd(71);
+                case "tow":
+                    return new ClientRoadMomentCrowd(29);
+                case "change":
+                    return new ClientRoadMomentCrowd(48);
+                case "roadside":
+                    return new ClientRoadMomentCrowd(52);
+                case "take":
+                case "tea":
+                case "join":
+                    return new ClientRoadMomentCrowd(64);
+                case "squeeze":
+                case "coffee":
+                case "overtake":
+                    return new ClientRoadMomentCrowd(36);
+                case "shortcut":
+                case "risk":
+                case "haggle":
+                    return new ClientRoadMomentCrowd(83);
+                default:
+                    return new ClientRoadMomentCrowd(17);
+            }
         }
 
         public static void End()

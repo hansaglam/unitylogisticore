@@ -1,6 +1,6 @@
 import { FieldPath, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { prepareCityFirstDeliveryBonus } from "./cities";
-import { CommandError, executeCommand, unexpectedReadError } from "./commands";
+import { CommandError, executeCommand, Json, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock, validateContract } from "./contractModel";
 import { requireStartable } from "./contractEligibility";
@@ -30,6 +30,7 @@ import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, notEnteredEdges, 
   reroutePath, rerouteAvoidsEvent, rerouteQuote, schedule, Schedule, startAvoidsEvent, upcomingEventDto, validatePlan, winterPassDelivery, spareTime } from "./routePlanModel";
 import { validateIdentityRequest } from "./identity";
 import { planEconomyMutation } from "./economy";
+import { countAnswer, crowdAfter, CrowdShare } from "./roadMomentCrowd";
 import { answerDto, answerRoadMoment, choiceOf, closesAtMs, haltOf, momentDocument, paceDocument, planRoadMoment, ROAD_MOMENT_RULES, RoadHalt, RoadMoment, roadMomentDto,
   roadMomentPayload, roadMomentSource, validatePace, validateRoadMoment, worstPay } from "./roadMomentsModel";
 
@@ -283,10 +284,11 @@ export function rerouteDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,
 }
 
 /** ROAD_MOMENTS_CONTRACT §4 resolveRoadMoment: the player's one answer to what happened to a truck. A financial command: one idempotency
- * key, never retried automatically by the client. The answer, its time and its money are written in this transaction or not at all. */
-export function resolveRoadMomentCommand(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
+ * key, never retried automatically by the client. The answer, its time and its money are written in this transaction or not at all.
+ * What the other drivers chose (§5a) is added to the reply, not to the receipt. */
+export async function resolveRoadMomentCommand(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
   const states=new WeakMap<Transaction,CompanyState>();
-  return executeCommand(db,auth,data,{
+  const reply=await executeCommand(db,auth,data,{
     name:"resolveRoadMoment",validate:roadMomentPayload,
     async resolveCompany(tx,uid){const state=await readFoundation(tx,db,uid);if(!state.economy)invalid();states.set(tx,state);return state.companyId;},
     async apply(tx,_uid,payload){
@@ -311,11 +313,14 @@ export function resolveRoadMomentCommand(db:Firestore,auth:{uid:string}|undefine
       const plan=answer.rewardMinor!==0||answer.rewardXp!==0?planEconomyMutation(tx,state,economy.config,source,answer.rewardMinor,answer.rewardXp,"road_moment"):null;
       if(plan&&(await tx.get(state.companyRef.collection("claims").doc(source))).exists)invalid();
       tx.update(loaded.ref,{roadMoment:momentDocument(answered),expectedArrivalAt:Timestamp.fromMillis(arrival)});
+      countAnswer(tx,db,answered.type,delivery.deliveryId,choice.choiceId);
       const paid=plan?.apply()??{balance:String(economy.balance),xp:economy.xp,level:economy.level};
       return {deliveryId:delivery.deliveryId,type:answered.type,...answerDto(answered),currency:economy.config.currency,scale:economy.config.scale,
         balance:paid.balance,xp:paid.xp,level:paid.level,expectedArrivalAt:new Date(arrival).toISOString()};
     }
   });
+  const result=reply.result as {type:RoadMoment["type"];choiceId:string;answeredAt:string}&Record<string,Json>,crowd=await crowdAfter(db,result,clock);
+  return {...reply,result:{...result,...(crowd?{crowd}:{})} as typeof result&{crowd?:CrowdShare[]}};
 }
 
 const MAX_EVENT_DELIVERIES = 20;

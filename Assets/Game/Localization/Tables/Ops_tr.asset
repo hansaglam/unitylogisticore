@@ -3563,6 +3563,18 @@ MonoBehaviour:
       bir kez daha onay ister."
     m_Metadata:
       m_Items: []
+  - m_Id: 18998577414967301
+    m_Localized: "\xC7o\u011Fu s\xFCr\xFCc\xFC senin gibi se\xE7ti"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967302
+    m_Localized: "S\xFCr\xFCc\xFCler ikiye b\xF6l\xFCnd\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18998577414967303
+    m_Localized: "\xC7o\u011Fu s\xFCr\xFCc\xFC \xF6tekini se\xE7ti"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

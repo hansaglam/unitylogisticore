@@ -291,6 +291,7 @@ Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değiş
 **Tırın hareketi.** (Sahip: haritada "titriyor, takılarak gidiyor, yoldan çıkıyor gibi", sahada "kayıyor gibi".)
 - Haritada tır, yol çizgisinin küçük kırıklarını izlemez; yumuşatılmış bir izde gider (`MapTruckTrack`) ve sürekli döner. Yol çizgisinin kendisi değişmedi.
 - Sahada tır rampaya gerçek manevrayla yanaşır ve çıkar (`FacilityManoeuvre`); tekerlekler yana sürüklenmez. Yanaşma 31–32, çıkış 19 saniye sürer (eskiden 25–28 ve 13–17). Tır çıkarken biraz daha açıldığı için şerit lambaları 0,8 m güneye, çitin dibine alındı. Sahada ziyaretçi tır varken aynı anda en çok 8 tır olur (`FacilityTruckYard.MaxBesideVisitors`); sonraki tır kapının dışında bekler.
+- **Sürücüler ne seçti** (sahip, sesli görüşme): yol anına cevap verince öteki sürücülerin yüzdesi görünür. Cevaptan önce gösterilmez, seçimi etkilemez. Her türde 50 cevap birikene kadar satır hiç çıkmaz; uydurma ya da örnek sayı oyuncuya gösterilmez. Kimin ne seçtiği saklanmaz. Kurallar: `ROAD_MOMENTS_CONTRACT` §5a. Arkadaşa bağlantı gönderme fikri bekletildi (`yol-haritasi-fikirler.md`).
 
 ## Oyuncuyu tutacak sistemler
 
