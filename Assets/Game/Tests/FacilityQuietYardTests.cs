@@ -245,8 +245,8 @@ namespace LogistiCore.Tests
             var worst = 0f;
             var standing = 0;
             var driving = 0;
-            // Whatever the visitors are doing: every second of a good minute.
-            for (var at = 1; at <= 70; at++)
+            // Whatever the visitors are doing: every half second of a visit from the gate and back to it.
+            for (var at = 1f; at <= 100f; at += 0.5f)
             {
                 var store = new Store();
                 var yard = Yard(store, ramps, out _);

@@ -410,7 +410,7 @@ namespace LogistiCore.Tests
                 yard.Step(0.05f);
             }
 
-            Assert.AreEqual(1f, last);
+            Assert.Greater(last, 0.95f, "full, to within a step, when it sets off");
             Assert.AreEqual(FacilityDockState.Departing, yard.RampState(0));
             Assert.AreEqual(1f, yard.RampLoadProgress(0));
         }

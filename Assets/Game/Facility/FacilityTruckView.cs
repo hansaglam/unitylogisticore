@@ -10,7 +10,8 @@ namespace LogistiCore.Facility
     /// arrive later as textures only.
     /// <para>
     /// <see cref="Drive"/> places the truck where the yard says and adds the motion polish on top, purely visual: the
-    /// wheels turn with the distance driven, the front wheels steer into the curve, the cab dips under braking and squats
+    /// wheels turn with the distance each axle covers, the front wheels steer into the curve and the trailer's wheels along
+    /// their own way where the yard makes them (<see cref="FacilityManoeuvre"/>), the cab dips under braking and squats
     /// when it pulls away, and cab and trailer lean a little out of a turn. The cab also turns about the kingpin by the
     /// articulation the yard gives (<see cref="FacilityYardPath"/>: cab and trailer turn separately when the truck backs
     /// into a bay or turns through the gate). The truck's root (the trailer's pose, the footprint for the traffic rules)
@@ -28,9 +29,9 @@ namespace LogistiCore.Facility
         public const float WheelRadius = 0.5f;
 
         /// <summary>Distance between the steering and the rear axle used for the steering angle, metres.</summary>
-        public const float Wheelbase = 4.2f;
+        public const float Wheelbase = 3f;
 
-        public const float MaxSteerDegrees = 32f;
+        public const float MaxSteerDegrees = 42f;
         public const float MaxPitchDegrees = 1.6f;
         public const float MaxRollDegrees = 1.4f;
 
@@ -45,6 +46,9 @@ namespace LogistiCore.Facility
 
         /// <summary>Where the cab turns under the trailer, truck-local: the kingpin, <see cref="FacilityYardPath.KingpinAhead"/> towards the front (−Z).</summary>
         public static readonly Vector3 KingpinLocal = new Vector3(0f, 0f, -FacilityYardPath.KingpinAhead);
+
+        /// <summary>The middle of the trailer's two axles, truck-local.</summary>
+        public static readonly Vector3 TrailerAxleLocal = new Vector3(0f, 0f, FacilityManoeuvre.AxleBehind);
 
         /// <summary>A jump farther than this between two frames is a teleport (pool reuse), not driving: the polish resets.</summary>
         public const float TeleportDistance = 4f;
@@ -62,6 +66,7 @@ namespace LogistiCore.Facility
         Transform[] _wheels = Array.Empty<Transform>();
         Quaternion[] _wheelBase = Array.Empty<Quaternion>();
         bool[] _wheelFront = Array.Empty<bool>();
+        bool[] _wheelTrailer = Array.Empty<bool>();
         Quaternion _cabBase = Quaternion.identity;
         Vector3 _cabBasePosition;
         Quaternion _trailerBase = Quaternion.identity;
@@ -74,7 +79,11 @@ namespace LogistiCore.Facility
         float _acceleration;
         float _yawRate;
         float _spin;
+        float _trailerSpin;
+        float _trailerSteer;
         float _steer;
+        Vector3 _lastKingpin;
+        Vector3 _lastAxle;
         float _pitch;
         float _roll;
 
@@ -97,8 +106,12 @@ namespace LogistiCore.Facility
         /// <summary>The cab's turn from the trailer about the kingpin now, degrees (positive turns clockwise seen from above).</summary>
         public float ArticulationDegreesNow => _articulation;
 
-        /// <summary>Wheel spin angle now, degrees.</summary>
+        /// <summary>The cab's wheel spin angle now, degrees.</summary>
         public float SpinDegrees => _spin;
+
+        /// <summary>The trailer's wheel spin and steering angles now, degrees (positive steering turns right).</summary>
+        public float TrailerSpinDegrees => _trailerSpin;
+        public float TrailerSteerDegrees => _trailerSteer;
 
         public int WheelCount
         {
@@ -243,13 +256,18 @@ namespace LogistiCore.Facility
 
             // The cab steers and leans by its own heading: the trailer's plus the articulation.
             var yaw = rotation.eulerAngles.y + _articulation;
+            var kingpin = position + rotation * KingpinLocal;
+            var axle = position + rotation * TrailerAxleLocal;
             var delta = position - _lastPosition;
             if (snap || !_hasPose || !(deltaSeconds > 0f) || delta.sqrMagnitude > TeleportDistance * TeleportDistance)
             {
                 _hasPose = true;
                 _lastPosition = position;
+                _lastKingpin = kingpin;
+                _lastAxle = axle;
                 _lastYaw = yaw;
                 _speed = 0f;
+                _trailerSteer = 0f;
                 _acceleration = 0f;
                 _yawRate = 0f;
                 _pitch = 0f;
@@ -258,9 +276,13 @@ namespace LogistiCore.Facility
                 return;
             }
 
-            // The model's front is local −Z (FacilityTruckRoute.TruckRotation).
-            var front = rotation * Vector3.back;
-            var travel = Vector3.Dot(delta, front);
+            // The model's front is local −Z (FacilityTruckRoute.TruckRotation). The cab's drive axle is under the kingpin and
+            // rolls the way the cab points; the trailer's axle rolls the way it really goes.
+            var front = rotation * Quaternion.Euler(0f, _articulation, 0f) * Vector3.back;
+            var travel = Vector3.Dot(kingpin - _lastKingpin, front);
+            var rolled = Quaternion.Inverse(rotation) * (axle - _lastAxle);
+            _lastKingpin = kingpin;
+            _lastAxle = axle;
             var measuredSpeed = travel / deltaSeconds;
             var measuredYawRate = Mathf.DeltaAngle(_lastYaw, yaw) / deltaSeconds;
             _lastPosition = position;
@@ -273,6 +295,15 @@ namespace LogistiCore.Facility
             _yawRate = Mathf.Lerp(_yawRate, measuredYawRate, k);
 
             _spin = Mathf.Repeat(_spin + travel / WheelRadius * Mathf.Rad2Deg, 360f);
+            var way = Mathf.Sqrt(rolled.x * rolled.x + rolled.z * rolled.z);
+            _trailerSpin = Mathf.Repeat(_trailerSpin + (rolled.z > 0f ? -way : way) / WheelRadius * Mathf.Rad2Deg, 360f);
+            if (way > deltaSeconds * 0.1f)
+            {
+                // Which way the axle goes against the trailer's length, folded into ±90° (reversing).
+                var along = Mathf.Atan2(rolled.z > 0f ? rolled.x : -rolled.x, Mathf.Abs(rolled.z)) * Mathf.Rad2Deg;
+                _trailerSteer = Mathf.Lerp(_trailerSteer, Mathf.Clamp(along, -MaxSteerDegrees, MaxSteerDegrees), k);
+            }
+
             if (Mathf.Abs(_speed) > 0.3f)
                 _steer = Mathf.Lerp(_steer, SteerFor(_speed, _yawRate), k);
             _pitch = PitchFor(_acceleration);
@@ -330,12 +361,13 @@ namespace LogistiCore.Facility
 
             var spin = Quaternion.AngleAxis(_spin, Vector3.right);
             var steer = Quaternion.AngleAxis(_steer, Vector3.up);
+            var trailerTurn = Quaternion.AngleAxis(_trailerSteer, Vector3.up) * Quaternion.AngleAxis(_trailerSpin, Vector3.right);
             for (var i = 0; i < _wheels.Length; i++)
             {
                 var wheel = _wheels[i];
                 if (wheel == null)
                     continue;
-                wheel.localRotation = _wheelFront[i] ? steer * spin * _wheelBase[i] : spin * _wheelBase[i];
+                wheel.localRotation = (_wheelTrailer[i] ? trailerTurn : _wheelFront[i] ? steer * spin : spin) * _wheelBase[i];
             }
         }
 
@@ -362,14 +394,17 @@ namespace LogistiCore.Facility
 
             var wheels = new List<Transform>();
             Collect(cab, wheels);
+            var cabWheels = wheels.Count;
             Collect(trailer, wheels);
             _wheels = wheels.ToArray();
             _wheelBase = new Quaternion[_wheels.Length];
             _wheelFront = new bool[_wheels.Length];
+            _wheelTrailer = new bool[_wheels.Length];
             for (var i = 0; i < _wheels.Length; i++)
             {
                 _wheelBase[i] = _wheels[i].localRotation;
                 _wheelFront[i] = _wheels[i].name.StartsWith("WheelFront", StringComparison.Ordinal);
+                _wheelTrailer[i] = i >= cabWheels;
             }
         }
 

@@ -66,6 +66,27 @@ namespace LogistiCore.Map
         /// <summary>The road truck's length in screen points, the same at every zoom and on every phone.</summary>
         public const float TruckPoints = 31f;
 
+        /// <summary>
+        /// How far to each side along the road, in metres of truck, its bends are evened out for the truck
+        /// (<see cref="MapTruckTrack"/>): 18 screen points. Real roads bend every few points on this map and the truck is 31
+        /// long, so one that follows every kink jerks and folds up; this keeps it within three points of the line, which is
+        /// less than half its own width.
+        /// </summary>
+        public const float TrackMetres = 6.5f;
+
+        /// <summary>The most a truck bends between cab and trailer, degrees on screen.</summary>
+        public const float MaxBendDegrees = 50f;
+
+        /// <summary>Seconds to each side over which a truck's speed goes from one stretch of road to the next.</summary>
+        public const float SpeedBlendSeconds = 0.8f;
+
+        /// <summary>A clock this far off, or a frame this long, puts the trucks straight where they belong; less is evened out.</summary>
+        public const float ClockSnapSeconds = 2f;
+        public const float LongFrameSeconds = 0.1f;
+
+        /// <summary>How much faster or slower than real time the trucks run while they catch up with the backend's clock.</summary>
+        public const float ClockCatchUp = 0.4f;
+
         /// <summary>How much of a truck is seen while it passes under a city's name (the name wins).</summary>
         public const float UnderNameAlpha = 0.45f;
 
@@ -128,6 +149,7 @@ namespace LogistiCore.Map
             public bool Cold;
             public int CabHeading = -1;
             public int TrailerHeading = -1;
+            public MapTruckTrack Track;
             public float Fade = 1f;
             public float Alpha = 1f;
             public float DoneApplied = -1f;
@@ -186,6 +208,7 @@ namespace LogistiCore.Map
         float _qualityPoll;
         float _lowStep;
         bool _stepDue = true;
+        long _shownTicks;
         float _screenHeight = 1080f;
         float _pointScale = 1f;
         FacilityEffectsSettings _effects;
@@ -529,6 +552,7 @@ namespace LogistiCore.Map
                                 System.Array.Copy(_rerouteMarks, slot.NodeAt, _rerouteMarks.Length);
                                 slot.Count = count;
                                 slot.NodeMarks = items[i].Route.EdgeIds.Length + 1;
+                                LayTrack(slot);
                                 MapRouteMesh.Fill(slot.Mesh, slot.Points, slot.Cumulative, slot.Count, 0f, _vertices, _uv0, _uv1, _uv2, _triangles);
                             }
                         }
@@ -646,6 +670,25 @@ namespace LogistiCore.Map
             return Mathf.Clamp01((float)((double)(nowTicks - startTicks) / (arrivalTicks - startTicks)));
         }
 
+        /// <summary>
+        /// <see cref="ScheduleShare"/> as a truck drives it: at a node its speed goes over from one road's to the next's in
+        /// <see cref="SpeedBlendSeconds"/> to each side instead of at once. Exact at the start and the end. Pure maths.
+        /// </summary>
+        internal static float BlendedShare(long nowTicks, long startTicks, long arrivalTicks, long[] nodeTicks, float[] nodeShare, int nodeCount)
+        {
+            var nodes = nodeTicks != null && nodeShare != null && nodeCount >= 2;
+            var from = nodes ? nodeTicks[0] : startTicks;
+            var to = nodes ? nodeTicks[nodeCount - 1] : arrivalTicks;
+            var reach = Math.Min((long)(SpeedBlendSeconds * TimeSpan.TicksPerSecond), Math.Min(nowTicks - from, to - nowTicks));
+            if (!nodes || reach <= 0L)
+                return ScheduleShare(nowTicks, startTicks, arrivalTicks, nodeTicks, nodeShare, nodeCount);
+            const int samples = 4;
+            var sum = 0f;
+            for (var i = -samples; i <= samples; i++)
+                sum += ScheduleShare(nowTicks + reach * i / samples, startTicks, arrivalTicks, nodeTicks, nodeShare, nodeCount);
+            return sum / (samples * 2 + 1);
+        }
+
         static bool Drawable(MapRoadDeliveryItem item)
         {
             return item.Lifecycle == MapRoadLifecycle.Active
@@ -718,6 +761,15 @@ namespace LogistiCore.Map
             return index;
         }
 
+        /// <summary>The truck's own evened-out way along the slot's road; call when the road's points change.</summary>
+        static void LayTrack(Slot slot)
+        {
+            if (!slot.Truck)
+                return;
+            slot.Track = slot.Track ?? new MapTruckTrack(MapRouteMesh.MaxPoints);
+            slot.Track.Lay(slot.Points, slot.Cumulative, slot.Count);
+        }
+
         internal void SetShare(int index, float share)
         {
             var slot = _slots[index];
@@ -747,6 +799,7 @@ namespace LogistiCore.Map
             MapRouteMesh.Fill(slot.Mesh, slot.Points, slot.Cumulative, slot.Count, 0f, _vertices, _uv0, _uv1, _uv2, _triangles);
             slot.Renderer.sharedMaterial = MaterialFor(mode);
             slot.Truck = mode == MapTransportMode.Road && MapTruckSheet.Ready;
+            LayTrack(slot);
             slot.Cold = false;
             slot.CabHeading = -1;
             slot.TrailerHeading = -1;
@@ -834,8 +887,8 @@ namespace LogistiCore.Map
             var nowTicks = 0L;
             if (step)
             {
-                var clock = Clock ?? BackendClock;
-                nowTicks = clock().Ticks;
+                _shownTicks = Glide(_shownTicks, (Clock ?? BackendClock)().Ticks, _moves ? dt : 0f);
+                nowTicks = _shownTicks;
             }
 
             for (var i = 0; i < _slots.Length; i++)
@@ -850,7 +903,32 @@ namespace LogistiCore.Map
 
         void ApplySlot(Slot slot, float dt)
         {
-            ApplySlot(slot, dt, true, (Clock ?? BackendClock)().Ticks);
+            ApplySlot(slot, dt, true, NowTicks());
+        }
+
+        /// <summary>The time the trucks are shown at; the clock itself when that is far from it.</summary>
+        long NowTicks()
+        {
+            var now = (Clock ?? BackendClock)().Ticks;
+            return Math.Abs(now - _shownTicks) <= (long)(ClockSnapSeconds * TimeSpan.TicksPerSecond) ? _shownTicks : now;
+        }
+
+        /// <summary>
+        /// The trucks' time one frame after <paramref name="shown"/>: it runs with the frames and is drawn gently to
+        /// <paramref name="clock"/>. Every answer of the backend sets the client's clock anew, some tenths of a second off by
+        /// the way it took; a truck put straight there hops along its road. Never backwards; straight to the clock when it is
+        /// far off, on a long frame and without a frame time. Pure maths.
+        /// </summary>
+        internal static long Glide(long shown, long clock, float seconds)
+        {
+            if (seconds <= 0f || seconds > LongFrameSeconds)
+                return clock;
+            var step = (double)seconds * TimeSpan.TicksPerSecond;
+            var off = clock - (shown + step);
+            if (Math.Abs(off) > ClockSnapSeconds * TimeSpan.TicksPerSecond)
+                return clock;
+            var most = step * ClockCatchUp;
+            return (long)(shown + step + Math.Max(-most, Math.Min(most, off * seconds * 2d)));
         }
 
         void ApplySlot(Slot slot, float dt, bool step, long nowTicks)
@@ -859,7 +937,7 @@ namespace LogistiCore.Map
             {
                 // A truck seen for the first time between Low steps is placed at once.
                 step = true;
-                nowTicks = (Clock ?? BackendClock)().Ticks;
+                nowTicks = NowTicks();
             }
 
             if (slot.Draw < 1f)
@@ -877,7 +955,7 @@ namespace LogistiCore.Map
                 if (step || slot.Share < 0f)
                     slot.Share = slot.Arrived
                         ? 1f
-                        : ScheduleShare(nowTicks, slot.StartTicks, slot.ArrivalTicks, slot.NodeTicks, slot.NodeShare, slot.NodeCount);
+                        : BlendedShare(nowTicks, slot.StartTicks, slot.ArrivalTicks, slot.NodeTicks, slot.NodeShare, slot.NodeCount);
                 share = slot.Draw < 1f ? Mathf.Min(slot.Share, UiFeel.EaseInOutCubic(slot.Draw)) : slot.Share;
             }
             else if (slot.Draw < 1f)
@@ -953,9 +1031,10 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Turns, sizes and lights a road truck at its place on the road: the cab looks to where its front axle will be, the
-        /// trailer to where its wheels still are, so it bends through a corner as a real one does. The half nearer to the
-        /// eye covers the other. <paramref name="metre"/> is a metre of truck in map units. No allocation.
+        /// Puts, turns, sizes and lights a road truck on its way along the road (<see cref="MapTruckTrack"/>): the cab looks to
+        /// where its front axle will be, the trailer to where its wheels still are, so it bends through a corner as a real one
+        /// does. Each half is the nearest drawn heading, turned the last degrees by itself, so it comes round evenly. The half
+        /// nearer to the eye covers the other. <paramref name="metre"/> is a metre of truck in map units. No allocation.
         /// </summary>
         void PoseTruck(Slot slot, float metre)
         {
@@ -963,15 +1042,21 @@ namespace LogistiCore.Map
             var at = Mathf.Clamp01(slot.Share) * total;
             if (slot.Draw < 1f)
                 at = Mathf.Min(at, UiFeel.EaseInOutCubic(slot.Draw) * total);
-            var front = Along(slot, at + MapTruckSheet.CabReach * metre, total) - slot.Base;
-            var back = slot.Base - Along(slot, at - MapTruckSheet.TrailerReach * metre, total);
-            var cab = MapTruckSheet.Heading(front);
-            var trailer = MapTruckSheet.Heading(back);
+            var even = TrackMetres * metre;
+            slot.Base = slot.Track.At(at, even);
+            var front = slot.Track.At(at + MapTruckSheet.CabReach * metre, even) - slot.Base;
+            var back = slot.Base - slot.Track.At(at - MapTruckSheet.TrailerReach * metre, even);
+            if (back.sqrMagnitude > 1e-12f)
+                slot.Direction = back.normalized;
+            var bend = Vector2.SignedAngle(back, front);
+            if (Mathf.Abs(bend) > MaxBendDegrees)
+                front = Turned(back, Mathf.Sign(bend) * MaxBendDegrees);
+            var cab = MapTruckSheet.Heading(front, slot.CabHeading);
+            var trailer = MapTruckSheet.Heading(back, slot.TrailerHeading);
             if (cab != slot.CabHeading)
             {
                 slot.CabHeading = cab;
                 slot.Vehicle.sprite = MapTruckSheet.Cab(cab);
-                slot.Beam.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(front.y, front.x) * Mathf.Rad2Deg - 90f);
             }
 
             if (trailer != slot.TrailerHeading)
@@ -980,6 +1065,9 @@ namespace LogistiCore.Map
                 slot.Trailer.sprite = MapTruckSheet.Trailer(trailer, slot.Cold);
             }
 
+            slot.Vehicle.transform.localRotation = Quaternion.Euler(0f, 0f, MapTruckSheet.Rest(front, cab));
+            slot.Trailer.transform.localRotation = Quaternion.Euler(0f, 0f, MapTruckSheet.Rest(back, trailer));
+            slot.Beam.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(front.y, front.x) * Mathf.Rad2Deg - 90f);
             var size = new Vector3(metre, metre, 1f);
             var cabNear = front.y <= 0f;
             slot.Vehicle.transform.localScale = size;
@@ -997,13 +1085,12 @@ namespace LogistiCore.Map
             slot.Beam.color = slot.Arrived ? Color.clear : new Color(1f, 0.87f, 0.62f, 0.62f * alpha);
         }
 
-        /// <summary>A point of the route at a length along it; before its start and past its end the road runs straight on.</summary>
-        static Vector2 Along(Slot slot, float length, float total)
+        static Vector2 Turned(Vector2 direction, float degrees)
         {
-            if (total <= 0f)
-                return slot.Base;
-            var point = MapRouteMesh.PointAt(slot.Points, slot.Cumulative, slot.Count, length / total, out var direction);
-            return length < 0f ? point + direction * length : length > total ? point + direction * (length - total) : point;
+            var a = degrees * Mathf.Deg2Rad;
+            var c = Mathf.Cos(a);
+            var s = Mathf.Sin(a);
+            return new Vector2(direction.x * c - direction.y * s, direction.x * s + direction.y * c);
         }
 
         /// <summary>
@@ -1028,10 +1115,11 @@ namespace LogistiCore.Map
                 var slot = _slots[i];
                 if (!slot.Used)
                     continue;
+                if (slot.Truck)
+                    PoseTruck(slot, metre * units);
                 var screen = MapMarkerLod.ToScreen(slot.Base, cameraCenter, units, width, height);
                 if (slot.Truck)
                 {
-                    PoseTruck(slot, metre * units);
                     slot.Yielded = TruckUnder(screen, slot.Direction, metre, labels, labelCount);
                     continue;
                 }

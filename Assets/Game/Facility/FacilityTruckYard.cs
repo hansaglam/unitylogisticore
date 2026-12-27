@@ -47,7 +47,8 @@ namespace LogistiCore.Facility
     /// <item>While the yard is quiet (<see cref="IsQuiet"/>: signed in, no contract waits to leave) a visitor
     /// (<see cref="IsVisitor"/>) drives in now and then, stands at a waiting place and leaves. It is scenery: no shipment, never
     /// at a ramp, not in the waiting line, not counted as served. The player's own trucks go first: a visitor sets off only
-    /// while none of them is on site or waits outside, and where it stands it is in nobody's way.</item>
+    /// while none of them is on site or waits outside, and where it stands it is in nobody's way. With a visitor there at
+    /// most <see cref="MaxBesideVisitors"/> trucks are on site.</item>
     /// </list>
     /// Time only moves through <see cref="Step"/>, which lands every transition at its exact time, so stepping 1 s once or
     /// 0.1 s ten times ends in the same state. Presentation only: no economy value is decided here; the shipments come
@@ -66,6 +67,13 @@ namespace LogistiCore.Facility
 
         /// <summary>One truck per ramp plus one per waiting place.</summary>
         public const int MaxTrucks = MaxRamps * 2;
+
+        /// <summary>
+        /// Trucks at most on site while a visitor stands there: the player's next one waits outside until one has left. A
+        /// visitor stays until the player's trucks are gone, so without this a rush of contracts would draw more trucks at
+        /// once than the scene's triangle budget has room for.
+        /// </summary>
+        public const int MaxBesideVisitors = 8;
 
         /// <summary>With this many active ramps or more two visitors may be on site at once.</summary>
         public const int BusyVisitorRamps = 4;
@@ -872,7 +880,7 @@ namespace LogistiCore.Facility
                 var exit = _routes.WaitingDeparture(truck.Slot);
                 if (exit.Duration > NextReadIn)
                     return;
-                if (!IsClear(exit.Claim.Full, leaving))
+                if (!IsClear(exit, leaving))
                 {
                     _blocked = true;
                     return;
@@ -890,7 +898,7 @@ namespace LogistiCore.Facility
             var move = _routes.GateToWaiting(slot);
             if (move.Duration > NextReadIn)
                 return;
-            if (!IsClear(move.Claim.Full, -1))
+            if (!IsClear(move, -1))
             {
                 _blocked = true;
                 return;
@@ -953,7 +961,7 @@ namespace LogistiCore.Facility
                     return pending;
 
                 var move = _routes.Departure(_trucks[next].Ramp);
-                if (!IsClear(move.Claim.Full, next))
+                if (!IsClear(move, next))
                 {
                     _blocked = true;
                     return true;
@@ -980,7 +988,7 @@ namespace LogistiCore.Facility
                 if (truck.State != FacilityYardTruckState.Queued)
                     return false;
                 var move = _routes.WaitingToBay(truck.Slot, ramp);
-                if (!IsClear(move.Claim.Full, head))
+                if (!IsClear(move, head))
                 {
                     _blocked = true;
                     return false;
@@ -997,7 +1005,7 @@ namespace LogistiCore.Facility
             if (_gateElapsed < _timings.ArrivalGapSeconds)
                 return false;
             var gateMove = _routes.GateToBay(ramp);
-            if (!IsClear(gateMove.Claim.Full, -1))
+            if (!IsClear(gateMove, -1))
             {
                 _blocked = true;
                 return false;
@@ -1026,7 +1034,7 @@ namespace LogistiCore.Facility
             if (slot < 0)
                 return false;
             var move = _routes.GateToWaiting(slot);
-            if (!IsClear(move.Claim.Full, -1))
+            if (!IsClear(move, -1))
             {
                 _blocked = true;
                 return false;
@@ -1183,6 +1191,44 @@ namespace LogistiCore.Facility
             return true;
         }
 
+        /// <summary>
+        /// True when a truck may set off on <paramref name="move"/> now: nobody stands on its way, and no truck under way is
+        /// ever on the same ground at the same time (<see cref="FacilityYardClaim.Meet"/>).
+        /// </summary>
+        bool IsClear(FacilityYardMove move, int self)
+        {
+            for (var i = 0; i < MaxTrucks; i++)
+            {
+                if (i == self)
+                    continue;
+                var t = _trucks[i];
+                switch (t.State)
+                {
+                    case FacilityYardTruckState.Queued:
+                        if (FacilityYardZones.Intersects(move.Claim.Full, _routes.ParkedClaim(FacilityYardRoutes.WaitingPlace(t.Slot))))
+                            return false;
+                        break;
+                    case FacilityYardTruckState.Docked:
+                        if (FacilityYardZones.Intersects(move.Claim.Full, _routes.ParkedClaim(FacilityYardRoutes.BayPlace(t.Ramp))))
+                            return false;
+                        break;
+                    case FacilityYardTruckState.ToQueue:
+                    case FacilityYardTruckState.ToDock:
+                    case FacilityYardTruckState.Departing:
+                        if (FacilityYardClaim.Meet(move, ParkedClaimOrNull(move.ToPlace), t.Move, ParkedClaimOrNull(t.Move.ToPlace), t.Chunk))
+                            return false;
+                        break;
+                }
+            }
+
+            return true;
+        }
+
+        ulong[] ParkedClaimOrNull(int place)
+        {
+            return place >= 0 ? _routes.ParkedClaim(place) : null;
+        }
+
         void AssignRamp(int truckIndex, int rampIndex, FacilityYardMove move)
         {
             _ramps[rampIndex].Truck = truckIndex;
@@ -1246,13 +1292,19 @@ namespace LogistiCore.Facility
 
         int FreeTruck()
         {
+            var free = -1;
+            var here = 0;
+            var visited = false;
             for (var i = 0; i < MaxTrucks; i++)
             {
-                if (_trucks[i].State == FacilityYardTruckState.Inactive)
-                    return i;
+                visited |= _trucks[i].Visitor;
+                if (_trucks[i].State != FacilityYardTruckState.Inactive)
+                    here++;
+                else if (free < 0)
+                    free = i;
             }
 
-            return -1;
+            return visited && here >= MaxBesideVisitors ? -1 : free;
         }
 
         bool IsOnSite(FacilityShipment shipment)

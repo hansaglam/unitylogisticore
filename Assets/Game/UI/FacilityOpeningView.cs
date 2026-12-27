@@ -224,17 +224,21 @@ namespace LogistiCore.UI
             return true;
         }
 
-        /// <summary>A truck driving in, its cab's front at the entry barrier (yard metres).</summary>
+        /// <summary>
+        /// The ground this view keeps for a truck driving in, its cab's front at the entry barrier (yard metres): halfway round
+        /// a quarter circle from its lane on the main road onto the entry lane.
+        /// </summary>
         internal static void GateTruck(FacilityYardRoutes routes, out Vector2 root, out Vector2 heading)
         {
-            var turn = new Vector2(routes.GateX, routes.EntryLaneY - FacilityYardRoutes.GateTurnRadius);
+            const float radius = FacilityYardRoutes.TruckLaneOffset;
+            var turn = new Vector2(routes.GateX, routes.EntryLaneY - radius);
             root = default;
             heading = Vector2.up;
             for (var degrees = 0; degrees <= 90; degrees++)
             {
                 var a = degrees * Mathf.Deg2Rad;
                 heading = new Vector2(Mathf.Sin(a), Mathf.Cos(a));
-                root = turn + new Vector2(-Mathf.Cos(a), Mathf.Sin(a)) * FacilityYardRoutes.GateTurnRadius;
+                root = turn + new Vector2(-Mathf.Cos(a), Mathf.Sin(a)) * radius;
                 if (root.x + heading.x * FacilityYardRoutes.FrontOverhang >= routes.GateX - BarrierStop)
                     return;
             }

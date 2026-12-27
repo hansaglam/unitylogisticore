@@ -165,7 +165,7 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(booth.Overlaps(tab), what + ": the booth " + booth + " and the tab bar " + tab);
 
                     // The road beside the gate: its near edge north of the connector is on the screen too.
-                    var road = Shown(routes.ToWorld(new Vector2(routes.RoadX, routes.EntryLaneY - FacilityYardRoutes.GateTurnRadius)), focus, size, screen);
+                    var road = Shown(routes.ToWorld(new Vector2(routes.RoadX, routes.EntryLaneY - FacilityYardRoutes.TruckLaneOffset)), focus, size, screen);
                     Assert.Greater(road.x, safe.xMin, what + ": the main road beside the gate");
                     Assert.Greater(road.y, 0f, what);
                 }

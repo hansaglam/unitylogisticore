@@ -68,11 +68,38 @@ namespace LogistiCore.Map
         /// </summary>
         public static int Heading(Vector2 screen)
         {
-            if (screen.sqrMagnitude < 1e-12f)
-                return Headings / 4;
-            var angle = Mathf.Atan2(screen.x, screen.y / Mathf.Sin(Pitch * Mathf.Deg2Rad)) / (2f * Mathf.PI) * Headings;
-            var heading = Mathf.RoundToInt(angle) % Headings;
+            var heading = Mathf.RoundToInt(Steps(screen)) % Headings;
             return heading < 0 ? heading + Headings : heading;
+        }
+
+        /// <summary>The heading that lies along <paramref name="screen"/>, in steps of the drawings and fractions of them.</summary>
+        static float Steps(Vector2 screen)
+        {
+            return screen.sqrMagnitude < 1e-12f
+                ? Headings / 4
+                : Mathf.Atan2(screen.x, screen.y / Mathf.Sin(Pitch * Mathf.Deg2Rad)) / (2f * Mathf.PI) * Headings;
+        }
+
+        /// <summary>
+        /// <see cref="Heading(Vector2)"/> for a truck that already shows <paramref name="shown"/>: it keeps that drawing until
+        /// the next one is clearly nearer, so a truck on a road between two of them does not flick from one to the other.
+        /// </summary>
+        public static int Heading(Vector2 screen, int shown)
+        {
+            if (shown < 0)
+                return Heading(screen);
+            var off = Mathf.Repeat(Steps(screen) - shown + Headings * 0.5f, Headings) - Headings * 0.5f;
+            return Mathf.Abs(off) < KeepSteps ? shown : Heading(screen);
+        }
+
+        /// <summary>How far off a drawing may be, in steps, before the nearest one takes its place (that is so from a half).</summary>
+        public const float KeepSteps = 0.8f;
+
+        /// <summary>Degrees a drawing still has to be turned, counter-clockwise, to lie exactly along <paramref name="screen"/>.</summary>
+        public static float Rest(Vector2 screen, int heading)
+        {
+            var a = Radians(heading);
+            return Vector2.SignedAngle(new Vector2(Mathf.Sin(a), Mathf.Cos(a) * Mathf.Sin(Pitch * Mathf.Deg2Rad)), screen);
         }
 
         /// <summary>Radians clockwise from north of a drawn heading, on the ground.</summary>

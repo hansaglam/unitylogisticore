@@ -31,8 +31,8 @@ namespace LogistiCore.Facility
         /// The visitors of a quiet yard (<see cref="FacilityTruckYard.IsVisitor"/>): how long one stands at its waiting place,
         /// and the least time after one drove in or a truck left before the next drives in.
         /// </summary>
-        public const float VisitorStaySeconds = 16f;
-        public const float VisitorGapSeconds = 8f;
+        public const float VisitorStaySeconds = 22f;
+        public const float VisitorGapSeconds = 3f;
 
         /// <summary>
         /// A ramp the player hurries (<see cref="FacilityTruckYard.Hurry"/>): its forklift works this many times as fast, this

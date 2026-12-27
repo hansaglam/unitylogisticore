@@ -24,10 +24,10 @@ namespace LogistiCore.Facility
 
     /// <summary>
     /// The truck moves of the v3.1 yard (FACILITY_CONTRACT §0.3), built once from the plot layout. Trucks come down the
-    /// main road outside the gate, turn in on the entry lane and drive east; they back into a waiting place or a bay with
-    /// a dock swing (<see cref="FacilitySwing"/>); from a waiting place they swing out forward onto the entry lane and
-    /// drive on to a bay; loaded, they swing out forward onto the exit lane, drive west through the gate and leave down
-    /// the main road. Parked trucks stand with the cab south and the trailer's rear at the back of their place.
+    /// main road outside the gate, turn in on the entry lane and drive east past their place; they back into it; from a waiting
+    /// place they pull out forward onto the entry lane and drive on to a bay; loaded, they pull out forward onto the exit
+    /// lane, drive west through the gate and leave down the main road. Every turn is one a real articulated truck can roll
+    /// through (<see cref="FacilityManoeuvre"/>). Parked trucks stand with the cab south and the trailer's rear at the back of their place.
     /// <para>
     /// Places: waiting place <c>s</c> (0-based, 0 = slot 1 next to the ramps) is place <c>s</c>; bay <c>r</c> (0 = dock
     /// slot 1) is place <see cref="FacilityV3Layout.MaxRamps"/> + r. Each move carries the zones it claims
@@ -72,9 +72,6 @@ namespace LogistiCore.Facility
         /// <summary>Half the main road's width (one lane each way).</summary>
         public const float RoadHalfWidth = 4f;
 
-        /// <summary>Radius of the turns between the main road and the lanes at the gate.</summary>
-        public const float GateTurnRadius = TruckLaneOffset;
-
         /// <summary>Where trucks appear, north of the plot on the main road, and vanish, south of it.</summary>
         public const float SpawnNorth = 30f;
         public const float DespawnSouth = 36f;
@@ -113,12 +110,6 @@ namespace LogistiCore.Facility
         /// clear of the dock leveler.
         /// </summary>
         public const float StageBehindEdge = 2.9f;
-
-        // Dock swing shapes for the v3.1 layout (see FacilitySwing): rear offset on the lane, end offset, then the
-        // rear-y, rear-x and turn exponents. Solved for at least 0.3 m clearance to neighbouring parked trucks.
-        static readonly float[] BackInShape = { -5.8089f, 0.7531f, 2.1606f, 1.6704f, 0.4896f };
-        static readonly float[] BackInGateSideShape = { -4.7141f, 0.8284f, 2.1501f, 1.6223f, 0.4785f };
-        static readonly float[] DepartShape = { -5.9133f, 3.9854f, 1.3581f, 0.9577f, 0.8545f };
 
         readonly FacilityYardMove[] _arrive = new FacilityYardMove[PlaceCount];
         readonly FacilityYardMove[] _waitToBay = new FacilityYardMove[MaxRamps * MaxRamps];
@@ -316,26 +307,40 @@ namespace LogistiCore.Facility
             return (rect.X + rect.W * 0.5f) * Layout.CellSize;
         }
 
-        float ParkedRearY(int place)
+        /// <summary>
+        /// The way between a place and the entry lane: the wide turn wherever the lane goes on long enough past the place, a
+        /// sharper one at the fourth ramp and the tight one at the fifth, right by the east fence.
+        /// </summary>
+        static FacilityManoeuvre EntryTurn(int place)
         {
-            return PlaceRect(place).Y * Layout.CellSize + DockGap;
+            if (place == BayPlace(4))
+                return FacilityManoeuvre.BackInTight;
+            return place == BayPlace(3) ? FacilityManoeuvre.BackInNear : FacilityManoeuvre.BackInWide;
         }
 
-        FacilitySwing BackIn(int place)
+        /// <summary>The way from a place onto the exit lane: the wide turn, or the short one at the waiting places near the gate.</summary>
+        static FacilityManoeuvre ExitTurn(int place)
         {
-            // The westmost waiting place has the fence, not a truck, on its west side: its swing keeps the rear farther east.
-            var shape = place == WaitingPlace(MaxRamps - 1) ? BackInGateSideShape : BackInShape;
-            return Swing(PlaceX(place), EntryLaneY, ParkedRearY(place), 1, shape);
+            return !IsBay(place) && place >= WaitingPlace(2) ? FacilityManoeuvre.PullOutShort : FacilityManoeuvre.PullOutWide;
         }
 
-        FacilitySwing DepartSwing(int place)
+        /// <summary>Where a parked truck's trailer axle stands: the origin of the turns into and out of its place.</summary>
+        Vector2 ParkedAxle(int place)
         {
-            return Swing(PlaceX(place), ExitLaneY, ParkedRearY(place), -1, DepartShape);
+            return ParkedRoot(place) - Vector2.up * FacilityManoeuvre.AxleBehind;
         }
 
-        static FacilitySwing Swing(float x, float laneY, float rearY, int direction, float[] shape)
+        /// <summary>Where a turn's lane end lies.</summary>
+        static Vector2 LaneEnd(FacilityManoeuvre turn, Vector2 origin)
         {
-            return new FacilitySwing(x, laneY, rearY, direction, shape[0], shape[1], shape[2], shape[3], shape[4]);
+            turn.Pose(turn.Length, out var root, out _, out _);
+            return origin + root;
+        }
+
+        static Vector2 TurnStart(FacilityManoeuvre turn, Vector2 origin)
+        {
+            turn.Pose(0f, out var root, out _, out _);
+            return origin + root;
         }
 
         FacilityYardPath.Builder Builder(Vector2 start)
@@ -343,18 +348,19 @@ namespace LogistiCore.Facility
             return new FacilityYardPath.Builder(start, ForwardSpeed, ReverseSpeed);
         }
 
-        /// <summary>Down the main road, left through the gate onto the entry lane, east, and back into the place.</summary>
+        /// <summary>Down the main road, left through the gate onto the entry lane, east past the place, and back into it.</summary>
         FacilityYardPath ArrivePath(int place)
         {
-            var swing = BackIn(place);
-            swing.Pose(0f, out var swingStart, out _);
-            var turnStart = new Vector2(TruckLaneX, EntryLaneY - GateTurnRadius);
-            var builder = Builder(new Vector2(TruckLaneX, -SpawnNorth))
-                .LineTo(turnStart)
-                .ArcAround(new Vector2(GateX, EntryLaneY - GateTurnRadius), -90f)
-                .LineTo(swingStart)
-                .Swing(swing, false);
-            return builder.LineTo(ParkedRoot(place), reverse: true).Build();
+            var gate = new Vector2(GateX, EntryLaneY);
+            var turn = EntryTurn(place);
+            var axle = ParkedAxle(place);
+            return Builder(new Vector2(TruckLaneX, -SpawnNorth))
+                .RollIn()
+                .LineTo(TurnStart(FacilityManoeuvre.GateIn, gate))
+                .Turn(FacilityManoeuvre.GateIn, gate)
+                .LineTo(LaneEnd(turn, axle))
+                .Turn(turn, axle, reverse: true)
+                .Build();
         }
 
         /// <summary>Forward out of the waiting place onto the entry lane, east past the bay, and back into it.</summary>
@@ -362,30 +368,23 @@ namespace LogistiCore.Facility
         {
             var from = WaitingPlace(slot);
             var to = BayPlace(ramp);
-            var outSwing = BackIn(from);
-            var inSwing = BackIn(to);
-            outSwing.Pose(1f, out var outStart, out _);
-            inSwing.Pose(0f, out var inStart, out _);
             return Builder(ParkedRoot(from))
-                .LineTo(outStart)
-                .Swing(outSwing, true)
-                .LineTo(inStart)
-                .Swing(inSwing, false)
-                .LineTo(ParkedRoot(to), reverse: true)
+                .Turn(EntryTurn(from), ParkedAxle(from))
+                .LineTo(LaneEnd(EntryTurn(to), ParkedAxle(to)))
+                .Turn(EntryTurn(to), ParkedAxle(to), reverse: true)
                 .Build();
         }
 
         /// <summary>Forward out of the bay or waiting place onto the exit lane heading west, out through the gate and down the main road.</summary>
         FacilityYardPath DeparturePath(int place)
         {
-            var swing = DepartSwing(place);
-            swing.Pose(1f, out var swingStart, out _);
+            var gate = new Vector2(GateX, ExitLaneY);
             return Builder(ParkedRoot(place))
-                .LineTo(swingStart)
-                .Swing(swing, true)
-                .LineTo(new Vector2(GateX, ExitLaneY))
-                .ArcAround(new Vector2(GateX, ExitLaneY + GateTurnRadius), -90f)
+                .Turn(ExitTurn(place), ParkedAxle(place))
+                .LineTo(TurnStart(FacilityManoeuvre.GateOut, gate))
+                .Turn(FacilityManoeuvre.GateOut, gate)
                 .LineTo(new Vector2(TruckLaneX, PlotHeight + DespawnSouth))
+                .RollOut()
                 .Build();
         }
 

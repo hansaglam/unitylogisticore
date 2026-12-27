@@ -345,7 +345,7 @@ namespace LogistiCore.Tests
             CollectionAssert.AreEqual(new[] { "contract_a", "contract_b" }, arrived, "served contracts do not dock again, and no demo truck comes");
             Assert.AreEqual(2, loop.TrucksServed);
             for (var t = 0; t < FacilityTruckYard.MaxTrucks; t++)
-                Assert.IsFalse(loop.IsTruckActive(t), "the yard stands empty");
+                Assert.IsFalse(loop.IsTruckActive(t) && !loop.IsVisitor(t), "none of the player's trucks is left; a visitor may be passing by");
 
             store.Snapshot = Ready(Row("contract_a"), Row("contract_b", "izmir"), Row("contract_c"));
             for (var i = 0; i < steps; i++)

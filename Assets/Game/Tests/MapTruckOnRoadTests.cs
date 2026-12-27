@@ -248,7 +248,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Trailer_FollowsTheCabRoundACorner()
         {
-            // East, then north: past the corner the cab already looks north while the trailer still comes from the west.
+            // East, then north: through the corner the cab is always further round than the trailer it pulls.
             var slot = _layer.ShowPath("corner", new[] { new Vector2(0f, 0f), new Vector2(10f, 0f), new Vector2(10f, 10f) });
             _layer.Tick(MapRouteLayer.DrawSeconds * 2f);
             _layer.SetShare(slot, 0.25f);
@@ -256,10 +256,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapTruckSheet.Headings / 4, _layer.SlotCabHeading(slot), "straight on: east");
             Assert.AreEqual(MapTruckSheet.Headings / 4, _layer.SlotTrailerHeading(slot));
             Assert.AreEqual(_layer.SlotVehicle(slot).transform.localPosition.x, _layer.SlotTrailer(slot).transform.localPosition.x, 1e-5f, "coupled");
-            _layer.SetShare(slot, 0.502f);
+            _layer.SetShare(slot, 0.525f);
             _layer.Place(Vector2.zero, 12f, 1920f, 1080f, null, 0);
-            Assert.AreEqual(0, _layer.SlotCabHeading(slot), "the cab is round the corner: north");
-            Assert.Greater(_layer.SlotTrailerHeading(slot), 6, "the trailer is not, yet");
+            Assert.Less(_layer.SlotCabHeading(slot), 4, "the cab is all but round the corner");
+            Assert.Greater(_layer.SlotTrailerHeading(slot), _layer.SlotCabHeading(slot) + 2, "the trailer is not, yet");
             _layer.SetShare(slot, 0.9f);
             _layer.Place(Vector2.zero, 12f, 1920f, 1080f, null, 0);
             Assert.AreEqual(0, _layer.SlotTrailerHeading(slot), "now it is");

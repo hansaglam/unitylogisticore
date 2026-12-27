@@ -33,11 +33,14 @@ namespace LogistiCore.Facility
         public const float FrameClear = 5.4f;
         public const float FrameTop = 5.85f;
 
-        /// <summary>Low lamps on the south verge, lighting the exit lane.</summary>
+        /// <summary>
+        /// Low lamps along the south fence, lighting the exit lane. Trucks swing out as far as 46.6 m when they pull out of a
+        /// bay (27 December, <see cref="FacilityManoeuvre"/>), so the lamps stand beyond that.
+        /// </summary>
         public const int LaneLamps = 8;
         public const float LaneLampWest = 9f;
         public const float LaneLampPitch = 9f;
-        public const float LaneLampY = 46.6f;
+        public const float LaneLampY = 47.4f;
         public const float LaneLampHeight = 1f;
 
         /// <summary>

@@ -49,8 +49,9 @@ namespace LogistiCore.Tests
                 var steps = Mathf.CeilToInt(move.Duration / SampleSeconds);
                 for (var i = 0; i <= steps; i++)
                 {
-                    move.Path.SampleSeconds(move.Duration * i / steps, out var root, out var heading);
-                    boxes.Add(FacilityYardBox.Truck(root, heading));
+                    move.Path.SampleSeconds(move.Duration * i / steps, out var root, out var heading, out var cab);
+                    boxes.Add(FacilityYardBox.Trailer(root, heading));
+                    boxes.Add(FacilityYardBox.Cab(root, heading, cab));
                 }
             }
 

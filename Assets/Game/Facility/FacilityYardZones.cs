@@ -377,6 +377,41 @@ namespace LogistiCore.Facility
         /// Builds the claim of <paramref name="path"/>: its articulated footprint (trailer and cab boxes), inflated by
         /// <paramref name="inflate"/> plus the distance any corner moves between two samples, marked at small time steps.
         /// </summary>
+        /// <summary>
+        /// Whether a move that starts now would ever stand in a zone while another, under way in its chunk
+        /// <paramref name="otherChunk"/>, is there too. A started move never stops, so each one's place at any time is known
+        /// ahead: a truck may set off towards ground another will have left by then (27 December; before, it waited until the
+        /// whole way was free). Times are taken to whole chunks of the other move, on the safe side, so the answer changes only
+        /// at its chunk boundaries. A move that ends on site keeps the zones of its place from then on
+        /// (<paramref name="nextParked"/>, <paramref name="otherParked"/>; null when it leaves the site).
+        /// </summary>
+        public static bool Meet(FacilityYardMove next, ulong[] nextParked, FacilityYardMove other, ulong[] otherParked, int otherChunk)
+        {
+            if (otherParked != null && FacilityYardZones.Intersects(next.Claim.Full, otherParked))
+                return true;
+            var step = next.Duration / Chunks;
+            var otherStep = other.Duration / Chunks;
+            for (var b = Mathf.Max(0, otherChunk); b < Chunks; b++)
+            {
+                var from = (b - otherChunk - 1) * otherStep;
+                var to = (b - otherChunk + 1) * otherStep;
+                var bits = other.Claim._chunks[b];
+                if (nextParked != null && to > next.Duration && FacilityYardZones.Intersects(nextParked, bits))
+                    return true;
+                for (var a = 0; a < Chunks; a++)
+                {
+                    if (a * step > to)
+                        break;
+                    if ((a + 1) * step < from)
+                        continue;
+                    if (FacilityYardZones.Intersects(next.Claim._chunks[a], bits))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         public static FacilityYardClaim Build(FacilityYardPath path, FacilityYardZones zones, float inflate, float samplesPerSecond = 80f)
         {
             var full = zones.NewBits();

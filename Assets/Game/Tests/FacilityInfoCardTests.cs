@@ -446,9 +446,11 @@ namespace LogistiCore.Tests
                         var move = _routes.GateToBay(bay);
                         for (var t = 0f; t <= move.Duration; t += 0.5f)
                         {
-                            _routes.Pose(move, t, out var position, out var heading, out _);
-                            FacilityYardBox.Truck(_routes.ToYard(position), new Vector2(heading.x, -heading.z)).Corners(out var a, out var b, out var c, out var d);
-                            foreach (var corner in new[] { a, b, c, d })
+                            // The trailer and the cab each where they are drawn: in a turn the cab points up to 58° off the trailer.
+                            move.Path.SampleSeconds(t, out var root, out var heading, out var cab);
+                            FacilityYardBox.Trailer(root, heading).Corners(out var a, out var b, out var c, out var d);
+                            FacilityYardBox.Cab(root, heading, cab).Corners(out var e, out var f, out var g, out var h);
+                            foreach (var corner in new[] { a, b, c, d, e, f, g, h })
                             {
                                 for (var height = 0f; height <= FacilityCameraFraming.TruckHeight; height += FacilityCameraFraming.TruckHeight)
                                     Assert.IsFalse(chip.Contains(At(camera, _routes.ToWorld(corner, height), screen)), "chip over the truck to ramp " + (bay + 1) + " after " + t + " s, " + ramps + " ramps at " + screen);
