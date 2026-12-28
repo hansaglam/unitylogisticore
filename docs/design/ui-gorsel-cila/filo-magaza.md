@@ -12,7 +12,7 @@ Durum (18 Aralık): **3. tur, istemci tamam (demo).** 1. tur görüntüleri `adi
 
 | v1'de | v2.0'da | Neden |
 | --- | --- | --- |
-| Kamyonlar / Şoförler / Dorseler sekmeleri | **Kalıyor:** Tırlar / Şoförler / Dorseler | Aynı üç varlık türü (`getMyFleetState` `kind`). |
+| Kamyonlar / Şoförler / Dorseler sekmeleri | **Kalıyor:** Tırlar / Şoförler / Dorseler (28 Aralık: Dorseler yalnız dorsesi olana görünür) | Aynı üç varlık türü (`getMyFleetState` `kind`). |
 | Üstte özet sayılar | **Kalıyor:** tır, şoför, boşta | Üçü de sunucunun listesinden sayılır (`kind`, `available`); yeni veri yok. |
 | Büyük tır kartı | **Değişiyor:** sağda detay (tır resmi kuyusu, plaka, durum, şoför, dorse, rota, "Varışa 12 dk (19:48)", "Haritada göster") | Yatay ekranda liste ve detay yan yana sığar. Varış sunucunun `expectedArrivalAt` değerinden, Türkiye saatiyle. |
 | Mağaza kartları, seviye kilidi, "Nakit yetersiz" | **Kalıyor, sadeleşiyor:** üç durum (alınabilir, LGC yetersiz, seviye kilidi) | Durumlar yalnız teklif verisinden (`eligible`, `ineligibilityCode`, `requiredLevel`). "Nakit" yerine "LGC". |
@@ -77,7 +77,7 @@ Araç ve dorse çeşitleri, soğutmalı dorse, tıra dorse/şoför atama ekranı
 1. Dorse ikonu `rv_hookup` (eklendi, lisans satırı `docs/assets-lisanslar.md`).
 2. Filo testleri sekmeli düzene göre güncellendi (6 test).
 3. Adlar onaylı: `buyTruckWithDriver`, `ACQUISITION_LEVEL_REQUIRED`, `STARTER_FLEET_PENDING`.
-4. **v2.0'da dorse satılmaz.** Mağaza demosunda dorse satırı yok. Filo'daki Dorseler sekmesi kalır; dorse yoksa "Henüz dorsen yok" yazar, Mağaza bağlantısı göstermez. Dorse kalemi **v2.1'de**, araç ve dorse çeşitliliğiyle birlikte gelir.
+4. **v2.0'da dorse satılmaz.** Mağaza demosunda dorse satırı yok. Filo'daki Dorseler sekmesi dorsesi olmayana görünmez (28 Aralık, sahip; önceden boş sekme "Henüz dorsen yok" yazıyordu). Dorse kalemi **v2.1'de**, araç ve dorse çeşitliliğiyle birlikte gelir.
 5. Şirket Puanı yalnız tırın payından eklenir; şoför işe alımdır, varlık değildir (sunucu planı).
 6. Geniş paneldeki küçült ve kapat düğmeleri cam ikon düğmelerdir (30 pt cam kutu, 20 pt ikon, 44 pt dokunma alanı).
 7. Sunucu sırası: hata kodları → `buyTruckWithDriver` → teklif üretici. Dorse adımı v2.1'e kaldı.

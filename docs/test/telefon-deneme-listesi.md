@@ -12,6 +12,8 @@
 - [ ] Tır haritada titremeden, tekerleği dönerek gidiyor; virajda kaymıyor.
 - [ ] Tesis'te tır rampaya düzgün yanaşıyor; bir işarete dokununca para bir kez geliyor.
 - [ ] Varsa çentiksiz eski bir telefon (iPhone SE gibi): 4-5 rampalı Tesis'te her rampanın adı görünüyor, kapıya dokununca doğru rampa açılıyor.
+- [ ] Tesis → İnşa: "İnşaat" ve "Personel" arasında gidip gelin; panel zıplamıyor, düğmeler parmakla rahat basılıyor, yazılar okunuyor. Sayıya ("1 / 2") dokununca çalışanlar açılıyor, "Çıkar" önce soruyor.
+- [ ] Alt menüde Mağaza resmi küçük ekranda da belli oluyor, arkasındaki ışık rahatsız etmiyor.
 - [ ] Yolda bir karar anı geldi; iki cevabın kazancı ve bedeli okunuyor.
 - [ ] Cevap verince sonuç çıkıyor. Öteki sürücülerin yüzdesi **ilk günlerde görünmez**: her soru türünde önce 50 cevap birikmeli. Hata değildir.
 

@@ -328,6 +328,13 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 - **Filo geçişi** (`auto_repin_fleet_v2`): tır teslimattayken geçiş bekler ve o sırada yeni teklif gelmez. Bu kabul edildi. Canlıda yeni kurulan şirkette bu durum oluşmaz, çünkü geçiş ilk teklif havuzundan önce yapılır.
 - `createCompany` ve `selectHeadquarters` lansman listesindedir ve canlıda açılır. 22 Aralık'taki "yalnız emülatörde" cümlesinin yerini alır.
 - İzmir ve Isparta merkezinde iki işin aynı şehre gidebilmesi kabul edildi; düzeltmesi v2.1 (Ocak) listesinde.
+- **Beş ekran düzeltmesi (sahip onayladı):**
+  1. Eski oyuncunun Kurucu karşılamasında boyalı Kurucu rozeti ve 50 Altın görünür; rozet Şirket ekranında da aynı resimdir.
+  2. Seviyesi yetmeyen şehirde Altınla açma düğmesi, sönük LGC fiyatıyla aynı hizada durur; kilitli şehrin altında demo düğmesi çıkmaz.
+  3. Alt menüde yalnız Mağaza renklidir: boyalı küçük dükkân ve arkasında sıcak ışık. Sahte "yeni" işareti ya da sayı konmaz.
+  4. "Seviye N gerekli" her ekranda aynı renkli etikettir.
+  5. Dorsesi olmayan oyuncuya Filo'da Dorseler sekmesi ve "Dorse yok" satırı görünmez.
+- **Tesis paneli yenilendi (sahip onayladı):** inşaat ve personel tek panelin iki sekmesi, beş boyalı resimle. Fiyatlar, süreler ve kurallar değişmedi; hepsi yine sunucudan gelir. Kurallar `ui-gorsel-cila/gorsel-kimlik.md` "Tesis sanatı", görüntüler `tesis-paneli/`.
 
 ## Sonraki güncellemeler ve çıkarılanlar
 

@@ -474,6 +474,81 @@ Dosya: `gemini/an-2.png`.
 
 ---
 
+# Alt menüde Mağaza ve Kurucu rozeti (28 Aralık, sahip: "mağaza sekmesi dikkat çeksin", "eski oyuncuya rozet")
+
+### Mağaza simgesi. Yeni sohbet, tek görsel `gemini/altin-gemini-1.png`
+
+```text
+Use the attached image only as a reference for the painting style, the warm light and the flat background. Do not paint a gold bar.
+Paint one single small shop as the shop icon of a mobile game's bottom menu, stylized semi-realistic digital painting. A little shop front seen straight from the front: on top a big, slightly chunky awning with a scalloped lower edge and five wide stripes, warm orange and cream white in turn. Under it a dark navy blue wall with one large shop window glowing in warm yellow light on the left and a turquoise door on the right. The awning is the hero: it takes the upper half of the picture and is a little wider than the shop. A bright pale highlight along the upper edge of the awning, a thin cool blue rim light on the dark right side.
+It must be easy to read at a very small size: one simple strong silhouette, large clean shapes, clear contrast. Nothing in the window, no goods, no people, no tiny details.
+Square 1:1 picture. The shop is centered, fills about 85% of the width and is not cut off. The background is one perfectly flat dark navy color (#0E1826): no gradient, no floor, no shadow on the background, no glow, no sparkles.
+No text, no letters, no numbers, no logos, no sign above the awning.
+```
+
+Dosya: `gemini/magaza-sekme-1.png`.
+
+### Kurucu rozeti. Yeni sohbet, görseller `gemini/rozet-altin-1.png`, `gemini/filo-tir-park-1.jpg`
+
+```text
+Same painting style, light, colors and flat background as the four gold badges in the first attached image, but one single new badge, clearly more special than those four: the Founder badge of a mobile game, given only to its very first players.
+A round dark blue enamel plate in the same thick, shining gold rim with soft waves along its outer edge. A golden laurel branch on the left and one on the right follow the rim from the bottom up to the middle. Under the badge two short ribbon tails hang down, turquoise with a thin gold edge. On the plate stands the front of the red truck from the second attached image, only the cab, seen straight from the front, its red front plain, without any badge, headlights glowing softly. Above the cab one big golden star; it may reach a little over the rim.
+Warm orange evening light from the left, a thin cool blue rim light on the right. Slightly chunky shapes and a simple strong silhouette that is easy to read at a very small size: the rim, the red cab and the star must be clear even when the picture is tiny.
+Square 1:1 picture with only this one badge, centered, filling about 88% of the height, not cut off. Background: one perfectly flat dark navy color (#0E1826) everywhere: no gradient, no floor, no shadow on the background, no glow, no frames.
+No text, no letters, no numbers, no logos, no people.
+```
+
+Dosya: `gemini/kurucu-rozeti-1.png`.
+
+# Tesis panelinin beş resmi (28 Aralık, sahip: "inşaat ve personel ekranlarını daha kompakt ve güzel hale getirsek mi")
+
+Her biri yeni sohbet; iki görsel bu sırayla: `gemini/sirket-depo-bos-1.jpg`, sonra `gemini/magaza-sofor-1.jpg`. Oyunda `FacilityPictures`; kesim orada yazılıdır.
+
+### Ek rampa: `gemini/tesis-rampa-1.jpg`
+
+```text
+Same painting style, brushwork, light and the same grey logistics depot as in the first attached image, just after rain, at dusk. The second attached image is only for the same style; do not paint the person.
+Portrait 3:4 picture, stylized semi-realistic digital painting, mobile game art: one single loading bay of this depot seen straight from the front, large, filling about 85% of the picture width. The roller door is fully open; inside, warm yellow light, a clean concrete floor and neat stacks of cardboard boxes on wooden pallets on both sides, the middle free. A black dock leveler plate and two black rubber bumpers under the opening, two yellow posts at the sides, a narrow canopy with one lit lamp above the door, the thin cyan light line of the building at the top.
+In front, wet asphalt with soft warm reflections. The door opening is in the middle of the picture; the lowest 20% is only wet asphalt.
+No vehicles, no people, no text, no letters, no numbers, no logos, no signs.
+```
+
+### Soğuk oda: `gemini/tesis-soguk-oda-1.jpg`
+
+```text
+Same painting style and brushwork as in the first attached image, and the same grey logistics depot, but inside the building. The second attached image is only for the same style; do not paint the person.
+Portrait 3:4 picture, stylized semi-realistic digital painting, mobile game art: the entrance of a cold storage room seen straight from the front, large, filling about 85% of the picture width. A thick, white insulated sliding door stands half open; behind the opening bright icy blue light, shelves with white and light blue insulated boxes, and thin cold mist flowing out over the floor. Clear plastic strip curtains hang in the opening. White frost lies along the edges of the door frame, two small icicles at the top. A turquoise lamp is lit above the door.
+The dark warehouse wall around it is navy and grey, with a faint warm light from the left. The cold blue room is the hero; it is in the middle of the picture; the lowest 20% is only the floor with mist.
+No vehicles, no people, no text, no letters, no numbers, no logos, no signs, no snowflake symbols.
+```
+
+### Depo işçisi: `gemini/personel-isci-1.jpg`
+
+```text
+Same painting style, brushwork and evening light as in the two attached images. The place is inside the depot of the first image: warm lit warehouse hall with high shelves and cardboard boxes on wooden pallets.
+Wide 16:9 picture, stylized semi-realistic digital painting, mobile game art. In the middle of the picture a warehouse worker seen from behind and slightly from the side, face not visible, dressed like a colleague of the driver in the second image: a dark navy work jacket under a turquoise safety vest with light reflective stripes, a plain red cap without any badge, work gloves. The worker lifts a cardboard box onto a neatly packed pallet.
+Large: the figure is shown from the waist up. The head is about 30% down from the top, and the hands with the box about 60% down, so everything important lies in the middle band of the picture. The top 20% and the bottom 25% are calm. The left third is darker and calm, because text will be placed there.
+No other people, no vehicles, no text, no letters, no numbers, no logos, no signs, no barcodes.
+```
+
+### Forklift operatörü: `gemini/personel-forklift-1.jpg`
+
+```text
+Same painting style, brushwork and evening light as in the two attached images. The place is inside the depot of the first image, in front of an open loading bay with warm light.
+Wide 16:9 picture, stylized semi-realistic digital painting, mobile game art. In the middle of the picture a compact yellow forklift seen from the side and slightly from the front, facing right, with real proportions, carrying one wooden pallet with neatly stacked cardboard boxes just above the floor. In the driver's seat sits an operator looking to the right toward the load, the face hidden in shadow under a plain red cap without any badge, in a dark navy work jacket under a turquoise safety vest with light reflective stripes. One small warm lamp is lit on the forklift.
+The whole forklift lies in the middle band of the picture: its roof about 25% down from the top, its wheels about 75% down, and the forklift with its load is about 55% of the picture width. The left quarter is darker and calm, because text will be placed there.
+No other people, no trucks, no text, no letters, no numbers, no logos, no signs.
+```
+
+### Depo müdürü: `gemini/personel-mudur-1.jpg`
+
+```text
+Same painting style, brushwork and evening light as in the two attached images. The place is a small office on the upper floor of the depot of the first image, with a wide window that looks down into the warm lit warehouse hall with shelves, boxes and loading bays.
+Wide 16:9 picture, stylized semi-realistic digital painting, mobile game art. In the middle of the picture the warehouse manager seen from behind, face not visible, standing at the window and looking over the hall, holding a tablet with a softly glowing cyan screen without any writing. The manager wears a smart dark navy jacket with one thin turquoise stripe across the shoulders, no cap, short dark hair. A desk lamp with warm light and a white safety helmet stand on the desk at the right.
+Large: the figure is shown from the waist up, the head about 30% down from the top, the tablet about 60% down, so everything important lies in the middle band of the picture. The left third is darker and calm, because text will be placed there.
+No other people, no vehicles, no text, no letters, no numbers, no logos, no signs.
+```
+
 # Eski metin (1., kullanılmadı)
 
 ## Karadeniz paketi, A yolu: Gemini promptu
