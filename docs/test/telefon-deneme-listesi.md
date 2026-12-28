@@ -46,6 +46,7 @@
 ## 7. Telefonun sağlığı
 - [ ] 20 dakika haritada oynayın: telefon ısındı mı, pil yüzde kaç düştü?
 - [ ] Düşük güç modunda oyun akıcı mı?
+- [ ] **Bellek (sahip yapacak, yayın öncesi):** gerçek iPhone'da Tesis'e 20 kez girip çıkın; Xcode → Debug navigator → Memory'de başlangıç, 5., 10. ve 20. ziyaret değerlerini yazın. Beklenen: ilk birkaç girişten sonra sabit. 28 Aralık simülatör ölçümü: 355 → 370 → 371 → 374 → 375 MB (ilk girişten 20. ziyarete).
 - [ ] Oyundan çıkıp 10 dakika sonra dönün: kaldığı yerden devam ediyor.
 - [ ] (`CrashReports` açık sürümde) Oyun bir kez çöktükten ve yeniden açıldıktan sonra Firebase → Crashlytics'te rapor görünüyor, satırlar okunuyor.
 - [ ] Ses: telefon sessizdeyken oyun susuyor; arka planda müzik varken ne oluyor?
