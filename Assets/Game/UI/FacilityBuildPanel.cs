@@ -23,8 +23,9 @@ namespace LogistiCore.UI
 
     /// <summary>
     /// Facility build panel (İnşa paneli) in the facility shell's overlay canvas, in the band between
-    /// the top bar and the tab bar: a Build button, a tray with one card per structure (icon, name,
-    /// footprint, price, build time, effects, lock or limit state), a placement bar (status, Cancel,
+    /// the top bar and the tab bar: a Build button; the "Build" half of the panel it shares with the staff
+    /// (<see cref="FacilityPanelHeader"/>), one card per structure with its picture, build time, what it brings
+    /// and one button that carries the price (or the level that opens it, or the limit); a placement bar (status, Cancel,
     /// Place; no Rotate: the server assigns the place), the active construction with its remaining time and a Claim button, and a
     /// cancel confirm with the refund share and the rewarded-ad option, greyed out while ad
     /// verification is unavailable. It reads an <see cref="IFacilityBuildSource"/> and sends intents
@@ -57,26 +58,41 @@ namespace LogistiCore.UI
 
         /// <summary>How long after the building has risen a claim's reward card opens.</summary>
         const float RewardLeadSeconds = 0.15f;
-        const float CardPadPoints = 10f;
-        const float CardHeadPoints = 20f;
-        const float CardFootPoints = 36f;
-        const float CardGapPoints = 4f;
-        const float BadgePadPoints = 6f;
+
+        /// <summary>The most lines a card has under its name: what it adds, then what the two depot bonuses become.</summary>
+        const int CardLines = 3;
+        const float CardFadeFrom = 0.72f;
 
         sealed class Card
         {
+            public FacilityPictureCard View;
             public RectTransform Rect;
-            public Button Button;
-            public Image Icon;
-            public Text Name;
-            public Text Footprint;
-            public Text Price;
+            public FacilityPriceButton Button;
+            public Image TimePlate;
+            public Image TimeIcon;
             public Text Time;
-            public Text Effect0;
-            public Text Effect1;
-            public Text Effect2;
-            public Image LockIcon;
-            public Text Status;
+            public Image DemoPlate;
+            public Text Demo;
+            public Text Name;
+            public Image ChipPlate;
+            public Text Chip;
+            public Text Level;
+            public UiLevelTag LevelTag;
+            public readonly Image[] LineIcons = new Image[CardLines];
+            public readonly Text[] Lines = new Text[CardLines];
+
+            // What the card says, whole; the labels show it as far as it fits.
+            public string NameText = string.Empty;
+            public string FootprintText = string.Empty;
+            public string PriceText = string.Empty;
+            public string TimeText = string.Empty;
+            public string StatusText = string.Empty;
+            public string ChipText = string.Empty;
+            public readonly string[] LineTexts = new string[CardLines];
+            public readonly string[] LineRich = new string[CardLines];
+            public readonly string[] LineIconNames = new string[CardLines];
+            public int LineCount;
+            public bool Locked;
             public bool Has;
             public FacilityBuildOption Shown;
         }
@@ -137,12 +153,11 @@ namespace LogistiCore.UI
         Text _chipClaimLabel;
 
         RectTransform _tray;
-        Text _trayTitle;
-        Text _trayDemo;
-        Text _trayNote;
+        UiPanelFade _trayFade;
+        FacilityPanelHeader _header;
         Text _trayEmpty;
-        Image _trayDemoPlate;
-        Button _trayClose;
+        bool _bonusShown;
+        int _mainCard = -1;
         readonly Card[] _cards = new Card[FacilityBuildLayout.Columns];
 
         RectTransform _bar;
@@ -192,9 +207,12 @@ namespace LogistiCore.UI
         /// <summary>True while the tray, the bar or the confirm covers the frame (the HUD hides its shipment card).</summary>
         public bool CoversHud => _mode != FacilityBuildPanelMode.Closed;
 
+        /// <summary>The player tapped the "Staff" tab: the screen opens the staff's half and closes this one.</summary>
+        public event Action StaffAsked;
+
         /// <summary>
-        /// Hides the Build button while the staff panel is open over its corner (the panel has its own close
-        /// button); the construction chip and its buttons stay.
+        /// Hides the Build button and the construction chip while the staff's half of the panel is open over them (it has
+        /// its own close button).
         /// </summary>
         public void SetEntryHidden(bool hidden)
         {
@@ -203,6 +221,7 @@ namespace LogistiCore.UI
 
             _entryHidden = hidden;
             Show(_entry != null ? _entry.gameObject : null, _source != null && _mode == FacilityBuildPanelMode.Closed && !_entryHidden);
+            Show(_chip != null ? _chip.gameObject : null, _shownConstruction && _mode == FacilityBuildPanelMode.Closed && !_entryHidden);
         }
 
         /// <summary>The key of the line shown in the message strip (an errors.* key, or the working line); empty when none.</summary>
@@ -220,10 +239,11 @@ namespace LogistiCore.UI
         public bool TrayEmptyVisible => _trayEmpty != null && _trayEmpty.gameObject.activeSelf;
 
         public string EntryText => TextOf(_entryLabel);
-        public string TrayTitleText => TextOf(_trayTitle);
-        /// <summary>The line under the tray's title: which loads the bonus applies to; empty while no card shows a bonus.</summary>
-        public string TrayNoteText => _trayNote != null && _trayNote.gameObject.activeSelf ? _trayNote.text : string.Empty;
-        public string DemoText => _trayDemo != null && _trayDemo.gameObject.activeSelf ? _trayDemo.text : string.Empty;
+        /// <summary>The name of the panel's open half ("Build").</summary>
+        public string TrayTitleText => _header != null ? TextOf(_header.BuildLabel) : string.Empty;
+        /// <summary>The line beside the tabs: which loads the bonus applies to; empty while no card shows a bonus.</summary>
+        public string TrayNoteText => _header != null && _header.Info.gameObject.activeSelf ? _header.Info.text : string.Empty;
+        public string DemoText => _header != null && _header.Demo.transform.parent.gameObject.activeSelf ? _header.Demo.text : string.Empty;
         public string ChipTitleText => TextOf(_chipTitle);
         public string ChipValueText => TextOf(_chipValue);
         public string ValidityText => TextOf(_barValidity);
@@ -245,16 +265,18 @@ namespace LogistiCore.UI
         internal Button EntryButton => _entry;
         internal Button ChipCancelButton => _chipCancel;
         internal Button ClaimButton => _chipClaim;
-        internal Button TrayCloseButton => WithSurfaces()._trayClose;
+        internal Button TrayCloseButton => WithSurfaces()._header.Close;
+        internal Button StaffTabButton => WithSurfaces()._header.StaffTab;
         internal Button CancelButton => WithSurfaces()._cancel;
         internal Button PlaceButton => WithSurfaces()._place;
         internal Button ConfirmAdButton => WithSurfaces()._confirmAd;
         internal Button ConfirmKeepButton => WithSurfaces()._confirmKeep;
         internal Button ConfirmCancelButton => WithSurfaces()._confirmCancel;
 
+        /// <summary>The one button of a card, with the price on it.</summary>
         internal Button CardButton(int index)
         {
-            return index >= 0 && index < _cards.Length && WithSurfaces()._cards[index] != null ? _cards[index].Button : null;
+            return index >= 0 && index < _cards.Length && WithSurfaces()._cards[index] != null ? _cards[index].Button.Button : null;
         }
 
         /// <summary>Every text the panel draws, for the minimum-size and no-key checks (the tray, bar and confirm are made for it).</summary>
@@ -295,16 +317,27 @@ namespace LogistiCore.UI
             return button != null && button.interactable;
         }
 
-        public string CardName(int index) => CardText(index, c => c.Name);
-        public string CardFootprint(int index) => CardText(index, c => c.Footprint);
-        public string CardPrice(int index) => CardText(index, c => c.Price);
-        public string CardTime(int index) => CardText(index, c => c.Time);
-        public string CardEffect(int index, int line) => CardText(index, c => line == 0 ? c.Effect0 : line == 1 ? c.Effect1 : c.Effect2);
-        public string CardStatus(int index) => CardText(index, c => c.Status);
+        public string CardName(int index) => CardText(index, c => c.NameText);
+        public string CardFootprint(int index) => CardText(index, c => c.FootprintText);
+        public string CardPrice(int index) => CardText(index, c => c.PriceText);
+
+        /// <summary>How long it builds ("3 min"), beside the clock on the picture.</summary>
+        public string CardTime(int index) => CardText(index, c => c.TimeText);
+
+        /// <summary>One of the lines a card shows under its name; empty past the last.</summary>
+        public string CardEffect(int index, int line) => CardText(index, c => line >= 0 && line < c.LineCount ? c.LineTexts[line] : string.Empty);
+
+        /// <summary>The level that opens it, the limit reached, or the demo mark; empty for a structure that can be built.</summary>
+        public string CardStatus(int index) => CardText(index, c => c.StatusText);
+
+        /// <summary>Which ramp the next extra ramp becomes ("Ramp 3"), as the backend states it.</summary>
+        public string CardRampNumber(int index) => CardText(index, c => c.ChipText);
+        public string CardButtonText(int index) => CardText(index, c => c.Button.Text);
+        internal bool CardHasPicture(int index) => index >= 0 && index < _cards.Length && _cards[index] != null && _cards[index].View.HasPicture;
 
         public bool CardLockShown(int index)
         {
-            return index >= 0 && index < _cards.Length && _cards[index] != null && _cards[index].LockIcon.gameObject.activeSelf;
+            return index >= 0 && index < _cards.Length && _cards[index] != null && _cards[index].Locked;
         }
 
         public static FacilityBuildPanel Attach(RectTransform root, Font font)
@@ -478,20 +511,41 @@ namespace LogistiCore.UI
 
         public bool OpenList()
         {
+            return OpenList(false);
+        }
+
+        /// <param name="quiet">True when it takes the place of the staff's half: the panel stays open for the player, so nothing fades or sounds.</param>
+        internal bool OpenList(bool quiet)
+        {
             if (_source == null || _pending || _mode != FacilityBuildPanelMode.Closed)
                 return false;
 
-            SetMode(FacilityBuildPanelMode.List);
+            EnsureSurfaces();
+            Turn(FacilityBuildPanelMode.List, quiet);
             return true;
         }
 
         public bool CloseList()
         {
+            return CloseList(false);
+        }
+
+        internal bool CloseList(bool quiet)
+        {
             if (_mode != FacilityBuildPanelMode.List)
                 return false;
 
-            SetMode(FacilityBuildPanelMode.Closed);
+            Turn(FacilityBuildPanelMode.Closed, quiet);
             return true;
+        }
+
+        void Turn(FacilityBuildPanelMode mode, bool quiet)
+        {
+            if (_trayFade != null)
+                _trayFade.Quiet = quiet;
+            SetMode(mode);
+            if (_trayFade != null)
+                _trayFade.Quiet = false;
         }
 
         /// <summary>Picks the structure on card <paramref name="index"/> and starts placing it (locked or full ones cannot be picked).</summary>
@@ -762,7 +816,7 @@ namespace LogistiCore.UI
             _dirty = false;
 
             Show(_entry != null ? _entry.gameObject : null, _source != null && _mode == FacilityBuildPanelMode.Closed && !_entryHidden);
-            Show(_chip != null ? _chip.gameObject : null, hasConstruction && _mode == FacilityBuildPanelMode.Closed);
+            Show(_chip != null ? _chip.gameObject : null, hasConstruction && _mode == FacilityBuildPanelMode.Closed && !_entryHidden);
             Show(_tray != null ? _tray.gameObject : null, _mode == FacilityBuildPanelMode.List);
             Show(_bar != null ? _bar.gameObject : null, _mode == FacilityBuildPanelMode.Placing);
             Show(_confirm != null ? _confirm.gameObject : null, _mode == FacilityBuildPanelMode.Confirm);
@@ -797,20 +851,14 @@ namespace LogistiCore.UI
             if (!_surfacesBuilt)
                 return open.Length > 0;
 
-            _trayTitle.text = Lookup(OpsContent.BuildTitle);
             _trayEmpty.text = Lookup(OpsContent.BuildEmpty);
             _cancelLabel.text = Lookup(OpsContent.BuildCancel);
             _placeLabel.text = Lookup(OpsContent.BuildPlace);
             _confirmTitle.text = Lookup(OpsContent.BuildConfirmTitle);
             _confirmKeepLabel.text = Lookup(OpsContent.BuildConfirmKeep);
             var demo = _source != null && _source.IsDemo;
-            _trayDemo.text = demo ? Lookup(OpsContent.BuildDemo) : string.Empty;
-            Show(_trayDemo.gameObject, demo && _trayDemo.text.Length > 0);
-            Show(_trayDemoPlate.gameObject, demo && _trayDemo.text.Length > 0);
-            LayoutTrayHeader();
-            WriteTrayNote();
-            ClipLine(_trayTitle);
-            ClipLine(_trayDemo);
+            _header.Write(Lookup(OpsContent.BuildTab), Lookup(OpsContent.StaffTitle), demo ? Lookup(OpsContent.BuildDemo) : string.Empty);
+            _header.Say(_bonusShown ? Lookup(OpsContent.BuildDepotBonusNote) : string.Empty, string.Empty, MapHudPalette.InkSecondary);
             ClipLine(_cancelLabel);
             ClipLine(_placeLabel);
             ClipLine(_confirmTitle);
@@ -870,14 +918,6 @@ namespace LogistiCore.UI
             return stateChanged;
         }
 
-        /// <summary>The note has its room only once the header is laid out with it; cut to an earlier width it would stay cut.</summary>
-        void WriteTrayNote()
-        {
-            _trayNote.text = Lookup(OpsContent.BuildDepotBonusNote);
-            if (_trayNote.gameObject.activeSelf)
-                ClipLine(_trayNote);
-        }
-
         void PresentCards(bool force)
         {
             var ready = _source != null && _source.IsReady;
@@ -886,14 +926,18 @@ namespace LogistiCore.UI
             var bonus = false;
             for (var i = 0; i < count; i++)
                 bonus |= ShowsBonus(_source.GetOption(i).DepotBonus);
-            if (_trayNote.gameObject.activeSelf != bonus)
+            if (_bonusShown != bonus)
             {
-                Show(_trayNote.gameObject, bonus);
-                LayoutTrayHeader();
-                WriteTrayNote();
+                _bonusShown = bonus;
+                _header.Say(bonus ? Lookup(OpsContent.BuildDepotBonusNote) : string.Empty, string.Empty, MapHudPalette.InkSecondary);
             }
 
             var changed = false;
+            var main = -1;
+            for (var i = count - 1; i >= 0; i--)
+                main = _source.GetOption(i).CanSelect ? i : main;
+            force |= main != _mainCard;
+            _mainCard = main;
             for (var i = 0; i < _cards.Length; i++)
             {
                 var card = _cards[i];
@@ -911,7 +955,7 @@ namespace LogistiCore.UI
 
                 card.Has = true;
                 card.Shown = option;
-                PresentCard(card, option);
+                PresentCard(card, option, i == main);
                 changed = true;
             }
 
@@ -919,83 +963,108 @@ namespace LogistiCore.UI
                 PresentInteractable(_construction);
         }
 
-        void PresentCard(Card card, FacilityBuildOption option)
+        /// <param name="main">True for the panel's one amber button: the first structure that can be built now.</param>
+        void PresentCard(Card card, FacilityBuildOption option, bool main)
         {
             var culture = LocaleService.CurrentCulture;
-            card.Icon.sprite = UiIcons.Get(FacilityBuildTypes.Icon(option.StructureType));
-            card.Icon.enabled = card.Icon.sprite != null;
-            card.Icon.color = option.CanSelect ? MapHudPalette.Ink : MapHudPalette.InkMuted;
-            card.Name.color = option.CanSelect ? MapHudPalette.Ink : MapHudPalette.InkSecondary;
-            card.Name.text = StructureName(option.StructureType);
-            card.Footprint.text = option.Width > 0 && option.Height > 0
+            card.View.Show(FacilityPictures.OfStructure(option.StructureType), FacilityBuildTypes.Icon(option.StructureType), !option.Locked);
+            card.NameText = StructureName(option.StructureType);
+            card.FootprintText = option.Width > 0 && option.Height > 0
                 ? option.Width.ToString(CultureInfo.InvariantCulture) + "×" + option.Height.ToString(CultureInfo.InvariantCulture)
                 : string.Empty;
+            card.PriceText = option.LimitReached
+                ? LocalizedFormatting.Missing
+                : MapDeliveryResult.MoneyText(option.PriceMinor, option.Currency, option.Scale, culture);
+            card.TimeText = !option.LimitReached && option.DurationMs > 0
+                ? LocalizedFormatting.Duration(TimeSpan.FromMilliseconds(option.DurationMs), culture)
+                : string.Empty;
+            PresentLines(card, option, culture);
 
+            card.Locked = option.Locked && !option.LimitReached;
+            card.ChipText = card.Locked || option.LimitReached || option.Slot <= 0
+                ? string.Empty
+                : Format(Lookup(OpsContent.BuildRampNumber), option.Slot.ToString("N0", culture));
+            var demo = false;
             if (option.LimitReached)
             {
-                card.Price.text = LocalizedFormatting.Missing;
-                card.Time.text = string.Empty;
-            }
-            else
-            {
-                card.Price.text = MapDeliveryResult.MoneyText(option.PriceMinor, option.Currency, option.Scale, culture);
-                card.Time.text = option.DurationMs > 0
-                    ? Format(Lookup(OpsContent.BuildTime), LocalizedFormatting.Duration(TimeSpan.FromMilliseconds(option.DurationMs), culture))
-                    : string.Empty;
-            }
-
-            var effects = option.Effects;
-            var first = effects != null && effects.Length > 0 ? EffectText(effects[0], option, culture) : string.Empty;
-            var second = effects != null && effects.Length > 1 ? EffectText(effects[1], option, culture) : string.Empty;
-            var bonus = option.DepotBonus;
-            var standard = bonus.HasValue ? BonusText(OpsContent.BuildDepotBonus, bonus.StandardFrom, bonus.StandardTo, culture) : string.Empty;
-            var cold = bonus.HasValue ? BonusText(OpsContent.BuildDepotBonusCold, bonus.ColdFrom, bonus.ColdTo, culture) : string.Empty;
-            if (standard.Length + cold.Length > 0)
-            {
-                // What it adds on one line, then what the depot bonus becomes; a bonus it leaves alone has no line.
-                card.Effect0.text = second.Length == 0 ? first : first + " · " + second;
-                card.Effect1.text = standard.Length > 0 ? standard : cold;
-                card.Effect2.text = standard.Length > 0 ? cold : string.Empty;
-            }
-            else
-            {
-                card.Effect0.text = first;
-                card.Effect1.text = second;
-                card.Effect2.text = string.Empty;
-            }
-
-            if (option.LimitReached)
-            {
-                card.Status.text = Lookup(OpsContent.BuildLimitReached);
-                card.Status.color = MapHudPalette.InkSecondary;
-                Show(card.LockIcon.gameObject, false);
+                card.StatusText = Lookup(OpsContent.BuildLimitReached);
             }
             else if (option.Locked)
             {
-                // Not a button that is off: a lock and the condition that opens it.
-                card.Status.text = Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
-                card.Status.color = MapHudPalette.InkSecondary;
-                Show(card.LockIcon.gameObject, card.LockIcon.sprite != null);
-            }
-            else if (_source != null && _source.IsDemo)
-            {
-                // Demo numbers are placeholders, not the server catalog: every demo card says so.
-                card.Status.text = Lookup(OpsContent.BuildDemoValue);
-                card.Status.color = MapHudPalette.InkMuted;
-                Show(card.LockIcon.gameObject, false);
+                // Not a button that is off without a word: a lock and the level that opens it, the price still on the button.
+                card.StatusText = Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
             }
             else
             {
-                card.Status.text = string.Empty;
-                Show(card.LockIcon.gameObject, false);
+                // Demo numbers are placeholders, not the server catalog: every demo card says so.
+                demo = _source != null && _source.IsDemo;
+                card.StatusText = demo ? Lookup(OpsContent.BuildDemoValue) : string.Empty;
             }
 
-            LayoutCardStatus(card);
-            ClipLine(card.Name);
-            ClipLine(card.Effect0);
-            ClipLine(card.Effect1);
-            ClipLine(card.Effect2);
-            ClipLine(card.Status);
+            card.Demo.text = demo ? card.StatusText : string.Empty;
+            var text = option.LimitReached
+                ? card.StatusText
+                : card.Locked ? card.PriceText : Lookup(OpsContent.BuildTitle) + " · " + card.PriceText;
+            card.Button.Show(text, main, option.CanSelect, !_pending);
+            LayoutCardTexts(card);
+        }
+
+        /// <summary>
+        /// The lines under a card's name: what it adds, then what each depot bonus becomes (one it leaves alone has no line).
+        /// The cold room's own line would only repeat its name, so it is there only when nothing else is.
+        /// </summary>
+        static void PresentLines(Card card, FacilityBuildOption option, CultureInfo culture)
+        {
+            card.LineCount = 0;
+            var bonus = option.DepotBonus;
+            var bonuses = ShowsBonus(bonus);
+            var effects = option.Effects;
+            var adds = string.Empty;
+            for (var i = 0; effects != null && i < effects.Length && i < 2; i++)
+            {
+                if (bonuses && effects[i].Id == FacilityBuildTypes.EffectColdRoom)
+                    continue;
+                var text = EffectText(effects[i], option, culture);
+                if (text.Length == 0)
+                    continue;
+                if (bonuses)
+                    adds = adds.Length == 0 ? text : adds + " · " + text;
+                else
+                    AddLine(card, null, text, text);
+            }
+
+            if (adds.Length > 0)
+                AddLine(card, null, adds, adds);
+            if (!bonuses)
+                return;
+            AddBonus(card, UiIcons.Market, OpsContent.BuildDepotBonus, bonus.StandardFrom, bonus.StandardTo, culture);
+            AddBonus(card, UiIcons.ColdChain, OpsContent.BuildDepotBonusCold, bonus.ColdFrom, bonus.ColdTo, culture);
+        }
+
+        /// <summary>"Depot bonus 15% → 17%", with today's value quiet and the new one bright.</summary>
+        static void AddBonus(Card card, string icon, string key, int fromBps, int toBps, CultureInfo culture)
+        {
+            var plain = BonusText(key, fromBps, toBps, culture);
+            if (plain.Length == 0)
+                return;
+            var rich = Format(Lookup(key),
+                Tint(BonusPercent(fromBps, culture) + " → ", MapHudPalette.InkMuted) + Tint(BonusPercent(toBps, culture), MapHudPalette.Ink));
+            AddLine(card, icon, plain, rich);
+        }
+
+        static string Tint(string text, Color color)
+        {
+            return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + text + "</color>";
+        }
+
+        static void AddLine(Card card, string icon, string plain, string rich)
+        {
+            if (card.LineCount >= CardLines)
+                return;
+            card.LineIconNames[card.LineCount] = icon;
+            card.LineTexts[card.LineCount] = plain;
+            card.LineRich[card.LineCount] = rich;
+            card.LineCount++;
         }
 
         void PresentBar(bool force)
@@ -1083,11 +1152,11 @@ namespace LogistiCore.UI
             if (!_surfacesBuilt)
                 return;
 
-            SetInteractable(_trayClose, idle);
+            SetInteractable(_header.Close, idle);
             for (var i = 0; i < _cards.Length; i++)
             {
                 var card = _cards[i];
-                SetInteractable(card.Button, idle && card.Has && card.Shown.CanSelect);
+                card.Button.SetOn(idle && card.Has && card.Shown.CanSelect);
             }
 
             var valid = _source != null && _source.PlacementValidity == FacilityPlacementValidity.Valid;
@@ -1437,22 +1506,15 @@ namespace LogistiCore.UI
             var u = _unit;
 
             _tray = Glass(root, TrayName, u, UiMetrics.RadiusPanel, true);
-            _trayTitle = Line(_tray, "Title", UiType.CardTitleStrong, u);
-            UiGlass.Badge(_tray, "DemoPlate", u, out _trayDemoPlate);
-            _trayDemo = Line(_trayDemoPlate.transform, "Demo", UiType.Badge, u);
-            _trayDemo.alignment = TextAnchor.MiddleCenter;
-            OverlayWidgets.Stretch(_trayDemo.rectTransform);
+            _header = new FacilityPanelHeader(_tray, false, u);
+            _header.Close.onClick.AddListener(() => CloseList());
+            _header.StaffTab.onClick.AddListener(() => StaffAsked?.Invoke());
             _trayEmpty = Line(_tray, "Empty", UiType.Secondary, u);
             _trayEmpty.alignment = TextAnchor.MiddleCenter;
-            _trayNote = Line(_tray, "BonusNote", UiType.Secondary, u);
-            _trayNote.gameObject.SetActive(false);
-            _trayClose = UiButtons.Icon(_tray, "Close", UiIcons.Close, u);
-            _trayClose.onClick.AddListener(() => CloseList());
             for (var i = 0; i < _cards.Length; i++)
             {
                 var index = i;
-                _cards[i] = MakeCard(_tray, "Card" + i, u);
-                _cards[i].Button.onClick.AddListener(() => Select(index));
+                _cards[i] = MakeCard(_tray, "Card" + i, u, () => Select(index));
             }
 
             _bar = Glass(root, BarName, u, UiMetrics.RadiusPanel, false);
@@ -1493,6 +1555,8 @@ namespace LogistiCore.UI
             _confirmCancel.onClick.AddListener(() => ConfirmCancel());
 
             _tray.gameObject.SetActive(false);
+            // Opens like the staff's half (Effects quality Low: at once). Added while hidden: making it is not opening it.
+            _trayFade = UiPanelFade.Attach(_tray.gameObject);
             _bar.gameObject.SetActive(false);
             _blocker.gameObject.SetActive(false);
             _confirm.gameObject.SetActive(false);
@@ -1504,30 +1568,32 @@ namespace LogistiCore.UI
             _dirty = true;
         }
 
-        Card MakeCard(Transform parent, string name, float unit)
+        static Card MakeCard(Transform parent, string name, float unit, Action onTap)
         {
-            var card = new Card();
-            card.Rect = UiGlass.Card(parent, name, unit, out var fill);
-            card.Button = card.Rect.gameObject.AddComponent<Button>();
-            card.Button.transition = Selectable.Transition.None;
-            card.Button.targetGraphic = fill;
-            card.Button.navigation = new Navigation { mode = Navigation.Mode.None };
-            UiPressFeel.Add(card.Button).Shrink(UiFeel.SoftPressScale);
-            card.Icon = UiGlass.Icon(card.Rect, "Icon", UiIcons.Warehouse, UiMetrics.IconNav, MapHudPalette.Ink, unit);
+            var card = new Card { View = new FacilityPictureCard(parent, name, unit) };
+            card.Rect = card.View.Rect;
+            card.DemoPlate = FacilityPictureCard.Plate(card.Rect, "DemoPlate", unit);
+            card.Demo = Line(card.DemoPlate.transform, "Demo", UiType.Badge, unit);
+            card.Demo.alignment = TextAnchor.MiddleCenter;
+            card.TimePlate = FacilityPictureCard.Plate(card.Rect, "TimePlate", unit);
+            card.TimeIcon = Icon(card.TimePlate.transform, "Clock", UiIcons.Duration, UiMetrics.IconInline, MapHudPalette.InkSecondary, unit);
+            card.Time = Line(card.TimePlate.transform, "Time", UiType.BadgeStrong, unit);
             card.Name = Line(card.Rect, "Name", UiType.CardTitleStrong, unit);
-            card.Footprint = Line(card.Rect, "Footprint", UiType.Label, unit);
-            card.Footprint.alignment = TextAnchor.MiddleRight;
-            // The price is a cost, not a reward: text colour, never amber.
-            card.Price = Line(card.Rect, "Price", UiType.Balance, unit);
-            card.Time = Line(card.Rect, "Time", UiType.Duration, unit);
-            card.Time.alignment = TextAnchor.MiddleRight;
-            card.Effect0 = Line(card.Rect, "Effect0", UiType.Secondary, unit);
-            card.Effect1 = Line(card.Rect, "Effect1", UiType.Secondary, unit);
-            card.Effect2 = Line(card.Rect, "Effect2", UiType.Secondary, unit);
-            card.LockIcon = UiGlass.Icon(card.Rect, "Lock", UiIcons.Lock, UiMetrics.IconInline, MapHudPalette.InkMuted, unit);
-            card.LockIcon.enabled = card.LockIcon.sprite != null;
-            card.Status = Line(card.Rect, "Status", UiType.Label, unit);
-            card.LockIcon.gameObject.SetActive(false);
+            card.ChipPlate = OverlayWidgets.Image(card.Rect, "NumberPlate", MapHudPalette.CyanFill, false, false);
+            UiShapes.Round(card.ChipPlate, UiShapes.Fill(), UiMetrics.RadiusBadge * unit);
+            card.Chip = Line(card.ChipPlate.transform, "Number", UiType.BadgeStrong, unit);
+            card.Chip.color = MapHudPalette.Cyan;
+            card.Chip.alignment = TextAnchor.MiddleCenter;
+            card.Level = Line(card.Rect, "Level", UiType.Label, unit);
+            card.LevelTag = UiLevelTag.For(card.Level);
+            for (var i = 0; i < CardLines; i++)
+            {
+                card.LineIcons[i] = Icon(card.Rect, "EffectIcon" + i, UiIcons.Market, UiMetrics.IconInline, MapHudPalette.Cyan, unit);
+                card.Lines[i] = Line(card.Rect, "Effect" + i, UiType.Secondary, unit);
+            }
+
+            // The price is a cost, never a reward: it stands on the one button that spends it.
+            card.Button = new FacilityPriceButton(card.Rect, "Build", unit, onTap);
             card.Rect.gameObject.SetActive(false);
             return card;
         }
@@ -1586,8 +1652,7 @@ namespace LogistiCore.UI
 
             // Tray.
             Place(_tray, m.Tray);
-            LayoutTrayHeader();
-            FitButton(_trayClose, m.TrayClose, m.Tray);
+            _header.Layout(m.Shared, scale);
             PlaceIn(_trayEmpty.rectTransform, m.CardArea, m.Tray);
             for (var i = 0; i < _cards.Length; i++)
                 LayoutCard(_cards[i], m.Card(i));
@@ -1621,89 +1686,118 @@ namespace LogistiCore.UI
             FitButton(_confirmCancel, m.ConfirmCancel, m.Confirm);
         }
 
-        /// <summary>The tray's header: the title, then the demo badge hugging its text, up to the close button.</summary>
-        void LayoutTrayHeader()
-        {
-            if (!_placed || !_surfacesBuilt)
-                return;
-
-            var m = _metrics;
-            var u = _unit;
-            var scale = m.CanvasScale;
-            var header = m.TrayHeader;
-            var x = (header.x - m.Tray.x) / scale + UiMetrics.GapIcon * u;
-            var y = (header.y - m.Tray.y) / scale;
-            var height = header.height / scale;
-            var end = (m.TrayClose.xMin - m.Tray.x) / scale - UiMetrics.GapCards * u;
-            if (_trayNote.gameObject.activeSelf)
-            {
-                // Two lines in the same header: the title with its badge, then which loads the bonus is for.
-                var titleH = UiType.CardTitleStrong.LineHeight(u);
-                var noteH = UiType.Secondary.LineHeight(u);
-                y += Mathf.Max(0f, (height - titleH - noteH) * 0.5f);
-                Box(_trayNote.rectTransform, x, y, Mathf.Max(0f, end - x), noteH);
-                y += noteH;
-                height = titleH;
-            }
-
-            var titleW = Mathf.Min(_trayTitle.preferredWidth + 1f, Mathf.Max(0f, end - x));
-            Box(_trayTitle.rectTransform, x, y, titleW, height);
-            var badgeX = x + titleW + UiMetrics.Edge * u;
-            var badgeH = UiMetrics.BadgeHeight * u;
-            var badgeW = Mathf.Min(_trayDemo.preferredWidth + BadgePadPoints * 2f * u, Mathf.Max(0f, end - badgeX));
-            Box(_trayDemoPlate.rectTransform, badgeX, y + (height - badgeH) * 0.5f, badgeW, badgeH);
-        }
-
         void LayoutCard(Card card, Rect screen)
         {
             var m = _metrics;
             var u = _unit;
             PlaceCentred(card.Rect, screen, m.Tray);
-            var pad = CardPadPoints * u;
-            var icon = UiMetrics.IconNav * u;
-            var head = CardHeadPoints * u;
-            var foot = CardFootPoints * u;
+            var width = screen.width / m.CanvasScale / u;
+            var height = screen.height / m.CanvasScale / u;
+            card.View.Layout(Mathf.Min(FacilityBuildLayout.CardPicturePoints, width), height, true, CardFadeFrom);
 
-            var iconRect = card.Icon.rectTransform;
-            iconRect.anchorMin = new Vector2(0f, 1f);
-            iconRect.anchorMax = new Vector2(0f, 1f);
-            iconRect.pivot = new Vector2(0f, 1f);
-            iconRect.sizeDelta = new Vector2(icon, icon);
-            iconRect.anchoredPosition = new Vector2(pad, -pad);
-
-            // Name with the footprint; price with the build time; effects and depot bonus; lock, limit or demo state.
-            Row(card.Name.rectTransform, pad + icon + UiMetrics.GapCards * u, pad + foot, pad, head);
-            Row(card.Footprint.rectTransform, pad, pad, pad, head);
-            var top = pad + head + CardGapPoints * u;
-            var price = UiType.Balance.LineHeight(u);
-            var line = UiType.Secondary.LineHeight(u);
-            Row(card.Price.rectTransform, pad, pad, top, price);
-            Row(card.Time.rectTransform, pad, pad, top, price);
-            Row(card.Effect0.rectTransform, pad, pad, top + price, line);
-            Row(card.Effect1.rectTransform, pad, pad, top + price + line, line);
-            Row(card.Effect2.rectTransform, pad, pad, top + price + line * 2f, line);
-            LayoutCardStatus(card);
+            // The button fills the card's foot beside the picture; its touch area is 44 pt high.
+            var left = FacilityBuildLayout.CardTextPoints;
+            card.Button.Layout(left, FacilityBuildLayout.CardPadPoints, width - left - FacilityBuildLayout.CardRightPoints);
+            LayoutCardTexts(card);
         }
 
-        /// <summary>The status line starts after the lock icon when the icon shows.</summary>
-        void LayoutCardStatus(Card card)
+        /// <summary>Writes a card's words into their places; run again whenever they change, as the badges hug them.</summary>
+        void LayoutCardTexts(Card card)
         {
-            if (!_placed)
+            if (!_placed || !card.Has)
                 return;
 
             var u = _unit;
-            var pad = CardPadPoints * u;
-            var line = UiType.Label.LineHeight(u);
-            var top = pad + CardHeadPoints * u + CardGapPoints * u + UiType.Balance.LineHeight(u) + UiType.Secondary.LineHeight(u) * 3f + CardGapPoints * u;
-            var lockSize = UiMetrics.IconInline * u;
-            var lockRect = card.LockIcon.rectTransform;
-            lockRect.anchorMin = new Vector2(0f, 1f);
-            lockRect.anchorMax = new Vector2(0f, 1f);
-            lockRect.pivot = new Vector2(0f, 0.5f);
-            lockRect.sizeDelta = new Vector2(lockSize, lockSize);
-            lockRect.anchoredPosition = new Vector2(pad, -(top + line * 0.5f));
-            var left = card.LockIcon.gameObject.activeSelf ? pad + lockSize + UiMetrics.GapIcon * u : pad;
-            Row(card.Status.rectTransform, left, pad, top, line);
+            var size = card.Rect.sizeDelta;
+            var height = size.y;
+            var pad = FacilityBuildLayout.CardPadPoints;
+            var left = FacilityBuildLayout.CardTextPoints;
+            var right = size.x / u - FacilityBuildLayout.CardRightPoints;
+            var room = right - left;
+            const float inset = 6f;
+
+            // On the picture: the demo mark at its top, the build time at its foot.
+            var most = FacilityBuildLayout.CardPicturePoints - pad;
+            Show(card.DemoPlate.gameObject, card.Demo.text.Length > 0);
+            if (card.Demo.text.Length > 0)
+            {
+                var w = Mathf.Min(most, MapTextFit.Width(card.Demo, card.Demo.text) / u + inset * 2f + 1f);
+                FacilityPictureCard.Put(card.DemoPlate.rectTransform, height, pad, pad, w, UiMetrics.BadgeHeight, u);
+                OverlayWidgets.Stretch(card.Demo.rectTransform);
+            }
+
+            Show(card.TimePlate.gameObject, card.TimeText.Length > 0);
+            if (card.TimeText.Length > 0)
+            {
+                var h = FacilityBuildLayout.CardTimePoints;
+                var icon = UiMetrics.IconInline;
+                var text = Mathf.Min(most - inset * 2f - icon - UiMetrics.GapIcon, MapTextFit.Width(card.Time, card.TimeText) / u + 1f);
+                FacilityPictureCard.Put(card.TimePlate.rectTransform, height, pad, height / u - pad - h, text + inset * 2f + icon + UiMetrics.GapIcon, h, u);
+                Box(card.TimeIcon.rectTransform, inset * u, (h - icon) * 0.5f * u, icon * u, icon * u);
+                Box(card.Time.rectTransform, (inset + icon + UiMetrics.GapIcon) * u, 0f, text * u, h * u);
+                Fit(card.Time, card.TimeText, UiType.BadgeStrong);
+            }
+
+            // The name, and at its right which ramp it becomes or the level that opens it.
+            var title = FacilityBuildLayout.CardTitlePoints;
+            var end = right;
+            Show(card.ChipPlate.gameObject, card.ChipText.Length > 0);
+            Show(card.Level.gameObject, card.Locked);
+            if (card.Locked)
+            {
+                var w = Mathf.Min(room, card.LevelTag.Width(card.StatusText, u) / u);
+                card.LevelTag.Place(card.StatusText, (right - w) * u, pad * u, title * u, w * u, u);
+                end = right - w - UiMetrics.GapCards;
+            }
+            else
+            {
+                card.LevelTag.Hide();
+                if (card.ChipText.Length > 0)
+                {
+                    card.Chip.text = card.ChipText;
+                    var w = Mathf.Min(room * 0.5f, MapTextFit.Width(card.Chip, card.ChipText) / u + inset * 2f + 1f);
+                    FacilityPictureCard.Put(card.ChipPlate.rectTransform, height, right - w, pad + (title - UiMetrics.BadgeHeight) * 0.5f, w, UiMetrics.BadgeHeight, u);
+                    OverlayWidgets.Stretch(card.Chip.rectTransform);
+                    end = right - w - UiMetrics.GapCards;
+                }
+            }
+
+            FacilityPictureCard.Put(card.Name.rectTransform, height, left, pad, Mathf.Max(0f, end - left), title, u);
+            Fit(card.Name, card.FootprintText.Length == 0 ? card.NameText : card.NameText + " " + card.FootprintText, UiType.CardTitleStrong);
+
+            var row = FacilityBuildLayout.CardRowPoints;
+            var top = pad + title + 1f;
+            for (var i = 0; i < CardLines; i++)
+            {
+                var on = i < card.LineCount;
+                var icon = on ? card.LineIconNames[i] : null;
+                Show(card.Lines[i].gameObject, on);
+                Show(card.LineIcons[i].gameObject, icon != null);
+                if (!on)
+                    continue;
+                var x = left;
+                if (icon != null)
+                {
+                    card.LineIcons[i].sprite = UiIcons.Get(icon);
+                    card.LineIcons[i].enabled = card.LineIcons[i].sprite != null;
+                    FacilityPictureCard.Put(card.LineIcons[i].rectTransform, height, x, top + (row - UiMetrics.IconInline) * 0.5f, UiMetrics.IconInline, UiMetrics.IconInline, u);
+                    x += UiMetrics.IconInline + UiMetrics.GapCards;
+                }
+
+                FacilityPictureCard.Put(card.Lines[i].rectTransform, height, x, top, right - x, row, u);
+                Fit(card.Lines[i], card.LineRich[i], UiType.Secondary);
+                // Colours are marks inside the text: a line that has to be cut is cut without them.
+                if (card.Lines[i].text != card.LineRich[i])
+                    Fit(card.Lines[i], card.LineTexts[i], UiType.Secondary);
+                top += row;
+            }
+        }
+
+        /// <summary>One line at its own size, a little smaller where the room is short, cut only when even that is too long.</summary>
+        void Fit(Text label, string text, UiTextStyle style)
+        {
+            MapTextFit.Line(label, text, style.FontSize(_unit), Mathf.RoundToInt(UiType.MinPoints * _unit));
+            label.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         /// <summary>
@@ -1832,16 +1926,15 @@ namespace LogistiCore.UI
             return text != null && text.gameObject.activeInHierarchy ? text.text : string.Empty;
         }
 
-        string CardText(int index, Func<Card, Text> pick)
+        string CardText(int index, Func<Card, string> pick)
         {
             if (index < 0 || index >= _cards.Length || _cards[index] == null || !_cards[index].Rect.gameObject.activeSelf)
                 return string.Empty;
 
-            var text = pick(_cards[index]);
-            return text != null ? text.text : string.Empty;
+            return pick(_cards[index]) ?? string.Empty;
         }
 
-        /// <summary>A kit button on or off (off: dimmed, takes no tap); a structure card just stops taking taps.</summary>
+        /// <summary>A kit button on or off (off: dimmed, takes no tap).</summary>
         static void SetInteractable(Button button, bool on)
         {
             if (button == null)

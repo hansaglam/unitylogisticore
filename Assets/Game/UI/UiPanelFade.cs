@@ -20,6 +20,12 @@ namespace LogistiCore.UI
         bool _running;
         FacilityEffectsSettings _effects;
 
+        /// <summary>
+        /// Set while two halves of one panel change places: the one that comes is there at once and nothing sounds, as the
+        /// panel stays open for the player.
+        /// </summary>
+        internal bool Quiet { get; set; }
+
         public bool Running => _running;
         public float Alpha => _group != null ? _group.alpha : 1f;
 
@@ -49,6 +55,12 @@ namespace LogistiCore.UI
         {
             if (!Application.isPlaying)
                 return;
+            if (Quiet)
+            {
+                Begin(FacilityEffectsQuality.Low);
+                return;
+            }
+
             Begin(UiFeel.Read(ref _effects));
             UiSoundPlayer.Play(this, UiSoundCue.PanelOpen);
         }
@@ -56,7 +68,7 @@ namespace LogistiCore.UI
         void OnDisable()
         {
             // Only a player already on the screen: while a scene unloads nothing new is built.
-            if (Application.isPlaying && gameObject.scene.isLoaded)
+            if (!Quiet && Application.isPlaying && gameObject.scene.isLoaded)
             {
                 var player = UiSoundPlayer.Find(this);
                 if (player != null && player.isActiveAndEnabled)

@@ -3568,6 +3568,42 @@ MonoBehaviour:
     m_Localized: Come and collect your rewards
     m_Metadata:
       m_Items: []
+  - m_Id: 19427774729981952
+    m_Localized: Gold opens locked cities.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981953
+    m_Localized: Build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981954
+    m_Localized: Ramp {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981955
+    m_Localized: Lv {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981956
+    m_Localized: Prepares {0} loads/h
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981957
+    m_Localized: Puts {0} loads/h on trucks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981958
+    m_Localized: Salary {0}/h
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981959
+    m_Localized: '{0} loads/h'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981960
+    m_Localized: '{0}/h'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

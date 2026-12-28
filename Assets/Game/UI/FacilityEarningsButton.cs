@@ -156,8 +156,8 @@ namespace LogistiCore.UI
                 return;
             }
 
-            if (_staff != null && _staff.Open())
-                _staff.SelectTab(true);
+            if (_staff != null)
+                _staff.Open();
         }
     }
 }

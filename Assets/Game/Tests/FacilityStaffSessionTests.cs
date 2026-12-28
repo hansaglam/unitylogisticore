@@ -267,7 +267,8 @@ namespace LogistiCore.Tests
             _staff.Clear();
             panel.EmptyAction.onClick.Invoke();
             panel.Refresh();
-            Assert.IsTrue(Shows(panel, OpsContent.StaffNone));
+            Assert.Greater(panel.RoleCards, 0, "nobody hired yet: the roles to hire");
+            Assert.IsFalse(panel.EmptyAction.gameObject.activeSelf);
             Assert.IsFalse(Shows(panel, OpsContent.StaffUnavailable));
         }
 

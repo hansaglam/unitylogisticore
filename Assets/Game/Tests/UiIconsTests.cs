@@ -177,7 +177,9 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < expected.Length; i++)
                 {
                     var icon = bar.TabButton((AppTab)i).transform.Find("Icon").GetComponent<Image>();
-                    Assert.AreSame(UiIcons.Get(expected[i]), icon.sprite, AppTabBar.TabNames[i]);
+                    // The Shop has a painted picture of its own (28 Dec); without its file the icon stands there.
+                    var picture = (AppTab)i == AppTab.Shop ? UiPictures.Get(UiPictures.ShopTab) : null;
+                    Assert.AreSame(picture != null ? picture : UiIcons.Get(expected[i]), icon.sprite, AppTabBar.TabNames[i]);
                 }
 
                 Assert.AreNotSame(UiIcons.Get(UiIcons.Market), bar.TabButton(AppTab.Company).transform.Find("Icon").GetComponent<Image>().sprite);

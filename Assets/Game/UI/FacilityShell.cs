@@ -433,6 +433,7 @@ namespace LogistiCore.UI
 
             var staffOpen = _staffPanel != null && _staffPanel.IsOpen;
             var buildCovers = _buildPanel != null && _buildPanel.CoversHud;
+            _hud.SetRampHidden(staffOpen && _staffPanel.Metrics.Panel.Overlaps(_hud.RampScreenRect));
             // The Staff button steps aside while the build tray, bar or confirm is up.
             if (_staffPanel != null)
                 _staffPanel.SetEntryHidden(buildCovers);
@@ -502,6 +503,23 @@ namespace LogistiCore.UI
             _staffPanel = FacilityStaffPanel.Attach(root, font);
             if (_staffPanel != null)
                 _staffPanel.transform.SetSiblingIndex((_hud != null ? 1 : 0) + (_buildPanel != null ? 1 : 0));
+            // Two halves of one panel: a tab opens its half and closes the other, so the panel stays open for the player.
+            if (_buildPanel != null && _staffPanel != null)
+            {
+                _buildPanel.StaffAsked += () =>
+                {
+                    if (_buildPanel.CloseList(true))
+                        _staffPanel.Open(true);
+                    SyncHud();
+                };
+                _staffPanel.BuildAsked += () =>
+                {
+                    if (_buildPanel.OpenList(true))
+                        _staffPanel.Close(true);
+                    SyncHud();
+                };
+            }
+
             _earnings = FacilityEarningsButton.Attach(root, _staffPanel);
             _earnings.transform.SetSiblingIndex(_staffPanel != null ? _staffPanel.transform.GetSiblingIndex() : 0);
             if (_staffPanel != null)

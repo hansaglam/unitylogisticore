@@ -18,10 +18,15 @@ namespace LogistiCore.UI
     {
         public const string ObjectName = "FounderWelcomeCard";
 
-        const float Width = 380f;
+        const float PlainWidth = 380f;
+
+        /// <summary>With its picture the card is wider: the badge stands beside the title and the amounts.</summary>
+        const float PaintedWidth = 440f;
+        const float PictureSize = 84f;
         const float Pad = 16f;
         const float TitleHeight = 24f;
         const float AmountHeight = 36f;
+        const float GoldNoteHeight = 16f;
 
         static readonly UiTextStyle AmountStyle = new UiTextStyle(28f, 34f, true, MapHudPalette.Amber);
         static FounderWelcomeCard _shown;
@@ -33,6 +38,8 @@ namespace LogistiCore.UI
         Text _amount;
         RawImage _goldSign;
         Text _gold;
+        Text _goldNote;
+        Image _picture;
         Text _body;
         Button _start;
         float _unit;
@@ -47,6 +54,9 @@ namespace LogistiCore.UI
         public string AmountText => _amount.text;
         public string BodyText => _body.text;
         public string GoldText => _gold.text;
+
+        /// <summary>What the Gold is for, under the amounts; empty when the server gave none.</summary>
+        public string GoldNoteText => _goldNote.text;
         internal RectTransform CardRect => _card;
         internal Text Body => _body;
         internal Text[] Texts => GetComponentsInChildren<Text>(false);
@@ -140,6 +150,7 @@ namespace LogistiCore.UI
             // The Gold is the server's too; without it the card says what it said before.
             _gold.text = founder.Gold > 0 ? MapPackCopy.Gold(founder.Gold) : "";
             _goldSign.gameObject.SetActive(_gold.text.Length > 0);
+            _goldNote.text = _gold.text.Length > 0 ? Line(OpsContent.FounderGold) : "";
             _body.text = OverlayWidgets.Format(Line(OpsContent.FounderBody), _gold.text.Length > 0 ? money + ", " + _gold.text : money);
             var start = _start.GetComponent<UiButtonFace>();
             start.Enable();
@@ -156,38 +167,63 @@ namespace LogistiCore.UI
 
         void Layout()
         {
-            const float inner = Width - Pad * 2f;
             const float icon = UiMetrics.IconTitle;
-            Set((RectTransform)_card.Find("Icon"), Pad, Pad, icon, icon);
-            var titleX = Pad + icon + UiMetrics.Edge;
+            var painted = _picture.sprite != null;
+            var full = painted ? PaintedWidth : PlainWidth;
+            var inner = full - Pad * 2f;
+            var left = painted ? Pad + PictureSize + 14f : Pad;
+            var mark = (RectTransform)_card.Find("Icon");
+            mark.gameObject.SetActive(!painted);
+            Set(mark, Pad, Pad, icon, icon);
+            _picture.gameObject.SetActive(painted);
+            Set(_picture.rectTransform, Pad, Pad, PictureSize, PictureSize);
+            var titleX = painted ? left : Pad + icon + UiMetrics.Edge;
             var badge = _demoPlate.gameObject.activeSelf ? _demo.preferredWidth / _unit + UiMetrics.GapCards * 2f : 0f;
-            Set(_demoPlate, Width - Pad - badge, Pad + (TitleHeight - UiMetrics.BadgeHeight) * 0.5f, badge, UiMetrics.BadgeHeight);
-            Set(_title.rectTransform, titleX, Pad, Width - Pad - badge - titleX - (badge > 0f ? UiMetrics.Edge : 0f), TitleHeight);
+            Set(_demoPlate, full - Pad - badge, Pad + (TitleHeight - UiMetrics.BadgeHeight) * 0.5f, badge, UiMetrics.BadgeHeight);
+            Set(_title.rectTransform, titleX, Pad, full - Pad - badge - titleX - (badge > 0f ? UiMetrics.Edge : 0f), TitleHeight);
             var y = Pad + TitleHeight + 6f;
             if (_gold.text.Length > 0)
             {
                 // "15.000 LGC  [bar] 50 Altın" on one line.
                 const float sign = 30f;
+                const float apart = 16f + sign + 6f;
+                var room = full - Pad - left;
+                // Beside the picture the two amounts share a shorter line: both step down together, never one alone.
+                for (var size = AmountStyle.Size; size >= 20f; size--)
+                {
+                    _amount.fontSize = _gold.fontSize = Mathf.RoundToInt(size * _unit);
+                    if ((_amount.preferredWidth + _gold.preferredWidth) / _unit + apart + 2f <= room)
+                        break;
+                }
+
                 var moneyWidth = Mathf.Ceil(_amount.preferredWidth / _unit) + 1f;
-                Set(_amount.rectTransform, Pad, y, moneyWidth, AmountHeight);
-                var x = Pad + moneyWidth + 16f;
+                Set(_amount.rectTransform, left, y, moneyWidth, AmountHeight);
+                var x = left + moneyWidth + 16f;
                 Set(_goldSign.rectTransform, x, y + (AmountHeight - sign) * 0.5f, sign, sign);
                 x += sign + 6f;
-                Set(_gold.rectTransform, x, y, Width - Pad - x, AmountHeight);
+                Set(_gold.rectTransform, x, y, full - Pad - x, AmountHeight);
             }
             else
             {
-                Set(_amount.rectTransform, Pad, y, inner, AmountHeight);
+                Set(_amount.rectTransform, left, y, full - Pad - left, AmountHeight);
             }
 
-            y += AmountHeight + 4f;
+            y += AmountHeight + 2f;
+            _goldNote.gameObject.SetActive(_goldNote.text.Length > 0);
+            if (_goldNote.text.Length > 0)
+            {
+                Set(_goldNote.rectTransform, left, y, full - Pad - left, GoldNoteHeight);
+                y += GoldNoteHeight + 6f;
+            }
+
+            y = Mathf.Max(y + 2f, painted ? Pad + PictureSize + 10f : 0f);
             Set(_body.rectTransform, Pad, y, inner, 17f);
             var bodyHeight = Mathf.Ceil(_body.preferredHeight / _unit) + 2f;
             Set(_body.rectTransform, Pad, y, inner, bodyHeight);
             y += bodyHeight + 12f;
             Set((RectTransform)_start.transform, Pad, y, inner, UiMetrics.ActionHeight);
             UiButtons.FillHeight(_start);
-            _card.sizeDelta = new Vector2(Width * _unit, (y + UiMetrics.ActionHeight + Pad) * _unit);
+            _card.sizeDelta = new Vector2(full * _unit, (y + UiMetrics.ActionHeight + Pad) * _unit);
         }
 
         void Set(RectTransform rect, float x, float y, float width, float height)
@@ -234,6 +270,11 @@ namespace LogistiCore.UI
             _goldSign = MapPackWidgets.Gold(_card, "GoldSign", 0f, 0f, 30f, u);
             _gold = UiGlass.Label(_card, "Gold", AmountStyle, u);
             _gold.alignment = TextAnchor.MiddleLeft;
+            _goldNote = UiGlass.Label(_card, "GoldNote", UiType.Secondary, u);
+            _goldNote.color = MapHudPalette.Ink;
+            _picture = OverlayWidgets.Image(_card, "BadgePicture", Color.white, false, false);
+            _picture.sprite = UiPictures.Get(UiPictures.FounderBadge);
+            _picture.preserveAspect = true;
             _body = UiGlass.Label(_card, "Body", UiType.Body, u);
             _body.alignment = TextAnchor.UpperLeft;
             _body.horizontalOverflow = HorizontalWrapMode.Wrap;

@@ -49,6 +49,8 @@ namespace LogistiCore.UI
         Text _title;
         Image _pip;
         Text _status;
+        UiLevelTag _statusTag;
+        bool _levelLocked;
         RectTransform _demoPlate;
         Text _demo;
         Button _close;
@@ -260,6 +262,8 @@ namespace LogistiCore.UI
             _rows = 0;
             _note.text = string.Empty;
             _status.text = string.Empty;
+            _levelLocked = false;
+            _statusTag.Hide();
             _action.gameObject.SetActive(false);
             _pip.color = MapHudPalette.InkMuted;
             var demo = false;
@@ -370,6 +374,7 @@ namespace LogistiCore.UI
                 _note.text = Lookup(OpsContent.FacilityInfoBonusNote);
             }
 
+            _levelLocked = option.Locked;
             if (option.Locked)
                 _status.text = FacilityBuildPanel.Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
             _action.gameObject.SetActive(option.CanSelect);
@@ -424,6 +429,8 @@ namespace LogistiCore.UI
             {
                 var option = _build.GetOption(i);
                 Row(FacilityBuildTypes.NameKey(option.StructureType), Upgrade(option, culture));
+                if (option.Locked && !option.LimitReached && _rows > 0)
+                    _values[_rows - 1].color = UiLevelTag.Style.Color;
             }
 
             return demo;
@@ -496,6 +503,7 @@ namespace LogistiCore.UI
                 return;
             _labels[_rows].text = label;
             _values[_rows].text = value;
+            _values[_rows].color = UiType.Body.Color;
             _rows++;
         }
 
@@ -533,6 +541,7 @@ namespace LogistiCore.UI
             _pip = OverlayWidgets.Image(_glass, "Pip", MapHudPalette.InkMuted, false, false);
             UiShapes.Round(_pip, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * u);
             _status = UiGlass.Label(_glass, "Status", UiType.Secondary, u);
+            _statusTag = UiLevelTag.For(_status);
             _demoPlate = UiGlass.Badge(_glass, "DemoPlate", u, out _);
             _demo = UiGlass.Label(_demoPlate, "Demo", UiType.Badge, u);
             _demo.alignment = TextAnchor.MiddleCenter;
@@ -595,7 +604,11 @@ namespace LogistiCore.UI
             FacilityHud.Anchor(_pip.rectTransform, new Vector2(0f, 1f), Vector2.zero, new Vector2(dot, dot));
             _pip.rectTransform.pivot = new Vector2(0f, 0.5f);
             _pip.rectTransform.anchoredPosition = new Vector2(left, -(top + titleH + statusH * 0.5f));
-            FacilityHud.Row(_status.rectTransform, left + dot + GapPoints * u, touch, top + titleH, statusH);
+            _pip.gameObject.SetActive(!_levelLocked);
+            if (_levelLocked)
+                _statusTag.Place(_status.text, left, top + titleH + u, statusH, width - left - touch, u);
+            else
+                FacilityHud.Row(_status.rectTransform, left + dot + GapPoints * u, touch, top + titleH, statusH);
 
             _rule.anchorMin = new Vector2(0f, 1f);
             _rule.anchorMax = new Vector2(1f, 1f);

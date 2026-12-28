@@ -1035,6 +1035,14 @@ namespace LogistiCore.UI
             _founderPlate = UiGlass.Badge(_card, "FounderPlate", unit, out var founderFill);
             Track(founderFill, UiMetrics.RadiusBadge);
             _founderIcon = UiGlass.Icon(_founderPlate, "Icon", UiIcons.SpeedPremium, FounderIcon, MapHudPalette.Cyan, unit);
+            var founderPicture = UiPictures.Get(UiPictures.FounderBadge);
+            if (founderPicture != null)
+            {
+                _founderIcon.name = "Picture";
+                _founderIcon.sprite = founderPicture;
+                _founderIcon.color = Color.white;
+            }
+
             _founder = UiGlass.Label(_founderPlate, "Founder", UiType.BadgeStrong, unit);
             _founderPlate.gameObject.SetActive(false);
             _packPlate = UiGlass.Badge(_card, "PackPlate", unit, out var packFill);
@@ -1284,7 +1292,7 @@ namespace LogistiCore.UI
             Size(_level, UiType.CardTitleStrong, unit);
             Size(_demo, UiType.Badge, unit);
             Size(_founder, UiType.BadgeStrong, unit);
-            Icon(_founderIcon, FounderIcon, unit);
+            Icon(_founderIcon, FounderSign, unit);
             Size(_pack, UiType.BadgeStrong, unit);
             Icon(_packIcon, FounderIcon, unit);
             Icon(_hqIcon, UiMetrics.IconInline, unit);
@@ -1505,26 +1513,26 @@ namespace LogistiCore.UI
             var founder = _founderPlate.gameObject.activeSelf;
             var pack = _packPlate.gameObject.activeSelf;
             var demoW = demo ? _demo.preferredWidth / unit + 14f : 0f;
-            var founderW = founder ? BadgeWidth(_founder, unit) : 0f;
-            var packW = pack ? BadgeWidth(_pack, unit) : 0f;
+            var founderW = founder ? BadgeWidth(_founder, unit, FounderSign) : 0f;
+            var packW = pack ? BadgeWidth(_pack, unit, FounderIcon) : 0f;
             var gaps = gap * Mathf.Max(0, (demo ? 1 : 0) + (founder ? 1 : 0) + (pack ? 1 : 0) - 1);
             var beside = _title.preferredWidth / unit + 10f;
             var row = beside + demoW + founderW + packW + gaps > idW;
             // Too long even for a row: the Founder badge keeps its sign and leaves its word.
             if (row && founder && demoW + founderW + packW + gaps > idW)
-                founderW = FounderIcon + 10f;
+                founderW = BadgeTextX(FounderSign) + 1f;
             // In the title row the badges are centred on "Company", above the identity's own top.
             var x = row ? 0f : beside;
             var y = row ? 2f : -CompanyShellLayout.HeaderHeight + (CompanyShellLayout.HeaderHeight - UiMetrics.BadgeHeight) * 0.5f;
             if (founder)
             {
-                PlaceBadge(_founderPlate, _founderIcon, _founder, x, y, founderW);
+                PlaceBadge(_founderPlate, _founderIcon, _founder, x, y, founderW, FounderSign);
                 x += founderW + gap;
             }
 
             if (pack)
             {
-                PlaceBadge(_packPlate, _packIcon, _pack, x, y, packW);
+                PlaceBadge(_packPlate, _packIcon, _pack, x, y, packW, FounderIcon);
                 x += packW + gap;
             }
 
@@ -1538,23 +1546,31 @@ namespace LogistiCore.UI
             In(_name.rectTransform, m.Notice, m.Identity, 0f, row && (demo || founder || pack) ? 22f : 2f, idW, 27f, m.Point, m.CanvasScale);
         }
 
-        const float BadgeTextX = 5f + FounderIcon + 4f;
+        /// <summary>The painted Founder badge is a medal pinned to its plate, a little higher than it.</summary>
+        const float FounderMedal = 22f;
 
-        static float BadgeWidth(Text label, float unit)
+        static float FounderSign => UiPictures.Get(UiPictures.FounderBadge) != null ? FounderMedal : FounderIcon;
+
+        static float BadgeSignX(float sign) => sign > UiMetrics.BadgeHeight ? -1f : 5f;
+
+        static float BadgeTextX(float sign) => BadgeSignX(sign) + sign + 4f;
+
+        static float BadgeWidth(Text label, float unit, float sign)
         {
-            return BadgeTextX + label.preferredWidth / unit + 7f;
+            return BadgeTextX(sign) + label.preferredWidth / unit + 7f;
         }
 
-        void PlaceBadge(RectTransform badge, Image icon, Text label, float x, float y, float w)
+        void PlaceBadge(RectTransform badge, Image icon, Text label, float x, float y, float w, float sign)
         {
             var m = _metrics;
             In(badge, m.Notice, m.Identity, x, y, w, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
             var plate = new Rect(0f, 0f, w * m.Point, UiMetrics.BadgeHeight * m.Point);
-            In(icon.rectTransform, plate, plate, 5f, (UiMetrics.BadgeHeight - FounderIcon) * 0.5f, FounderIcon, FounderIcon, m.Point, m.CanvasScale);
-            var words = w > BadgeTextX + 4f;
+            In(icon.rectTransform, plate, plate, BadgeSignX(sign), (UiMetrics.BadgeHeight - sign) * 0.5f, sign, sign, m.Point, m.CanvasScale);
+            var wordsX = BadgeTextX(sign);
+            var words = w > wordsX + 4f;
             label.enabled = words;
             if (words)
-                In(label.rectTransform, plate, plate, BadgeTextX, 0f, w - BadgeTextX, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
+                In(label.rectTransform, plate, plate, wordsX, 0f, w - wordsX, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
         }
 
         /// <summary>The title row; on a failed read the message over "Try again" on a plate at the picture's upper right, clear of the words.</summary>

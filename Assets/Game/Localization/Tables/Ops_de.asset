@@ -729,7 +729,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301439
-    m_Localized: Erfordert Stufe {0}
+    m_Localized: Ab Stufe {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301440
@@ -3576,6 +3576,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 18998577414967308
     m_Localized: Hol dir deine Belohnungen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981952
+    m_Localized: "Mit Gold schaltest du gesperrte St\xE4dte frei."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981953
+    m_Localized: Bau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981954
+    m_Localized: Rampe {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981955
+    m_Localized: St. {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981956
+    m_Localized: Packt {0} Ladungen/Std.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981957
+    m_Localized: "Verl\xE4dt {0} Ladungen/Std."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981958
+    m_Localized: Gehalt {0}/Std.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981959
+    m_Localized: '{0} Ladungen/Std.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981960
+    m_Localized: '{0}/Std.'
     m_Metadata:
       m_Items: []
   references:

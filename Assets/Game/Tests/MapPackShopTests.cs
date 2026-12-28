@@ -459,6 +459,14 @@ namespace LogistiCore.Tests
                         Assert.IsTrue(city.LevelGated, where);
                         Assert.AreEqual(lines[l], city.OpenTitleLabel.text, where);
                         Assert.IsTrue(MapTextFit.WordsFit(city.OpenTitleLabel), where);
+                        Assert.IsTrue(city.OpenTitleTag.Shown, where + " the level tag");
+                        Assert.AreEqual(UiLevelTag.Style.Color, city.OpenTitleLabel.color, where);
+                        Assert.IsFalse(city.WarehouseTag.Shown, where + " the level is said once");
+                        // The LGC face lies pressed on its edge: the Gold one stands level with it.
+                        var lgc = Box(city.GoButton.GetComponent<UiButtonFace>().Face);
+                        var gold = Box(city.GoldButton.GetComponent<UiButtonFace>().Face);
+                        Assert.AreEqual(lgc.yMin, gold.yMin, 0.5f, where + " the two prices end on one line");
+                        Assert.AreEqual(lgc.yMax, gold.yMax, 0.5f, where + " and start on one line");
                         Assert.IsFalse(city.GoButton.interactable, where + " the LGC price waits for the level");
                         Assert.IsTrue(city.GoldButton.interactable, where + " the Gold price has no level");
                         Assert.IsTrue(city.AllJobsButton.gameObject.activeSelf, where + " all jobs");
@@ -472,6 +480,55 @@ namespace LogistiCore.Tests
             finally
             {
                 MapCompanyStore.ClearTrusted();
+            }
+        }
+
+        /// <summary>A level still to reach: the tag with its lock at the card's right, whole in every language and clear of the name.</summary>
+        [Test]
+        public void ALevelLockedOffer_ShowsTheWholeLevelTag_ClearOfItsName()
+        {
+            try
+            {
+                MapFleetStore.Override(MapFleetSnapshot.Fixture(MapFleetStatus.Ready, MapFleetDemo.Fleet().Assets, ""));
+                MapShopStore.Override(MapShopSnapshot.Fixture(MapShopStatus.Ready, new[]
+                {
+                    new MapShopOffer("o1", MapShopOffer.KindTruckWithDriver, "8000000", "LGC", 2, 12, false, MapShopOffer.CodeLevel),
+                    new MapShopOffer("o2", MapShopOffer.KindDriver, "1500000", "LGC", 2, 4, false, MapShopOffer.CodeLevel)
+                }));
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    foreach (var code in Locales)
+                    {
+                        Select(code);
+                        var shell = Shell(s);
+                        var fleet = Shop(shell, true, MapFleetView.TrucksPart);
+                        var where = code + " " + Screens[s];
+                        Assert.AreEqual(2, fleet.ShopRowCount, where);
+                        var seen = 0;
+                        foreach (var label in fleet.GetComponentsInChildren<Text>(false))
+                        {
+                            if (label.name != "Locked")
+                                continue;
+                            seen++;
+                            StringAssert.DoesNotContain("\u2026", label.text, where);
+                            Assert.LessOrEqual(MapTextFit.Width(label, label.text), label.rectTransform.rect.width + 0.5f, where + " " + label.text);
+                            var plate = Find(label.transform.parent, "LevelTag");
+                            Assert.IsTrue(plate.gameObject.activeInHierarchy, where);
+                            Assert.IsNotNull(Find(plate, "Lock").GetComponent<Image>().sprite, where + " the lock");
+                            var name = Find(label.transform.parent, "Name").GetComponent<Text>();
+                            Assert.LessOrEqual(Box(name.rectTransform).xMax, Box((RectTransform)plate).xMin + 0.5f, where + " " + name.text);
+                            StringAssert.DoesNotContain("\u2026", name.text, where);
+                        }
+
+                        Assert.AreEqual(2, seen, where);
+                        shell.CloseContext();
+                    }
+                }
+            }
+            finally
+            {
+                MapFleetStore.ClearOverride();
+                MapShopStore.ClearOverride();
             }
         }
 

@@ -151,7 +151,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(staff.PanelRect.gameObject.activeInHierarchy);
             Assert.Greater(staff.PanelRect.rect.width, 1f, "the screen is laid out in the frame it opens");
             Assert.Greater(staff.PanelRect.rect.height, 1f);
-            Assert.Greater(staff.RoleRows, 0, "and already lists the roles");
+            Assert.Greater(staff.RoleCards, 0, "and already lists the roles");
             Assert.IsFalse(staff.EntryVisible);
             Assert.IsTrue(staff.Close());
             yield return null;

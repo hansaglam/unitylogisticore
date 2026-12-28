@@ -179,6 +179,8 @@ namespace LogistiCore.Tests
             }
 
             StringAssert.Contains(card.AmountText, card.BodyText, "the server's amount");
+            Assert.IsNotEmpty(card.GoldText);
+            Assert.AreEqual(FacilityHud.Lookup(OpsContent.Table, OpsContent.FounderGold), card.GoldNoteText, "what the Gold is for");
             StringAssert.Contains("000", card.AmountText);
             card.StartButton.onClick.Invoke();
             Assert.IsFalse(card.gameObject.activeSelf);

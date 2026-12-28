@@ -13,7 +13,12 @@ namespace LogistiCore.UI
     public static class AppTabBarLayout
     {
         public const float LabelPoints = 12f;
-        public const float IconPoints = UiMetrics.IconNav;
+
+        /// <summary>
+        /// The bar's own icon size, a step above the 20 pt of the icon buttons (owner, 28 Dec): 1 pt, the icon, the label's
+        /// 14 pt and 2 pt fill the 40 pt cell.
+        /// </summary>
+        public const float IconPoints = 23f;
         public const float MinLabelPoints = 12f;
 
         /// <summary>

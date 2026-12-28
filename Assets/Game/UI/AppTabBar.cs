@@ -50,6 +50,10 @@ namespace LogistiCore.UI
         public const string VeilName = "SwitchVeil";
         public const string RewardMarkName = "RewardMark";
         public const string GrowthDotName = "GrowthDot";
+        public const string ShopLightName = "ShopLight";
+
+        /// <summary>The warm light behind the Shop: quiet enough that the lit cell stays the brightest thing on the bar.</summary>
+        const float ShopLightAlpha = 0.34f;
 
         readonly Button[] _buttons = new Button[AppNavigation.TabCount];
         readonly Image[] _icons = new Image[AppNavigation.TabCount];
@@ -85,7 +89,12 @@ namespace LogistiCore.UI
         Text _markText;
         int _markCount;
         Image _growthDot;
+        Image _shopLight;
+        bool _shopPainted;
         float _unit = 1f;
+
+        /// <summary>The light behind the Shop tab (owner, 28 Dec: the Shop should catch the eye); off while the Shop is open.</summary>
+        internal Image ShopLight => _shopLight;
 
         /// <summary>How many delivery rewards the Jobs tab's mark shows waiting; 0 hides it.</summary>
         internal int RewardMark => _mark != null && _mark.gameObject.activeSelf ? _markCount : 0;
@@ -519,6 +528,13 @@ namespace LogistiCore.UI
             _cellLines[index] = OverlayWidgets.Image(item.transform, CellLineName, MapHudPalette.CyanLine, false, false);
             UiShapes.Round(_cellLines[index], UiShapes.Line(UiMetrics.RadiusTabCell, UiMetrics.LineWidth), UiMetrics.RadiusTabCell);
 
+            var shop = index == (int)AppTab.Shop;
+            if (shop)
+            {
+                _shopLight = OverlayWidgets.Image(item.transform, ShopLightName, new Color(MapHudPalette.Amber.r, MapHudPalette.Amber.g, MapHudPalette.Amber.b, ShopLightAlpha), false, false);
+                _shopLight.sprite = UiShapes.Light();
+            }
+
             var icon = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             icon.hideFlags = HideFlags.DontSave;
             icon.transform.SetParent(item.transform, false);
@@ -528,7 +544,10 @@ namespace LogistiCore.UI
             iconRect.pivot = new Vector2(0.5f, 1f);
             iconRect.sizeDelta = new Vector2(20f, 20f);
             _icons[index] = icon.GetComponent<Image>();
-            _icons[index].sprite = MapRailIcons.Get(TabIcons[index]);
+            // Until the Shop's picture is painted its icon stands there in the light's colour.
+            var picture = shop ? UiPictures.Get(UiPictures.ShopTab) : null;
+            _shopPainted |= picture != null;
+            _icons[index].sprite = picture != null ? picture : MapRailIcons.Get(TabIcons[index]);
             _icons[index].preserveAspect = true;
             _icons[index].raycastTarget = false;
 
@@ -606,7 +625,8 @@ namespace LogistiCore.UI
             var icon = _metrics.IconPixels / scale;
             var pad = _metrics.Padding / scale;
             var line = UiType.Tab.LineHeight(unit);
-            // Icon, 2 pt, label: 36 pt in the 40 pt cell, so 2 pt above and below it.
+            // 1 pt, the icon, the label and 2 pt fill the 40 pt cell; the icons and the type have their own air inside.
+            var above = pad + unit;
             var inset = pad + 2f * unit;
             var cellRadius = UiMetrics.RadiusTabCell * unit;
             for (var i = 0; i < _buttons.Length; i++)
@@ -623,10 +643,21 @@ namespace LogistiCore.UI
                 FitCell(_cellLines[i], pad, cellRadius);
                 var iconRect = _icons[i].rectTransform;
                 iconRect.sizeDelta = new Vector2(icon, icon);
-                iconRect.anchoredPosition = new Vector2(0f, -inset);
+                iconRect.anchoredPosition = new Vector2(0f, -above);
                 var labelRect = _labels[i].rectTransform;
                 labelRect.sizeDelta = new Vector2(0f, line);
                 labelRect.anchoredPosition = new Vector2(0f, inset);
+            }
+
+            if (_shopLight != null)
+            {
+                // Round the icon, inside the bar: its rim is gone before the glass ends.
+                var light = _shopLight.rectTransform;
+                light.anchorMin = new Vector2(0.5f, 1f);
+                light.anchorMax = new Vector2(0.5f, 1f);
+                light.pivot = new Vector2(0.5f, 0.5f);
+                light.anchoredPosition = new Vector2(0f, -(above + icon * 0.5f));
+                light.sizeDelta = new Vector2(_metrics.CellWidth((int)AppTab.Shop) / scale, (above + icon * 0.5f) * 2f);
             }
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
@@ -694,12 +725,16 @@ namespace LogistiCore.UI
                     _cells[i].enabled = selected;
                 if (_cellLines[i] != null)
                     _cellLines[i].enabled = selected;
+                // The Shop alone has colour of its own (owner, 28 Dec): its picture, a warm light and a clear label.
+                var shop = i == (int)AppTab.Shop;
                 if (_icons[i] != null)
-                    _icons[i].color = selected ? MapHudPalette.Cyan : MapHudPalette.InkMuted;
+                    _icons[i].color = shop && _shopPainted ? Color.white : selected ? MapHudPalette.Cyan : shop ? MapHudPalette.Amber : MapHudPalette.InkMuted;
+                if (shop && _shopLight != null)
+                    _shopLight.enabled = !selected;
                 if (_labels[i] != null)
                 {
                     var style = selected ? UiType.TabSelected : UiType.Tab;
-                    _labels[i].color = style.Color;
+                    _labels[i].color = shop ? MapHudPalette.Ink : style.Color;
                     _labels[i].font = UiFonts.For(style.SemiBold);
                     _labels[i].fontStyle = FontStyle.Normal;
                 }

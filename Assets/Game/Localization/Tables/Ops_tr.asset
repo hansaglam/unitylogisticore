@@ -3595,6 +3595,42 @@ MonoBehaviour:
     m_Localized: "\xD6d\xFCllerini almaya gel"
     m_Metadata:
       m_Items: []
+  - m_Id: 19427774729981952
+    m_Localized: "Alt\u0131nla kilitli \u015Fehir a\xE7ars\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981953
+    m_Localized: "\u0130n\u015Faat"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981954
+    m_Localized: '{0}. rampa'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981955
+    m_Localized: Sv {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981956
+    m_Localized: "Saatte {0} y\xFCk haz\u0131rlar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981957
+    m_Localized: "Saatte {0} y\xFCk y\xFCkler"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981958
+    m_Localized: "Maa\u015F saatte {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981959
+    m_Localized: "Saatte {0} y\xFCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981960
+    m_Localized: Saatte {0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

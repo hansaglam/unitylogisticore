@@ -161,6 +161,7 @@ namespace LogistiCore.Localization
         public const string GoalDone = "ops.goal.done";
         public const string FounderTitle = "ops.founder.title";
         public const string FounderBody = "ops.founder.body";
+        public const string FounderGold = "ops.founder.gold";
         public const string FounderStart = "ops.founder.start";
         public const string FounderBadge = "ops.founder.badge";
         public const string CompanyLeaderboardNotice = "ops.company.leaderboard_notice";
@@ -663,6 +664,16 @@ namespace LogistiCore.Localization
 
         /// <summary>Görev 8: a pick met ROUTE_NOT_AVAILABLE (an event changed while choosing); the options were read again.</summary>
         public const string RouteRoadChanged = "ops.route.road_changed";
+
+        // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
+        public const string BuildTab = "ops.build.tab";
+        public const string BuildRampNumber = "ops.build.ramp_number";
+        public const string StaffLevelShort = "ops.staff.level_short";
+        public const string StaffCardPrep = "ops.staff.card.prep";
+        public const string StaffCardRamp = "ops.staff.card.ramp";
+        public const string StaffCardSalary = "ops.staff.card.salary";
+        public const string StaffLoadsPerHour = "ops.staff.loads_per_hour";
+        public const string StaffPayPerHour = "ops.staff.pay_per_hour";
 
         // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
         public const string ArrivalNoticeChannel = "ops.arrival.channel";
@@ -1371,6 +1382,7 @@ namespace LogistiCore.Localization
             GoalDone,
             FounderTitle,
             FounderBody,
+            FounderGold,
             FounderStart,
             FounderBadge,
             CompanyLeaderboardNotice,
@@ -1600,6 +1612,14 @@ namespace LogistiCore.Localization
             RoadAtGuzeldere,
             RoadAtIstanbulBridges,
             RouteRoadChanged,
+            BuildTab,
+            BuildRampNumber,
+            StaffLevelShort,
+            StaffCardPrep,
+            StaffCardRamp,
+            StaffCardSalary,
+            StaffLoadsPerHour,
+            StaffPayPerHour,
             ArrivalNoticeChannel,
             ArrivalNoticeOne,
             ArrivalNoticeOneBody,
@@ -2183,6 +2203,7 @@ namespace LogistiCore.Localization
             new Line(GoalDone, "Goal reached", "Hedef tamamlandı", "Ziel erreicht"),
             new Line(FounderTitle, "Welcome back, Founder!", "Tekrar hoş geldin, Kurucu!", "Willkommen zurück, Gründer!"),
             new Line(FounderBody, "LogistiCore has been rebuilt, so everyone starts fresh. As one of our first players, you get {0} and the Founder badge.", "LogistiCore baştan yapıldı, bu yüzden herkes sıfırdan başlıyor. İlk oyuncularımızdan olduğun için {0} ve Kurucu rozeti senin.", "LogistiCore wurde neu gebaut, deshalb fangen alle von vorn an. Als Dank an unsere ersten Spieler bekommst du {0} und das Gründer-Abzeichen."),
+            new Line(FounderGold, "Gold opens locked cities.", "Altınla kilitli şehir açarsın.", "Mit Gold schaltest du gesperrte Städte frei."),
             new Line(FounderStart, "Start", "Başla", "Los geht's"),
             new Line(FounderBadge, "Founder", "Kurucu", "Gründer"),
             new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns soon with a new season.", "Haftalık sıralama yeni sezonla yakında dönüyor.", "Die Wochenrangliste kehrt bald mit einer neuen Saison zurück."),
@@ -2252,7 +2273,7 @@ namespace LogistiCore.Localization
             new Line(BuildDepotBonusNote, "The bonus applies only to loads leaving your headquarters city.", "Bonus yalnız merkez şehrinden çıkan yüklerde geçerli.", "Der Bonus gilt nur für Fracht aus der Stadt deines Hauptsitzes."),
             new Line(BuildDemo, "Demo · sample values", "Demo · örnek değerler", "Demo · Beispielwerte"),
             new Line(BuildDemoValue, "Demo value", "Demo değer", "Demowert"),
-            new Line(BuildLocked, "Requires level {0}", "Seviye {0} gerekli", "Erfordert Stufe {0}"),
+            new Line(BuildLocked, "Requires level {0}", "Seviye {0} gerekli", "Ab Stufe {0}"),
             new Line(BuildLimitReached, "Limit reached", "Sınıra ulaşıldı", "Limit erreicht"),
             new Line(BuildEmpty, "No build data yet", "Henüz inşa verisi yok", "Noch keine Baudaten"),
             new Line(BuildPlace, "Place", "Yerleştir", "Platzieren"),
@@ -2499,6 +2520,14 @@ namespace LogistiCore.Localization
             new Line(RoadAtGuzeldere, "at Güzeldere Pass", "Güzeldere Geçidi'nde", "am Güzeldere-Pass"),
             new Line(RoadAtIstanbulBridges, "on the Istanbul bridges", "İstanbul köprülerinde", "auf den Istanbuler Brücken"),
             new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
+            new Line(BuildTab, "Build", "İnşaat", "Bau"),
+            new Line(BuildRampNumber, "Ramp {0}", "{0}. rampa", "Rampe {0}"),
+            new Line(StaffLevelShort, "Lv {0}", "Sv {0}", "St. {0}"),
+            new Line(StaffCardPrep, "Prepares {0} loads/h", "Saatte {0} yük hazırlar", "Packt {0} Ladungen/Std."),
+            new Line(StaffCardRamp, "Puts {0} loads/h on trucks", "Saatte {0} yük yükler", "Verlädt {0} Ladungen/Std."),
+            new Line(StaffCardSalary, "Salary {0}/h", "Maaş saatte {0}", "Gehalt {0}/Std."),
+            new Line(StaffLoadsPerHour, "{0} loads/h", "Saatte {0} yük", "{0} Ladungen/Std."),
+            new Line(StaffPayPerHour, "{0}/h", "Saatte {0}", "{0}/Std."),
             new Line(ArrivalNoticeChannel, "Arrivals", "Varışlar", "Ankünfte"),
             new Line(ArrivalNoticeOne, "Your truck is arriving", "Tırın varıyor", "Dein Lkw kommt an"),
             new Line(ArrivalNoticeOneBody, "{0} · Come and collect your reward", "{0} · Ödülünü almaya gel", "{0} · Hol dir deine Belohnung"),

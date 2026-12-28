@@ -3551,6 +3551,42 @@ MonoBehaviour:
     m_Key: ops.arrival.many_body
     m_Metadata:
       m_Items: []
+  - m_Id: 19427774729981952
+    m_Key: ops.founder.gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981953
+    m_Key: ops.build.tab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981954
+    m_Key: ops.build.ramp_number
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981955
+    m_Key: ops.staff.level_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981956
+    m_Key: ops.staff.card.prep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981957
+    m_Key: ops.staff.card.ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981958
+    m_Key: ops.staff.card.salary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981959
+    m_Key: ops.staff.loads_per_hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981960
+    m_Key: ops.staff.pay_per_hour
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

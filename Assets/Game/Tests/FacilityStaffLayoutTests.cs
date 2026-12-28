@@ -17,18 +17,21 @@ namespace LogistiCore.Tests
         {
             new Vector2(2868f, 1320f),
             new Vector2(1920f, 1080f),
-            new Vector2(932f, 430f)
+            new Vector2(932f, 430f),
+            new Vector2(844f, 390f)
         };
 
         static readonly Rect[] Safes =
         {
             new Rect(186f, 60f, 2496f, 1200f),
             new Rect(0f, 0f, 1920f, 1080f),
-            new Rect(59f, 21f, 814f, 409f)
+            new Rect(59f, 21f, 814f, 409f),
+            new Rect(47f, 21f, 750f, 369f)
         };
 
+        /// <summary>Owner, 28 Dec: one panel for building and staff; three role cards side by side, a role's employees beside its card.</summary>
         [Test]
-        public void Layout_StaysInTheFrameWithFullTouchTargetsAndTheNoteNeverTouchesTheList()
+        public void Layout_StaysInTheFrameWithFullTouchTargets_AndSharesTheBuildPanelsHeader()
         {
             for (var s = 0; s < Screens.Length; s++)
             {
@@ -37,7 +40,11 @@ namespace LogistiCore.Tests
                 var label = w + "x" + h;
                 var m = FacilityStaffLayout.Evaluate(w, h, Safes[s]);
                 var build = FacilityBuildLayout.Evaluate(w, h, Safes[s], false);
-                Rect[] parts = { m.Entry, m.Panel, m.Header, m.Close, m.Summary, m.Tabs, m.List, m.Note };
+                Rect[] parts =
+                {
+                    m.Entry, m.Panel, m.Close, m.Shared.Header, m.Shared.BuildTab, m.Shared.StaffTab, m.Shared.Info, m.Shared.Body,
+                    m.Card(0), m.Card(1), m.Card(2), m.Team, m.TeamTitle, m.List, m.Confirm, m.ConfirmKeep, m.ConfirmFire
+                };
                 for (var p = 0; p < parts.Length; p++)
                 {
                     Assert.Greater(parts[p].width, 1f, label + " part " + p);
@@ -45,50 +52,54 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, parts[p]), label + " part " + p + " " + parts[p] + " in " + m.Frame);
                     Assert.GreaterOrEqual(parts[p].xMin, Safes[s].xMin - 0.5f, label + " left safe " + p);
                     Assert.LessOrEqual(parts[p].xMax, Safes[s].xMax + 0.5f, label + " right safe " + p);
+                    if (p > 0)
+                        Assert.IsTrue(ShellFrameLayout.Contains(m.Panel, parts[p]), label + " part " + p + " in the panel");
                 }
 
                 var touch = FacilityStaffLayout.TouchPoints * m.Point - 0.5f;
-                Assert.GreaterOrEqual(m.Entry.width, touch, label);
-                Assert.GreaterOrEqual(m.Entry.height, touch, label);
-                Assert.GreaterOrEqual(m.Close.width, touch, label);
-                Assert.GreaterOrEqual(m.Close.height, touch, label);
-                Assert.GreaterOrEqual(FacilityStaffLayout.RowPoints * m.Point, touch, label + " rows hold a touch-size button");
+                Rect[] targets = { m.Entry, m.Close, m.Shared.BuildTab, m.Shared.StaffTab, m.ConfirmKeep, m.ConfirmFire };
+                for (var t = 0; t < targets.Length; t++)
+                {
+                    Assert.GreaterOrEqual(targets[t].width, touch, label + " target " + t + " width");
+                    Assert.GreaterOrEqual(targets[t].height, touch, label + " target " + t + " height");
+                }
 
+                Assert.GreaterOrEqual(FacilityStaffLayout.RowPoints * m.Point, touch, label + " rows hold a touch-size button");
                 Assert.IsFalse(m.Entry.Overlaps(build.Entry), label + " Staff and Build buttons");
                 Assert.IsFalse(m.Entry.Overlaps(build.Chip), label + " Staff button and construction chip");
-                // Visual identity step 7: one list under two tabs ("Your staff" / "Hire"), not two columns.
-                Assert.AreEqual(m.Hired, m.Hire, label + " one list, the tab picks what it shows");
-                Assert.IsFalse(m.TabHired.Overlaps(m.TabHire), label + " tabs");
-                Assert.GreaterOrEqual(m.TabHired.height, touch, label + " tab height");
-                Assert.GreaterOrEqual(m.TabHire.width, touch, label + " tab width");
-                Assert.IsFalse(m.Tabs.Overlaps(m.List), label + " tabs over the list");
-                Assert.IsFalse(m.Summary.Overlaps(m.Tabs) || m.Summary.Overlaps(m.List), label + " summary over the tabs and list");
-                // The note has its own band, a whole gap under the list: no line at the panel's foot touches the list.
-                Assert.IsFalse(m.Note.Overlaps(m.List), label + " note under the list");
-                Assert.GreaterOrEqual(m.List.yMin - m.Note.yMax, FacilityStaffLayout.GapPoints * m.Point - 0.5f, label + " gap between list and note");
-                // With nothing to say the band goes and the list takes its room.
-                var quiet = FacilityStaffLayout.Evaluate(w, h, Safes[s], true, false);
-                Assert.Less(quiet.List.yMin, m.List.yMin, label + " no note: the list reaches lower");
-                Assert.AreEqual(0f, quiet.Note.height, label + " no note: no band");
-                Assert.IsTrue(ShellFrameLayout.Contains(quiet.Frame, quiet.List), label + " no note: list in the frame");
-                Assert.GreaterOrEqual(quiet.List.yMin, quiet.Panel.yMin, label + " no note: list in the panel");
-                Assert.IsFalse(m.Close.Overlaps(m.Summary), label + " close and summary");
-                Assert.Greater(m.Hired.height, FacilityStaffLayout.RowPoints * m.Point, label + " at least one row shows");
 
-                // A three-line row: the hire button and the lines fit the column.
-                var hireRow = m.Hire.width / m.Point;
-                Assert.Greater(hireRow - FacilityStaffLayout.ButtonWidthPoints - FacilityStaffLayout.PadPoints * 2f, 150f, label + " room for the lines beside Hire");
+                // Changing the tab changes only the cards: header, tabs and close button stay where they are.
+                Assert.AreEqual(build.Tray.x, m.Panel.x, 0.5f, label + " same left edge");
+                Assert.AreEqual(build.Tray.width, m.Panel.width, 0.5f, label + " same width");
+                Assert.AreEqual(build.Tray.yMin, m.Panel.yMin, 0.5f, label + " same foot");
+                Assert.AreEqual(build.TrayClose.x, m.Close.x, 0.5f, label + " close button in the same column");
+                Assert.IsFalse(m.Shared.BuildTab.Overlaps(m.Shared.StaffTab), label + " tabs");
+                Assert.IsFalse(m.Shared.Info.Overlaps(m.Shared.StaffTab), label + " tabs and totals");
+                Assert.IsFalse(m.Shared.Info.Overlaps(m.Close), label + " totals and close");
+                Assert.IsFalse(m.Shared.Body.Overlaps(m.Shared.Header), label + " cards under the header");
+
+                var gap = FacilityStaffLayout.GapPoints * m.Point - 0.5f;
+                Assert.GreaterOrEqual(m.Card(1).xMin - m.Card(0).xMax, gap, label + " cards 0 and 1");
+                Assert.GreaterOrEqual(m.Card(2).xMin - m.Card(1).xMax, gap, label + " cards 1 and 2");
+                Assert.GreaterOrEqual(m.Team.xMin - m.Card(0).xMax, gap, label + " a role's card and its employees");
+                Assert.IsFalse(m.TeamTitle.Overlaps(m.List), label + " the title over the list");
+                Assert.IsFalse(m.ConfirmKeep.Overlaps(m.ConfirmFire), label + " confirm buttons");
+                // A full role (two workers on two ramps) shows whole, without scrolling.
+                Assert.GreaterOrEqual(m.List.height, (FacilityStaffLayout.RowPoints * 2f + FacilityStaffLayout.RowGapPoints) * m.Point, label + " two rows show");
+                Assert.AreEqual(FacilityStaffLayout.BodyPoints * m.Point, m.Shared.Body.height, 0.5f, label + " the cards have their whole height");
             }
         }
 
+        /// <summary>From its top a card has the picture with the name, two lines, the levels and the button; none lies on another.</summary>
         [Test]
-        public void Layout_TypeStaysReadable()
+        public void Card_PartsFollowEachOther()
         {
-            Assert.GreaterOrEqual(FacilityStaffLayout.CaptionPoints, FacilityStaffLayout.MinReadablePoints);
-            Assert.GreaterOrEqual(FacilityStaffLayout.BodyPoints, FacilityStaffLayout.MinReadablePoints);
-            Assert.GreaterOrEqual(FacilityStaffLayout.ButtonPoints, FacilityStaffLayout.MinReadablePoints);
-            // Three lines of at most body type fit a row.
-            Assert.GreaterOrEqual(FacilityStaffLayout.RowPoints - FacilityStaffLayout.PadPoints * 0.5f, 3f * FacilityStaffLayout.BodyPoints * 1.15f);
+            Assert.GreaterOrEqual(FacilityStaffLayout.NameTopPoints, FacilityStaffLayout.CountTopPoints + FacilityStaffLayout.CountPoints);
+            Assert.GreaterOrEqual(FacilityStaffLayout.LinesTopPoints, FacilityStaffLayout.NameTopPoints + FacilityStaffLayout.NamePoints);
+            Assert.GreaterOrEqual(FacilityStaffLayout.LevelsTopPoints, FacilityStaffLayout.LinesTopPoints + FacilityStaffLayout.LinePoints * 2f);
+            var button = FacilityStaffLayout.BodyPoints - FacilityStaffLayout.ButtonBottomPoints - UiMetrics.PrimaryHeight;
+            Assert.GreaterOrEqual(button, FacilityStaffLayout.LevelsTopPoints + FacilityStaffLayout.LevelsPoints);
+            Assert.GreaterOrEqual(FacilityStaffLayout.MinReadablePoints, 12f);
         }
 
         [Test]
@@ -180,6 +191,8 @@ namespace LogistiCore.Tests
                 OpsContent.StaffEffectPrep, OpsContent.StaffEffectRamp, OpsContent.StaffEffectManager, OpsContent.StaffHire, OpsContent.StaffFire,
                 OpsContent.StaffBlockedLocked, OpsContent.StaffBlockedLimit, OpsContent.StaffBlockedFunds, OpsContent.StaffLimitHint,
                 OpsContent.StaffNeedsOperator, OpsContent.StaffNeedsWorker, OpsContent.StaffNeedsBoth,
+                OpsContent.StaffLevelShort, OpsContent.StaffCardPrep, OpsContent.StaffCardRamp, OpsContent.StaffCardSalary,
+                OpsContent.StaffLoadsPerHour, OpsContent.StaffPayPerHour,
                 OpsContent.StaffHold, OpsContent.StaffBusy, OpsContent.StaffDone, OpsContent.CompanyLeaderboardNotice
             };
             for (var i = 0; i < keys.Length; i++)

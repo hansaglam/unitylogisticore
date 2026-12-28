@@ -175,6 +175,7 @@ namespace LogistiCore.UI
         internal RectTransform CardDemoRect => _cardDemo != null ? _cardDemo.rectTransform : null;
         public int LoadPercent => _shownPercent;
         public Rect RampScreenRect => ScreenRect(_ramp);
+        public bool RampHidden => _ramp != null && !_ramp.gameObject.activeSelf;
 
         /// <summary>The build source the construction label reads; null when none is bound.</summary>
         public IFacilityBuildSource BuildSource => _build;
@@ -277,6 +278,16 @@ namespace LogistiCore.UI
         {
             if (_card != null && _card.gameObject.activeSelf == hidden)
                 _card.gameObject.SetActive(!hidden);
+        }
+
+        /// <summary>
+        /// Hides the ramp summary while an open panel reaches over it (the staff panel on a low, notched phone): a summary
+        /// that is cut in half tells nothing. The signs over the ramps stay.
+        /// </summary>
+        public void SetRampHidden(bool hidden)
+        {
+            if (_ramp != null && _ramp.gameObject.activeSelf == hidden)
+                _ramp.gameObject.SetActive(!hidden);
         }
 
         /// <summary>

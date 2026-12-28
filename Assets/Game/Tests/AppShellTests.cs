@@ -355,10 +355,11 @@ namespace LogistiCore.Tests
                     if (sprite == null || sprite == MapHudGlyphs.Rounded() || sprite.name.StartsWith("UiShape", System.StringComparison.Ordinal))
                         continue;
 
-                    // Our own pictures (owner's exception, 25 Dec): the reward that waits and what the tiles count.
+                    // Our own pictures (owner's exception, 25 Dec): the reward that waits, what the tiles count and the
+                    // Founder badge (28 Dec).
                     if (images[i].name == "Picture")
                     {
-                        Assert.IsTrue(sprite.name.StartsWith("Daily", System.StringComparison.Ordinal) || sprite.name.StartsWith("Company", System.StringComparison.Ordinal), sprite.name);
+                        Assert.IsTrue(sprite == UiPictures.Get(UiPictures.FounderBadge) || sprite.name.StartsWith("Daily", System.StringComparison.Ordinal) || sprite.name.StartsWith("Company", System.StringComparison.Ordinal), sprite.name);
                         continue;
                     }
 

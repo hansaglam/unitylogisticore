@@ -1,5 +1,6 @@
 using LogistiCore.Backend;
 using LogistiCore.EditorTools;
+using LogistiCore.Localization;
 using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
@@ -204,6 +205,79 @@ namespace LogistiCore.Tests
             _root.GetComponent<RectTransform>().sizeDelta = new Vector2(1280f, 900f);
             view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
             Assert.IsFalse(view.DetailScrollEnabled, "no scrolling when everything fits");
+        }
+
+        /// <summary>
+        /// 28 Dec: a company without a trailer has no Trailers tab, whatever asked for it, and no "No trailer" line under its
+        /// truck; both are back with the first trailer. The tab row is as wide either way.
+        /// </summary>
+        [Test]
+        public void Trailers_HaveTheirTabOnlyWhenThereIsOne()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var demo = MapFleetDemo.Fleet().Assets;
+            var without = System.Array.FindAll(demo, x => x.Kind != MapFleetKind.Trailer);
+            Assert.AreEqual(demo.Length - 1, without.Length, "the demo has one trailer");
+            var view = Attach(1280f, 720f);
+            view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+
+            MapFleetStore.Override(MapFleetSnapshot.Fixture(MapFleetStatus.Ready, without, ""));
+            view.SetTab(MapFleetView.Tab.Trailers);
+            Assert.AreEqual(4, view.ActiveRowCount, "the trucks show instead");
+            Assert.AreEqual(MapFleetView.Tab.Trucks, view.CurrentTab);
+            Assert.IsNull(Part(view, "FleetTabTrailers"));
+            Assert.IsNotNull(Part(view, "FleetTabDrivers"));
+            Assert.IsFalse(HasFact(view, OpsContent.FleetLabelTrailer), "no 'No trailer' line");
+            Assert.IsTrue(HasFact(view, OpsContent.FleetLabelDriver));
+            var width = Part(view, "FleetTabs").rect.width;
+            Assert.Less(width, 1280f * 0.6f, "over the list, not over the whole panel");
+
+            // Nobody drives either: the empty tab says so and the tab row stays where it was.
+            MapFleetStore.Override(MapFleetSnapshot.Fixture(MapFleetStatus.Ready, System.Array.FindAll(without, x => x.Kind == MapFleetKind.Truck), ""));
+            view.SetTab(MapFleetView.Tab.Drivers);
+            Assert.AreEqual(0, view.ActiveRowCount);
+            Assert.AreEqual(width, Part(view, "FleetTabs").rect.width, 0.5f, "an empty tab does not stretch the row");
+
+            MapFleetStore.Override(MapFleetSnapshot.Fixture(MapFleetStatus.Ready, demo, ""));
+            view.SetTab(MapFleetView.Tab.Trailers);
+            Assert.AreEqual(1, view.ActiveRowCount);
+            Assert.AreEqual(MapFleetView.Tab.Trailers, view.CurrentTab);
+            Assert.IsNotNull(Part(view, "FleetTabTrailers"));
+            Assert.AreEqual(width, Part(view, "FleetTabs").rect.width, 0.5f);
+            view.SetTab(MapFleetView.Tab.Trucks);
+            Assert.AreEqual(4, view.ActiveRowCount);
+            Assert.IsTrue(HasFact(view, OpsContent.FleetLabelTrailer));
+
+            // The last trailer goes while its tab is open.
+            view.SetTab(MapFleetView.Tab.Trailers);
+            MapFleetStore.Override(MapFleetSnapshot.Fixture(MapFleetStatus.Ready, without, ""));
+            view.Refresh();
+            Assert.AreEqual(4, view.ActiveRowCount);
+            Assert.AreEqual(MapFleetView.Tab.Trucks, view.CurrentTab);
+        }
+
+        static RectTransform Part(MapFleetView view, string name)
+        {
+            foreach (var item in view.GetComponentsInChildren<RectTransform>(false))
+            {
+                if (item.name == name)
+                    return item;
+            }
+
+            return null;
+        }
+
+        static bool HasFact(MapFleetView view, string key)
+        {
+            var copy = FacilityHud.Lookup(OpsContent.Table, key);
+            Assert.IsNotEmpty(copy);
+            foreach (var label in view.GetComponentsInChildren<Text>(false))
+            {
+                if (label.name == "FactLabel" && label.text == copy)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>

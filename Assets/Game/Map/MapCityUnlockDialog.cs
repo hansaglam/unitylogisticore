@@ -142,6 +142,8 @@ namespace LogistiCore.Map
         Text _title;
         Text _body;
         Text _status;
+        UiLevelTag _statusTag;
+        bool _levelRefused;
         Button _yes;
         Image _cardFill;
         Image _badge;
@@ -263,6 +265,7 @@ namespace LogistiCore.Map
             }
 
             var refusal = MapCityUnlockCopy.Refusal(outcome);
+            _levelRefused = refusal == MapCityUnlockRefusal.Level;
             if (refusal == MapCityUnlockRefusal.AlreadyOpen)
             {
                 MapCityStateRead.RequestTrustedRefresh();
@@ -353,6 +356,7 @@ namespace LogistiCore.Map
             if (_terms.HasFirstDeliveryBonus)
                 body += " " + OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBonus), Money(_terms.FirstDeliveryBonusMinor));
             _body.text = body;
+            _statusTag.Hide();
             _status.text = _phase == Phase.Sending ? Lookup(OpsContent.CityUnlockBusy) : _statusLine;
             SetLabel(_yes, Lookup(OpsContent.CityUnlockYes));
             SetLabel(_no, Lookup(OpsContent.CityUnlockNo));
@@ -450,8 +454,17 @@ namespace LogistiCore.Map
             badge.anchoredPosition = new Vector2(0f, -(badgeTop + BadgeSize * 0.5f) * u);
             Top(_title.rectTransform, Pad + lead, TitleHeight, u);
             Top(_body.rectTransform, Pad + lead + TitleHeight, body, u);
-            Top(_status.rectTransform, Pad + lead + TitleHeight + body, StatusHeight, u);
-            _status.fontSize = UiType.Label.FontSize(u);
+            if (_levelRefused && !done && _phase == Phase.Confirming && _statusLine.Length > 0)
+            {
+                _statusTag.Place(_statusLine, Pad * u, (Pad + lead + TitleHeight + body) * u, StatusHeight * u, width - Pad * 2f * u, u);
+            }
+            else
+            {
+                _statusTag.Hide();
+                Top(_status.rectTransform, Pad + lead + TitleHeight + body, StatusHeight, u);
+                _status.fontSize = UiType.Label.FontSize(u);
+            }
+
             var buttonsTop = Pad + lead + TitleHeight + body + status + Gap;
             var inner = width / u - Pad * 2f;
             // The buttons' faces are drawn at the unit they are built with: build them at this layout's unit.
@@ -520,6 +533,7 @@ namespace LogistiCore.Map
             _body.alignment = TextAnchor.UpperLeft;
             _status = UiGlass.Label(_card, "Status", UiType.Label, u);
             _status.color = MapHudPalette.Warn;
+            _statusTag = UiLevelTag.For(_status);
             _no = UiButtons.Secondary(_card, NoName, u);
             _no.onClick.AddListener(Back);
             _yes = UiButtons.Primary(_card, YesName, u);

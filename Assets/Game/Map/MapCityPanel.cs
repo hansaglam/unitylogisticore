@@ -269,6 +269,7 @@ namespace LogistiCore.Map
         Image _warehouseWell;
         Image _warehouseIcon;
         Text _warehouse;
+        UiLevelTag _warehouseTag;
         Text _ramps;
         Text _typical;
         RectTransform _typicalSide;
@@ -293,6 +294,7 @@ namespace LogistiCore.Map
         Text _goLabel;
         // The locked city's two prices and its pack (25 Dec design round); only while MapPackShopStore has a read.
         Text _openTitle;
+        UiLevelTag _openTitleTag;
         Button _goGold;
         Text _goGoldLabel;
         RawImage _goGoldSign;
@@ -468,6 +470,12 @@ namespace LogistiCore.Map
 
         /// <summary>Locked and below the city's level: the button reads "opens at level N" and is off.</summary>
         public bool LevelGated => _levelGated;
+
+        /// <summary>The city's own line is the level tag: below its level, and no second price that says it.</summary>
+        bool LevelOnRow => _levelGated && !_goldOffered && _warehouseState != MapCityWarehouse.Owned && _warehouseFull.Length > 0;
+
+        internal UiLevelTag WarehouseTag => _warehouseTag;
+        internal UiLevelTag OpenTitleTag => _openTitleTag;
         public bool GoVisible => _go != null && _go.gameObject.activeSelf;
         public string GoText => GoVisible && _goLabel != null ? _goLabel.text : "";
         internal Button GoButton => _go;
@@ -788,7 +796,8 @@ namespace LogistiCore.Map
                 : "";
             _bonusFull = BonusCopy(offers, culture, out _bonusShort, out _bonusFromBackend);
             var demoOffered = MapDispatchDemo.Active || MapJobsStore.Current.Status == MapJobsStatus.Unconfigured;
-            _demoShown = demoOffered && !MapDispatchDemo.Active;
+            // A locked city's foot has its price: no place for the demo's button there.
+            _demoShown = demoOffered && !MapDispatchDemo.Active && !_locked;
             _demoLabelFull = Line(OpsContent.RouteDemoOpen);
             _demoMarkFull = MapDispatchDemo.Active ? Line(OpsContent.RouteDemo) : "";
             if (_demo != null)
@@ -1364,7 +1373,7 @@ namespace LogistiCore.Map
                 return DepotRowPoints * u;
             if (_bonusFull.Length > 0)
                 return UiMetrics.BadgeHeight * u;
-            return _warehouseFull.Length > 0 ? UiType.Secondary.LineHeight(u) : 0f;
+            return LevelOnRow ? UiMetrics.BadgeHeight * u : _warehouseFull.Length > 0 ? UiType.Secondary.LineHeight(u) : 0f;
         }
 
         /// <summary>
@@ -1435,6 +1444,9 @@ namespace LogistiCore.Map
         /// </summary>
         void LayoutDepot(float width, float line, float u, int min)
         {
+            var gated = LevelOnRow;
+            if (!gated)
+                _warehouseTag.Hide();
             var owned = _warehouseState == MapCityWarehouse.Owned;
             var space = 6f * u;
             _warehouseWell.gameObject.SetActive(owned);
@@ -1469,11 +1481,14 @@ namespace LogistiCore.Map
             Type(_warehouse, owned ? DepotName : UiType.Secondary, u, TextAnchor.MiddleLeft);
             if (_warehouseState == MapCityWarehouse.Unknown)
                 _warehouse.color = MapHudPalette.InkMuted;
+            if (gated)
+                Type(_warehouse, UiLevelTag.Style, u, TextAnchor.MiddleLeft);
             Type(_ramps, UiType.Label, u, TextAnchor.MiddleLeft);
             Type(_bonus, BonusBadge, u, TextAnchor.MiddleCenter);
             var pad = 6f * u;
             var room = right - x;
-            var name = _warehouseFull.Length > 0 ? MapTextFit.Width(_warehouse, _warehouseFull) + 1f : 0f;
+            var plate = gated ? UiLevelTag.Extra(u) : 0f;
+            var name = _warehouseFull.Length > 0 ? MapTextFit.Width(_warehouse, _warehouseFull) + 1f + plate : 0f;
             var ramps = owned && _rampsFull.Length > 0 ? MapTextFit.Width(_ramps, _rampsFull) + 1f : 0f;
             var badgeText = _bonusFull;
             var badge = badgeText.Length > 0 ? MapTextFit.Width(_bonus, badgeText) + pad * 2f : 0f;
@@ -1488,18 +1503,21 @@ namespace LogistiCore.Map
             if (RowWidth(name, ramps, badge, space) > room)
             {
                 // The name steps down before the badge goes.
-                Fit(_warehouse, _warehouseFull, _warehouse.fontSize, min, room - (badge > 0f ? badge + space : 0f));
-                name = _warehouseFull.Length > 0 ? MapTextFit.Width(_warehouse, _warehouseFull) + 1f : 0f;
+                Fit(_warehouse, _warehouseFull, _warehouse.fontSize, min, room - plate - (badge > 0f ? badge + space : 0f));
+                name = _warehouseFull.Length > 0 ? MapTextFit.Width(_warehouse, _warehouseFull) + 1f + plate : 0f;
                 if (name > 0f && RowWidth(name, ramps, badge, space) > room)
                 {
                     badge = 0f;
-                    Fit(_warehouse, _warehouseFull, _warehouse.fontSize, min, room);
-                    name = Mathf.Min(room, MapTextFit.Width(_warehouse, _warehouseFull) + 1f);
+                    Fit(_warehouse, _warehouseFull, _warehouse.fontSize, min, room - plate);
+                    name = Mathf.Min(room, MapTextFit.Width(_warehouse, _warehouseFull) + 1f + plate);
                 }
             }
 
             _warehouse.gameObject.SetActive(_warehouseFull.Length > 0);
-            Box(_warehouse.rectTransform, x, 0f, name, line);
+            if (gated)
+                _warehouseTag.Place(_warehouseFull, x, 0f, line, name, u);
+            else
+                Box(_warehouse.rectTransform, x, 0f, name, line);
             x += name;
             _ramps.gameObject.SetActive(ramps > 0f);
             if (ramps > 0f)
@@ -1785,14 +1803,24 @@ namespace LogistiCore.Map
             _goGold.gameObject.SetActive(_goldOffered);
             var pack = _goldOffered && _packFull.Length > 0;
             _packRow.gameObject.SetActive(pack);
+            if (!_goldOffered || !_levelGated)
+                _openTitleTag.Hide();
             if (!_goldOffered)
                 return;
             var min = Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u));
             var y = height - GoldFooterPoints(pack) * u;
-            Type(_openTitle, UiType.Section, u, TextAnchor.MiddleLeft);
-            Box(_openTitle.rectTransform, 0f, y, width, OpenTitlePoints * u);
-            MapTextFit.Line(_openTitle, _openTitleFull, _openTitle.fontSize, min);
-            _openTitle.verticalOverflow = VerticalWrapMode.Overflow;
+            if (_levelGated)
+            {
+                _openTitleTag.Place(_openTitleFull, 0f, y, OpenTitlePoints * u, width, u);
+            }
+            else
+            {
+                Type(_openTitle, UiType.Section, u, TextAnchor.MiddleLeft);
+                Box(_openTitle.rectTransform, 0f, y, width, OpenTitlePoints * u);
+                MapTextFit.Line(_openTitle, _openTitleFull, _openTitle.fontSize, min);
+                _openTitle.verticalOverflow = VerticalWrapMode.Overflow;
+            }
+
             y += (OpenTitlePoints + 4f) * u;
 
             // Two prices of one weight: LGC amber, Gold on glass with its sign. The glass one is as high as the amber face.
@@ -1800,7 +1828,9 @@ namespace LogistiCore.Map
             var half = (width - gap) * 0.5f;
             Box((RectTransform)_go.transform, 0f, y, half, UiMetrics.PrimaryHeight * u);
             _go.GetComponent<UiButtonFace>().FitTouch();
-            Box((RectTransform)_goGold.transform, half + gap, y, half, UiMetrics.PrimaryFace * u);
+            // Below the level the LGC price is off and its face lies down on the edge: the Gold one goes down with it.
+            var down = _levelGated ? UiMetrics.PrimaryHeight - UiMetrics.PrimaryFace : 0f;
+            Box((RectTransform)_goGold.transform, half + gap, y + down * u, half, UiMetrics.PrimaryFace * u);
             _goGold.GetComponent<UiButtonFace>().FitTouch();
             MapTextFit.Line(_goLabel, _goFull, _goLabel.fontSize, min);
             var sign = 22f * u;
@@ -2002,6 +2032,7 @@ namespace LogistiCore.Map
             _warehouseWell = Well(_depot, "WarehouseWell");
             _warehouseIcon = OverlayWidgets.Icon(_warehouseWell.transform, "WarehouseIcon", UiIcons.Warehouse, MapHudPalette.InkSecondary);
             _warehouse = Label(_depot, "Warehouse", false);
+            _warehouseTag = UiLevelTag.For(_warehouse);
             _ramps = Label(_depot, "Ramps", false);
             _typical = Label(_depot, "TypicalCargo", false);
             _typicalSide = Host("TypicalCargoSide", root);
@@ -2023,6 +2054,7 @@ namespace LogistiCore.Map
             OverlayWidgets.Stretch(_bonusLine.rectTransform);
             _bonus = Label(_bonusBadge.transform, "WarehouseBonus", true);
             _openTitle = Label(root, "CityOpenTitle", false);
+            _openTitleTag = UiLevelTag.For(_openTitle);
             _openTitle.gameObject.SetActive(false);
 
             // The list. Its window reaches up to where the banner folds to, so it lies under the banner and the
@@ -2114,7 +2146,12 @@ namespace LogistiCore.Map
                 return;
             // The label says why; no second line under the button.
             if (_levelGated)
+            {
                 goFace.Disable(string.Empty);
+                // "Opens at level 4" in the level's colour; a price that is off stays quiet.
+                if (!_goldOffered)
+                    goFace.Label.color = UiLevelTag.Style.Color;
+            }
             else if (goFace.State == UiButtonState.Disabled)
                 goFace.Enable();
         }

@@ -12,7 +12,8 @@ namespace LogistiCore.UI
     /// the button kit's own height. The pieces stay small and at the bottom of the frame so the scene's
     /// middle and the ramp status at the top left stay visible:
     /// the Build button (bottom right), the construction chip (right above it: at the bottom left it lay over the gate
-    /// and the truck driving in), the structure tray and the placement bar (bottom centre), and the cancel confirm (centred).
+    /// and the truck driving in), the panel with the structures' cards (<see cref="FacilityPanelLayout"/>, shared with the staff's
+    /// half) and the placement bar (bottom centre), and the cancel confirm (centred).
     /// </summary>
     public static class FacilityBuildLayout
     {
@@ -31,11 +32,18 @@ namespace LogistiCore.UI
 
         /// <summary>One card per structure that can be built: the extra ramp and the cold room.</summary>
         public const int Columns = 2;
-        public const float TrayPadPoints = 8f;
-        public const float TrayHeaderPoints = 44f;
-        public const float TrayCardHeightPoints = 126f;
-        public const float TrayGapPoints = 6f;
-        public const float TrayCardMaxWidthPoints = 224f;
+
+        /// <summary>How high the structures' cards are in the shared panel (<see cref="FacilityPanelLayout"/>).</summary>
+        public const float TrayCardHeightPoints = 132f;
+
+        /// <summary>A card: the picture at its left, then what the structure is, brings and costs.</summary>
+        public const float CardPicturePoints = 104f;
+        public const float CardTextPoints = 108f;
+        public const float CardPadPoints = 6f;
+        public const float CardRightPoints = 8f;
+        public const float CardTitlePoints = 20f;
+        public const float CardRowPoints = 17f;
+        public const float CardTimePoints = 20f;
 
         public const float BarHeightPoints = 56f;
         public const float BarMaxWidthPoints = 432f;
@@ -78,6 +86,9 @@ namespace LogistiCore.UI
             public readonly Rect Entry;
             public readonly Rect Chip;
             public readonly Rect ChipButton;
+
+            /// <summary>The shared panel with the structures' cards in it; <see cref="Tray"/> is its whole rect.</summary>
+            public readonly FacilityPanelLayout.Metrics Shared;
             public readonly Rect Tray;
             public readonly Rect TrayHeader;
             public readonly Rect TrayClose;
@@ -109,11 +120,8 @@ namespace LogistiCore.UI
                 Rect entry,
                 Rect chip,
                 Rect chipButton,
-                Rect tray,
-                Rect trayHeader,
-                Rect trayClose,
+                FacilityPanelLayout.Metrics shared,
                 Rect trayMessage,
-                Rect cardArea,
                 float cardWidth,
                 float cardGap,
                 Rect bar,
@@ -139,11 +147,12 @@ namespace LogistiCore.UI
                 Entry = entry;
                 Chip = chip;
                 ChipButton = chipButton;
-                Tray = tray;
-                TrayHeader = trayHeader;
-                TrayClose = trayClose;
+                Shared = shared;
+                Tray = shared.Panel;
+                TrayHeader = shared.Header;
+                TrayClose = shared.Close;
                 TrayMessage = trayMessage;
-                CardArea = cardArea;
+                CardArea = shared.Body;
                 CardWidth = cardWidth;
                 CardGap = cardGap;
                 Bar = bar;
@@ -215,21 +224,12 @@ namespace LogistiCore.UI
             var chipButtonW = Mathf.Min(ChipButtonWidthPoints * point, chipW * 0.4f);
             var chipButton = new Rect(chip.xMax - chipPad - chipButtonW, chip.y + chipPad, chipButtonW, chipH - chipPad * 2f);
 
-            // Structure tray, bottom centre: a header row and one card per structure.
-            var pad = TrayPadPoints * point;
-            var gap = TrayGapPoints * point;
-            var trayH = Mathf.Min((TrayPadPoints * 2f + TrayHeaderPoints + TrayCardHeightPoints) * point, inner.height);
-            var trayW = Mathf.Min(
-                inner.width,
-                (TrayPadPoints * 2f + Columns * TrayCardMaxWidthPoints + (Columns - 1) * TrayGapPoints) * point);
-            var tray = new Rect(inner.center.x - trayW * 0.5f, inner.yMin, trayW, trayH);
-            var headerH = Mathf.Min(TrayHeaderPoints * point, Mathf.Max(0f, trayH - pad * 2f));
-            var header = new Rect(tray.x + pad, tray.yMax - pad - headerH, Mathf.Max(0f, trayW - pad * 2f), headerH);
-            var close = new Rect(header.xMax - headerH, header.y, headerH, headerH);
-            // The tray's line (why a new build must wait, or an error) floats just above the tray.
-            var trayMessage = MessageAbove(inner, tray.yMax, point);
-            var cardArea = Rect.MinMaxRect(tray.xMin + pad, tray.yMin + pad, tray.xMax - pad, Mathf.Max(tray.yMin + pad, header.yMin));
-            var cardW = Mathf.Max(0f, (cardArea.width - (Columns - 1) * gap) / Columns);
+            // The structures' cards in the panel Build and Staff share, bottom centre.
+            var gap = FacilityPanelLayout.GapPoints * point;
+            var shared = FacilityPanelLayout.Evaluate(inner, point, TrayCardHeightPoints);
+            // The line (why a new build must wait, or an error) floats just above the panel.
+            var trayMessage = MessageAbove(inner, shared.Panel.yMax, point);
+            var cardW = Mathf.Max(0f, (shared.Body.width - (Columns - 1) * gap) / Columns);
 
             // Placement bar, bottom centre: status, Cancel, Place (no Rotate: the server assigns the place).
             var barPad = BarPadPoints * point;
@@ -291,11 +291,8 @@ namespace LogistiCore.UI
                 entry,
                 chip,
                 chipButton,
-                tray,
-                header,
-                close,
+                shared,
                 trayMessage,
-                cardArea,
                 cardW,
                 gap,
                 bar,

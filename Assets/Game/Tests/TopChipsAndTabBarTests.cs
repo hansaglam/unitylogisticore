@@ -175,8 +175,15 @@ namespace LogistiCore.Tests
                     var on = tab == selected;
                     var label = selected + " / " + tab;
                     Assert.AreEqual(on, bar.Cell(tab).enabled && bar.Cell(tab).gameObject.activeInHierarchy, label + " cell");
-                    Assert.AreEqual(on ? MapHudPalette.Cyan : MapHudPalette.InkMuted, bar.Icon(tab).color, label + " icon");
-                    Assert.AreEqual(on ? MapHudPalette.Ink : MapHudPalette.InkMuted, bar.LabelText(tab).color, label + " label");
+                    // The Shop has colour of its own (28 Dec): a warm icon in a warm light and a clear label.
+                    var shop = tab == AppTab.Shop;
+                    // Painted, it keeps its own colours.
+                    var painted = shop && UiPictures.Get(UiPictures.ShopTab) != null;
+                    var tint = painted ? Color.white : on ? MapHudPalette.Cyan : shop ? MapHudPalette.Amber : MapHudPalette.InkMuted;
+                    Assert.AreEqual(tint, bar.Icon(tab).color, label + " icon");
+                    Assert.AreEqual(on || shop ? MapHudPalette.Ink : MapHudPalette.InkMuted, bar.LabelText(tab).color, label + " label");
+                    if (shop)
+                        Assert.AreEqual(!on, bar.ShopLight.enabled, label + " light");
                     Assert.AreSame(on ? UiFonts.SemiBold : UiFonts.Regular, bar.LabelText(tab).font, label + " weight");
                 }
             }
@@ -186,6 +193,45 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(bar.transform.Find("Fill"));
             Assert.IsNotNull(bar.transform.Find("Line"));
             Assert.IsNull(bar.transform.Find("Indicator"), "no marker line over the tab");
+        }
+
+        /// <summary>28 Dec: bigger icons in the same bar: whole inside the lit cell and clear of the label's line.</summary>
+        [Test]
+        public void TabBar_BiggerIconsStayInTheCellAndOffTheLabel()
+        {
+            _root = new GameObject("TabRoot", typeof(RectTransform), typeof(Canvas));
+            var bar = AppTabBar.Attach((RectTransform)_root.transform);
+            Assert.Greater(AppTabBarLayout.IconPoints, UiMetrics.IconNav);
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                bar.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                var unit = UiScale.Screen(Screens[s].y) / bar.Metrics.CanvasScale;
+                foreach (var tab in Tabs)
+                {
+                    var label = Screens[s] + " " + tab;
+                    var icon = Corners(bar.Icon(tab).rectTransform);
+                    var text = Corners(bar.LabelText(tab).rectTransform);
+                    var cell = Corners(bar.Cell(tab).rectTransform);
+                    Assert.AreEqual(AppTabBarLayout.IconPoints * unit, bar.Icon(tab).rectTransform.rect.height, 0.01f, label);
+                    Assert.LessOrEqual(icon.yMax, cell.yMax + 0.01f, label + " under the cell's top");
+                    Assert.GreaterOrEqual(icon.yMin, text.yMax - 0.01f, label + " over the label");
+                    Assert.GreaterOrEqual(text.yMin, cell.yMin - 0.01f, label + " label in the cell");
+                }
+
+                var light = Corners(bar.ShopLight.rectTransform);
+                var glass = Corners((RectTransform)bar.transform);
+                Assert.IsFalse(bar.ShopLight.raycastTarget);
+                Assert.GreaterOrEqual(light.yMin, glass.yMin - 0.01f, Screens[s] + " the light ends inside the bar");
+                Assert.LessOrEqual(light.yMax, glass.yMax + 0.01f, Screens[s] + " the light ends inside the bar");
+                Assert.LessOrEqual(light.xMax, glass.xMax + 0.01f, Screens[s] + " the light ends inside the bar");
+            }
+        }
+
+        static Rect Corners(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         [Test]

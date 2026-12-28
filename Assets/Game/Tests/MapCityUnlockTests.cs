@@ -203,6 +203,8 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(panel.GoVisible, code + " " + screen);
                     Assert.AreEqual(label, panel.GoText, code + " " + screen);
                     AssertDisabledLook(panel, code + " " + screen);
+                    Assert.IsTrue(panel.WarehouseTag.Shown, code + " " + screen + " the level tag");
+                    StringAssert.DoesNotContain("\u2026", panel.WarehouseText, code + " " + screen);
                 }
 
                 Assert.IsFalse(panel.TapGo(), "no dialog below the level");
@@ -217,6 +219,8 @@ namespace LogistiCore.Tests
                 Assert.AreNotEqual(label, panel.GoText);
                 Assert.AreEqual(UiButtonState.Normal, panel.GoButton.GetComponent<UiButtonFace>().State);
                 Assert.IsTrue(panel.GoButton.interactable);
+                panel.Layout(0f, 16f, 16f, 16, 20, UiMetrics.MinTouch * UiScale.Factor(1080f) / MapHudLayout.CanvasScale(1920f, 1080f));
+                Assert.IsFalse(panel.WarehouseTag.Shown, "the level is reached: a quiet line again");
             }
             finally
             {
@@ -241,7 +245,8 @@ namespace LogistiCore.Tests
             Assert.IsFalse(face.Shadow.enabled, label + " no shadow");
             Assert.IsFalse(face.Shine.enabled, label + " no shine");
             Assert.IsTrue(face.DisabledLine.enabled, label + " the quiet outline");
-            Assert.AreEqual(MapHudPalette.InkMuted, face.Label.color, label + " muted label");
+            // 28 Dec: a level is said in the level's cyan everywhere; the button under the words stays off.
+            Assert.AreEqual(UiLevelTag.Style.Color, face.Label.color, label + " the level's colour");
 
             var reference = UiButtons.Primary(panel.transform, "DisabledReference", face.Unit);
             try
@@ -255,7 +260,6 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(kit.Shine.enabled, face.Shine.enabled, label);
                 Assert.AreEqual(kit.DisabledLine.enabled, face.DisabledLine.enabled, label);
                 Assert.AreEqual(kit.DisabledLine.color, face.DisabledLine.color, label);
-                Assert.AreEqual(kit.Label.color, face.Label.color, label);
                 Assert.AreEqual(kit.Group == null, face.Group == null, label);
                 Assert.AreEqual(kit.Face.anchoredPosition.y, face.Face.anchoredPosition.y, 0.001f, label + " held down like the kit's");
             }

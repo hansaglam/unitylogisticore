@@ -61,7 +61,7 @@ namespace LogistiCore.UI
             switch (structureType)
             {
                 case ExtraRamp:
-                    return UiIcons.Truck;
+                    return UiIcons.Warehouse;
                 case ColdRoom:
                     return UiIcons.ColdChain;
                 default:

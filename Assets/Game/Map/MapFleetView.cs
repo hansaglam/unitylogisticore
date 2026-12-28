@@ -718,7 +718,11 @@ namespace LogistiCore.Map
             if (panel != null)
                 panel.SetSwitchHidden(_page == Page.Shop);
 
-            var key = new BuildKey(this, CurrentFleet(out var isDemo), isDemo, root.rect.size);
+            var current = CurrentFleet(out var isDemo);
+            // Without a trailer there is no Trailers tab: whoever stands on it sees the trucks.
+            if (_tab == Tab.Trailers && current.Status == MapFleetStatus.Ready && Count(current, MapFleetKind.Trailer) == 0)
+                _tab = Tab.Trucks;
+            var key = new BuildKey(this, current, isDemo, root.rect.size);
             if (_hasBuilt && _content != null && key.Equals(_builtFor) && (!_confirming || _confirm != null) && (!MapShopPurchase.TryReceipt(out _) || _receipt != null) && (_openPack.Length == 0 || _packWindow != null))
                 return;
             _builtFor = key;
@@ -878,21 +882,20 @@ namespace LogistiCore.Map
                 return;
             }
 
-            var listW = showDetail && _split ? _listFraction * w - 5f : w;
-            Tabs(0f, bodyTop, listW);
+            // An empty tab keeps the tab row as wide as it is over a list: it does not jump when a tab is opened.
+            var listW = _split ? _listFraction * w - 5f : w;
+            Tabs(0f, bodyTop, listW, Count(fleet, MapFleetKind.Trailer) > 0);
             var listTop = bodyTop + TabsHeight + 8f;
             var listH = bodyH - TabsHeight - 8f;
             if (Count(fleet, kind) == 0)
             {
-                // Only an empty tab can be empty here (a fleet with no asset at all shows the state block above).
-                // Trailers are not sold in v2.0 (18 Dec): an empty Trailers tab has no way to the Shop.
-                var shopLink = kind != MapFleetKind.Trailer;
-                StateBlock(0f, listTop, w, listH, KindIcon(kind), MapHudPalette.InkSecondary, EmptyTabCopy(kind),
-                    shopLink ? Line(OpsContent.FleetEmptyShopLink) : string.Empty, false, shopLink ? OpenShop : (UnityEngine.Events.UnityAction)null);
+                // Only an empty tab can be empty here (a fleet with no asset at all shows the state block above), and
+                // never the Trailers tab, which goes with the last trailer.
+                StateBlock(0f, listTop, w, listH, KindIcon(kind), MapHudPalette.InkSecondary, EmptyTabCopy(kind), Line(OpsContent.FleetEmptyShopLink), false, OpenShop);
                 return;
             }
 
-            List(fleet, kind, selected, listTop, listW, listH, showDetail && _split);
+            List(fleet, kind, selected, listTop, listW, listH, _split);
             if (showDetail)
             {
                 var x = _listFraction * w + 5f;
@@ -971,14 +974,16 @@ namespace LogistiCore.Map
             return x + UiMetrics.IconRow + UiMetrics.GapIcon + width + 12f;
         }
 
-        void Tabs(float x, float y, float width)
+        /// <summary>Trucks and drivers, and the trailers only for a player who has one (28 Dec: none is sold in v2.0).</summary>
+        void Tabs(float x, float y, float width, bool trailers)
         {
             var segment = UiGlass.Badge(_content, "FleetTabs", _unit, out _);
             Put(segment, x, y, width, TabsHeight);
-            var cell = (width - 4f) / 3f;
+            var cell = (width - 4f) / (trailers ? 3f : 2f);
             TabCell(segment, 2f, cell, Tab.Trucks, OpsContent.FleetTabTrucks);
             TabCell(segment, 2f + cell, cell, Tab.Drivers, OpsContent.FleetTabDrivers);
-            TabCell(segment, 2f + cell * 2f, cell, Tab.Trailers, OpsContent.FleetTabTrailers);
+            if (trailers)
+                TabCell(segment, 2f + cell * 2f, cell, Tab.Trailers, OpsContent.FleetTabTrailers);
         }
 
         void TabCell(RectTransform segment, float x, float width, Tab tab, string key)
@@ -1188,7 +1193,9 @@ namespace LogistiCore.Map
             if (asset.Kind == MapFleetKind.Truck)
             {
                 cells.Add(Pair(OpsContent.FleetLabelDriver, PartnerName(fleet, asset, MapFleetKind.Driver, OpsContent.FleetDriverNone)));
-                cells.Add(Pair(OpsContent.FleetLabelTrailer, PartnerName(fleet, asset, MapFleetKind.Trailer, OpsContent.FleetTrailerNone)));
+                // "No trailer" under a picture of a truck with one says nothing to a player who has none.
+                if (Count(fleet, MapFleetKind.Trailer) > 0)
+                    cells.Add(Pair(OpsContent.FleetLabelTrailer, PartnerName(fleet, asset, MapFleetKind.Trailer, OpsContent.FleetTrailerNone)));
             }
             else
             {
@@ -1776,7 +1783,7 @@ namespace LogistiCore.Map
 
             var gap = narrow ? 8f : 12f;
             var textX = pad * 0.6f + wellW + gap;
-            var actionW = Mathf.Min(ShopButtonWidth, w * (narrow ? 0.32f : 0.36f));
+            var actionW = offer.LevelLocked ? OfferLevel(card, w - pad, h, w * 0.5f, offer) : Mathf.Min(ShopButtonWidth, w * (narrow ? 0.32f : 0.36f));
             var textW = Mathf.Max(8f, w - textX - actionW - pad - gap);
             var hasReason = !offer.LevelLocked && ReasonKey(offer).Length > 0;
             // Narrow: the reason goes under the price, not beside it.
@@ -1793,7 +1800,8 @@ namespace LogistiCore.Map
             price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
             Put(price.rectTransform, textX, top + (stacked ? 19f : 21f), textW, 20f);
             MapTextFit.Line(price, price.text, price.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
-            OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW, stacked ? new Rect(textX, top + 38f, textW, 16f) : default);
+            if (!offer.LevelLocked)
+                OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW, stacked ? new Rect(textX, top + 38f, textW, 16f) : default);
         }
 
         /// <summary>A picture card: what is sold on top, its name and price at the foot with the button beside them.</summary>
@@ -1806,7 +1814,7 @@ namespace LogistiCore.Map
             UiGlass.Outline(card, MapHudPalette.Line, UiMetrics.RadiusPanel, UiMetrics.LineWidth, _unit).fillCenter = false;
             var foot = Node(card, "Foot");
             Put(foot, 0f, h - footH, w, footH);
-            var actionW = Mathf.Clamp(w * 0.36f, 104f, 132f);
+            var actionW = offer.LevelLocked ? OfferLevel(foot, w - pad, footH - 6f, w * 0.6f, offer) : Mathf.Clamp(w * 0.36f, 104f, 132f);
             var textW = w - pad * 2f - actionW - 10f;
             var name = UiGlass.Label(foot, "Name", UiType.CardTitleStrong, _unit);
             name.text = OfferName(offer);
@@ -1817,7 +1825,8 @@ namespace LogistiCore.Map
             price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
             Put(price.rectTransform, pad, 22f, textW, 20f);
             MapTextFit.Line(price, price.text, price.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
-            OfferAction(foot, w - pad - actionW, footH - 6f, actionW, offer, index, 0f, new Rect(pad, 42f, textW, 16f));
+            if (!offer.LevelLocked)
+                OfferAction(foot, w - pad - actionW, footH - 6f, actionW, offer, index, 0f, new Rect(pad, 42f, textW, 16f));
         }
 
         /// <summary>
@@ -1847,25 +1856,26 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// The row's state, from the offer alone: buy (amber), off with its reason (short of LGC, starter fleet being
-        /// set up, not available), or the level lock line with no button.
+        /// "Level 5 required" in the button's place, ending at <paramref name="right"/>; returns its width. The words are
+        /// whole on every card: the name beside them gives the room.
+        /// </summary>
+        float OfferLevel(RectTransform card, float right, float h, float most, MapShopOffer offer)
+        {
+            var text = UiGlass.Label(card, "Locked", UiLevelTag.Style, _unit);
+            var tag = UiLevelTag.For(text);
+            var line = Format(OpsContent.ShopLocked, offer.RequiredLevel);
+            var width = Mathf.Min(tag.Width(line, _unit), most * _unit);
+            tag.Place(line, right * _unit - width, 0f, h * _unit, width, _unit);
+            _shopButtons.Add(null);
+            return width / _unit;
+        }
+
+        /// <summary>
+        /// The row's state, from the offer alone: buy (amber), or off with its reason (short of LGC, starter fleet being
+        /// set up, not available). A level-locked offer has no button: <see cref="OfferLevel"/>.
         /// </summary>
         void OfferAction(RectTransform card, float x, float h, float w, MapShopOffer offer, int index, float reasonW, Rect under)
         {
-            if (offer.LevelLocked)
-            {
-                var text = UiGlass.Label(card, "Locked", UiType.Secondary, _unit);
-                text.text = Format(OpsContent.ShopLocked, offer.RequiredLevel);
-                var tw = Mathf.Min(w - UiMetrics.IconRow - 6f, text.preferredWidth / _unit + 2f);
-                var start = x + w - UiMetrics.IconRow - 6f - tw;
-                var icon = UiGlass.Icon(card, "Lock", UiIcons.Lock, UiMetrics.IconRow, MapHudPalette.InkMuted, _unit);
-                Put((RectTransform)icon.transform, start, (h - UiMetrics.IconRow) * 0.5f, UiMetrics.IconRow, UiMetrics.IconRow);
-                Put(text.rectTransform, start + UiMetrics.IconRow + 6f, (h - 20f) * 0.5f, tw, 20f);
-                MapManagementLayout.ClipLabel(text);
-                _shopButtons.Add(null);
-                return;
-            }
-
             var buy = UiButtons.Primary(card, "ShopBuy", _unit);
             var face = buy.GetComponent<UiButtonFace>();
             face.Label.text = Line(OpsContent.FleetBuy);

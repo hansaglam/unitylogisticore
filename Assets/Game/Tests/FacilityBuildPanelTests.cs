@@ -41,6 +41,8 @@ namespace LogistiCore.Tests
         {
             OpsContent.BuildOpen,
             OpsContent.BuildTitle,
+            OpsContent.BuildTab,
+            OpsContent.BuildRampNumber,
             OpsContent.BuildStructureExtraRamp,
             OpsContent.BuildStructureColdRoom,
             OpsContent.BuildTime,
@@ -83,6 +85,7 @@ namespace LogistiCore.Tests
         static readonly string[] TemplateKeys =
         {
             OpsContent.BuildTime,
+            OpsContent.BuildRampNumber,
             OpsContent.BuildEffectLoadingDocks,
             OpsContent.BuildEffectRampLoadsPerHour,
             OpsContent.BuildEffectQueueSlots,
@@ -208,7 +211,7 @@ namespace LogistiCore.Tests
                 var m = panel.Metrics;
 
                 var buttons = panel.GetComponentsInChildren<Button>(true);
-                Assert.GreaterOrEqual(buttons.Length, 11, label);
+                Assert.GreaterOrEqual(buttons.Length, 11, label + " entry, chip, two tabs, close, a card's button each, bar and confirm");
                 for (var b = 0; b < buttons.Length; b++)
                 {
                     // Hidden on purpose (e.g. the rewarded-ad button while UiFeatures.RewardedAds is off).
@@ -503,7 +506,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(panel.TrayVisible);
             Assert.IsFalse(panel.EntryVisible);
             Assert.AreEqual(2, panel.CardCount);
-            Assert.AreEqual(Copy(OpsContent.BuildTitle, 0), panel.TrayTitleText);
+            Assert.AreEqual(Copy(OpsContent.BuildTab, 0), panel.TrayTitleText);
             Assert.AreEqual(string.Empty, panel.DemoText, "backend data carries no demo mark");
 
             var culture = LocaleService.CurrentCulture;
@@ -511,7 +514,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(string.Empty, panel.CardFootprint(0), "no footprint in v3");
             Assert.AreEqual(LocalizedFormatting.Money(24800.00m, "LGC", culture), panel.CardPrice(0));
             Assert.AreEqual(
-                FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(30), culture)),
+                LocalizedFormatting.Duration(TimeSpan.FromMinutes(30), culture),
                 panel.CardTime(0));
             Assert.AreEqual(Copy(OpsContent.BuildEffectColdRoom, 0), panel.CardEffect(0, 0), "a yes/no effect has no number");
             Assert.AreEqual(string.Empty, panel.CardEffect(0, 1));
@@ -575,7 +578,7 @@ namespace LogistiCore.Tests
                 if (LocaleService.IsReady)
                     LocaleService.TrySelect(Locales[l]);
                 var expected = Copy(OpsContent.BuildOpen, l);
-                var title = Copy(OpsContent.BuildTitle, l);
+                var title = Copy(OpsContent.BuildTab, l);
                 for (var frame = 0; frame < 300 && panel.TrayTitleText != title; frame++)
                 {
                     // Edit mode has no locale event (OnEnable does not run): Apply rewrites the copy.
@@ -615,7 +618,7 @@ namespace LogistiCore.Tests
             {
                 if (LocaleService.IsReady)
                     LocaleService.TrySelect(Locales[l]);
-                var title = Copy(OpsContent.BuildTitle, l);
+                var title = Copy(OpsContent.BuildTab, l);
                 for (var frame = 0; frame < 300 && panel.TrayTitleText != title; frame++)
                 {
                     shell.Apply(844f, 390f, safe);
@@ -623,11 +626,11 @@ namespace LogistiCore.Tests
                         yield return null;
                 }
 
-                var shown = new[] { panel.CardEffect(0, 1), panel.CardEffect(0, 2), panel.CardEffect(1, 1) };
+                var shown = new[] { panel.CardEffect(0, 1), panel.CardEffect(0, 2), panel.CardEffect(1, 0) };
                 for (var i = 0; i < shown.Length; i++)
                     Assert.AreEqual(expected[l][i], shown[i].Replace('\u00A0', ' ').Replace('\u202F', ' '), Locales[l]);
                 StringAssert.DoesNotContain("…", panel.CardEffect(0, 0), Locales[l]);
-                Assert.AreEqual(string.Empty, panel.CardEffect(1, 2), Locales[l]);
+                Assert.AreEqual(string.Empty, panel.CardEffect(1, 1), Locales[l] + " the card's title says what it is, no second time");
                 Assert.AreEqual(Copy(OpsContent.BuildDepotBonusNote, l), panel.TrayNoteText, "whole, " + Locales[l]);
             }
         }
@@ -650,7 +653,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(Copy(OpsContent.BuildStructureExtraRamp, 0), panel.CardName(0));
             Assert.AreEqual(LocalizedFormatting.Money(15500.00m, "LGC", culture), panel.CardPrice(0));
             Assert.AreEqual(
-                FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(3), culture)),
+                LocalizedFormatting.Duration(TimeSpan.FromMinutes(3), culture),
                 panel.CardTime(0));
             Assert.AreEqual("+1 ramp · +1 waiting spot", panel.CardEffect(0, 0));
             Assert.AreEqual("Warehouse bonus 15% → 17%", panel.CardEffect(0, 1));
@@ -658,9 +661,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual(Copy(OpsContent.BuildDemoValue, 0), panel.CardStatus(0));
             Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, 0), panel.CardName(1));
             Assert.AreEqual(LocalizedFormatting.Money(24800.00m, "LGC", culture), panel.CardPrice(1));
-            Assert.AreEqual(Copy(OpsContent.BuildEffectColdRoom, 0), panel.CardEffect(1, 0));
-            Assert.AreEqual("Cold cargo bonus 5% → 15%", panel.CardEffect(1, 1), "a cold room leaves the bonus of normal loads alone");
-            Assert.AreEqual(string.Empty, panel.CardEffect(1, 2));
+            Assert.AreEqual("Cold cargo bonus 5% → 15%", panel.CardEffect(1, 0), "a cold room leaves the bonus of normal loads alone");
+            Assert.AreEqual(string.Empty, panel.CardEffect(1, 1));
             Assert.AreEqual(Copy(OpsContent.BuildDemoValue, 0), panel.CardStatus(1));
             Assert.IsTrue(panel.CardInteractable(0));
             Assert.IsTrue(panel.CardInteractable(1));
