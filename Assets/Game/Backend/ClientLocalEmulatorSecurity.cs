@@ -319,7 +319,10 @@ namespace LogistiCore.Backend
             ClientDailyCallables.ClaimLoginReward,
             ClientDailyCallables.ClaimQuestReward,
             // 25 Dec: only the pretend store has evidence the emulator accepts (STORE_PURCHASE_CONTRACT §6); no real payment.
-            ClientStoreCallables.ClaimStorePurchase
+            ClientStoreCallables.ClaimStorePurchase,
+            // 29 Dec: only the pretend ad network signs what the emulator accepts (AD_REWARD_CONTRACT §9).
+            ClientAdCallables.BeginAdReward,
+            ClientAdCallables.ClaimAdReward
         };
 
         /// <summary>

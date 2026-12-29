@@ -152,6 +152,9 @@ namespace LogistiCore.UI
             }
         }
 
+        /// <summary>For a view that placed the label itself: the turning mark and the words stand side by side again.</summary>
+        internal void Settle() => Arrange(State == UiButtonState.Loading);
+
         /// <summary>While loading the turning mark sits left of the label and the pair stays centred.</summary>
         void Arrange(bool loading)
         {

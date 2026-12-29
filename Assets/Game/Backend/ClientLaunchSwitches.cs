@@ -28,5 +28,12 @@ namespace LogistiCore.Backend
         /// any environment. It opens together with the live launch, once the privacy text that names it is published.
         /// </summary>
         public const bool CrashReports = false;
+
+        /// <summary>
+        /// Google AdMob is asked for rewarded ads in a phone build (AdMobFront). Off: the ad library is never started,
+        /// getMyAdRewards is not read and no ad button exists. It opens with the live backend's "rewarded-ads" feature, once the
+        /// European message is published in AdMob, the store forms name ads and the privacy text names AdMob.
+        /// </summary>
+        public const bool RewardedAds = false;
     }
 }

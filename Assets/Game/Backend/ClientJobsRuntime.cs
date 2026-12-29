@@ -62,6 +62,7 @@ namespace LogistiCore.Backend
             Map.MapPackPurchase.BeginPlaySession();
             Map.MapPackShopRead.BeginPlaySession();
             Map.OfflineEarnings.BeginPlaySession();
+            Map.AdRewards.BeginPlaySession();
             ClientServerClock.Reset();
             _session = null;
             _commands = null;
@@ -189,6 +190,7 @@ namespace LogistiCore.Backend
                 Map.MapShopPurchase.SignOut();
                 Map.MapPackShopRead.SignOut();
                 Map.OfflineEarnings.SignOut();
+                Map.AdRewards.SignOut();
                 return;
             }
 
@@ -211,6 +213,7 @@ namespace LogistiCore.Backend
             Map.MapShopPurchase.HandleAuth(uid ?? "", _status, _commands);
             Map.MapPackShopRead.HandleAuth(uid ?? "", _status);
             Map.OfflineEarnings.HandleAuth(uid ?? "", _status);
+            Map.AdRewards.HandleAuth(uid ?? "", _status);
         }
 
         internal static void OnBackendStatus(ClientBackendStatus status)
@@ -267,6 +270,7 @@ namespace LogistiCore.Backend
             Map.MapShopPurchase.SignOut();
             Map.MapPackShopRead.SignOut();
             Map.OfflineEarnings.SignOut();
+            Map.AdRewards.SignOut();
         }
 
         /// <summary>

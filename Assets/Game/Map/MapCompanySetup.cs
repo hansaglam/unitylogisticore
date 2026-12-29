@@ -553,6 +553,8 @@ namespace LogistiCore.Map
             MapCompanyEconomyRead.RequestTrustedRefresh();
             MapFleetStateRead.RequestTrustedRefresh();
             MapFacilityWarehouseRead.RequestTrustedRefresh();
+            // Before the company there was nothing an ad could bring.
+            AdRewards.Refresh();
             // The lists refused while there was no company (jobs, deliveries) are asked at once, not at their next slow try.
             MapReadRecovery.Now();
             ReadFounder();

@@ -86,6 +86,13 @@ namespace LogistiCore.Map
                     Last = () => Of(OfflineEarnings.Failed, OfflineEarnings.Current != null && !OfflineEarnings.Reading),
                     Limited = () => OfflineEarnings.RateLimited,
                     Again = OfflineEarnings.Refresh
+                },
+                new Entry
+                {
+                    // Nothing is asked, so nothing can fail, while no ad front is registered.
+                    Last = () => Of(AdRewards.Failed, AdRewards.Known && !AdRewards.Reading),
+                    Limited = () => AdRewards.RateLimited,
+                    Again = AdRewards.Refresh
                 }
             };
         }

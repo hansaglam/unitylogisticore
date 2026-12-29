@@ -23,6 +23,9 @@ namespace LogistiCore.UI
         /// <summary>The paid amount stays this long, so the coins are seen leaving it.</summary>
         internal const float PaidSeconds = 1.1f;
 
+        /// <summary>The longest the paid card waits for the read that may bring the ad's offer.</summary>
+        internal const float OfferSeconds = 3f;
+
         const float Width = 340f;
         const float Pad = 14f;
         const float TitleHeight = 24f;
@@ -31,6 +34,10 @@ namespace LogistiCore.UI
         const float NoteHeight = 18f;
         const float ButtonGap = 8f;
         const float LaterWidth = 104f;
+
+        /// <summary>The ad's button names its amount; the longest (German, 10,000 LGC) makes the card this wide at most.</summary>
+        const float WidestOffer = 400f;
+        const float OfferTextPad = 32f;
         const int RowCount = 5;
 
         static readonly UiTextStyle AmountStyle = new UiTextStyle(28f, 34f, true, MapHudPalette.Amber);
@@ -50,6 +57,18 @@ namespace LogistiCore.UI
         bool _built;
         bool _dirty;
         bool _paid;
+
+        /// <summary>Collected, and the same amount can come once more for an ad: the card waits for the player.</summary>
+        bool _offered;
+
+        // What was collected and the lines it came from: the collected card is written again from them when the screen's
+        // size or the language changes (the server's state has moved on by then).
+        ClientOfflineEarnings _seen;
+        string _gotMinor = "";
+        string _gotCurrency = "";
+        int _gotScale;
+        bool _stale;
+        float _wide = Width;
         float _left;
         int _width;
         int _height;
@@ -92,6 +111,8 @@ namespace LogistiCore.UI
         void Show()
         {
             _paid = false;
+            _offered = false;
+            _seen = null;
             _shown = this;
             OfflineEarnings.CardTaken();
             Fit(Screen.width, Screen.height);
@@ -111,12 +132,15 @@ namespace LogistiCore.UI
                 return;
             _unit = unit;
             Build();
+            _stale = true;
         }
 
         void OnEnable()
         {
             OfflineEarnings.Changed += OnChanged;
             OfflineEarnings.Collected += OnCollected;
+            AdRewards.Changed += OnChanged;
+            AdRewards.Paid += OnAdPaid;
             LocalizationSettings.SelectedLocaleChanged += OnLocale;
         }
 
@@ -124,6 +148,8 @@ namespace LogistiCore.UI
         {
             OfflineEarnings.Changed -= OnChanged;
             OfflineEarnings.Collected -= OnCollected;
+            AdRewards.Changed -= OnChanged;
+            AdRewards.Paid -= OnAdPaid;
             LocalizationSettings.SelectedLocaleChanged -= OnLocale;
             // The screen may have gone away under it; Tick then closes it instead of showing it again (the Facility's
             // button stays).
@@ -134,6 +160,7 @@ namespace LogistiCore.UI
         void OnLocale(Locale locale)
         {
             _dirty = true;
+            _stale = true;
         }
 
         void OnChanged()
@@ -143,10 +170,26 @@ namespace LogistiCore.UI
 
         internal void OnCollected(ClientOfflineReceipt receipt)
         {
+            Pay(receipt.AmountMinor, receipt.Currency, receipt.Scale, !OfflineEarnings.Demo && AdRewards.MayOffer(ClientAdPlacements.OfflineDouble) ? OfferSeconds : PaidSeconds);
+        }
+
+        void OnAdPaid(ClientAdReceipt receipt)
+        {
+            if (receipt.Placement == ClientAdPlacements.OfflineDouble && _offered)
+                Pay(receipt.AmountMinor, receipt.Currency, receipt.Scale, PaidSeconds);
+        }
+
+        void Pay(string amountMinor, string currency, int scale, float seconds)
+        {
             _paid = true;
-            _left = PaidSeconds;
+            _offered = false;
+            _left = seconds;
+            _gotMinor = amountMinor;
+            _gotCurrency = currency;
+            _gotScale = scale;
             _title.text = Line(OpsContent.OfflineCollected);
-            _amount.text = Money(receipt.AmountMinor, receipt.Currency, receipt.Scale);
+            _amount.text = Money(amountMinor, currency, scale);
+            _note.gameObject.SetActive(false);
             // Paid: nothing left to press, and "Sending" under "Collected" would contradict it. The card closes by itself.
             _collect.gameObject.SetActive(false);
             _later.gameObject.SetActive(false);
@@ -175,8 +218,24 @@ namespace LogistiCore.UI
                 return;
             }
 
+            if (_paid && _stale)
+                PaintPaid();
+            if (_offered)
+            {
+                if (_dirty)
+                    PaintOffer();
+                return;
+            }
+
             if (_paid)
             {
+                if (_left > PaidSeconds && AdRewards.TryOffer(ClientAdPlacements.OfflineDouble, out _))
+                {
+                    _offered = true;
+                    PaintOffer();
+                    return;
+                }
+
                 _left -= seconds;
                 if (_left <= 0f)
                     Close();
@@ -194,8 +253,58 @@ namespace LogistiCore.UI
 
         void Collect()
         {
-            if (!_paid)
+            if (_offered)
+                AdRewards.Start(ClientAdPlacements.OfflineDouble);
+            else if (!_paid)
                 OfflineEarnings.TryClaim();
+        }
+
+        /// <summary>The collected card once more, after its parts were built anew or the language changed.</summary>
+        void PaintPaid()
+        {
+            Head(OpsContent.OfflineCollected, Money(_gotMinor, _gotCurrency, _gotScale));
+            if (_seen != null)
+                Rows(_seen);
+            _note.gameObject.SetActive(false);
+            _collect.gameObject.SetActive(false);
+            _later.gameObject.SetActive(false);
+            if (_offered)
+                PaintOffer();
+            else
+                Layout();
+            // The tables may still be loading: written again next frame.
+            _stale = _title.text.Length == 0;
+        }
+
+        /// <summary>The collected card with the ad's offer: the exact amount on the button, and a way out beside it.</summary>
+        internal void PaintOffer()
+        {
+            _dirty = false;
+            var busy = AdRewards.BusyWith(ClientAdPlacements.OfflineDouble);
+            var message = AdRewards.MessageFor(ClientAdPlacements.OfflineDouble);
+            var offers = AdRewards.TryOffer(ClientAdPlacements.OfflineDouble, out var ad);
+            if (!busy && !offers && message.Length == 0)
+            {
+                // Spent already, or the day is over: nothing to offer any more.
+                Close();
+                return;
+            }
+
+            _note.text = busy ? "" : Line(message);
+            _note.color = message == OpsContent.AdLate ? MapHudPalette.InkSecondary : MapHudPalette.Warn;
+            _note.gameObject.SetActive(_note.text.Length > 0);
+            var watch = _collect.GetComponent<UiButtonFace>();
+            var close = _later.GetComponent<UiButtonFace>();
+            _later.gameObject.SetActive(true);
+            _collect.gameObject.SetActive(busy || offers);
+            close.Enable();
+            close.Label.text = Line(OpsContent.AdClose);
+            watch.Enable();
+            if (busy)
+                watch.Load(Line(AdRewards.BusyKey));
+            else if (offers)
+                watch.Label.text = OverlayWidgets.Format(Line(ad.Watched ? OpsContent.AdTake : OpsContent.AdWatch), Money(ad.AmountMinor, ad.Currency, ad.Scale));
+            Layout();
         }
 
         internal void Paint()
@@ -211,15 +320,10 @@ namespace LogistiCore.UI
 
             if (state == null)
                 return;
-            _title.text = Line(OpsContent.OfflineTitle);
-            _demo.text = OfflineEarnings.Demo ? Line(OpsContent.FacilityDemo) : "";
-            _demoPlate.gameObject.SetActive(_demo.text.Length > 0);
-            _amount.text = Money(state.ClaimableMinor, state.Currency, state.Scale);
-            Row(0, OpsContent.OfflineGross, Money(state.GrossMinor, state.Currency, state.Scale));
-            Row(1, OpsContent.OfflineSalaries, "−" + Money(state.SalaryMinor, state.Currency, state.Scale));
-            Row(2, state.HasPending ? OpsContent.OfflinePending : "", Money(state.PendingMinor, state.Currency, state.Scale));
-            Row(3, OpsContent.OfflineSince, Span(state.Away));
-            Row(4, OpsContent.OfflineLimit, Span(state.Cap));
+            _seen = state;
+            _stale = false;
+            Head(OpsContent.OfflineTitle, Money(state.ClaimableMinor, state.Currency, state.Scale));
+            Rows(state);
 
             var message = OfflineEarnings.MessageKey;
             var note = message.Length > 0 ? message
@@ -241,6 +345,23 @@ namespace LogistiCore.UI
             Layout();
             // The tables may still be loading: written again next frame.
             _dirty = _title.text.Length == 0;
+        }
+
+        void Head(string titleKey, string amount)
+        {
+            _title.text = Line(titleKey);
+            _demo.text = OfflineEarnings.Demo ? Line(OpsContent.FacilityDemo) : "";
+            _demoPlate.gameObject.SetActive(_demo.text.Length > 0);
+            _amount.text = amount;
+        }
+
+        void Rows(ClientOfflineEarnings state)
+        {
+            Row(0, OpsContent.OfflineGross, Money(state.GrossMinor, state.Currency, state.Scale));
+            Row(1, OpsContent.OfflineSalaries, "−" + Money(state.SalaryMinor, state.Currency, state.Scale));
+            Row(2, state.HasPending ? OpsContent.OfflinePending : "", Money(state.PendingMinor, state.Currency, state.Scale));
+            Row(3, OpsContent.OfflineSince, Span(state.Away));
+            Row(4, OpsContent.OfflineLimit, Span(state.Cap));
         }
 
         void Row(int index, string key, string value)
@@ -269,13 +390,17 @@ namespace LogistiCore.UI
 
         void Layout()
         {
-            const float inner = Width - Pad * 2f;
+            // Grows once for the offer and stays: the words on the button change while the ad is on its way.
+            if (_offered)
+                _wide = Mathf.Clamp(Pad * 2f + LaterWidth + ButtonGap + OfferTextPad + _collect.GetComponent<UiButtonFace>().Label.preferredWidth / _unit, _wide, WidestOffer);
+            var wide = _wide;
+            var inner = wide - Pad * 2f;
             var icon = UiMetrics.IconTitle;
             Set((RectTransform)_card.Find("Icon"), Pad, Pad, icon, icon);
             var titleX = Pad + icon + UiMetrics.Edge;
             var badge = _demoPlate.gameObject.activeSelf ? _demo.preferredWidth / _unit + UiMetrics.GapCards * 2f : 0f;
-            Set(_demoPlate, Width - Pad - badge, Pad + (TitleHeight - UiMetrics.BadgeHeight) * 0.5f, badge, UiMetrics.BadgeHeight);
-            Set(_title.rectTransform, titleX, Pad, Width - Pad - badge - titleX, TitleHeight);
+            Set(_demoPlate, wide - Pad - badge, Pad + (TitleHeight - UiMetrics.BadgeHeight) * 0.5f, badge, UiMetrics.BadgeHeight);
+            Set(_title.rectTransform, titleX, Pad, wide - Pad - badge - titleX, TitleHeight);
             var y = Pad + TitleHeight + 4f;
             Set(_amount.rectTransform, Pad, y, inner, AmountHeight);
             y += AmountHeight + 4f;
@@ -301,7 +426,7 @@ namespace LogistiCore.UI
             UiButtons.FillHeight(_later);
             Set((RectTransform)_collect.transform, Pad + LaterWidth + ButtonGap, y, inner - LaterWidth - ButtonGap, UiMetrics.ActionHeight);
             UiButtons.FillHeight(_collect);
-            _card.sizeDelta = new Vector2(Width * _unit, (y + UiMetrics.ActionHeight + Pad) * _unit);
+            _card.sizeDelta = new Vector2(wide * _unit, (y + UiMetrics.ActionHeight + Pad) * _unit);
         }
 
         void Set(RectTransform rect, float x, float y, float width, float height)

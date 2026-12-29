@@ -3614,6 +3614,59 @@ MonoBehaviour:
     m_Localized: '{0}/Std.'
     m_Metadata:
       m_Items: []
+  - m_Id: 19427774729981961
+    m_Localized: "Werbung wird ge\xF6ffnet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981962
+    m_Localized: "Belohnung wird best\xE4tigt\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981963
+    m_Localized: "Wird noch best\xE4tigt. Deine Belohnung geht nicht verloren."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981964
+    m_Localized: Werbung nicht zu Ende gesehen, keine Belohnung.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981965
+    m_Localized: "Werbung nicht verf\xFCgbar. Versuche es sp\xE4ter."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981966
+    m_Localized: 'Werbung ansehen: +{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981967
+    m_Localized: +{0} abholen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981968
+    m_Localized: "Werbung ansehen: f\xFCr {0} \xF6ffnen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981969
+    m_Localized: "F\xFCr {0} \xF6ffnen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981970
+    m_Localized: "Schlie\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981971
+    m_Localized: "\xD6ffnen \xB7 mit Werbung zum halben Preis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981972
+    m_Localized: Heutige Werbung ist genutzt. Komm morgen wieder.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981973
+    m_Localized: "Der gew\xE4hlte Preis wird von deinem Guthaben bezahlt. Danach
+      kannst du Auftr\xE4ge von und nach dieser Stadt nehmen."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

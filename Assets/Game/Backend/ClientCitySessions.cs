@@ -112,7 +112,8 @@ namespace LogistiCore.Backend
             ClientBackendStatus status,
             bool hasUid,
             Action<ClientCommandOutcome> completed,
-            bool payWithGold = false)
+            bool payWithGold = false,
+            string adRewardId = "")
         {
             if (completed == null)
                 return;
@@ -122,7 +123,9 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            var request = ClientValue.CommandRequest(ClientValue.NewIdempotencyKey(), payWithGold ? ClientCityRequests.GoldPayload(cityId) : ClientCityRequests.CityPayload(cityId));
+            var request = ClientValue.CommandRequest(ClientValue.NewIdempotencyKey(), payWithGold ? ClientCityRequests.GoldPayload(cityId)
+                : adRewardId.Length > 0 ? ClientCityRequests.AdPayload(cityId, adRewardId)
+                : ClientCityRequests.CityPayload(cityId));
             if (!ClientCityRequests.TryValidateCommandRequest(callable, request))
             {
                 completed(Fail(ClientCallableFault.NonRetryableCommand, "INVALID_ARGUMENT"));

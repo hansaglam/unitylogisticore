@@ -106,6 +106,7 @@ namespace LogistiCore.Map
         public const string ObjectName = "CityUnlockDialog";
         public const string YesName = "CityUnlockYes";
         public const string NoName = "CityUnlockNo";
+        public const string AdName = "CityUnlockAd";
 
         public enum Phase
         {
@@ -135,6 +136,9 @@ namespace LogistiCore.Map
         /// </summary>
         internal Action<string, Action<MapCityCommandOutcome>> SendGold = MapCityCommands.UnlockCityWithGold;
 
+        /// <summary>Test seam: opening at half price with the number of a watched ad. The game sends <see cref="MapCityCommands.UnlockCityWithAd"/>.</summary>
+        internal Action<string, string, Action<MapCityCommandOutcome>> SendAd = MapCityCommands.UnlockCityWithAd;
+
         /// <summary>Test seam: the Effects quality the celebration reads (the game: Settings → Effects).</summary>
         internal Func<FacilityEffectsQuality> Quality;
 
@@ -152,6 +156,10 @@ namespace LogistiCore.Map
         UiCelebration _celebration;
         FacilityEffectsSettings _effects;
         Button _no;
+        Button _ad;
+        bool _adRunning;
+        // From the tap on the ad's button until its answer: the wait shows on that button.
+        bool _adWay;
         bool _built;
         Phase _phase;
         string _cityId = string.Empty;
@@ -173,6 +181,10 @@ namespace LogistiCore.Map
         public string NoText => Label(_no);
         public Button Yes => _yes;
         public Button No => _no;
+
+        /// <summary>"Watch an ad: open for half": only while an ad can be watched, or one watched before still waits.</summary>
+        public Button Ad => _ad;
+        public string AdText => _ad != null && _ad.gameObject.activeSelf ? Label(_ad) : string.Empty;
         internal RectTransform CardRect => _card;
         internal Image CardFill => _cardFill;
         internal Image Badge => _badge;
@@ -206,6 +218,8 @@ namespace LogistiCore.Map
         {
             BuildIfNeeded();
             _phase = Phase.Confirming;
+            _adRunning = false;
+            _adWay = false;
             _statusLine = string.Empty;
             _celebration.Stop();
             transform.SetAsLastSibling();
@@ -248,10 +262,77 @@ namespace LogistiCore.Map
             send(cityId, outcome => OnSent(cityId, terms, outcome));
         }
 
+        void OnEnable()
+        {
+            AdRewards.Changed -= OnAds;
+            AdRewards.Changed += OnAds;
+        }
+
+        void OnDisable()
+        {
+            AdRewards.Changed -= OnAds;
+        }
+
+        void OnAds()
+        {
+            if (this != null && _built && _phase != Phase.Done)
+                Paint();
+        }
+
+        bool OffersAd(out AdOffer offer)
+        {
+            offer = default;
+            return !_byGold && _terms.AdPriceMinor.Length > 0 && AdRewards.TryOffer(ClientAdPlacements.CityHalfPrice, out offer);
+        }
+
+        /// <summary>The ad (or one watched before), then one unlockCity with its number.</summary>
+        public void WatchAd()
+        {
+            if (_phase != Phase.Confirming || !OffersAd(out _))
+                return;
+            var cityId = _cityId;
+            var terms = _terms;
+            _phase = Phase.Sending;
+            _adRunning = true;
+            _adWay = true;
+            _statusLine = string.Empty;
+            if (AdRewards.Start(ClientAdPlacements.CityHalfPrice, cityId, number => OnNumber(cityId, terms, number)))
+            {
+                if (_phase == Phase.Sending)
+                    Paint();
+                return;
+            }
+
+            _phase = Phase.Confirming;
+            _adRunning = false;
+            _adWay = false;
+            Paint();
+        }
+
+        void OnNumber(string cityId, ClientCityTerms terms, string number)
+        {
+            // Closed meanwhile (another screen): nothing is opened unseen, and the number waits on the server.
+            if (this == null || !isActiveAndEnabled || !_adRunning || _cityId != cityId)
+                return;
+            _adRunning = false;
+            if (number.Length > 0)
+            {
+                Paint();
+                SendAd(cityId, number, outcome => OnSent(cityId, terms, outcome));
+                return;
+            }
+
+            _phase = Phase.Confirming;
+            _adWay = false;
+            _statusLine = Lookup(AdRewards.MessageFor(ClientAdPlacements.CityHalfPrice));
+            Paint();
+        }
+
         void OnSent(string cityId, ClientCityTerms terms, MapCityCommandOutcome outcome)
         {
             if (this == null)
                 return;
+            _adWay = false;
             if (outcome.Ok)
             {
                 _phase = Phase.Done;
@@ -337,9 +418,10 @@ namespace LogistiCore.Map
                 _body.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockDoneBody), name);
                 _status.text = string.Empty;
                 Middle(true);
+                Hold(_yes, false, true);
                 SetLabel(_yes, Lookup(OpsContent.CityUnlockOk));
-                _yes.interactable = true;
                 _no.gameObject.SetActive(false);
+                _ad.gameObject.SetActive(false);
                 _badge.gameObject.SetActive(true);
                 Fit(Screen.width, Screen.height);
                 return;
@@ -350,18 +432,34 @@ namespace LogistiCore.Map
             _title.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockTitle), name);
             _title.color = UiType.PanelTitle.Color;
             var shop = MapPackShopStore.Current;
+            // Two ways, two prices: each button says its own.
+            var offered = OffersAd(out var ad);
+            var twoPrices = offered || _adWay;
             var body = _byGold
                 ? OverlayWidgets.Format(Lookup(OpsContent.CityGoldBody), MapPackCopy.Gold(shop.CityGoldPrice), MapPackCopy.Gold(shop.GoldBalance))
-                : OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBody), Money(_terms.PriceMinor));
+                : twoPrices ? Lookup(OpsContent.AdCityBody) : OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBody), Money(_terms.PriceMinor));
             if (_terms.HasFirstDeliveryBonus)
                 body += " " + OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBonus), Money(_terms.FirstDeliveryBonusMinor));
             _body.text = body;
             _statusTag.Hide();
-            _status.text = _phase == Phase.Sending ? Lookup(OpsContent.CityUnlockBusy) : _statusLine;
-            SetLabel(_yes, Lookup(OpsContent.CityUnlockYes));
+            _status.text = _phase != Phase.Sending ? _statusLine : _adWay ? string.Empty : Lookup(OpsContent.CityUnlockBusy);
+            var free = _phase == Phase.Confirming;
+            if (_adWay)
+            {
+                _ad.GetComponent<UiButtonFace>().Load(Lookup(_adRunning ? AdRewards.BusyKey : OpsContent.CityUnlockBusy));
+            }
+            else
+            {
+                Hold(_ad, false, free);
+                if (offered)
+                    SetLabel(_ad, OverlayWidgets.Format(Lookup(ad.Watched ? OpsContent.AdCityTake : OpsContent.AdCity), Money(_terms.AdPriceMinor)));
+            }
+
+            _ad.gameObject.SetActive(twoPrices);
+            Hold(_yes, _adWay, free);
+            Hold(_no, _adWay, free);
+            SetLabel(_yes, twoPrices ? OverlayWidgets.Format(Lookup(OpsContent.AdCityTake), Money(_terms.PriceMinor)) : Lookup(OpsContent.CityUnlockYes));
             SetLabel(_no, Lookup(OpsContent.CityUnlockNo));
-            _yes.interactable = _phase == Phase.Confirming;
-            _no.interactable = _phase == Phase.Confirming;
             _no.gameObject.SetActive(true);
             // The card is as tall as its words.
             Fit(Screen.width, Screen.height);
@@ -402,6 +500,20 @@ namespace LogistiCore.Map
             _picture.SetSiblingIndex(_badge.transform.GetSiblingIndex());
         }
 
+        /// <summary>While the ad's button waits, the others are drawn as off; without an ad they keep their look, as before.</summary>
+        static void Hold(Button button, bool held, bool free)
+        {
+            var face = button.GetComponent<UiButtonFace>();
+            if (held)
+            {
+                face.Disable(null);
+                return;
+            }
+
+            face.Enable();
+            button.interactable = free;
+        }
+
         static void SetLabel(Button button, string text)
         {
             var face = button != null ? button.GetComponent<UiButtonFace>() : null;
@@ -439,7 +551,8 @@ namespace LogistiCore.Map
             var body = Mathf.Max(BodyLeast, Mathf.Ceil(_body.cachedTextGeneratorForLayout.GetPreferredHeight(_body.text, _body.GetGenerationSettings(new Vector2(width - Pad * 2f * u, 0f))) / _body.pixelsPerUnit / u) + 1f);
             // The line for a refusal or the wait: the done card has neither.
             var status = done ? 0f : StatusHeight;
-            var height = Pad * 2f + lead + TitleHeight + body + status + Gap + UiMetrics.ActionHeight;
+            var ad = _ad.gameObject.activeSelf ? UiMetrics.ActionHeight + Gap : 0f;
+            var height = Pad * 2f + lead + TitleHeight + body + status + Gap + ad + UiMetrics.ActionHeight;
             _card.anchorMin = new Vector2(0.5f, 0.5f);
             _card.anchorMax = new Vector2(0.5f, 0.5f);
             _card.pivot = new Vector2(0.5f, 0.5f);
@@ -470,6 +583,14 @@ namespace LogistiCore.Map
             // The buttons' faces are drawn at the unit they are built with: build them at this layout's unit.
             _no = UiButtons.AtUnit(_no, u);
             _yes = UiButtons.AtUnit(_yes, u);
+            _ad = UiButtons.AtUnit(_ad, u);
+            if (ad > 0f)
+            {
+                Slot((RectTransform)_ad.transform, Pad, buttonsTop, inner, u);
+                UiButtons.FillHeight(_ad);
+                buttonsTop += ad;
+            }
+
             if (_no.gameObject.activeSelf)
             {
                 var half = (inner - Pad) * 0.5f;
@@ -538,6 +659,9 @@ namespace LogistiCore.Map
             _no.onClick.AddListener(Back);
             _yes = UiButtons.Primary(_card, YesName, u);
             _yes.onClick.AddListener(Confirm);
+            _ad = UiButtons.Secondary(_card, AdName, u);
+            _ad.onClick.AddListener(WatchAd);
+            _ad.gameObject.SetActive(false);
             UiPanelFade.Attach(gameObject);
         }
     }

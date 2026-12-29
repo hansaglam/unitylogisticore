@@ -269,6 +269,7 @@ namespace LogistiCore.UI
                     {
                         MapCompanyEconomyRead.RequestTrustedRefresh();
                         MapPackShopRead.RequestTrustedRefresh();
+                        AdRewards.Refresh();
                     }
 
                     done?.Invoke(result);

@@ -3631,6 +3631,60 @@ MonoBehaviour:
     m_Localized: Saatte {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 19427774729981961
+    m_Localized: "Reklam a\xE7\u0131l\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981962
+    m_Localized: "\xD6d\xFCl\xFCn onaylan\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981963
+    m_Localized: "H\xE2l\xE2 onaylan\u0131yor. \xD6d\xFCl\xFCn kaybolmaz."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981964
+    m_Localized: "Reklam bitmeden kapand\u0131, \xF6d\xFCl verilmedi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981965
+    m_Localized: "Reklam a\xE7\u0131lamad\u0131. Birazdan tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981966
+    m_Localized: 'Reklam izle: +{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981967
+    m_Localized: +{0} al
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981968
+    m_Localized: "Reklam izle, {0} ile a\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981969
+    m_Localized: "{0} ile a\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981970
+    m_Localized: Kapat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981971
+    m_Localized: "Bu \u015Fehri a\xE7 \xB7 reklamla yar\u0131 fiyat\u0131na"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981972
+    m_Localized: "Bug\xFCnk\xFC reklam hakk\u0131n\u0131 kulland\u0131n. Yar\u0131n
+      tekrar gel."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981973
+    m_Localized: "Se\xE7ti\u011Fin fiyat bakiyenden \xF6denir. Sonra bu \u015Fehirden
+      ve bu \u015Fehre i\u015F alabilirsin."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

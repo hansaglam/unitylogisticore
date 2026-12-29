@@ -3587,6 +3587,58 @@ MonoBehaviour:
     m_Key: ops.staff.pay_per_hour
     m_Metadata:
       m_Items: []
+  - m_Id: 19427774729981961
+    m_Key: ops.ad.opening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981962
+    m_Key: ops.ad.confirming
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981963
+    m_Key: ops.ad.late
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981964
+    m_Key: ops.ad.stopped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981965
+    m_Key: ops.ad.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981966
+    m_Key: ops.ad.watch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981967
+    m_Key: ops.ad.take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981968
+    m_Key: ops.ad.city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981969
+    m_Key: ops.ad.city_take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981970
+    m_Key: ops.ad.close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981971
+    m_Key: ops.city.open_title_ad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981972
+    m_Key: errors.ad_reward_limit_reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981973
+    m_Key: ops.ad.city_body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

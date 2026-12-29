@@ -3604,6 +3604,59 @@ MonoBehaviour:
     m_Localized: '{0}/h'
     m_Metadata:
       m_Items: []
+  - m_Id: 19427774729981961
+    m_Localized: "Opening the ad\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981962
+    m_Localized: "Confirming your reward\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981963
+    m_Localized: Still being confirmed. Your reward won't be lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981964
+    m_Localized: The ad wasn't finished, so there is no reward.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981965
+    m_Localized: The ad couldn't be opened. Try again later.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981966
+    m_Localized: 'Watch an ad: +{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981967
+    m_Localized: Collect +{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981968
+    m_Localized: 'Watch an ad: open for {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981969
+    m_Localized: Open for {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981970
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981971
+    m_Localized: "Open this city \xB7 half price with an ad"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981972
+    m_Localized: Today's ad here is used. Come back tomorrow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19427774729981973
+    m_Localized: The price you pick is paid from your balance. Then you can take
+      jobs from and to this city.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

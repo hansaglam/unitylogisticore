@@ -283,6 +283,12 @@ namespace LogistiCore.Map
             Send(ClientCityCallables.UnlockCity, cityId, completed, true);
         }
 
+        /// <summary>The same command at half the LGC price, with the number of a watched ad (AD_REWARD_CONTRACT §6); one send per number and tap.</summary>
+        public static void UnlockCityWithAd(string cityId, string adRewardId, Action<MapCityCommandOutcome> completed)
+        {
+            Send(ClientCityCallables.UnlockCity, cityId, completed, false, adRewardId);
+        }
+
         /// <summary>
         /// Why a command for <paramref name="cityId"/> would not go out now, or <see cref="ClientCallableFault.None"/>.
         /// Only the client's own reasons (no trusted state, unknown city, a command already in flight); the game rules
@@ -303,7 +309,7 @@ namespace LogistiCore.Map
             return ClientCallableFault.None;
         }
 
-        static void Send(string callable, string cityId, Action<MapCityCommandOutcome> completed, bool byGold = false)
+        static void Send(string callable, string cityId, Action<MapCityCommandOutcome> completed, bool byGold = false, string adRewardId = "")
         {
             if (completed == null)
                 return;
@@ -342,8 +348,12 @@ namespace LogistiCore.Map
                     // What the packs would bring changes with every open city; before the headquarters nothing is sold.
                     MapPackShopRead.RequestTrustedRefresh();
                 }
+
+                // The number is spent, or still waits after a refusal: the server says which.
+                if (adRewardId.Length > 0)
+                    AdRewards.Refresh();
                 completed(result);
-            }, byGold);
+            }, byGold, adRewardId);
         }
 
         static MapCityCommandOutcome Result(string callable, ClientCommandOutcome outcome)

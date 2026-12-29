@@ -571,6 +571,9 @@ namespace LogistiCore.Map
             MapCityStore.Changed += Repaint;
             MapPackShopStore.Changed -= Repaint;
             MapPackShopStore.Changed += Repaint;
+            // The line over the prices names the ad's half price while one can be watched.
+            AdRewards.Changed -= Repaint;
+            AdRewards.Changed += Repaint;
             // The level gate follows the backend's level (a level-up while the panel is open).
             MapCompanyEconomyRead.Applied -= Repaint;
             MapCompanyEconomyRead.Applied += Repaint;
@@ -586,6 +589,7 @@ namespace LogistiCore.Map
             MapDispatch.Changed -= Repaint;
             MapCityStore.Changed -= Repaint;
             MapPackShopStore.Changed -= Repaint;
+            AdRewards.Changed -= Repaint;
             MapCompanyEconomyRead.Applied -= Repaint;
             Font.textureRebuilt -= OnFontRebuilt;
         }
@@ -826,7 +830,7 @@ namespace LogistiCore.Map
             _goFull = MapDispatchCopy.Money(terms.PriceMinor, cities.Currency, cities.Scale, culture);
             _openTitleFull = _levelGated
                 ? MapDispatchCopy.Format(Line(OpsContent.CityLgcAtLevel), terms.RequiredLevel.ToString(culture), culture)
-                : Line(OpsContent.CityOpenTitle);
+                : Line(terms.AdPriceMinor.Length > 0 && AdRewards.TryOffer(LogistiCore.Backend.ClientAdPlacements.CityHalfPrice, out _) ? OpsContent.CityOpenTitleAd : OpsContent.CityOpenTitle);
             // The level is the LGC price's alone, so with two prices the city's own line only says that it is locked.
             if (_warehouseState != MapCityWarehouse.Owned)
                 _warehouseFull = Line(OpsContent.CityLockedPlain);

@@ -377,6 +377,7 @@ namespace LogistiCore.Map
 
             MapCompanyEconomyRead.RequestTrustedRefresh();
             Refresh();
+            AdRewards.Refresh();
         }
 
         /// <summary>

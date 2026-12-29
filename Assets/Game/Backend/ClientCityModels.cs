@@ -40,7 +40,8 @@ namespace LogistiCore.Backend
             string firstDeliveryBonusMinor,
             bool firstDeliveryBonusPaid,
             string typicalDryCargoId = "",
-            string typicalColdCargoId = "")
+            string typicalColdCargoId = "",
+            string adPriceMinor = "")
         {
             CityId = cityId ?? "";
             Open = open;
@@ -52,6 +53,7 @@ namespace LogistiCore.Backend
             FirstDeliveryBonusPaid = firstDeliveryBonusPaid;
             TypicalDryCargoId = typicalDryCargoId ?? "";
             TypicalColdCargoId = typicalColdCargoId ?? "";
+            AdPriceMinor = adPriceMinor ?? "";
         }
 
         public string CityId { get; }
@@ -79,6 +81,9 @@ namespace LogistiCore.Backend
         /// </summary>
         public string TypicalDryCargoId { get; }
         public string TypicalColdCargoId { get; }
+
+        /// <summary>The unlock price after a watched ad, in minor units (AD_REWARD_CONTRACT §3); "" when the read has none.</summary>
+        public string AdPriceMinor { get; }
 
         public bool HasTypicalCargo => !string.IsNullOrEmpty(TypicalDryCargoId) && !string.IsNullOrEmpty(TypicalColdCargoId);
 
@@ -347,7 +352,10 @@ namespace LogistiCore.Backend
             else if (!ClientValue.TryBool(paidRaw, out paid))
                 return false;
             ReadTypicalCargo(ClientValue.Get(row, "typicalCargoIds"), out var dry, out var cold);
-            terms = new ClientCityTerms(cityId, open, ring, price, level, free, bonus, paid, dry, cold);
+            // Read leniently: without it the city has no ad price, never a failed read.
+            if (!ClientValue.TryString(ClientValue.Get(row, "adPrice"), out var adPrice) || !ClientMoney.TryValidate(adPrice, currency, scale))
+                adPrice = "";
+            terms = new ClientCityTerms(cityId, open, ring, price, level, free, bonus, paid, dry, cold, adPrice);
             return true;
         }
 
@@ -460,6 +468,12 @@ namespace LogistiCore.Backend
             return new Dictionary<string, object> { { "cityId", cityId }, { "payWith", PayWithGold } };
         }
 
+        /// <summary>unlockCity at half the LGC price, with the number of a watched ad (AD_REWARD_CONTRACT §6).</summary>
+        public static Dictionary<string, object> AdPayload(string cityId, string adRewardId)
+        {
+            return new Dictionary<string, object> { { "cityId", cityId }, { "adRewardId", adRewardId } };
+        }
+
         /// <summary>A read request must be exactly <c>{protocolVersion:1}</c>.</summary>
         public static bool TryValidateReadRequest(IReadOnlyDictionary<string, object> request)
         {
@@ -472,7 +486,7 @@ namespace LogistiCore.Backend
 
         /// <summary>
         /// A command request must be exactly <c>{protocolVersion, idempotencyKey, payload:{cityId}}</c>; only unlockCity may
-        /// also say <c>payWith:"gold"</c>.
+        /// also say <c>payWith:"gold"</c> or carry <c>adRewardId</c>, never both.
         /// </summary>
         public static bool TryValidateCommandRequest(string callable, IReadOnlyDictionary<string, object> request)
         {
@@ -492,7 +506,8 @@ namespace LogistiCore.Backend
                 return false;
             var byGold = callable == ClientCityCallables.UnlockCity
                 && ClientValue.TryString(ClientValue.Get(payload, "payWith"), out var payWith) && payWith == PayWithGold;
-            return payload.Count == (byGold ? 2 : 1)
+            var byAd = callable == ClientCityCallables.UnlockCity && ClientAdRequests.IsAdRewardId(ClientValue.Get(payload, "adRewardId") as string);
+            return payload.Count == (byGold || byAd ? 2 : 1)
                 && ClientValue.TryString(ClientValue.Get(payload, "cityId"), out var cityId)
                 && ClientCityParser.IsCityId(cityId);
         }

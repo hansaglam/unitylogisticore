@@ -125,6 +125,9 @@ namespace LogistiCore.UI
         bool _dirty = true;
         bool _listening;
         bool _canClaimLogin;
+
+        /// <summary>Today's reward is collected and an ad brings its LGC once more: the same button offers it.</summary>
+        bool _adOffered;
         bool _copyMissing;
         long _shownSecond = long.MinValue;
         string _messageKey = string.Empty;
@@ -278,6 +281,36 @@ namespace LogistiCore.UI
             return true;
         }
 
+        /// <summary>The button under today's reward: collects it, and once it is collected watches the ad that brings it again.</summary>
+        public bool TapLogin()
+        {
+            if (!_adOffered || _canClaimLogin)
+                return ClaimLogin();
+            if (!CanSend())
+                return false;
+            _messageKey = string.Empty;
+            return AdRewards.Start(ClientAdPlacements.LoginDouble);
+        }
+
+        void OnAds()
+        {
+            _dirty = true;
+        }
+
+        void OnAdPaid(ClientAdReceipt receipt)
+        {
+            if (this == null || !_open || receipt.Placement != ClientAdPlacements.LoginDouble)
+                return;
+            UiSoundPlayer.Play(this, UiSoundCue.DailyClaim);
+            UiSoundPlayer.Pulse(this, UiHapticMoment.Claim);
+            var overlay = RewardOverlay.Attach(transform.parent as RectTransform);
+            if (overlay != null)
+            {
+                var picture = _shown != null ? Mathf.Clamp(_shown.Login.TodayDay, 1, DailyLayout.Days) - 1 : 0;
+                overlay.ShowAll(new List<RewardMoment>(1) { RewardMoment.Reward(RewardSource.DailyLogin, receipt.AmountMinor, receipt.Currency, receipt.Scale, 0, picture: picture) });
+            }
+        }
+
         /// <summary>Sends one claim for a completed quest row; false when it cannot be sent. Never retried.</summary>
         public bool ClaimQuest(int index)
         {
@@ -386,6 +419,8 @@ namespace LogistiCore.UI
             if (!_listening)
             {
                 LocalizationSettings.SelectedLocaleChanged += OnLocale;
+                AdRewards.Changed += OnAds;
+                AdRewards.Paid += OnAdPaid;
                 _listening = true;
             }
 
@@ -397,6 +432,8 @@ namespace LogistiCore.UI
             if (_listening)
             {
                 LocalizationSettings.SelectedLocaleChanged -= OnLocale;
+                AdRewards.Changed -= OnAds;
+                AdRewards.Paid -= OnAdPaid;
                 _listening = false;
             }
         }
@@ -568,15 +605,29 @@ namespace LogistiCore.UI
             }
 
             _canClaimLogin = login.ClaimableToday;
-            _claimLabel.text = _canClaimLogin
+            var claimText = _canClaimLogin
                 ? Format(Lookup(OpsContent.DailyLoginClaim), Money(login.TodayRewardMinor, state, culture) + (login.TodayGold > 0 ? " + " + MapPackCopy.Gold(login.TodayGold) : string.Empty))
                 : Lookup(OpsContent.DailyLoginClaimed);
             PresentToday(state, culture);
+            var adBusy = !_canClaimLogin && AdRewards.BusyWith(ClientAdPlacements.LoginDouble);
+            var ad = default(AdOffer);
+            _adOffered = !_canClaimLogin && !demo && AdRewards.TryOffer(ClientAdPlacements.LoginDouble, out ad);
+            if (_adOffered)
+                claimText = Format(Lookup(ad.Watched ? OpsContent.AdTake : OpsContent.AdWatch), Money(ad.AmountMinor, state, culture));
             var claimFace = _claim.GetComponent<UiButtonFace>();
-            if (_canClaimLogin && !_pending)
-                claimFace.Enable();
+            if (adBusy)
+            {
+                claimFace.Load(Lookup(AdRewards.BusyKey));
+            }
             else
-                claimFace.Disable(null);
+            {
+                if ((_canClaimLogin || _adOffered) && !_pending)
+                    claimFace.Enable();
+                else
+                    claimFace.Disable(null);
+                // After the face: leaving "loading" brings the words from before it back.
+                _claimLabel.text = claimText;
+            }
 
             var claim = Lookup(OpsContent.DailyClaim);
             var claimed = Lookup(OpsContent.DailyClaimed);
@@ -618,7 +669,12 @@ namespace LogistiCore.UI
                 SetAction(row, quest.Claimable, quest.Claimable && !_pending);
             }
 
-            if (_messageKey.Length > 0)
+            var adMessage = _canClaimLogin || adBusy ? string.Empty : AdRewards.MessageFor(ClientAdPlacements.LoginDouble);
+            if (adMessage.Length > 0)
+            {
+                _note.text = Lookup(adMessage);
+            }
+            else if (_messageKey.Length > 0)
             {
                 _note.text = Lookup(_messageKey);
                 if (_note.text.Length == 0)
@@ -632,7 +688,8 @@ namespace LogistiCore.UI
                     : Lookup(OpsContent.ErrorLiveHold);
             }
 
-            _note.color = _messageIsError && _messageKey.Length > 0 ? MapHudPalette.Warn : MapHudPalette.InkMuted;
+            var warns = adMessage.Length > 0 ? adMessage != OpsContent.AdLate : _messageIsError && _messageKey.Length > 0;
+            _note.color = warns ? MapHudPalette.Warn : MapHudPalette.InkMuted;
             Layout();
             return title.Length > 0 && _streak.text.Length > 0 && claim.Length > 0 && !_copyMissing;
         }
@@ -852,6 +909,7 @@ namespace LogistiCore.UI
             Inset(_claimLabel.rectTransform, m.Canvas(6f), m.Canvas(6f), _claimLabel.rectTransform.offsetMin.y, _claimLabel.rectTransform.offsetMax.y);
             MapTextFit.Line(_claimLabel, _claimLabel.text, buttonFont, smallFont);
             _claimLabel.verticalOverflow = VerticalWrapMode.Overflow;
+            _claim.GetComponent<UiButtonFace>().Settle();
 
             // Quests.
             _streak.alignment = TextAnchor.MiddleRight;
@@ -998,7 +1056,7 @@ namespace LogistiCore.UI
             }
 
             _claim = UiButtons.Primary(_panel, "ClaimLogin", _unit);
-            _claim.onClick.AddListener(() => ClaimLogin());
+            _claim.onClick.AddListener(() => TapLogin());
             var face = _claim.GetComponent<UiButtonFace>();
             _claimLabel = face.Label;
             _claimLabel.text = words;

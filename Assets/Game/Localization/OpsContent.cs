@@ -665,6 +665,21 @@ namespace LogistiCore.Localization
         /// <summary>Görev 8: a pick met ROUTE_NOT_AVAILABLE (an event changed while choosing); the options were read again.</summary>
         public const string RouteRoadChanged = "ops.route.road_changed";
 
+        // Rewarded ads (29 Dec, AD_REWARD_CONTRACT)
+        public const string AdOpening = "ops.ad.opening";
+        public const string AdConfirming = "ops.ad.confirming";
+        public const string AdLate = "ops.ad.late";
+        public const string AdStopped = "ops.ad.stopped";
+        public const string AdFailed = "ops.ad.failed";
+        public const string AdWatch = "ops.ad.watch";
+        public const string AdTake = "ops.ad.take";
+        public const string AdCity = "ops.ad.city";
+        public const string AdCityTake = "ops.ad.city_take";
+        public const string AdCityBody = "ops.ad.city_body";
+        public const string AdClose = "ops.ad.close";
+        public const string CityOpenTitleAd = "ops.city.open_title_ad";
+        public const string ErrorAdRewardLimitReached = "errors.ad_reward_limit_reached";
+
         // Road moments, the road report and the road diary (26 Dec, ROAD_MOMENTS_CONTRACT)
         public const string BuildTab = "ops.build.tab";
         public const string BuildRampNumber = "ops.build.ramp_number";
@@ -1612,6 +1627,19 @@ namespace LogistiCore.Localization
             RoadAtGuzeldere,
             RoadAtIstanbulBridges,
             RouteRoadChanged,
+            AdOpening,
+            AdConfirming,
+            AdLate,
+            AdStopped,
+            AdFailed,
+            AdWatch,
+            AdTake,
+            AdCity,
+            AdCityTake,
+            AdCityBody,
+            AdClose,
+            CityOpenTitleAd,
+            ErrorAdRewardLimitReached,
             BuildTab,
             BuildRampNumber,
             StaffLevelShort,
@@ -2520,6 +2548,19 @@ namespace LogistiCore.Localization
             new Line(RoadAtGuzeldere, "at Güzeldere Pass", "Güzeldere Geçidi'nde", "am Güzeldere-Pass"),
             new Line(RoadAtIstanbulBridges, "on the Istanbul bridges", "İstanbul köprülerinde", "auf den Istanbuler Brücken"),
             new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
+            new Line(AdOpening, "Opening the ad…", "Reklam açılıyor…", "Werbung wird geöffnet…"),
+            new Line(AdConfirming, "Confirming your reward…", "Ödülün onaylanıyor…", "Belohnung wird bestätigt…"),
+            new Line(AdLate, "Still being confirmed. Your reward won't be lost.", "Hâlâ onaylanıyor. Ödülün kaybolmaz.", "Wird noch bestätigt. Deine Belohnung geht nicht verloren."),
+            new Line(AdStopped, "The ad wasn't finished, so there is no reward.", "Reklam bitmeden kapandı, ödül verilmedi.", "Werbung nicht zu Ende gesehen, keine Belohnung."),
+            new Line(AdFailed, "The ad couldn't be opened. Try again later.", "Reklam açılamadı. Birazdan tekrar dene.", "Werbung nicht verfügbar. Versuche es später."),
+            new Line(AdWatch, "Watch an ad: +{0}", "Reklam izle: +{0}", "Werbung ansehen: +{0}"),
+            new Line(AdTake, "Collect +{0}", "+{0} al", "+{0} abholen"),
+            new Line(AdCity, "Watch an ad: open for {0}", "Reklam izle, {0} ile aç", "Werbung ansehen: für {0} öffnen"),
+            new Line(AdCityTake, "Open for {0}", "{0} ile aç", "Für {0} öffnen"),
+            new Line(AdCityBody, "The price you pick is paid from your balance. Then you can take jobs from and to this city.", "Seçtiğin fiyat bakiyenden ödenir. Sonra bu şehirden ve bu şehre iş alabilirsin.", "Der gewählte Preis wird von deinem Guthaben bezahlt. Danach kannst du Aufträge von und nach dieser Stadt nehmen."),
+            new Line(AdClose, "Close", "Kapat", "Schließen"),
+            new Line(CityOpenTitleAd, "Open this city · half price with an ad", "Bu şehri aç · reklamla yarı fiyatına", "Öffnen · mit Werbung zum halben Preis"),
+            new Line(ErrorAdRewardLimitReached, "Today's ad here is used. Come back tomorrow.", "Bugünkü reklam hakkını kullandın. Yarın tekrar gel.", "Heutige Werbung ist genutzt. Komm morgen wieder."),
             new Line(BuildTab, "Build", "İnşaat", "Bau"),
             new Line(BuildRampNumber, "Ramp {0}", "{0}. rampa", "Rampe {0}"),
             new Line(StaffLevelShort, "Lv {0}", "Sv {0}", "St. {0}"),

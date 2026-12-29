@@ -361,7 +361,18 @@ namespace LogistiCore.Backend
         readonly HashSet<string> _reading = new HashSet<string>(StringComparer.Ordinal);
         ClientReadAsyncInvoker _reader;
         ClientCommandAsyncInvoker _commander;
+        readonly Func<string, IReadOnlyDictionary<string, object>, bool> _valid;
         bool _commanding;
+
+        public ClientStaffSession() : this(ClientStaffRequests.TryValidateCommandRequest)
+        {
+        }
+
+        /// <summary>The same session for another family of callables (the rewarded ads), with its own payload rule.</summary>
+        internal ClientStaffSession(Func<string, IReadOnlyDictionary<string, object>, bool> valid)
+        {
+            _valid = valid;
+        }
 
         /// <summary>Commands handed to the transport (tests count them).</summary>
         public int CommandCount { get; private set; }
@@ -421,7 +432,7 @@ namespace LogistiCore.Backend
             Action<ClientCommandOutcome> completed)
         {
             var request = ClientValue.CommandRequest(idempotencyKey, payload);
-            if (!ClientStaffRequests.TryValidateCommandRequest(callable, request))
+            if (!_valid(callable, request))
             {
                 completed(Fail(ClientCallableFault.NonRetryableCommand, "INVALID_ARGUMENT"));
                 return;

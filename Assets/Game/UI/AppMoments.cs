@@ -154,6 +154,7 @@ namespace LogistiCore.UI
             MapCityStateRead.TryRefresh();
             MapCompanySetup.TryRefresh();
             MapReadRecovery.Tick();
+            AdRewards.Tick();
         }
 
         /// <summary>
@@ -252,7 +253,9 @@ namespace LogistiCore.UI
         {
             if (paused)
             {
-                OfflineEarnings.Paused();
+                // A long ad is no time away: no earnings card after it.
+                if (!AdRewards.Watching)
+                    OfflineEarnings.Paused();
                 MapArrivalNotices.Leave();
                 AppAnalytics.Events.Background(_bar != null ? _bar.Active : AppTab.None, MapDispatch.TrucksOnRoad);
             }
