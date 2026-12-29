@@ -496,7 +496,7 @@ Altın cüzdanı, defteri ve üst bardaki sayı · Altınla şehir açma ve pane
 | 11 | Hesap silinince kalan kayıt | Kişisel bilgi içermeyen, işlem numarasının özeti; nedeni ve süresi bölüm 5'te |
 | 12 | Yer | Alt menüdeki Mağaza sekmesi ve kilitli şehir paneli; kendiliğinden açılan pencere yok |
 | 13 | Unity IAP kurulumu | Evet, ama 5. adımda ve ayrı bir proje kopyasında |
-| 14 | Reklamla yarı fiyat | Reklam izleyip şehri yarı LGC'ye açma **v2.1** listesinde: günde en çok bir şehir, sunucu doğrulamalı |
+| 14 | Reklamla yarı fiyat | Reklam izleyip şehri yarı LGC'ye açma 29 Aralık'ta **v2.0'a alındı** ([reklam-plani](reklam-plani.md)): günde en çok bir şehir, sunucu doğrulamalı. Pakette o şehir de çıkarsa karşılığı oyuncunun ödediği tutardır |
 
 ### Aynı gün onaylanan altı öneri
 

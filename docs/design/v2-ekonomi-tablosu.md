@@ -50,7 +50,7 @@ Katalog ve doğrulama ayrıntısı: [FACILITY_CONTRACT](../api-contracts/FACILIT
 | Depo bölümü | 4×4 | #2 | 7 | 49600 (4960000) | 16 | 60 dk | aynı |
 
 - Depo bölümü başlangıç arsasında 2 yere sığar; #3 arsa genişlemesiyle gelir. Tek inşaat kuyruğu (aynı anda 1 yapı). Premium ikinci kuyruk DEFERRED.
-- İptal iadesi: reklamsız **%50**; doğrulanmış ödüllü reklamla **%100**, şirket başına günde **3** (server UTC günü). Reklam doğrulaması (SSV) Gün 7–8; o zamana kadar reklamlı iptal `AD_VERIFICATION_UNAVAILABLE` ile reddedilir.
+- İptal iadesi: reklamsız **%50**; doğrulanmış ödüllü reklamla **%100**, şirket başına günde **3** (server UTC günü). Reklam doğrulaması (SSV) Gün 7–8; o zamana kadar reklamlı iptal `AD_VERIFICATION_UNAVAILABLE` ile reddedilir (29 Aralık: gizli kalır, reklam planında elendi).
 - Harcama ledger reason `facility_construction`; iptal iadesi `facility_construction_refund`, reklamlı iade `facility_construction_refund_ad` (bkz. FACILITY_CONTRACT).
 - Altın ile hızlandırma ve ödüllü reklam hızlandırması (−30 dk, günde 5) **DEFERRED**.
 
@@ -104,7 +104,7 @@ netPerHour = max(0, grossPerHour - salaryPerHour)       pencere bazında, BigInt
 | Depo müdürüyle | 8 saat (28800000 ms) |
 | Premium +4 saat | DEFERRED |
 | En küçük claim penceresi | 60 sn |
-| Ödüllü reklam 2× (günde 3) | DEFERRED, sunucu tarafı reklam doğrulaması gerekir |
+| Ödüllü reklam | 29 Aralık: alınan tutar bir kez daha, Türkiye gününde **1**, en çok **10.000 LGC** ([AD_REWARD_CONTRACT](../api-contracts/AD_REWARD_CONTRACT.md) §1) |
 
 Örnek: 1 rampa, 1 operatör, 1 işçi, 1 bekleme alanı → `min(6,4,9)=4` yük × 500 = 2000/saat − 750 maaş = **1250 LGC/saat**; 4 saat = 5000 LGC.
 
@@ -116,7 +116,7 @@ netPerHour = max(0, grossPerHour - salaryPerHour)       pencere bazında, BigInt
 | Orta görev (örn. 1 inşa bitir) | 1500 LGC | 40 |
 | Zor görev (örn. 2 R2 sevkiyat) | 3000 LGC | 80 |
 | Günlük 3 görev toplamı | 5000 LGC | 140 |
-| Giriş ödülü gün 1–7 (9 Aralık kararı) | 1000 / 1500 / 2000 / 2500 / 3000 / 4000 / 10000 LGC; seri kırılırsa gün 1, 7. günden sonra döngü baştan; ödüllü reklamla 2 kat v2.1'e kaldı (v2.0'da gizli); 25 Aralık: 7. günde 10.000 LGC'nin yanında 5 Altın ([DAILY_QUESTS_CONTRACT](../api-contracts/DAILY_QUESTS_CONTRACT.md) §3.3) | 0 |
+| Giriş ödülü gün 1–7 (9 Aralık kararı) | 1000 / 1500 / 2000 / 2500 / 3000 / 4000 / 10000 LGC; seri kırılırsa gün 1, 7. günden sonra döngü baştan; 29 Aralık: LGC'si ödüllü reklamla günde bir kez daha alınır ([AD_REWARD_CONTRACT](../api-contracts/AD_REWARD_CONTRACT.md)); 25 Aralık: 7. günde 10.000 LGC'nin yanında 5 Altın ([DAILY_QUESTS_CONTRACT](../api-contracts/DAILY_QUESTS_CONTRACT.md) §3.3) | 0 |
 | Haftalık zincir, hızlandırma ve kozmetik ödüller | DEFERRED | — |
 
 Her ödül server-side kaynak ID'siyle (`daily_quest_{dayKey}_{slot}`, `login_reward_{dayKey}`; ledger operationId şirketi içerir) tek seferlik claim + ledger + receipt'tir; reason `daily_quest_reward`, `login_reward`. Gün sınırı server saatiyle UTC+3 00:00'dır (8 Aralık kararı); istemci saat dilimi kabul edilmez. Görev ve giriş ödülleri Şirket Puanı vermez. Dev kataloğu: kolay = 2 veya 3 teslimat, orta = İstanbul'a/İstanbul'dan teslimat, 450 km+ teslimat, işçi al (sv. 2+) veya inşaat bitir (sv. 3+), zor = 5 teslimat, 2 uzun teslimat veya araç/römork/şoför al (sv. 3+).

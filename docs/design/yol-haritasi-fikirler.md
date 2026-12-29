@@ -94,14 +94,19 @@ Ayrıntı: [harita-genisleme.md](harita-genisleme.md).
 | Yurt dışı işler | Karar | Demiryolu ve denizyoluyla | İlk aşamada yalnız yurt içi |
 | Avrupa karayolu | Karar | v2.5 sonrası | Sınır kapıları ve gümrük süresi |
 | Havayolu | Karar | v2.5 sonrası | Acil ve değerli kargo |
+| Oyunu bütün dünyaya açma | Karar | İleride | Sahip, 29 Aralık: oyun küresel olacak, sonunda bütün ülkeler açılacak. Kalıcı işler (uygulama simgesi, logo, mağaza metni, genel adlar) tek ülkeyi öne çıkarmaz; v2.0 yine Türkiye ile başlar |
 | Başka ülkeden başlama | Fikir | Açık | Dünyaya açılmanın büyük adımı; her ülke kendi şehirleri ve çevirisiyle gelir |
 
 ## 5. Gelir
 
 | Fikir | Durum | Hedef | Not |
 | --- | --- | --- | --- |
-| Reklam izleyip şehri yarı fiyatına açma | Karar | v2.1 | İstek sahibin. Günde bir şehir, sunucu doğrulamasıyla (sürüm ve sınır: öneri) |
-| Reklamla hızlandırma ve 2 kat ödül | Karar | v2.1 | Teslimat, inşaat, günlük ödül, çevrimdışı kazanç. Hep isteğe bağlı |
+| Reklam izleyip şehri yarı fiyatına açma | Karar | v2.0 | İstek sahibin. Günde bir şehir, sunucu doğrulamasıyla. 29 Aralık: yapıldı, canlıda kapalı ([reklam planı](reklam-plani.md)) |
+| Reklamla günlük ödülü ve çevrimdışı kazancı bir kez daha alma | Karar | v2.0 | Günde birer kez, isteğe bağlı; çevrimdışı kazançta en çok 10.000 LGC. 29 Aralık: yapıldı, canlıda kapalı. Hızlandırma elendi: teslimat artık birkaç dakika sürüyor |
+| Reklamla teslimat ödülüne +%50 | Öneri | Yayından sonraki ilk güncelleme | Günde 3; önce ekonomi hesabı ([reklam planı](reklam-plani.md)) |
+| Reklamla yeni iş listesini beklemeden getirme | Öneri | v2.1 | Fazladan iş Şirket Puanı da kazandırır; haftalık sıralamadan önce karar ister |
+| Reklamla bir günlük görevi değiştirme | Öneri | v2.1 | Günde 1, para vermez |
+| Mağaza'da reklamla günün küçük hediyesi | Öneri | v2.1 | Sabit ve yazılı içerik, rastgele kutu değil |
 | Altın'ın yeni kullanım alanları | Fikir | Skin'lerle | Yayında yalnız şehir açma ve Altın satışı var |
 | Premium üyelik | Karar | v2.1–v2.2 | Konfor ve görünüm satar, güç satmaz |
 | Fiyatlara yeniden bakma | Öneri | Yayından 30 gün sonra | Gerçek satış verisiyle |

@@ -1,16 +1,22 @@
 # Gizlilik politikası taslağı (v2.0)
 
-27 Aralık 2026. **Taslaktır, yayımlanmadı.** Yayındaki metin (`https://hansaglam.github.io/logisticore-legal/privacy-policy/`, 5 Eylül 2026) eski oyunu anlatıyor: AdMob reklamı, reklam kimliği, araç pazarı, kullanıcı adı ve sıralama tablosu yazıyor; satın alma, bildirim ve saklama süreleri yazmıyor. v2.0 bununla uyuşmaz.
+27 Aralık 2026, reklam cümleleri 29 Aralık. **Taslaktır, yayımlanmadı.** Yayındaki metin (`https://hansaglam.github.io/logisticore-legal/privacy-policy/`, 5 Eylül 2026) eski oyunu anlatıyor: AdMob reklamı, reklam kimliği, araç pazarı, kullanıcı adı ve sıralama tablosu yazıyor; satın alma, bildirim ve saklama süreleri yazmıyor. v2.0 bununla uyuşmaz.
 
-**Öneri:** Adres değişmesin, aynı sayfanın metni bununla değiştirilsin. "Privacy Choices" ve "Support" sayfalarındaki AdMob ve pazar bölümleri de çıkarılsın. Oyundaki "Gizlilik politikası" düğmesi `AccountFeatures.PrivacyUrl` boş olduğu sürece görünmez; adres kesinleşince oraya yazılır.
+**Öneri:** Adres değişmesin, aynı sayfanın metni bununla değiştirilsin. "Privacy Choices" ve "Support" sayfalarındaki pazar bölümleri de çıkarılsın; AdMob bölümleri aşağıdaki "Reklamlar" paragrafına göre kısaltılsın. Oyundaki "Gizlilik politikası" düğmesi `AccountFeatures.PrivacyUrl` boş olduğu sürece görünmez; adres kesinleşince oraya yazılır.
 
-**Hukukçuya sorulacaklar:** Türkiye'de KVKK aydınlatma metni olarak yeterli mi, veri sorumlusunun açık adresi gerekir mi, yurt dışına aktarım için ne yazılmalı; Avrupa Birliği'nde temsilci gerekir mi; Avrupa'da çökme raporu için oyuncudan önce izin istemek gerekir mi (metinde meşru menfaat yazıyor); satın alma kaydının özeti kişisel veri sayılır mı ve ne kadar saklanabilir ([satis-paketi-plani](../../design/satis-paketi-plani.md) bölüm 10).
+**Reklam bu sürümde açılmazsa** (`ClientLaunchSwitches.RewardedAds` kapalı kalırsa) üç dilde şunlar çıkarılır: "Kısaca"daki reklam cümlesinin yerine "Reklam göstermeyiz" yazılır; "Reklamlar" paragrafı, dayanaktaki reklam cümlesi, hizmet listesindeki "AdMob" ve saklama listesindeki reklam satırı silinir.
+
+**Hukukçuya sorulacaklar:** kişiselleştirilmemiş reklam için Türkiye'de oyuncudan ayrıca izin almak gerekir mi (metinde meşru menfaat yazıyor); Türkiye'de KVKK aydınlatma metni olarak yeterli mi, veri sorumlusunun açık adresi gerekir mi, yurt dışına aktarım için ne yazılmalı; Avrupa Birliği'nde temsilci gerekir mi; Avrupa'da çökme raporu için oyuncudan önce izin istemek gerekir mi (metinde meşru menfaat yazıyor); satın alma kaydının özeti kişisel veri sayılır mı ve ne kadar saklanabilir ([satis-paketi-plani](../../design/satis-paketi-plani.md) bölüm 10).
 
 **Metin kodla nasıl eşleşiyor**
 
 | Cümle | Dayanak |
 | --- | --- |
-| Reklam yok, reklam kimliği okunmuyor | Reklam kütüphanesi yok; `AndroidManifest.xml` AD_ID iznini çıkarır |
+| Reklam yalnız istenince; kişiselleştirilmemiş | `AdMobFront.cs`: `npa=1`, kişiselleştirme kapalı, G sınırı. Kütüphane ancak ülke uygunsa ve oyuncunun izleyebileceği reklam varsa başlar. `ClientLaunchSwitches.RewardedAds` kapalıyken hiç başlamaz |
+| Reklam kimliği okunmuyor | `AndroidManifest.xml` AD_ID iznini çıkarır; iPhone'da takip izni istenmez |
+| Avrupa'da reklam yok | `AdMobFront.Ask`: Google'ın ülke kontrolü "izin gerekir" derse ya da cevap vermezse reklam kapalı |
+| Google'ın reklamda topladıkları | [Android](https://developers.google.com/admob/unity/privacy/play-data-disclosure) ve [iPhone](https://developers.google.com/admob/ios/privacy/data-disclosure) sayfaları, 29 Aralık'ta okundu |
+| Reklam numarası bir hafta | [AD_REWARD_CONTRACT](../../api-contracts/AD_REWARD_CONTRACT.md) §8 |
 | Kullanım ölçümü yok | `AnalyticsUpload.Enabled` kapalı; paket `AndroidManifest.xml` ve `Info.plist` ile varsayılan kapalı. **Açılırsa aşağıdaki ek bölüm eklenir** |
 | Apple'dan ad ve e-posta istenmiyor | `LogistiCoreAppleSignIn.mm` `requestedScopes = @[]` |
 | Bildirim adresi bizde durmuyor | `FirebaseNotificationPlatform`: belirteç okunmaz, yalnız konuya abone olunur |
@@ -31,7 +37,7 @@ LogistiCore'u Ethem Sincar geliştirir ("biz"). Bu metin, LogistiCore mobil oyun
 İletişim: ethemsincarbusiness@gmail.com
 
 1. Kısaca
-• Reklam göstermeyiz, reklam kimliğini okumayız, verini satmayız.
+• Reklam yalnız sen düğmeye basarsan açılır. Telefonunun reklam kimliğini okumayız, kişiye özel reklam istemeyiz, verini satmayız.
 • Konumunu, rehberini, fotoğraflarını, kameranı ve mikrofonunu istemeyiz.
 • Misafir olarak, ad ya da e-posta vermeden oynayabilirsin.
 • Hesabını ve oyun verilerini oyunun içinden istediğin an silebilirsin.
@@ -43,14 +49,15 @@ Satın almalar: Ödemeyi Apple ya da Google alır; kart bilgini görmeyiz. Bize 
 Bildirimler: İzin verirsen tırın varınca haber veririz; bu bildirimi telefonun kendisi kurar, bize bir şey gitmez. Telefonun duyuru konularımıza da abone olur. Aboneliği; telefon modeli, dil, saat dilimi ve uygulama sürümüyle birlikte Google'ın bildirim servisi tutar. İzni telefonun ayarlarından her an kapatabilirsin.
 Teknik kayıtlar: Sunucumuz her bağlantıda IP adresi, zaman ve hata türü gibi kayıtlar tutar. Neden: güvenlik, kötüye kullanımı önleme ve arızaları bulma.
 Çökme raporları: Oyun kapanır ya da hata verirse Google'ın Firebase Crashlytics servisine teknik bir rapor gider: hatanın kodda nerede olduğu, telefon modeli, işletim sistemi, oyun sürümü ve rastgele bir kurulum numarası. Adın, e-postan ve hesap numaran bu raporda yoktur. Neden: hatayı bulup düzeltmek.
+Reklamlar: Bazı ödülleri kısa bir reklam izleyerek artırabilirsin; istemezsen hiç izlemezsin. Reklamları Google'ın AdMob servisi verir ve yalnız kişiselleştirilmemiş reklam isteriz. Reklam hazır olsun diye Google, sen düğmeye basmadan önce de IP adresini (bundan yaklaşık bölgen anlaşılabilir), uygulamaya özel bir numarayı, telefonun ve oyunun çalışmasıyla ilgili teknik bilgileri ve reklamla ne yaptığını işler. Neden: reklamı göstermek, ölçmek ve sahteciliği önlemek. Reklam bitince Google sunucumuza rastgele bir numarayla haber verir; bu numarada adın ya da hesabın yazmaz. Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de reklam göstermeyiz; orada Google'a yalnız hangi ülkede olduğun sorulur.
 Destek: Bize yazarsan e-posta adresini ve yazdıklarını cevap vermek için kullanırız.
 
 3. Hukuki dayanak
-Hesap, oyun verisi ve satın almalar: seninle aramızdaki sözleşmeyi yerine getirmek. Teknik kayıtlar ve çökme raporları: oyunu güvende ve çalışır tutmaktaki meşru menfaatimiz. Bildirimler: iznin. Mali kayıtlar: yasal yükümlülüklerimiz.
+Hesap, oyun verisi ve satın almalar: seninle aramızdaki sözleşmeyi yerine getirmek. Teknik kayıtlar ve çökme raporları: oyunu güvende ve çalışır tutmaktaki meşru menfaatimiz. Reklamlar: oyunu ücretsiz sunabilmekteki meşru menfaatimiz. Bildirimler: iznin. Mali kayıtlar: yasal yükümlülüklerimiz.
 
 4. Kimlerle paylaşılıyor
-Verini satmayız ve reklam için paylaşmayız. Oyunu çalıştıran hizmetler:
-• Google (Firebase: giriş, veritabanı, sunucu, bildirim, çökme raporu; Google ile giriş; Google Play ödemeleri)
+Verini satmayız. Reklam için yalnız "Reklamlar" bölümünde yazanları AdMob alır; adın, e-postan ve şirketin gitmez. Oyunu çalıştıran hizmetler:
+• Google (Firebase: giriş, veritabanı, sunucu, bildirim, çökme raporu; Google ile giriş; Google Play ödemeleri; AdMob reklamları)
 • Apple (Apple ile giriş; App Store ödemeleri)
 Yasa gerektirirse yetkili kurumlarla da paylaşılabilir.
 
@@ -62,6 +69,7 @@ Sunucularımız Google'ın Amerika Birleşik Devletleri'ndeki veri merkezlerinde
 • Oyun içi işlem kayıtları: 30 gün.
 • Teknik kayıtlar: en çok 30 gün.
 • Çökme raporları: 90 gün; sonra Google silmeye başlar.
+• Reklam ödülünün numarası: ödülü alınca silinir; almazsan yaklaşık bir hafta sonra kendiliğinden silinir.
 • Satın alma: hesabını silsen de işlem numarasının geri çevrilemeyen bir özeti, ürün ve iade bilgisi kalır. İçinde adın, e-postan ya da hesap numaran yoktur. Aynı ödemenin ikinci kez kullanılmasını önler.
 • Destek yazışmaları: konu kapandıktan sonra en çok [süre].
 
@@ -88,7 +96,7 @@ LogistiCore is developed by Ethem Sincar ("we"). This page explains which inform
 Contact: ethemsincarbusiness@gmail.com
 
 1. In short
-• We show no ads, do not read the advertising identifier and do not sell your data.
+• An ad opens only when you press its button. We do not read your phone's advertising identifier, do not ask for personalised ads and do not sell your data.
 • We do not ask for your location, contacts, photos, camera or microphone.
 • You can play as a guest, without giving a name or an e-mail address.
 • You can delete your account and game data inside the game at any time.
@@ -100,14 +108,15 @@ Purchases: Apple or Google takes the payment; we never see your card. We receive
 Notifications: If you allow them, we tell you when a truck arrives; your phone sets that notification itself and nothing is sent to us. Your phone also subscribes to our announcement topics. Google's notification service keeps the subscription, together with your phone model, language, time zone and app version. You can switch it off in your phone's settings at any time.
 Technical records: Our server records the IP address, time and kind of error of each connection. Why: security, preventing abuse and finding faults.
 Crash reports: If the game closes or runs into an error, a technical report goes to Google's Firebase Crashlytics service: where in the code it happened, phone model, operating system, game version and a random installation number. It holds no name, e-mail or account number. Why: to find and fix the fault.
+Ads: You can raise some rewards by watching a short ad; if you do not want to, you never have to. Google's AdMob service supplies the ads, and we ask only for non-personalised ones. To have an ad ready, Google processes your IP address (which can show your approximate area), a number specific to this app, technical details about how the phone and the game are running, and what you do with the ad, also before you press the button. Why: to show and measure the ad and to prevent fraud. When the ad ends, Google tells our server with a random number that holds neither your name nor your account. We show no ads in the European Economic Area, the United Kingdom and Switzerland; there Google is only asked which country you are in.
 Support: If you write to us, we use your e-mail address and message to answer you.
 
 3. Legal basis
-Account, game data and purchases: performing our contract with you. Technical records and crash reports: our legitimate interest in keeping the game safe and working. Notifications: your consent. Financial records: our legal obligations.
+Account, game data and purchases: performing our contract with you. Technical records and crash reports: our legitimate interest in keeping the game safe and working. Ads: our legitimate interest in offering the game for free. Notifications: your consent. Financial records: our legal obligations.
 
 4. Who receives it
-We do not sell your data or share it for advertising. These services run the game:
-• Google (Firebase: sign-in, database, server, notifications, crash reports; Google Sign-In; Google Play payments)
+We do not sell your data. For ads, AdMob receives only what the "Ads" paragraph lists; your name, e-mail and company are not sent. These services run the game:
+• Google (Firebase: sign-in, database, server, notifications, crash reports; Google Sign-In; Google Play payments; AdMob ads)
 • Apple (Sign in with Apple; App Store payments)
 We may also share data with authorities when the law requires it.
 
@@ -119,6 +128,7 @@ Our servers are in Google data centres in the United States, so your information
 • In-game transaction records: 30 days.
 • Technical records: at most 30 days.
 • Crash reports: 90 days; then Google starts removing them.
+• Ad reward number: deleted when you take the reward; otherwise it is removed by itself after about a week.
 • Purchases: even after you delete your account, an irreversible digest of the transaction number, the product and the refund status remain. They hold no name, e-mail or account number, and stop the same payment from being used twice.
 • Support messages: at most [period] after the matter is closed.
 
@@ -145,7 +155,7 @@ LogistiCore wird von Ethem Sincar entwickelt („wir“). Diese Seite erklärt, 
 Kontakt: ethemsincarbusiness@gmail.com
 
 1. Kurz gesagt
-• Wir zeigen keine Werbung, lesen keine Werbe-ID und verkaufen deine Daten nicht.
+• Werbung öffnet sich nur, wenn du auf ihren Knopf tippst. Wir lesen die Werbe-ID deines Handys nicht, fordern keine personalisierte Werbung an und verkaufen deine Daten nicht.
 • Wir fragen nicht nach Standort, Kontakten, Fotos, Kamera oder Mikrofon.
 • Du kannst als Gast spielen, ohne Namen oder E-Mail-Adresse anzugeben.
 • Du kannst dein Konto und deine Spieldaten jederzeit im Spiel löschen.
@@ -157,14 +167,15 @@ Käufe: Die Zahlung übernimmt Apple oder Google; deine Karte sehen wir nie. Wir
 Mitteilungen: Wenn du sie erlaubst, melden wir uns, wenn ein Lkw ankommt; diese Mitteilung stellt dein Handy selbst, an uns wird nichts gesendet. Außerdem abonniert dein Handy unsere Ankündigungen. Das Abo speichert der Mitteilungsdienst von Google zusammen mit Handymodell, Sprache, Zeitzone und App-Version. Du kannst sie jederzeit in den Einstellungen deines Handys abschalten.
 Technische Protokolle: Unser Server speichert bei jeder Verbindung IP-Adresse, Zeit und Fehlerart. Warum: Sicherheit, Schutz vor Missbrauch und Fehlersuche.
 Absturzberichte: Wenn das Spiel abstürzt oder ein Fehler auftritt, geht ein technischer Bericht an den Dienst Firebase Crashlytics von Google: die Stelle im Code, Handymodell, Betriebssystem, Spielversion und eine zufällige Installationsnummer. Name, E-Mail und Kontonummer stehen nicht darin. Warum: um den Fehler zu finden und zu beheben.
+Werbung: Einige Belohnungen kannst du erhöhen, indem du eine kurze Werbung ansiehst; du musst es nie. Die Werbung liefert der Dienst AdMob von Google, und wir fordern nur nicht personalisierte Werbung an. Damit eine Werbung bereitsteht, verarbeitet Google auch schon vor dem Tippen deine IP-Adresse (daraus lässt sich deine ungefähre Gegend erkennen), eine nur für diese App geltende Nummer, technische Angaben zum Betrieb von Handy und Spiel und was du mit der Werbung machst. Warum: um Werbung zu zeigen, zu messen und Betrug zu verhindern. Am Ende der Werbung meldet Google unserem Server eine zufällige Nummer, in der weder dein Name noch dein Konto steht. Im Europäischen Wirtschaftsraum, im Vereinigten Königreich und in der Schweiz zeigen wir keine Werbung; dort wird Google nur gefragt, in welchem Land du bist.
 Support: Wenn du uns schreibst, nutzen wir deine E-Mail-Adresse und Nachricht, um zu antworten.
 
 3. Rechtsgrundlage
-Konto, Spieldaten und Käufe: Erfüllung unseres Vertrags mit dir. Technische Protokolle und Absturzberichte: unser berechtigtes Interesse an einem sicheren und funktionierenden Spiel. Mitteilungen: deine Einwilligung. Finanzunterlagen: unsere gesetzlichen Pflichten.
+Konto, Spieldaten und Käufe: Erfüllung unseres Vertrags mit dir. Technische Protokolle und Absturzberichte: unser berechtigtes Interesse an einem sicheren und funktionierenden Spiel. Werbung: unser berechtigtes Interesse, das Spiel kostenlos anzubieten. Mitteilungen: deine Einwilligung. Finanzunterlagen: unsere gesetzlichen Pflichten.
 
 4. Wer die Daten erhält
-Wir verkaufen deine Daten nicht und geben sie nicht für Werbung weiter. Diese Dienste betreiben das Spiel:
-• Google (Firebase: Anmeldung, Datenbank, Server, Mitteilungen, Absturzberichte; Google-Anmeldung; Zahlungen über Google Play)
+Wir verkaufen deine Daten nicht. Für Werbung erhält AdMob nur, was im Absatz „Werbung“ steht; Name, E-Mail und Firma werden nicht übermittelt. Diese Dienste betreiben das Spiel:
+• Google (Firebase: Anmeldung, Datenbank, Server, Mitteilungen, Absturzberichte; Google-Anmeldung; Zahlungen über Google Play; Werbung über AdMob)
 • Apple (Mit Apple anmelden; Zahlungen über den App Store)
 Wenn das Gesetz es verlangt, geben wir Daten auch an Behörden weiter.
 
@@ -176,6 +187,7 @@ Unsere Server stehen in Rechenzentren von Google in den USA. Deine Daten werden 
 • Buchungen im Spiel: 30 Tage.
 • Technische Protokolle: höchstens 30 Tage.
 • Absturzberichte: 90 Tage; danach beginnt Google mit dem Löschen.
+• Nummer der Werbebelohnung: wird gelöscht, sobald du die Belohnung nimmst, sonst nach etwa einer Woche von selbst.
 • Käufe: Auch nach dem Löschen bleiben ein nicht umkehrbarer Prüfwert der Transaktionsnummer, das Produkt und der Erstattungsstatus gespeichert. Sie enthalten weder Namen noch E-Mail noch Kontonummer und verhindern, dass dieselbe Zahlung zweimal verwendet wird.
 • Support-Nachrichten: höchstens [Zeitraum] nach Abschluss.
 

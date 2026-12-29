@@ -3,7 +3,7 @@
 27 Aralık 2026. Oyuncu yorumlarından çıkan sıraya göre yazıldı ([piyasa-arastirmasi.md](../../design/piyasa-arastirmasi.md)): önce "zorla reklam yok", sonra Türkçe ve 81 il.
 
 **Yazılmayanlar ve nedeni**
-- "Reklamsız" denmez, "zorla reklam yok" denir: v2.1'de isteğe bağlı ödüllü reklam planı var.
+- "Reklamsız" denmez, "zorla reklam yok" denir: v2.0'da isteğe bağlı üç ödüllü reklam var (29 Aralık). Hiçbiri kendiliğinden açılmaz, bu yüzden cümle doğru kalır.
 - Fiyat, indirim, "en iyi", "1 numara", "en popüler" yazılmaz.
 - Haftalık sıralama, pazar, yurt dışı ve demiryolu yazılmaz: v2.0'da yok.
 - Google Play başlıkta ve kısa açıklamada emoji, tekrar eden noktalama ve tamamı büyük harf istemez.

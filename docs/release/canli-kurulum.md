@@ -44,6 +44,8 @@ npm run build:live -- --project <PROJE> --founder-cutoff 2027-01-15T12:00+03:00 
 
 Çıktıda proje adını, 49 komutu ve açılan mağazaları okuyun.
 
+**Reklam da açılacaksa** (29 Aralık; sonraya da kalabilir) aynı komutun sonuna `--rewarded-ads --ad-units <iPhone birimi>,<Android birimi>` eklenir. Birim, AdMob'daki kimliğin `/` işaretinden sonraki rakamlarıdır. O zaman 53 adım görünür: `getMyAdRewards`, `beginAdReward`, `claimAdReward` ve Google'ın çağırdığı `adRewardCallback`. Yüklemeden sonra konsolda `adRewardCallback`'in adresi AdMob'daki iki birimin "Server-side verification" alanına yazılır. Bu, projenin herkese açık tek adresidir; imzası Google'ın olmayan hiçbir isteği işlemez.
+
 **3. Oturum**
 
 ```powershell
@@ -109,6 +111,7 @@ Kurucu ödülünün zamanı sonradan değişirse Firestore'da `v2WorldConfig/fou
 
 - **Sunucu:** önceki commit'ten klasör yeniden üretilir ve aynı komutla yüklenir. İlk yüklemenin geri dönüşü, oyunun canlı ayarını kapatmaktır; fonksiyonlar dururken zarar vermez.
 - **Kurallar:** Firebase Console → Firestore → Rules → geçmiş sürüm.
+- **Reklamı kapatmak:** klasörü `--rewarded-ads` olmadan üretip yükleyin; oyundaki düğmeler bir sonraki okumada kaybolur. İzlenmiş ama alınmamış ödül 7 gün bekler.
 - **Bir mağazayı kapatmak:** klasörü o mağazanın seçeneği olmadan üretip yükleyin. Bekleyen ödemeler kaybolmaz; mağaza açılınca işlenir.
 
 ## Bilinen sınırlar

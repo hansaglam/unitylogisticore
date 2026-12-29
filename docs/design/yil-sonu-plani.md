@@ -336,13 +336,25 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
   5. Dorsesi olmayan oyuncuya Filo'da Dorseler sekmesi ve "Dorse yok" satırı görünmez.
 - **Tesis paneli yenilendi (sahip onayladı):** inşaat ve personel tek panelin iki sekmesi, beş boyalı resimle. Fiyatlar, süreler ve kurallar değişmedi; hepsi yine sunucudan gelir. Kurallar `ui-gorsel-cila/gorsel-kimlik.md` "Tesis sanatı", görüntüler `tesis-paneli/`.
 
+### 29 Aralık kararları
+
+- **Üç ödüllü reklam v2.0'da** (sahip: "Evet, başla", ekranları görünce "Evet, koy"). Plan ve elenen yerler [reklam-plani.md](reklam-plani.md), kurallar [AD_REWARD_CONTRACT](../api-contracts/AD_REWARD_CONTRACT.md). 10 Aralık'taki "reklamlı seçenekler v2.1'de" ve 25 Aralık'taki "yarı fiyata şehir v2.1'de" kararlarının yerini alır.
+  1. Kilitli şehri yarı LGC'ye açma, Türkiye gününde bir şehir. Seviye şartı ve ilk sevkiyat bonusu aynı. Pakette o şehir de çıkarsa karşılığı, oyuncunun ödediği tutardır.
+  2. Günlük giriş ödülünün LGC'si bir kez daha, günde bir. 7. gündeki 5 Altın katlanmaz.
+  3. "Yokken kazandın" tutarı bir kez daha, günde bir, **en çok 10.000 LGC**. 30 günlük hesapta kasa az oynayanda %43, ortalamada %13, çok oynayanda %6 büyür; seviyeler değişmez.
+- Reklam yalnız oyuncu düğmeye basınca açılır. Araya giren reklam ve bant yoktur. Yarıda kapanan reklam hak düşürmez. Altın ve Şirket Puanı vermez. Düğmede gelecek tutar yazar, "2 kat" yazmaz.
+- Ödülü sunucu verir: Google'ın imzalı onayı gelmeden hiçbir şey ödenmez.
+- iPhone'da izin formu ve takip penceresi açılmaz (eski oyun Eylül'de Apple'dan bu yüzden dönmüştü). Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de reklam düğmesi görünmez.
+- Eklenti Google Mobile Ads 11.5.0; Firebase paketleriyle birlikte yükseltilir, tek başına yükseltilmez. `ClientLaunchSwitches.RewardedAds` ve canlı sunucunun `rewarded-ads` özelliği kapalı; canlı geçişte sahiple açılır. Yetişmezse yayın reklamsız çıkar.
+- **Oyun küresel olacak:** ileride bütün ülkeler açılır. Uygulama simgesi, logo ve mağaza metni gibi kalıcı işler tek ülkeyi öne çıkarmaz.
+
 ## Sonraki güncellemeler ve çıkarılanlar
 
 Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Düzenli güncelleme ayrıca oyuncuyu tutmanın kendisi: her ay yeni bir şey gelmesi geri dönüş sebebi.
 
 | Sürüm | Gelecekler |
 | --- | --- |
-| v2.1 — Ocak | Önce haftalık sıralama tablosu (25 Aralık'ta değişti: Altın, satın alma ve üç paket v2.0'a alındı); mağazaların anlık iade bildirimleri (Altın'a hızlandırma gibi yeni bir kullanım gelmeden önce); reklam izleyip şehri yarı LGC'ye açma: günde en çok bir şehir, sunucu doğrulamalı (25 Aralık kararı); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); otopark anlaşması (fikir, ayrıntısı konuşulacak); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a); düzeltme: İzmir ve Isparta merkezinde iki iş aynı şehre gidebiliyor (28 Aralık'ta kabul edildi; `city_unlock_v3`, `docs/backend/teklif-merkez-simulasyonu.md`) |
+| v2.1 — Ocak | Önce haftalık sıralama tablosu (25 Aralık'ta değişti: Altın, satın alma ve üç paket v2.0'a alındı); mağazaların anlık iade bildirimleri (Altın'a hızlandırma gibi yeni bir kullanım gelmeden önce); (reklamla yarı fiyata şehir 29 Aralık'ta v2.0'a alındı); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); otopark anlaşması (fikir, ayrıntısı konuşulacak); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a); düzeltme: İzmir ve Isparta merkezinde iki iş aynı şehre gidebiliyor (28 Aralık'ta kabul edildi; `city_unlock_v3`, `docs/backend/teklif-merkez-simulasyonu.md`) |
 | v2.2 — Şubat | Başarılar ve rozetler, şehir atmosferleri: önce Ankara, İstanbul, İzmir |
 | v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bütün oyuncuların birlikte doldurduğu haftalık ortak hedef (24 Aralık kararı), bölgesel talep (24 Aralık'ta değişti: bu konu v2.1'deki "şehrin ihtiyacı" ile gelir), **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |

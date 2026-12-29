@@ -50,7 +50,7 @@ Genel sonuç: `npm run check` yeşil (218 unit test). Emulator testleri yönetic
 | D-8 | Info | Katalog/ekonomi belgeleri `approval: "synthetic_emulator_only"` ve `lc_dev_*` sürümleri. | Canlı kataloglar ayrı sürüm ve onayla yayımlanmalı; doğrulayıcılar bu değeri bekler, canlı yayın için bilinçli değişiklik gerekir. |
 | D-9 | Info | Dev bağımlılıkları (`firebase-tools` ağacı): 3 high (`tar`, `ws`, `re2js`) + moderate. Deploy paketine girmez (functions yalnız `firebase-admin` + `firebase-functions`). | BACKEND-08B koşulları sürer: güvenilir makine, loopback, güvenilmeyen checkout yok. CLI yükseltmesi ayrı onayla. |
 | D-10 | Info | İstemci `errors.command_rate_limited` anahtarını kod adından türetir (`ClientProtocol.MessageKey`); istemcide henüz `errors.*` çeviri tablosu yok, genel hata metnine düşer. | UI: canlı açılırken kısa bir "Çok hızlı, biraz bekleyin" metni (en/tr/de). |
-| D-11 | Info | Ödüllü reklam alanları (`adRewardId`) şemada var ama v2.0'da her zaman `AD_VERIFICATION_UNAVAILABLE` ile reddedilir. | Doğru davranış; v2.1 doğrulamasıyla birlikte yeniden denetlenmeli. |
+| D-11 | Info | Ödüllü reklam alanları (`adRewardId`) şemada var ama v2.0'da her zaman `AD_VERIFICATION_UNAVAILABLE` ile reddedilir. | Doğru davranış; v2.1 doğrulamasıyla birlikte yeniden denetlenmeli. 29 Aralık: `unlockCity` artık `adRewardId`'yi Google'ın imzalı onayıyla kabul eder ([AD_REWARD_CONTRACT](../api-contracts/AD_REWARD_CONTRACT.md) §6–7); tesis iptalinde red aynen kalır. |
 
 ## 3b. 9 Aralık (gün 9) takip işleri — durum
 

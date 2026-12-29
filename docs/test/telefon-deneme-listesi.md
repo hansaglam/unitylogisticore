@@ -37,6 +37,15 @@
 - [ ] Ayarlar → Satın alımları geri yükle.
 - [ ] İade: şehirler kilitleniyor, bakiye doğru düşüyor.
 
+## 5a. Reklam (`RewardedAds` açık sürümde)
+Geliştirme sürümünde Google'ın deneme reklamı çıkar; gerçek reklama kendi telefonunuzdan dokunmayın.
+- [ ] iPhone'da ne izin formu ne takip sorusu açılıyor.
+- [ ] Kilitli şehir → "Reklam izle": reklam bitince ödül yazısı geliyor, şehir yarı fiyata bir kez açılıyor.
+- [ ] Günlük ödül ve "Tesisin çalıştı" kartında tutar bir kez geliyor.
+- [ ] Reklamı yarıda kapatın: ödül yok, düğme yeniden basılabiliyor.
+- [ ] Reklam sırasında oyunun sesi susuyor, dönünce geri geliyor; ekran yatay kalıyor.
+- [ ] Reklam bitince interneti kapatın, sonra açın: ödül kaybolmuyor.
+
 ## 6. Bildirim
 - [ ] İlk teslimattan sonra bir kez soruluyor ("Tırın varınca haberin olsun").
 - [ ] Yolda bir tır varken oyundan çıkın: varış saatinde "Tırın varıyor" geliyor (birkaç dakika kayabilir). Dokununca harita açılıyor. **iPhone'da özellikle bakın.**

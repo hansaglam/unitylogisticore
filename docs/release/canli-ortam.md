@@ -60,6 +60,7 @@ Hepsi `ClientLaunchSwitches.cs` içinde, repoda kapalı. Her biri canlı ortamla
 |---|---|---|
 | `StorePurchases` | Mağaza gerçek App Store / Google Play fiyatlarını gösterir ve ödeme alır (`UnityStoreFront`, Unity IAP 5.3.1). Kapalıyken satış düğmeleri kapalı kalır | Altı ürün iki mağazada da kayıtlı, sunucu `--apple-store --google-store` ile yüklü, test hesabıyla deneme bitmiş |
 | `CrashReports` | Oyun çökünce Firebase Crashlytics'e teknik rapor gider (`CrashReports.cs`). Kapalıyken hiçbir şey toplanmaz; `AndroidManifest.xml` ve `Info.plist` de varsayılanı kapalı tutar | Yeni gizlilik metni yayında, mağaza formlarında "Diagnostics / Crash logs" işaretli |
+| `RewardedAds` (29 Aralık) | Üç reklam düğmesi görünür ve AdMob'dan reklam istenir (`AdMobFront.cs`). Kapalıyken reklam kütüphanesi hiç başlatılmaz, `getMyAdRewards` okunmaz | Sunucu `--rewarded-ads` ile yüklü, AdMob'da Avrupa mesajı yayımlanmış, `LocalAdMob.json` dolu, formlar ve gizlilik metni reklamı yazıyor ([sahibin listesi](sahibin-yapacaklari.md) bölüm 8) |
 
 **Çökme raporunun okunur olması için** (her mağaza build'inde):
 
@@ -73,7 +74,7 @@ npx firebase crashlytics:symbols:upload --app=<ANDROID_APP_ID> <symbols.zip yolu
 ## Canlı geçişte (sahiple birlikte)
 
 1. `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur ve `messagingSenderId` alanına projenin GCM gönderen kimliğini (proje numarası, `GoogleService-Info.plist` > `GCM_SENDER_ID`) gir; boş kalırsa canlıda bildirim olmaz. Menüyle kontrol et: "Production profile ... complete yes", "Why: ClientLaunchSwitches.ProductionApproved is off."
-2. **Tek satır:** `Assets/Game/Backend/ClientLaunchSwitches.cs` içinde `ProductionApproved` ve `LiveCommands` sabitlerini `true` yap; satış ve çökme raporu da açılacaksa `StorePurchases` ve `CrashReports` aynı commit'te. Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır; backend'deki `LIVE_CLOSED_CALLABLES` ayrıca açılır.
+2. **Tek satır:** `Assets/Game/Backend/ClientLaunchSwitches.cs` içinde `ProductionApproved` ve `LiveCommands` sabitlerini `true` yap; satış, çökme raporu ve reklam da açılacaksa `StorePurchases`, `CrashReports` ve `RewardedAds` aynı commit'te. Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır; backend'deki `LIVE_CLOSED_CALLABLES` ayrıca açılır.
 
 ## Açık kararlar (canlıdan önce)
 

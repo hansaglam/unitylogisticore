@@ -7,7 +7,7 @@
 | Dosya | İçerik | Not |
 |---|---|---|
 | `backend/firestore.rules` | Tek kural: her yol için `allow read, write: if false;` | İstemci Firestore'u hiç okumaz ve yazmaz; her şey Cloud Functions callable'larından geçer (Admin SDK kurallara tabi değildir). Emulator ve canlı aynı dosyayı kullanır; emulator/demo dalı yok. |
-| `backend/firestore.indexes.json` | Bileşik indeks yok; iki TTL politikası (`commands.expiresAt`, `rateLimits.expiresAt`, 30 gün) | Aşağıdaki sorgu listesine bakın. |
+| `backend/firestore.indexes.json` | Bileşik indeks yok; üç TTL politikası (`commands.expiresAt`, `rateLimits.expiresAt`, 30 gün; `v2AdRewards.expiresAt`, 7 gün, 29 Aralık) | Aşağıdaki sorgu listesine bakın. |
 | `backend/firebase.production.json` | Canlı yapılandırması: `firestore` (kurallar + indeksler) ve `hosting` (hesap silme sayfası, bölüm 4). Proje kimliği **yok**. | `firebase.json` emulator için kalır. `functions` bölümü 27 Aralık'ta eklendi: yalnız `.live/functions` klasörünü yükler; o klasörü `npm run build:live` üretir ve sahip onaylamadan üretmez ([canli-kurulum.md](canli-kurulum.md)). |
 
 `.firebaserc` repoya girmez (`.gitignore`). Proje her komutta `--project <PROJECT_ID>` ile açıkça seçilir.
@@ -51,7 +51,7 @@ npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --o
 
 - `<PROJECT_ID>` yerine canlı proje kimliği yazılır: `logisticore-53ab4` (21 Aralık kararı); hiçbir dosyaya kaydedilmez.
 - `--force` **kullanılmaz.** CLI, projede olup dosyada olmayan eski bileşik indeksleri (eski oyunun 5 indeksi) listeleyip silinsin mi diye sorar: **Hayır**. Eski indeksler zararsızdır; eski oyun tamamen kalkınca ayrıca karar verilir.
-- Kontrol: Console > Firestore > Rules'ta tek `allow read, write: if false;`; Indexes > Single field > Exemptions'ta `commands.expiresAt` ve `rateLimits.expiresAt` TTL'i "Serving"/"Active".
+- Kontrol: Console > Firestore > Rules'ta tek `allow read, write: if false;`; Indexes > Single field > Exemptions'ta `commands.expiresAt`, `rateLimits.expiresAt` ve `v2AdRewards.expiresAt` TTL'i "Serving"/"Active".
 
 ## 3. Geri dönüş
 

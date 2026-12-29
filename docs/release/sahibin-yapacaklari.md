@@ -38,6 +38,7 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 | C5 | Satın alma açılacaksa: altı ürün, App Store In-App Purchase anahtarı, Play Developer API ve hesap izinleri | [magaza-dogrulama](../backend/magaza-dogrulama.md) |
 | C6 | TestFlight'ın **herkese açık bağlantısını açmamak**, Google test hesaplarını tanıdık kişilerle sınırlamak | Ücretsiz deneme alımları canlıda gerçek şehir ve Altın verir; Apple incelemesi için böyle olmak zorunda |
 | C7 | Çökme raporu: Firebase Console → **Crashlytics** sayfası bir kez açılır; ilk rapor telefonda denenir | [canli-ortam](canli-ortam.md) "Öteki anahtarlar" |
+| C8 | **Reklam (AdMob)**, yalnız reklam açılacaksa; yayını bekletmez: hesap ve iki uygulama kaydı duruyor mu, ödeme ve vergi bilgisi dolu mu; iPhone ve Android için **birer ödüllü reklam birimi**; Privacy & messaging'de **Avrupa mesajı yayımlanmış**; geliştirici sitesinde `app-ads.txt` | Bölüm 8 |
 
 ### D. Mağaza kaydı
 
@@ -46,7 +47,7 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 | D1 | Açıklama, anahtar kelime, sürüm notu, ürün adları | [magaza-metni](metinler/magaza-metni.md) |
 | D2 | Gizlilik politikası: yayındaki sayfa eski oyunu (reklam, pazar) anlatıyor, metni değişmeli | [gizlilik-politikasi](metinler/gizlilik-politikasi.md) |
 | D3 | Hesap silme sayfası: uygulama içi yol artık Ayarlar → Hesap → Hesabı sil; Altın ve satın alma cümleleri | `backend/hosting/public/hesap-silme/index.html` metni kopyalanabilir |
-| D4 | App Privacy, Data safety, yaş anketi, reklam kimliği beyanı | [formlar](metinler/formlar.md) |
+| D4 | App Privacy, Data safety, yaş anketi, reklam kimliği beyanı; reklam açılacaksa **[Reklam]** satırları | [formlar](metinler/formlar.md) |
 | D5 | Uygulama ikonu seçimi ve açılış görseli; Apple logosunun kullanım kuralı | Arkadaş |
 | D6 | Ekran görüntüleri ve 1024×500 tanıtım görseli | [vitrin](../design/vitrin/README.md) |
 
@@ -128,7 +129,7 @@ Yükleme anahtarının parmak izi kayıtlı ama **anahtar dosyası bu bilgisayar
 - [ ] Apple Developer Program üyeliği aktif ve yıllık ücreti ödenmiş (süresi dolarsa uygulama mağazadan kalkar).
 - [ ] App Store Connect'te mevcut uygulama kaydı (`com.ethemsincar.logisticore`) üzerinden **yeni sürüm** (2.0.0) açılır. Yeni uygulama kaydı açılmaz.
 - [ ] TestFlight'taki son build numarasını not edin. Bizim Build bundan büyük olacak (build belgesi bölüm 5).
-- [ ] Gizlilik politikası URL'si ve App Privacy ("nutrition label") yanıtları güncel. v2.0'da toplanan veriler: hesap kimliği (Firebase Auth), oyun ilerlemesi, Analytics açılırsa oturum olayları. Reklam v2.0'da gizli; reklam SDK'sı yoksa reklam/izleme beyanı kaldırılır.
+- [ ] Gizlilik politikası URL'si ve App Privacy ("nutrition label") yanıtları güncel. v2.0'da toplanan veriler: hesap kimliği (Firebase Auth), oyun ilerlemesi, Analytics açılırsa oturum olayları. Reklam açılacaksa AdMob'un topladıkları da yazılır, izleme (tracking) beyanı "Hayır" kalır ([formlar](metinler/formlar.md), 29 Aralık).
 - [ ] Hesap silme: "If your app supports account creation, you must also offer account deletion within the app." — App Store Review Guideline 5.1.1(v), https://developer.apple.com/app-store/review/guidelines/. İ7'de yapılıyor.
 - [ ] **Yaş derecelendirmesi**: App Store Connect'te anketi yeniden yanıtlayın. Apple 2 Kasım 2026 duyurusu: "Starting November 16, 2026, App Store Connect will include new content descriptors to help ensure your app's age ratings accurately reflect its features." ve "All apps must have these declarations completed by January 12, 2027." — https://developer.apple.com/news/?id=yxkh08us. Gönderim 22 Aralık olduğu için bu sürümde yanıtlanmalı.
 - [ ] **İhracat uyumu (şifreleme)**: "When you submit a new version of your app, you'll need to answer questions in App Store Connect about your app's use of encryption." [özet] — https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance. Oyun yalnız standart HTTPS (Firebase) kullanıyorsa genelde muafiyet kapsamındadır. Yanıt bir kez belirlenip `Info.plist`'e `ITSAppUsesNonExemptEncryption = NO` yazılırsa soru her build'de sorulmaz. Muafiyet kararı hukuki bir beyandır, sahibinindir.
@@ -136,11 +137,11 @@ Yükleme anahtarının parmak izi kayıtlı ama **anahtar dosyası bu bilgisayar
 
 **Google Play**
 - [ ] Play Console'da mevcut uygulama (`com.ethemsincar.logisticore`) üzerinden yeni sürüm. Geliştirici hesabı doğrulamaları güncel.
-- [ ] **Veri güvenliği formu (Data safety)**: "must complete this form and provide a link to their privacy policy." — https://support.google.com/googleplay/android-developer/answer/10787469. Reklam ve veri toplama v2.0'a göre güncellenir.
-- [ ] **Gizlilik politikası URL'si**: "All apps must post a privacy policy link in the designated field within Play Console" — https://support.google.com/googleplay/android-developer/answer/13316080. Eski repoda `logisticore-legal/` klasörü ve `LEGAL_PAGES_RESULTS.md` var; mevcut URL'ler kullanılabilir, metin v2.0'a göre güncellenmeli (piyasa kalktı, reklam gizli).
+- [ ] **Veri güvenliği formu (Data safety)**: "must complete this form and provide a link to their privacy policy." — https://support.google.com/googleplay/android-developer/answer/10787469. Reklam ve veri toplama [formlar](metinler/formlar.md)'a göre güncellenir.
+- [ ] **Gizlilik politikası URL'si**: "All apps must post a privacy policy link in the designated field within Play Console" — https://support.google.com/googleplay/android-developer/answer/13316080. Eski repoda `logisticore-legal/` klasörü ve `LEGAL_PAGES_RESULTS.md` var; mevcut URL'ler kullanılabilir, metin v2.0'a göre güncellenmeli (piyasa kalktı; reklam yalnız oyuncu isterse, 29 Aralık).
 - [ ] **Hesap silme URL'si (Play)**: "If your app enables account creation, you must:" ... "provide users with an in-app path to delete their app accounts and associated data" ve "provide a web link resource where users can request app account deletion and associated data deletion." — https://support.google.com/googleplay/android-developer/answer/13327111. Uygulama içi yol İ7'de yapıldı (Ayarlar → Hesabı sil). Web sayfası (oyunu kurmadan silme isteği) hazır: `backend/hosting/public/hesap-silme/` (21 Aralık, İ9; destek adresi `ethemsincarbusiness@gmail.com`, deploy `docs/release/firestore-ve-hosting.md` bölüm 4), adres `https://<PROJECT_ID>.web.app/hesap-silme/`; URL Data safety bölümüne girilir ve oyunda `AccountFeatures.DeletionWebUrl` sabitine yazılır (boşken oyunda web satırı görünmez).
 - [ ] **İçerik derecelendirmesi (IARC anketi)**: Play Console > Policy > App content > Content rating. Oyun değiştiği için anket yeniden doldurulur (simülasyon/tycoon, şiddet yok, kullanıcılar arası etkileşim yok, **uygulama içi satın alma var**: üç paket ve Altın, 25 Aralık kararı).
-- [ ] Hedef kitle ve içerik, reklam beyanı ("Contains ads": v2.0'da reklam yoksa Hayır), uygulama erişimi (giriş gerekiyorsa inceleme için test hesabı veya "anonim başla" açıklaması).
+- [ ] Hedef kitle ve içerik, reklam beyanı ("Contains ads": reklam anahtarı açık çıkıyorsa Evet, kapalıysa Hayır), uygulama erişimi (giriş gerekiyorsa inceleme için test hesabı veya "anonim başla" açıklaması).
 - [ ] Hedef API: yeni güncellemeler API 36 hedeflemeli (build belgesi bölüm 4, satır 7).
 - [ ] Öne çıkan görsel 1024×500 (ikon seçiminden sonra, vitrin README).
 
@@ -161,3 +162,16 @@ Kod hazır (B1–B4): Firebase Cloud Messaging 13.17.0, ilk teslimattan sonra bi
 - [ ] Android: ek iş yok. FCM kütüphanesi `POST_NOTIFICATIONS` iznini kendi manifest'inde bildirir; Android 13+ cihazda izin açıklamadan sonra sorulur. İlk Android build'inde `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir; Firebase eklentisi `Assets/Plugins/Android` altına dosya üretirse inceleyip commit kararını birlikte verelim.
 - [ ] İlk deneme (canlı geçişte): cihazda bir teslimat bitir → açıklamada "Bildirimleri aç" → sistem izni. Firebase Console > **Messaging** > New campaign > Notification, hedef **Topic** `lang_tr` (önce yalnız kendi cihazının dili), başlık/metin Türkçe. Bildirime dokununca oyun dünya haritasında açılmalı. Herkese gönderim `all`; dile göre gönderim `lang_tr` / `lang_en` / `lang_de`.
 - [ ] Gönderim kuralı önerisi: duyuru metni üç dilde ayrı kampanya olarak konulara gönderilir (`all`'a tek dilde metin gönderilmez). Sıklık ve saat kararı sahipte.
+
+## 8. Reklam (AdMob, 29 Aralık)
+
+Oyundaki üç reklam düğmesi hazır ve kapalı (`ClientLaunchSwitches.RewardedAds`). Bu bölüm yetişmezse oyun reklamsız çıkar, düğmeler sonraki güncellemede açılır. Plan: [reklam-plani](../design/reklam-plani.md).
+
+- [ ] AdMob hesabı açık mı, eski oyunun iki uygulaması (iPhone ve Android) kayıtlı mı? Ödeme ve vergi bilgisi dolu mu?
+- [ ] Her uygulama için **bir** ödüllü (Rewarded) reklam birimi. Üç düğme aynı birimi kullanır. Ödül adı `reward`, miktar `1`; oyuncunun alacağı tutarı bizim sunucumuz belirler.
+- [ ] **Privacy & messaging → European regulations** mesajı yayımlanmış olmalı. Mesaj oyunda hiç açılmaz; ama yayımlanmazsa Google her ülke için "izin gerekmez" der ve Avrupa'da da reklam çıkar. **Bu yapılmadan anahtar açılmaz.**
+- [ ] `LocalAdMob.json`: sürüm build'inin alındığı bilgisayarda `Assets/Game/Backend/Resources/LocalAdMob.json` dosyasına dört kimlik yazılır (`androidAppId`, `androidUnitId`, `iosAppId`, `iosUnitId`). Repoya girmez, sohbete yazılmaz. Anahtar açıkken eksikse build durur.
+- [ ] Sunucu yüklendikten sonra: iki birimin **Server-side verification** adresine `adRewardCallback`'in adresi yazılır ([canli-kurulum](canli-kurulum.md) "Reklam da açılacaksa").
+- [ ] Geliştirici sitesinin köküne `app-ads.txt` (içeriği AdMob gösterir).
+- [ ] Formlar ve gizlilik metni: D2 ve D4.
+- [ ] Kendi telefonunuzu AdMob'da **test cihazı** olarak ekleyin; kendi gerçek reklamlarınıza dokunmak hesabı kapattırabilir.

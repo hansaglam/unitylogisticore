@@ -60,7 +60,7 @@ Bu belge kod, yapılandırma veya deploy edebilen bir şey eklemez. CLAUDE.md BL
 
 - **Kimlik bilgisi:** Yalnız Cloud Functions çalışma hesabının ADC'si. Service account JSON, `.env`, `*.pem`, `*.key` repoya girmez, `GOOGLE_APPLICATION_CREDENTIALS` canlı giriş noktasında yasaktır (seçici reddeder).
 - **Çalışma hesabı yetkileri:** `roles/datastore.user` (Firestore okuma/yazma) ve loglama; `Editor`/`Owner` verilmez.
-- **Gizli değer:** Bugün yok. v2.1 ödüllü reklam doğrulaması gelirse Secret Manager (`defineSecret`), asla ortam dosyası değil.
+- **Gizli değer:** Bugün yok. v2.1 ödüllü reklam doğrulaması gelirse Secret Manager (`defineSecret`), asla ortam dosyası değil. 29 Aralık: ödüllü reklam doğrulaması gizli değer istemiyor, Google'ın herkese açık imza anahtarıyla çalışıyor.
 - **Parametreler:** Proje kimliği ve bölge kodda sabit (gözden geçirilmiş tek değer); `defineString` ile dışarıdan proje seçimi yapılmaz (yanlış projeye deploy riskine karşı).
 - **`firebase.json`:** Bugünkü dosya yalnız emulator içindir (`codebase: "local-foundation"`). Canlı için ayrı `firebase.production.json` ve `.firebaserc` sahibin makinesinde kalır; `.firebaserc` canlı kimliğiyle commit edilmez. 21 Aralık (İ9): `backend/firebase.production.json` yazıldı (proje kimliği yok; bugün yalnız Firestore kuralları + indeksler, functions canlı giriş noktasıyla eklenir), `.firebaserc` `.gitignore`'da; deploy komutu ve geri dönüş: `docs/release/firestore-ve-hosting.md`.
 
