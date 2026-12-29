@@ -1,4 +1,6 @@
 import type { LiveBuild } from "./liveBuild";
+import { openLiveAds } from "./adGateway";
+import { googleAds } from "./adGoogle";
 import { appleStore } from "./storeApple";
 import { openLiveStores } from "./storeGateway";
 import { googleStore, metadataAccessToken } from "./storeGoogle";
@@ -15,4 +17,9 @@ export function openStoresOf({ features }: Pick<LiveBuild, "features">, env: Rea
       privateKey: env.APPLE_IAP_PRIVATE_KEY ?? "" }, deps) : null,
     google: features.includes("google-store") ? googleStore({ packageName: APP_ID }, { ...deps, accessToken: metadataAccessToken(deps) }) : null,
   }));
+}
+
+/** AD_REWARD_CONTRACT §10: puts AdMob's keys and the game's own ad units behind the gateway when this build switched ads on. */
+export function openAdsOf({ features, adUnits }: Pick<LiveBuild, "features" | "adUnits">, deps: StoreDeps = { fetch: globalThis.fetch, now: Date.now }): void {
+  if (features.includes("rewarded-ads")) openLiveAds(googleAds(adUnits, deps));
 }

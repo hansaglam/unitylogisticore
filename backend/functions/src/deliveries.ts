@@ -16,6 +16,7 @@ import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { deliveryScoreDelta, outstandingDebt, prepareCompanyScore } from "./companyScore";
 import { readFounder } from "./founder";
 import { purchasedLgcMinor } from "./storeState";
+import { adLgcMinor } from "./adRewardsState";
 import { deliveryPoints } from "./companyScoreModel";
 import { isGamePage, openFirstPage } from "./openFirstPage";
 import { prepareDailyQuestProgress } from "./dailyQuests";
@@ -148,8 +149,8 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       // COMPANY_SCORE_CONTRACT §4: score reads (and the open loan when the settlement does not repay one) before any write.
       const score=await prepareCompanyScore(tx,state,`delivery_${delivery.deliveryId}`);
       const debtBefore=reward.bankRepayment?null:await outstandingDebt(tx,db,state);
-      // COMPANY_SCORE_CONTRACT §1.4: the founder reward and LGC bought in the store are money, never points.
-      const giftedAmount=((await readFounder(tx,state))?.amount??0)+await purchasedLgcMinor(tx,state);
+      // COMPANY_SCORE_CONTRACT §1.4: the founder reward, LGC bought in the store and LGC from ads are money, never points.
+      const giftedAmount=((await readFounder(tx,state))?.amount??0)+await purchasedLgcMinor(tx,state)+await adLgcMinor(tx,state);
       const now=clockTime(clock);if(now<delivery.expectedArrivalAt.toMillis())throw new CommandError("DELIVERY_NOT_ARRIVED");
       // İ3: road events on edges entered after the last write still delay the arrival.
       if(loaded.road&&now<timing(loaded.road,MAX_TIMESTAMP).arrival)throw new CommandError("DELIVERY_NOT_ARRIVED");

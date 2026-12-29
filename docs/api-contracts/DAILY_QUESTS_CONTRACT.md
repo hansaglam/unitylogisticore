@@ -12,7 +12,7 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "bugünün 
 | Günde 3 görev (kolay/orta/zor) | VAR | haftalık zincir, reroll |
 | Görev türleri `delivery`, `city`, `build`, `staff`, `fleet` | VAR | — |
 | Ödül türleri LGC + XP; Altın yalnız 7. gün girişinde | VAR | Görevlerde Altın, hızlandırma, kozmetik |
-| Giriş ödülünü reklamla 2 kat | **DEFERRED / gizli** (v2.0'da `UiFeatures.RewardedAds` kapalı, reklam düğmesi yok) | v2.1 (SSV doğrulaması) |
+| Giriş ödülünün LGC'sini reklamla bir kez daha alma | Ayrı komutlarla, ödül alındıktan **sonra** (`login_double`, AD_REWARD_CONTRACT). Canlıda kapalı (`ClientLaunchSwitches.RewardedAds`) | Sahip açar |
 | İlk inşa ödülü | **YOK** (9 Aralık kararı; geri gelmez) | — |
 | Bildirim | YOK | v2.1 |
 
@@ -110,7 +110,7 @@ Bir döngü 24000 LGC.
 - `level` = seçimde kullanılan seviye (belge varsa pinlenen, yoksa güncel).
 - `quests` daima 3 öğe, slot sırasıyla. `completed = progress ≥ target`; `claimable = completed && !claimed`. Para alanları minor unit **string**'dir. Görev metni istemcide `type` + `params` + `target`'tan yerelleştirilir; server metin göndermez. Şehir adı `cityId`'den (`MapContent`).
 - `login.streakDay`: bugün claim edildiyse bugünkü seri günü; dün claim edildiyse dünkü seri günü (seri sürüyor); aksi halde 0 (seri kırık / hiç yok). `todayDay`: bugün alınan veya alınacak seri günü (1..7); `todayRewardMinor` onun ödülü. `claimableToday = !claimedToday`.
-- `login.adDouble.status` v2.0'da daima `"deferred"`; istemci reklam düğmesi göstermez.
+- `login.adDouble.status` daima `"deferred"` kalır; reklam teklifini istemci buradan değil `getMyAdRewards`'tan okur (29 Aralık, AD_REWARD_CONTRACT).
 
 ## 6. Komutlar
 
@@ -174,6 +174,7 @@ IMPLEMENTED (emülatör, 11 Aralık): kurallar seed'i, gün/seri modeli, ilerlem
 - 8 Aralık: gün sınırı UTC+3, seri kırılınca gün 1 (grace 0), 7. gün Altın gelene kadar LGC.
 - 9 Aralık: giriş ödülü 1000/1500/2000/2500/3000/4000/10000 LGC; 7. günden sonra döngü baştan; ilk inşa ödülü kaldırıldı; reklamla 2 kat (doğrulamayla).
 - 10 Aralık: ödüllü reklam doğrulaması v2.1'e kaydı → v2.0'da 2 kat gizli/DEFERRED.
+- 29 Aralık: reklamlı katlama v2.0'a alındı, AD_REWARD_CONTRACT'taki ayrı komutlarla; `claimLoginReward` değişmedi. 7. günün Altın'ı katlanmaz.
 - 25 Aralık: 7. günde 10.000 LGC'nin yanında 5 Altın (`v4`, §3.3).
 
 ## 13. PROPOSED taslaktan farklar

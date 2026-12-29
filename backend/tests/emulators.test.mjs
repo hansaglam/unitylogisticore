@@ -701,6 +701,8 @@ await import('./founder.emulators.test.mjs');
 await import('./store.emulators.test.mjs');
 // 23 Dec: collected facility earnings (27 Dec: it had never been added here).
 await import('./staffOffline.emulators.test.mjs');
+// AD_REWARD_CONTRACT (29 Dec): rewarded ads with the pretend ad network.
+await import('./adRewards.emulators.test.mjs');
 // PUSH_TOKEN_CONTRACT (B2): push token registration, one owner per token, removal on account deletion.
 await import('./pushTokens.emulators.test.mjs');
 // CONTRACT_CONTRACT "Şehir karakteri eki": v10 pools beside a v9 contract, typical cargos in getMyCityState.

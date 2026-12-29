@@ -12,7 +12,8 @@ import callables = require("./callables");
 import stores = require("./liveStores");
 
 stores.openStoresOf(build);
-for (const name of liveExports()) {
+stores.openAdsOf(build);
+for (const name of liveExports(build.features)) {
   const callable = (callables as Readonly<Record<string, unknown>>)[name];
   if (typeof callable !== "function") throw new Error(`Live build: ${name} is missing.`);
   exports[name] = callable;

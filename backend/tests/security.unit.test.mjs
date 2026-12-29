@@ -134,13 +134,16 @@ test('callable wiring: every state-changing callable is rate-limited, reads are 
     'claimDeliveryReward', 'buyTruckWithDriver', 'refreshMyAcquisitionOffers', 'buyVehicle', 'hireDriver', 'acquireTrailer', 'openWarehouse', 'upgradeWarehouse', 'provisionCompanyStarterFacility',
     'placeStructure', 'cancelConstruction', 'claimStructureCompletion', 'claimOfflineEarnings', 'hireStaff', 'fireStaff',
     'claimLoginReward', 'claimQuestReward', 'deleteMyAccount', 'rerouteDelivery', 'resolveFacilityMoment', 'resolveRoadMoment',
-    'registerMyPushToken', 'clearMyPushToken', 'unlockCity', 'selectHeadquarters', 'claimStorePurchase'];
+    'registerMyPushToken', 'clearMyPushToken', 'unlockCity', 'selectHeadquarters', 'claimStorePurchase',
+    'beginAdReward', 'claimAdReward'];
   for (const name of commands) assert.equal(exports.get(name), 'command', name);
   for (const [name, wrapper] of exports) {
-    if (!commands.includes(name)) assert.ok(wrapper === 'read' || name === 'localHealth', `${name} uses ${wrapper}`);
+    if (!commands.includes(name)) assert.ok(wrapper === 'read' || name === 'localHealth' || (name === 'adRewardCallback' && wrapper === 'onRequest'), `${name} uses ${wrapper}`);
     if (wrapper === 'read') assert.ok(/^(get|ensure)/.test(name), `${name} is a read`);
   }
-  assert.equal(exports.size, 58);
+  assert.equal(exports.size, 62);
+  // AD_REWARD_CONTRACT §7: one address without a player, the ad network's; it carries no identity and has few instances.
+  assert.equal([...source.matchAll(/onRequest\(/g)].length, 1); assert.match(source, /maxInstances: 2, concurrency: 80, cpu: 1, memory: "256MiB", timeoutSeconds: 30, invoker: "public"/);
   // Every onCall goes through the one options constant (App Check is switched there for the live launch).
   const onCalls = [...source.matchAll(/onCall\(([^,]+),/g)].map(m => m[1]);
   assert.ok(onCalls.length >= 3 && onCalls.every(arg => arg === 'CALLABLE_OPTIONS'), onCalls.join(' '));

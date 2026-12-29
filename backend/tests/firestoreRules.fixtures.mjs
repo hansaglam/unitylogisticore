@@ -20,6 +20,8 @@ export const COLLECTIONS = Object.freeze({
   v2PushTokens: 'root',
   // Root store purchases (document id = sha256 of the store's number; no player in it) and the emulator's pretend store (STORE_PURCHASE_CONTRACT §5a, §6).
   v2StorePurchases: 'root', v2FakeStore: 'root',
+  // Root ad numbers (document id = random; AD_REWARD_CONTRACT §8) and the emulator's pretend ad network (§9).
+  v2AdRewards: 'root', v2FakeAds: 'root',
   // Root counts of the answers to road moments (no player in them; ROAD_MOMENTS_CONTRACT §5a).
   v2RoadMomentCrowd: 'root',
   // Under v2Players/{uid}.

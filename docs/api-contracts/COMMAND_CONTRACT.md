@@ -70,6 +70,10 @@ Başarısız transaction başarılı receipt bırakmaz. Önkoşullar sonradan sa
 | STORE_RESTORE_LIMIT | resource-exhausted | errors.store_restore_limit (yalnız `claimStorePurchase`) |
 | STORE_PURCHASE_USED | already-exists | errors.store_purchase_used (yalnız `claimStorePurchase`, Altın ürünleri) |
 | INSUFFICIENT_GOLD | failed-precondition | errors.insufficient_gold (yalnız `unlockCity`, `payWith:"gold"`) |
+| AD_REWARD_LIMIT_REACHED | resource-exhausted | errors.ad_reward_limit_reached (yalnız `beginAdReward`) |
+| AD_REWARD_NOT_AVAILABLE | failed-precondition | errors.ad_reward_not_available (`beginAdReward`, `claimAdReward`) |
+| AD_REWARD_NOT_FOUND | failed-precondition | errors.ad_reward_not_found (`claimAdReward`, `unlockCity` + `adRewardId`) |
+| AD_REWARD_PENDING | failed-precondition | errors.ad_reward_pending (`claimAdReward`, `unlockCity` + `adRewardId`) |
 | READ_RATE_LIMITED | resource-exhausted | errors.read_rate_limited (yalnız okuma callable'ları) |
 
 ```json

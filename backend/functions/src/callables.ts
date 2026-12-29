@@ -11,7 +11,7 @@ import { refreshMyAcquisitionOffersCommand } from "./acquisitionOffers";
 import { bankCommand, readMyBankState } from "./bank";
 import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries, readMyRoadEvents, rerouteDeliveryCommand, resolveRoadMomentCommand } from "./deliveries";
 import { Firestore } from "firebase-admin/firestore";
-import { CallableOptions, HttpsError, onCall } from "firebase-functions/v2/https";
+import { CallableOptions, HttpsError, HttpsOptions, onCall, onRequest } from "firebase-functions/v2/https";
 import { openDatabase } from "./database";
 import { initializeIdentity } from "./identity";
 import { readyForPlayers } from "./liveCatalogs";
@@ -32,6 +32,7 @@ import { deleteMyAccountCommand } from "./account";
 import { clearMyPushTokenCommand, registerMyPushTokenCommand } from "./pushTokens";
 import { readMyCityState, selectHeadquartersCommand, unlockCityCommand } from "./cities";
 import { checkStore, claimStorePurchaseCommand, readMyStore } from "./store";
+import { beginAdRewardCommand, claimAdRewardCommand, readMyAdRewards, receiveAdMessage } from "./adRewards";
 
 // Every callable of the game, the same code for both entry points: index.ts (local emulator, all of them) and live.ts (the
 // live project, only the names in liveCallables.ts). Loading this module anywhere else fails in openDatabase.
@@ -98,6 +99,19 @@ export const getMyCityState = read("getMyCityState", (db, auth, data) => readMyC
 // STORE_PURCHASE_CONTRACT (25 Dec): packs and Altın; on the emulator only the pretend store can answer.
 export const getMyStore = read("getMyStore", (db, auth, data) => readMyStore(db, auth, data));
 export const claimStorePurchase = command((db, auth, data) => claimStorePurchaseCommand(db, auth, data));
+
+// AD_REWARD_CONTRACT (29 Dec): one rewarded ad a day in three places; on the emulator only the pretend ad network can answer.
+export const getMyAdRewards = read("getMyAdRewards", (db, auth, data) => readMyAdRewards(db, auth, data));
+export const beginAdReward = command((db, auth, data) => beginAdRewardCommand(db, auth, data));
+export const claimAdReward = command((db, auth, data) => claimAdRewardCommand(db, auth, data));
+/** The only address anybody may call: the ad network's, not the player's (AD_REWARD_CONTRACT §7). It answers with a status and no
+ * words, reads the query as it was sent (the signature is over it), and few instances are enough for it. */
+const AD_MESSAGE_OPTIONS: HttpsOptions = !isLive() ? { region: "us-central1", maxInstances: 1 } :
+  { region: "us-central1", maxInstances: 2, concurrency: 80, cpu: 1, memory: "256MiB", timeoutSeconds: 30, invoker: "public" };
+export const adRewardCallback = onRequest(AD_MESSAGE_OPTIONS, async (request, response) => {
+  const at = request.originalUrl.indexOf("?");
+  response.status(await receiveAdMessage(database, request.method, at < 0 ? "" : request.originalUrl.slice(at + 1))).end();
+});
 
 export const createCompany = command(createCompanyCommand);
 export const getMyCompanyState = read("getMyCompanyState", (db, auth, data) => readMyCompanyState(db, auth, data));

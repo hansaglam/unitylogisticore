@@ -4,16 +4,18 @@ import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "fir
 import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { operationId, planEconomyMutation } from "./economy";
-import { exact, invalid } from "./economyModel";
+import { exact, invalid, safe } from "./economyModel";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { CompanyState } from "./logisticsContext";
 import { CITY_UNLOCK_RULES_V1, cityTerms, cityTermsTable, freeNeighbourCityIds, levelAllowsUnlock, startCityIds } from "./cityUnlockModel";
 import { canonicalCityId, RoadNetwork, trRoadNetwork } from "./roadNetworkModel";
-import { ServerClock, serverClock } from "./contractModel";
+import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { ensureContractOffers } from "./offerRefresh";
 import { CITY_ACCESS_RULES_V3, CityAccess } from "./roadContractModel";
 import { typicalCargoIds } from "./cityCargo";
+import { cityAdPrice, isAdRewardId } from "./adRewardsModel";
+import { readWatchedAd } from "./adRewardsState";
 import { planGoldMutation, readGold } from "./gold";
 import { STORE_CATALOG_V1 } from "./storeModel";
 import { readHoldings } from "./storeState";
@@ -24,12 +26,15 @@ const bonusSource = (cityId: string) => `city_bonus_${cityId}`;
 const CITY_ID = /^tr-\d{2}-[a-z]{2,32}$/;
 
 /** goldCityIds: opened with Altın; packCityIds: what the active sales packs keep open (STORE_PURCHASE_CONTRACT §2, §5b). Both
- * are read from their own documents and never stored here. */
-export type CityState = { headquartersCityId: string; freeNeighbourCityIds: string[]; unlockedCityIds: string[]; goldCityIds?: string[]; packCityIds?: string[] };
+ * are read from their own documents and never stored here. adCities: of the unlocked ones, those opened for less after an ad, with what
+ * was paid (AD_REWARD_CONTRACT §6); the field is there only when there is one. */
+export type AdCity = { cityId: string; paidMinor: number };
+export type CityState = { headquartersCityId: string; freeNeighbourCityIds: string[]; unlockedCityIds: string[]; adCities?: AdCity[]; goldCityIds?: string[]; packCityIds?: string[] };
 
 /** Strict §6 schema, re-proven on every read: free neighbours are recomputed, unlocked cities must be purchasable. */
 export function validateCityState(data: DocumentData | undefined, network: RoadNetwork = trRoadNetwork()): CityState {
-  exact(data, "schemaVersion,rulesVersion,headquartersCityId,freeNeighbourCityIds,unlockedCityIds,selectedAt,updatedAt");
+  const withAds = data !== undefined && "adCities" in data;
+  exact(data, `schemaVersion,rulesVersion,headquartersCityId,freeNeighbourCityIds,unlockedCityIds,selectedAt,updatedAt${withAds ? ",adCities" : ""}`);
   if (data.schemaVersion !== 1 || data.rulesVersion !== CITY_UNLOCK_RULES_V1.version || typeof data.headquartersCityId !== "string" ||
       !Array.isArray(data.freeNeighbourCityIds) || !Array.isArray(data.unlockedCityIds) ||
       !(data.selectedAt instanceof Timestamp) || !(data.updatedAt instanceof Timestamp)) invalid();
@@ -41,7 +46,15 @@ export function validateCityState(data: DocumentData | undefined, network: RoadN
   for (const id of unlocked) {
     if (typeof id !== "string" || cityTerms(network, id).start || id === headquartersCityId || free.includes(id)) invalid();
   }
-  return { headquartersCityId, freeNeighbourCityIds: free, unlockedCityIds: unlocked as string[] };
+  if (withAds) {
+    if (!Array.isArray(data.adCities) || new Set(data.adCities.map((c: AdCity) => c?.cityId)).size !== data.adCities.length) invalid();
+    for (const city of data.adCities as DocumentData[]) {
+      exact(city, "cityId,paidMinor");
+      const terms = unlocked.includes(city.cityId) ? cityTerms(network, city.cityId) : invalid();
+      if (terms.start || safe(city.paidMinor) < 1 || city.paidMinor >= terms.priceMinor) invalid();
+    }
+  }
+  return { headquartersCityId, freeNeighbourCityIds: free, unlockedCityIds: unlocked as string[], ...(withAds ? { adCities: data.adCities as AdCity[] } : {}) };
 }
 
 export function cityStateRef(state: CompanyState) {
@@ -71,18 +84,22 @@ function earnedCityIds(cities: CityState): string[] {
   return [...cities.freeNeighbourCityIds, ...cities.unlockedCityIds, ...(cities.goldCityIds ?? []), ...(cities.packCityIds ?? [])];
 }
 
-/** {cityId} with, for unlockCity only, the money to pay with. A request without payWith stays as it was sent, so the receipts
- * of older requests still match. */
-function cityPayload(payload: unknown, keys: readonly string[]): { cityId: string; payWith?: "lgc" | "gold" } {
+/** {cityId} with, for unlockCity only, the money to pay with or the number of a watched ad. A request without them stays as it was
+ * sent, so the receipts of older requests still match. */
+function cityPayload(payload: unknown, keys: readonly string[]): { cityId: string; payWith?: "lgc" | "gold"; adRewardId?: string } {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload) || !keys.includes(Object.keys(payload).sort().join(","))) throw new CommandError("INVALID_ARGUMENT");
-  const { cityId, payWith } = payload as { cityId: unknown; payWith?: unknown };
+  const { cityId, payWith, adRewardId } = payload as { cityId: unknown; payWith?: unknown; adRewardId?: unknown };
   if (typeof cityId !== "string" || !CITY_ID.test(cityId)) throw new CommandError("INVALID_ARGUMENT");
+  if ("adRewardId" in payload) {
+    if (!isAdRewardId(adRewardId)) throw new CommandError("INVALID_ARGUMENT");
+    return { cityId, adRewardId };
+  }
   if (!("payWith" in payload)) return { cityId };
   if (payWith !== "lgc" && payWith !== "gold") throw new CommandError("INVALID_ARGUMENT");
   return { cityId, payWith };
 }
 export function validateUnlockCityPayload(payload: unknown) {
-  return cityPayload(payload, ["cityId", "cityId,payWith"]);
+  return cityPayload(payload, ["cityId", "cityId,payWith", "adRewardId,cityId"]);
 }
 
 type UnlockCode = "CITY_NOT_FOUND" | "CITY_ALREADY_OPEN" | "HEADQUARTERS_REQUIRED" | "LEVEL_TOO_LOW" | "INSUFFICIENT_FUNDS";
@@ -94,13 +111,13 @@ function cityBlocker(cityId: string, cities: CityState | null, network: RoadNetw
   if (!cities) return "HEADQUARTERS_REQUIRED";
   return openCityIds(cities, network).has(cityId) ? "CITY_ALREADY_OPEN" : null;
 }
-/** §6b checks for LGC in contract order; null when the city may be bought now. Pure. */
+/** §6b checks for LGC in contract order; null when the city may be bought now. `priceMinor`: the price after an ad. Pure. */
 export function unlockBlocker(cityId: string, cities: CityState | null, level: number, balance: number,
-  network: RoadNetwork = trRoadNetwork()): UnlockCode | null {
+  network: RoadNetwork = trRoadNetwork(), priceMinor?: number): UnlockCode | null {
   const blocker = cityBlocker(cityId, cities, network), terms = cityTermsTable(network).get(cityId);
   if (blocker || !terms || terms.start) return blocker;
   if (!levelAllowsUnlock(level, terms)) return "LEVEL_TOO_LOW";
-  if (balance < terms.priceMinor) return "INSUFFICIENT_FUNDS";
+  if (balance < (priceMinor ?? terms.priceMinor)) return "INSUFFICIENT_FUNDS";
   return null;
 }
 
@@ -156,7 +173,7 @@ async function openWithGold(tx: Transaction, state: CompanyState, cities: CitySt
 }
 
 /** unlockCity (§6b). Financial: BACKEND-03 receipt idempotency, never retried by the client. */
-export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
+export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
   const attempts = new WeakMap<Transaction, { state: CompanyState; cities: CityState | null }>();
   return executeCommand(db, auth, data, {
     name: "unlockCity",
@@ -170,22 +187,28 @@ export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefin
     async apply(tx, _uid, payload) {
       const { state, cities } = attempts.get(tx)!;
       if (payload.payWith === "gold") return openWithGold(tx, state, cities, payload.cityId);
-      const economy = state.economy!;
-      const blocker = unlockBlocker(payload.cityId, cities, economy.level, economy.balance);
+      const economy = state.economy!, adRewardId = payload.adRewardId;
+      const blocker = unlockBlocker(payload.cityId, cities, economy.level, adRewardId ? Infinity : economy.balance);
       if (blocker) throw new CommandError(blocker);
       const terms = cityTerms(trRoadNetwork(), payload.cityId);
       if (terms.start || !cities) invalid();
+      // AD_REWARD_CONTRACT §6: the number first, then the money, which only has to be enough for the lower price.
+      const ad = adRewardId ? await readWatchedAd(tx, state, adRewardId, ["city_half_price"], clockTime(clock)) : null;
+      const price = ad ? cityAdPrice(terms.priceMinor) : terms.priceMinor;
+      if (economy.balance < price) throw new CommandError("INSUFFICIENT_FUNDS");
       const source = `city_unlock_${payload.cityId}`;
       const [claim, ledger] = await tx.getAll(state.companyRef.collection("claims").doc(source),
         state.companyRef.collection("ledger").doc(operationId(state.companyId, source)));
       // A permanent source: the same city is never paid twice, even if the city state were rewritten.
       if (claim!.exists || ledger!.exists) invalid();
-      const spending = planEconomyMutation(tx, state, economy.config, source, -terms.priceMinor, 0, CITY_UNLOCK_REASON);
+      const spending = planEconomyMutation(tx, state, economy.config, source, -price, 0, CITY_UNLOCK_REASON);
       // Write phase: no further reads.
       const unlockedCityIds = [...cities.unlockedCityIds, payload.cityId];
-      tx.update(cityStateRef(state), { unlockedCityIds, updatedAt: FieldValue.serverTimestamp() });
+      tx.update(cityStateRef(state), { unlockedCityIds, ...(ad ? { adCities: [...(cities.adCities ?? []), { cityId: payload.cityId, paidMinor: price }] } : {}),
+        updatedAt: FieldValue.serverTimestamp() });
+      ad?.spend(0);
       const paid = spending.apply();
-      return { cityId: payload.cityId, price: String(terms.priceMinor), balance: paid.balance, currency: paid.currency, scale: paid.scale,
+      return { cityId: payload.cityId, price: String(price), ...(ad ? { listPrice: String(terms.priceMinor) } : {}), balance: paid.balance, currency: paid.currency, scale: paid.scale,
         operationId: paid.operationId, openCityCount: openCityIds({ ...cities, unlockedCityIds }).size };
     },
   });
@@ -278,7 +301,8 @@ export async function readMyCityState(db: Firestore, auth: { uid: string } | und
     const rows = [...cityTermsTable(network).values()].map(t => ({
       cityId: t.cityId, open: open.has(t.cityId), start: t.start, headquarters: t.cityId === cities?.headquartersCityId,
       freeNeighbour: free.has(t.cityId),
-      ring: t.start ? null : t.ring, price: t.start ? null : String(t.priceMinor), requiredLevel: t.start ? null : t.requiredLevel,
+      ring: t.start ? null : t.ring, price: t.start ? null : String(t.priceMinor), adPrice: t.start ? null : String(cityAdPrice(t.priceMinor)),
+      requiredLevel: t.start ? null : t.requiredLevel,
       firstDeliveryBonus: t.start ? null : String(t.firstDeliveryBonusMinor),
       firstDeliveryBonusPaid: t.start || t.cityId === cities?.headquartersCityId ? null : paid.has(t.cityId),
       typicalCargoIds: typicalCargoIds(t.cityId),

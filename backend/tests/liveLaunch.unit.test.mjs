@@ -18,11 +18,11 @@ test('10 Dec: live callables run with maxInstances 10; the emulator entrypoint k
   assert.match(options[1], /\benforceAppCheck: false\b/);
 });
 
-test('10 Dec: Firestore TTL on expiresAt for command receipts and command rate counters, nothing else', async () => {
+test('10 Dec: Firestore TTL on expiresAt for command receipts, command rate counters and ad numbers, nothing else', async () => {
   const indexes = JSON.parse(await readFile(new URL('../firestore.indexes.json', import.meta.url), 'utf8'));
   assert.deepEqual(indexes.indexes, []);
   const ttl = indexes.fieldOverrides.filter(override => override.ttl === true);
-  assert.deepEqual(ttl.map(o => o.collectionGroup).sort(), ['commands', 'rateLimits']);
+  assert.deepEqual(ttl.map(o => o.collectionGroup).sort(), ['commands', 'rateLimits', 'v2AdRewards']);
   for (const override of indexes.fieldOverrides) {
     assert.deepEqual(Object.keys(override).sort(), ['collectionGroup', 'fieldPath', 'indexes', 'ttl']);
     assert.equal(override.fieldPath, 'expiresAt');
@@ -42,9 +42,9 @@ test('10 Dec: Firestore TTL on expiresAt for command receipts and command rate c
 test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unused by the client), the dev offer generator and localHealth; İ3 reroute and road events stay closed until İ9', async () => {
   const source = await readFile(new URL('../functions/src/callables.ts', import.meta.url), 'utf8');
   const exported = [...source.matchAll(/^export const (\w+) = /gm)].map(m => m[1]);
-  assert.equal(exported.length, 58);
+  assert.equal(exported.length, 62);
   assert.ok(Object.isFrozen(LIVE_CALLABLES) && Object.isFrozen(LIVE_CLOSED_CALLABLES));
-  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['buyTruckWithDriver', 'cancelCompanyLoanQuote', 'claimStorePurchase', 'clearMyPushToken', 'deleteMyAccount', 'generateCompanyContractOffers', 'getMyAchievements', 'getMyBankState', 'getMyCityState',
+  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['adRewardCallback', 'beginAdReward', 'buyTruckWithDriver', 'cancelCompanyLoanQuote', 'claimAdReward', 'claimStorePurchase', 'clearMyPushToken', 'deleteMyAccount', 'generateCompanyContractOffers', 'getMyAchievements', 'getMyAdRewards', 'getMyBankState', 'getMyCityState',
     'getMyFacilityMoments', 'getMyMarketState', 'getMyRoadEvents', 'getMyStore', 'getMyWorldEvents', 'localHealth', 'quoteCompanyLoan', 'refreshMyAcquisitionOffers', 'registerMyPushToken', 'repayCompanyLoan', 'rerouteDelivery',
     'resolveFacilityMoment', 'resolveRoadMoment', 'selectHeadquarters', 'takeCompanyLoan', 'unlockCity']);
   for (const name of Object.keys(LIVE_CLOSED_CALLABLES)) assert.ok(!LIVE_CALLABLES.includes(name), name);
@@ -53,13 +53,16 @@ test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unus
   // Every export is decided exactly once: open in live or closed with a reason. A new callable must be added to one side.
   assert.deepEqual([...LIVE_CALLABLES, ...Object.keys(LIVE_CLOSED_CALLABLES)].sort(), [...exported].sort());
   for (const reason of Object.values(LIVE_CLOSED_CALLABLES)) assert.ok(typeof reason === 'string' && reason.length > 0);
-  // 27 Dec: what the launch opens is written down, and the nine that stay closed after it (the five bank commands since the owner's word that day); nothing opens before the owner's word.
+  // 27 Dec: what the launch opens is written down, and what stays closed after it (the five bank commands since the owner's word that day, the ads' four since 29 Dec); nothing opens before the owner's word.
   assert.equal(LIVE_LAUNCH_APPROVED, false, 'the owner approves the live launch in a reviewed commit of its own');
   assert.ok(Object.isFrozen(LIVE_LAUNCH_CALLABLES)); assert.equal(new Set(LIVE_LAUNCH_CALLABLES).size, 16);
-  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).filter(name => !LIVE_LAUNCH_CALLABLES.includes(name)).sort(), ['cancelCompanyLoanQuote', 'generateCompanyContractOffers', 'getMyBankState', 'getMyMarketState', 'getMyWorldEvents', 'localHealth',
+  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).filter(name => !LIVE_LAUNCH_CALLABLES.includes(name)).sort(), ['adRewardCallback', 'beginAdReward', 'cancelCompanyLoanQuote', 'claimAdReward', 'generateCompanyContractOffers', 'getMyAdRewards', 'getMyBankState', 'getMyMarketState', 'getMyWorldEvents', 'localHealth',
     'quoteCompanyLoan', 'repayCompanyLoan', 'takeCompanyLoan']);
   for (const name of LIVE_LAUNCH_CALLABLES) assert.ok(name in LIVE_CLOSED_CALLABLES, name);
   assert.deepEqual(liveExports(), [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES]);
+  // 29 Dec: the ads' four never come with the launch by themselves, only with their own feature.
+  assert.deepEqual(liveExports(['rewarded-ads']).slice(liveExports().length), ['getMyAdRewards', 'beginAdReward', 'claimAdReward', 'adRewardCallback']);
+  assert.deepEqual(liveExports(['apple-store', 'google-store']), liveExports());
   // No production configuration is written before the owner approves it (CLAUDE.md HOLD).
   const live = await readFile(new URL('../functions/src/liveCallables.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(live, /projectId|GCLOUD_PROJECT|region|europe-|us-central1|initializeApp|onCall/);

@@ -75,20 +75,23 @@ export function accountTokenFor(companyId: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** What an open pack city is worth: its fixed LGC unlock price. */
-export function cityCredit(cityId: string, network: RoadNetwork = trRoadNetwork()): number {
+/** What was paid for a city opened for less than its price (AD_REWARD_CONTRACT §6). */
+export type PaidLess = ReadonlyMap<string, number>;
+const FULL_PRICE: PaidLess = new Map();
+/** What an open pack city is worth: its fixed LGC unlock price, or what was really paid when that was less. */
+export function cityCredit(cityId: string, paidLess: PaidLess = FULL_PRICE, network: RoadNetwork = trRoadNetwork()): number {
   const terms = cityTerms(network, cityId);
   if (terms.start) invalid();
-  return terms.priceMinor;
+  return paidLess.get(cityId) ?? terms.priceMinor;
 }
-export const creditOf = (cityIds: readonly string[], network?: RoadNetwork) => cityIds.reduce((sum, id) => safe(sum + cityCredit(id, network)), 0);
+export const creditOf = (cityIds: readonly string[], paidLess?: PaidLess, network?: RoadNetwork) => cityIds.reduce((sum, id) => safe(sum + cityCredit(id, paidLess, network)), 0);
 
 export type PackPlan = { opened: string[]; credited: string[]; goldReturned: string[]; creditMinor: number };
 /** A pack for a company with these open cities (§5c): a closed city opens, an open one is paid in LGC. One opened with Altın
  * moves to the pack and gives its Altın back, never LGC. `open` holds every open city, `gold` those opened with Altın. */
-export function planPack(def: PackDef, open: ReadonlySet<string>, gold: ReadonlySet<string>, network?: RoadNetwork): PackPlan {
+export function planPack(def: PackDef, open: ReadonlySet<string>, gold: ReadonlySet<string>, paidLess?: PaidLess, network?: RoadNetwork): PackPlan {
   const goldReturned = def.cityIds.filter(id => gold.has(id)), credited = def.cityIds.filter(id => open.has(id) && !gold.has(id));
-  return { opened: def.cityIds.filter(id => !credited.includes(id)), credited, goldReturned, creditMinor: creditOf(credited, network) };
+  return { opened: def.cityIds.filter(id => !credited.includes(id)), credited, goldReturned, creditMinor: creditOf(credited, paidLess, network) };
 }
 
 /** §7: takes `gross` of new LGC (or Altın) to settle old debts in the same unit, oldest first. */

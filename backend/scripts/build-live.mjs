@@ -1,6 +1,7 @@
 // Makes the folder the owners deploy to the live project: backend/.live/functions (ignored by git). It connects to nothing, asks
 // for no key and deploys nothing. Steps and settings: docs/release/canli-kurulum.md.
 // Usage: npm run build:live -- --project <live project id> --founder-cutoff 2027-01-15T12:00+03:00 [--apple-store] [--google-store]
+//        [--rewarded-ads --ad-units <unit>,<unit>]   the digits after the slash of the game's own rewarded units (AD_REWARD_CONTRACT §10)
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -15,12 +16,12 @@ export function parseArguments(argv, known) {
   for (let i = 0; i < argv.length; i++) {
     const name = argv[i].replace(/^--/, '');
     if (argv[i].startsWith('--') && known.includes(name)) { if (values.features.includes(name)) throw new Error(`Twice: ${argv[i]}.`); values.features.push(name); continue; }
-    const field = { project: 'project', 'founder-cutoff': 'founderCutoff' }[name];
+    const field = { project: 'project', 'founder-cutoff': 'founderCutoff', 'ad-units': 'adUnits' }[name];
     if (!argv[i].startsWith('--') || !field || values[field] !== undefined || argv[i + 1] === undefined) throw new Error(`Unexpected argument: ${argv[i]}.`);
     values[field] = argv[++i];
   }
   if (!values.project || !values.founderCutoff) throw new Error('--project and --founder-cutoff are required.');
-  return values;
+  return { ...values, adUnits: values.adUnits?.split(',') ?? [] };
 }
 
 /** Pure: the part of the workspace's lockfile that the functions package needs, as a lockfile of its own, so the live server
@@ -79,7 +80,7 @@ export async function buildLive(argv, { lib = path.join(root, 'functions/lib'), 
   await writeFile(path.join(out, 'package.json'), json(manifest));
   await writeFile(path.join(out, 'package-lock.json'), json(functionsLockfile(JSON.parse(await readFile(path.join(root, 'package-lock.json'), 'utf8')), manifest)));
   await writeFile(path.join(out, 'lib', LIVE_BUILD_FILE), json(build));
-  return { out, build, callables: liveExports().length };
+  return { out, build, callables: liveExports(build.features).length };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

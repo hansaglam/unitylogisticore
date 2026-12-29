@@ -23,6 +23,7 @@ export const LIVE_LAUNCH_APPROVED: boolean = false;
 export const LIVE_MAX_INSTANCES = 10;
 
 const BANK_CLOSED = "27 Dec owner decision: v2.0 has no bank screen, so nothing in the game calls it; opens with that screen (BANK_CONTRACT).";
+const ADS_CLOSED = "29 Dec rewarded ads (AD_REWARD_CONTRACT §10): not part of the launch; opens only in a live build with the rewarded-ads feature.";
 /** Callables that stay closed in live, with the reason. They remain exported on the emulator. */
 export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.freeze({
   generateCompanyContractOffers: "Dev offer generator (devContract.ts); owner decision 10 Dec: not exported in live.",
@@ -50,14 +51,23 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   getMyCityState: "Ş4 city state (CITY_UNLOCK_CONTRACT §7): opens in live with headquarters selection (Ş3) and the client flow, with the owner.",
   getMyStore: "25 Dec packs and Altın (STORE_PURCHASE_CONTRACT): opens in live with the real store checks (plan step 8), with the owner.",
   claimStorePurchase: "25 Dec packs and Altın (STORE_PURCHASE_CONTRACT): opens in live with the real store checks (plan step 8), with the owner.",
+  getMyAdRewards: ADS_CLOSED,
+  beginAdReward: ADS_CLOSED,
+  claimAdReward: ADS_CLOSED,
+  adRewardCallback: ADS_CLOSED,
 });
 
 /** The closed ones that open with the launch, all at the same moment: v2.0 cannot be played without them (release checklist 3.3,
- * 3.10, 3.12, 3.14). The other nine stay closed after it. */
+ * 3.10, 3.12, 3.14). The others stay closed after it, the ads' four until a build switches them on. */
 export const LIVE_LAUNCH_CALLABLES: readonly string[] = Object.freeze([
   "refreshMyAcquisitionOffers", "buyTruckWithDriver", "deleteMyAccount", "rerouteDelivery", "resolveRoadMoment", "getMyRoadEvents",
   "getMyFacilityMoments", "resolveFacilityMoment", "getMyAchievements", "registerMyPushToken", "clearMyPushToken",
   "selectHeadquarters", "unlockCity", "getMyCityState", "getMyStore", "claimStorePurchase",
 ]);
+/** The closed ones a feature of the live build opens (liveBuild.ts LIVE_FEATURES). */
+export const LIVE_FEATURE_CALLABLES: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  "rewarded-ads": Object.freeze(["getMyAdRewards", "beginAdReward", "claimAdReward", "adRewardCallback"]),
+});
 /** What live.ts exports; it only runs after the approval above. */
-export const liveExports = (): readonly string[] => [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES];
+export const liveExports = (features: readonly string[] = []): readonly string[] =>
+  [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES, ...features.flatMap(f => LIVE_FEATURE_CALLABLES[f] ?? [])];

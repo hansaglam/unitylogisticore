@@ -163,7 +163,9 @@ Unity "Yokken {amount} kazandın" metnini `claimableMinor` + scale ile yerelleş
 - Geriye dönük oran manipülasyonu yok: personel değişimi ve yapı claim'i rebase eder; yapı etkisi claim anından başlar (§17); iptal yalnız `finishAt` öncesi (geçmişe etkisi yok); gelecekteki hızlandırma `finishAt`'i trusted now'dan geriye çekemez (FACILITY_CONTRACT §10).
 - Hesap değiştirme: tahakkuk şirkete bağlıdır, UID→company mapping her işlemde doğrulanır.
 
-## 9. Ödüllü reklam 2× ve Premium — DEFERRED
+## 9. Ödüllü reklam ve Premium
+
+**29 Aralık:** reklam AD_REWARD_CONTRACT'taki ayrı komutlarla yapıldı (`offline_double`): oyuncu önce kazancını alır, son bir saatte aldığı tutar reklamla bir kez daha gelir, **en çok 10.000 LGC**, Türkiye günü başına bir kez. `claimOfflineEarnings` ve payload'ı değişmedi, `adBoost` `"deferred"` kalır. Aşağıdaki eski aday tasarımın reklam kısmı (`{claimSeq, adRewardId}`, günde 3, 2×) **uygulanmaz**; Premium DEFERRED.
 
 - Gelecek payload `{claimSeq, adRewardId}`: `adRewardId`, reklam ağının server-side verification (SSV) callback'iyle server'ın yazdığı tek kullanımlık kayıttır; istemci beyanı kabul edilmez. Çarpan aday `multiplierBps:20000`, günde 3 (server UTC günü). Bonus ayrı source ve ayrı ledger satırı (`offline_earnings_ad_bonus`) ile yazılır ki taban tutar denetlenebilir kalsın. v2.0'da `adRewardId` gönderilirse `INVALID_ARGUMENT`.
 - Premium +4 sa: `premiumCapBonusMs` v2.0 rules'ta 0 olmak zorundadır; ileride server'da doğrulanmış abonelik entitlement'ı ile, yeni rules version'da açılır. Premium kazanç oranını artırmaz (sıralama adaleti).

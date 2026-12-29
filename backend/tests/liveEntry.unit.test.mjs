@@ -41,17 +41,20 @@ test('every handler file asks the shared guard; only what must never leave the e
     const n = [...(await readFile(path.join(src, file), 'utf8')).matchAll(/assertLocalEnvironment\((?!env: )/g)].length;
     if (n) own[file] = n;
   }
-  // localHealth, the dev generator, the two closed reads, the pretend store, a pretend purchase record and the emulator's database.
-  assert.deepEqual(own, { 'callables.ts': 1, 'devContract.ts': 1, 'identity.ts': 1, 'index.ts': 1, 'liveOps.ts': 1, 'market.ts': 1, 'runtimeEnvironment.ts': 1, 'storeFake.ts': 4, 'storeGateway.ts': 1, 'storeModel.ts': 1 });
+  // localHealth, the dev generator, the two closed reads, the pretend store and ad network, a pretend purchase record and the emulator's database.
+  assert.deepEqual(own, { 'adFake.ts': 3, 'adGateway.ts': 1, 'callables.ts': 1, 'devContract.ts': 1, 'identity.ts': 1, 'index.ts': 1, 'liveOps.ts': 1, 'market.ts': 1, 'runtimeEnvironment.ts': 1, 'storeFake.ts': 4, 'storeGateway.ts': 1, 'storeModel.ts': 1 });
 });
 
 test('the build file: exact fields, a time with its zone, known features', () => {
-  const good = { project: PROJECT, founderCutoff: CUTOFF, features: ['apple-store'], catalogs: digest };
+  const good = { project: PROJECT, founderCutoff: CUTOFF, features: ['apple-store'], adUnits: [], catalogs: digest };
   assert.deepEqual(Build.validateLiveBuild(good), good);
   for (const change of [{ project: LOCAL_PROJECT }, { founderCutoff: '2027-01-15' }, { founderCutoff: '2027-01-15T12:00' }, { founderCutoff: '2027-13-45T12:00Z' }, { features: ['anything'] }, { features: ['apple-store', 'apple-store'] },
-    { features: 'apple-store' }, { catalogs: '' }, { extra: 1 }]) assert.throws(() => Build.validateLiveBuild({ ...good, ...change }), /Live build/, JSON.stringify(change));
+    { features: 'apple-store' }, { catalogs: '' }, { extra: 1 },
+    { features: ['rewarded-ads'] }, { adUnits: ['1234567890'] }, { features: ['rewarded-ads'], adUnits: ['ca-app-pub-1/2'] }, { features: ['rewarded-ads'], adUnits: ['1234567890', '1234567890'] }]) assert.throws(() => Build.validateLiveBuild({ ...good, ...change }), /Live build/, JSON.stringify(change));
   for (const value of [null, [], 'x', {}]) assert.throws(() => Build.validateLiveBuild(value), /Live build/);
-  assert.deepEqual(parseArguments(['--project', PROJECT, '--google-store', '--founder-cutoff', CUTOFF], Build.LIVE_FEATURES), { project: PROJECT, founderCutoff: CUTOFF, features: ['google-store'] });
+  assert.deepEqual(parseArguments(['--project', PROJECT, '--google-store', '--founder-cutoff', CUTOFF], Build.LIVE_FEATURES), { project: PROJECT, founderCutoff: CUTOFF, features: ['google-store'], adUnits: [] });
+  assert.deepEqual(parseArguments(['--project', PROJECT, '--founder-cutoff', CUTOFF, '--rewarded-ads', '--ad-units', '1234567890,2234567890'], Build.LIVE_FEATURES),
+    { project: PROJECT, founderCutoff: CUTOFF, features: ['rewarded-ads'], adUnits: ['1234567890', '2234567890'] });
   for (const argv of [[], ['--project', PROJECT], ['--project'], ['--project', PROJECT, '--project', PROJECT, '--founder-cutoff', CUTOFF], ['x'], ['--force'], ['--apple-store', '--apple-store']]) assert.throws(() => parseArguments(argv, Build.LIVE_FEATURES));
 });
 

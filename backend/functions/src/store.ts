@@ -15,7 +15,7 @@ import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { CompanyState } from "./logisticsContext";
 import { trRoadNetwork } from "./roadNetworkModel";
 import { StoreGateway, storeGateway, StorePurchase, StoreStatus } from "./storeGateway";
-import { accountTokenFor, cityCredit, CompanyPurchase, creditOf, dueOf, FULL_REFUND, owedOf, PackDef, PackPlan, planDeduction, planPack, Product, productById,
+import { accountTokenFor, cityCredit, CompanyPurchase, creditOf, dueOf, FULL_REFUND, owedOf, PackDef, PackPlan, PaidLess, planDeduction, planPack, Product, productById,
   purchaseKey, PurchaseRecord, refundedPart, RefundNotice, STORE_CATALOG_V1, STORE_NAMES, StoreAnswer, StoreDoc, StoreName, validateCompanyPurchase, validatePurchase,
   validateStore, withAnswer } from "./storeModel";
 import { companyPurchaseRef, Holdings, purchaseRef, readHoldings, readPurchaseRecords, storeRef } from "./storeState";
@@ -105,7 +105,7 @@ async function settle(db: Firestore, uid: string, clock: ServerClock, answers: R
         // Altın goes back into the pack and its Altın to the wallet (§5c).
         const bought = entry.openedCityIds.filter(id => cities.unlockedCityIds.includes(id)), withGold = entry.openedCityIds.filter(id => wallet.has(id));
         for (const id of withGold) wallet.returnCity(id);
-        const credited = holder.mine.granted ? bought : [], extra = creditOf(credited);
+        const credited = holder.mine.granted ? bought : [], extra = creditOf(credited, paidLess(cities));
         money.add("store_pack_city", extra);
         holder.record = { ...holder.record, lgcMinor: safe(holder.record.lgcMinor + extra) };
         holder.mine = { ...holder.mine, grantMinor: safe(holder.mine.grantMinor + extra), creditedCityIds: joined(def, holder.mine.creditedCityIds, credited),
@@ -230,6 +230,7 @@ async function settleBeforeClaim(db: Firestore, uid: string, gateway: StoreGatew
 
 const NO_CITIES: PackPlan = { opened: [], credited: [], goldReturned: [], creditMinor: 0 };
 const goldCities = (cities: CityState) => new Set(cities.goldCityIds ?? []);
+const paidLess = (cities: CityState): PaidLess => new Map((cities.adCities ?? []).map(c => [c.cityId, c.paidMinor]));
 
 /** claimStorePurchase (§4). The client sends only the store's evidence. The same purchase is processed once whatever key,
  * device or company it comes from; it may be sent again after a break (COMMAND_CONTRACT "Mağaza satın alması istisnası"). */
@@ -276,7 +277,7 @@ export async function claimStorePurchaseCommand(db: Firestore, auth: Auth, data:
 
       // LGC and Altın once per purchase: a restored pack brings neither. A part refunded before we heard of the purchase is
       // taken at once, then the debts of earlier refunds, each from its own unit (§7).
-      const plan = pack ? planPack(pack, openCityIds(cities), goldCities(cities)) : NO_CITIES;
+      const plan = pack ? planPack(pack, openCityIds(cities), goldCities(cities), paidLess(cities)) : NO_CITIES;
       const gross = known ? { lgc: 0, gold: 0 } : { lgc: pack ? safe(pack.baseMinor + plan.creditMinor) : 0, gold: safe(product.gold * purchase.quantity) };
       const early = { lgc: refundedPart(gross.lgc, refundMilli), gold: refundedPart(gross.gold, refundMilli) };
       const debts = before.debtKeys.map(debt => ({ key: debt, owed: owedOf(old.get(debt)!) }));
@@ -359,7 +360,7 @@ export async function readMyStore(db: Firestore, auth: Auth, data: unknown, gate
               lgc: String(has.grantMinor), gold: has.grantGold } };
           }
           const status = store?.packs[def.packId] ? "refunded" : "available";
-          return cities ? { ...card, status, offer: packOffer(def, planPack(def, open, goldCities(cities)), cutLgc, cutGold) } : { ...card, status };
+          return cities ? { ...card, status, offer: packOffer(def, planPack(def, open, goldCities(cities), paidLess(cities)), paidLess(cities), cutLgc, cutGold) } : { ...card, status };
         }),
         goldProducts: RULES.goldProducts.map(({ productId, gold: amount }) => {
           const cut = cutGold(amount);
@@ -379,11 +380,11 @@ export async function readMyStore(db: Firestore, auth: Auth, data: unknown, gate
 }
 
 type Cut = (gross: number) => ReturnType<typeof planDeduction>;
-function packOffer(def: PackDef, plan: PackPlan, cutLgc: Cut, cutGold: Cut) {
+function packOffer(def: PackDef, plan: PackPlan, less: PaidLess, cutLgc: Cut, cutGold: Cut) {
   const lgc = cutLgc(safe(def.baseMinor + plan.creditMinor)), gold = cutGold(def.gold), goldReturn = plan.goldReturned.length * RULES.cityGoldPrice;
   return {
     cities: def.cityIds.map(cityId => plan.goldReturned.includes(cityId) ? { cityId, outcome: "gold_return", credit: null, goldReturn: RULES.cityGoldPrice }
-      : plan.credited.includes(cityId) ? { cityId, outcome: "credit", credit: String(cityCredit(cityId)), goldReturn: null }
+      : plan.credited.includes(cityId) ? { cityId, outcome: "credit", credit: String(cityCredit(cityId, less)), goldReturn: null }
       : { cityId, outcome: "open", credit: null, goldReturn: null }),
     openCityCount: plan.opened.length - plan.goldReturned.length, baseLgc: String(def.baseMinor), cityCreditLgc: String(plan.creditMinor),
     deductionLgc: String(lgc.deduction), totalLgc: String(lgc.net), gold: def.gold, goldReturn, deductionGold: gold.deduction, totalGold: gold.net + goldReturn,

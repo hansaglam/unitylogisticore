@@ -50,6 +50,7 @@ schemaVersion: 1, rulesVersion: "city_unlock_v1"
 headquartersCityId: "tr-NN-ad"            katalogda
 freeNeighbourCityIds: [2 id]              §5'ten yeniden hesaplanan değere birebir eşit olmalı
 unlockedCityIds: [id, …]                  parayla açılanlar, açılış sırasıyla; tekrarsız, ≤73; başlangıç/merkez/ücretsiz komşu olamaz
+adCities: [{cityId, paidMinor}]           isteğe bağlı (29 Aralık): reklamla yarı fiyata açılanlar ve ödenen tutar; her biri unlockedCityIds'te
 selectedAt, updatedAt: Timestamp          server zamanı
 ```
 
@@ -108,6 +109,8 @@ Başarıda tek transaction: `planEconomyMutation` ile `-price` delta (XP 0), led
 
 LGC ile açmanın sonucu hiç değişmez. Altın, tam sayıdır.
 
+**Reklamla yarı fiyat (29 Aralık 2026):** payload `{cityId, adRewardId}` (`payWith` ile birlikte gönderilemez). Seviye şartı ve sıra aynıdır; bakiye yarı fiyata bakar, defterin reason'ı ve kaynağı değişmez, sonuçta `price` ödenen tutardır ve `listPrice` eklenir. Ayrıntı ve hata kodları: [AD_REWARD_CONTRACT](AD_REWARD_CONTRACT.md) §6.
+
 Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denemez**; istemcide `LIVE_HOLD` arkasındadır, canlıda `LIVE_CLOSED_CALLABLES` içindedir.
 
 ## 7. getMyCityState (Ş4 — IMPLEMENTED, emülatör)
@@ -123,6 +126,7 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
 ```
 
 - **`cityGoldPrice` (25 Aralık, additive):** sonucun tepesinde tek alan, `"cityGoldPrice":10`: her kilitli şehrin Altın fiyatı. Şehir satırlarına alan eklenmez. Kilitli şehir panelinde iki fiyat yan yana gösterilir; istemcide sabit yoktur. Altın bakiyesi `getMyEconomyState.gold`'dadır.
+- **`adPrice` (29 Aralık, additive):** her şehir satırında, reklam izleyince ödenecek yarı fiyat (minor-unit string; `price` `null` ise `null`). İstemci yarı fiyatı hesaplamaz; alan yoksa ya da tam fiyattan küçük değilse reklam düğmesi gösterilmez.
 - `cities` 81 il, id sırasıyla. Başlangıç şehirlerinde `ring/price/requiredLevel/firstDeliveryBonus` `null`; diğerlerinde merkez ya da açık olsalar da katalog değerleri gelir (görüntü için; ödenmez).
 - `headquartersCityId: null` = merkez yok (merkez seçmemiş oyuncular); açık şehirler 8 başlangıç şehridir.
 - **Merkez önizlemesi (akış bulgusu 7, 21 Aralık):** `headquartersCityId: null` iken sonuçta `headquartersOptions` da gelir: 81 il, id sırasıyla, her biri `{"cityId":"tr-NN-ad","freeNeighbourCityIds":["tr-…","tr-…"]}`. Liste `selectHeadquarters`'ın kullandığı aynı §5 hesabıyla (`cityUnlockModel.freeNeighbourCityIds`) üretilir; o şehir seçilirse komutun döndürdüğü `freeNeighbourCityIds` ile birebir aynıdır (sıra dahil). Merkez seçildikten sonra alan **hiç gelmez** (`null` değil, yok). İstemci merkez ekranında seçilen şehrin iki ücretsiz komşusunu onaydan önce bu alandan gösterir, kendisi hesaplamaz.

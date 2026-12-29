@@ -6,6 +6,7 @@ import { companyIdForUid } from "./company";
 import { requireUid } from "./identity";
 import { assertRuntimeEnvironment } from "./runtimeEnvironment";
 import { pushTokenIdsOf } from "./pushTokens";
+import { adRewardIdsOf } from "./adRewardsState";
 
 /** ACCOUNT_CONTRACT: the exact confirmation word the request must carry (guards against an accidental call). */
 export const DELETE_CONFIRMATION = "DELETE_MY_ACCOUNT";
@@ -41,7 +42,8 @@ export function validateDeleteRequest(data: unknown): void {
  * v2Companies/{co_sha256(uid)}: company, state (finance, progression, score), assets, contracts, deliveries, facility,
  *   staff, warehouses, dailyQuests, ledger, claims, settlementJournals, scoreLedger, scoreWeeks, bank, loans, …
  * v2Players/{uid}: identity, commands (receipts), rateLimits, push (the user's push token list).
- * v2PushTokens/{tokenId} rows the list names are deleted first, in the "deleting" transaction (PUSH_TOKEN_CONTRACT §5).
+ * v2PushTokens/{tokenId} rows the list names are deleted first, in the "deleting" transaction (PUSH_TOKEN_CONTRACT §5), and so are the
+ *   v2AdRewards/{adRewardId} rows the company still holds (AD_REWARD_CONTRACT §8).
  * users/{uid} and v2MigrationRecords/{uid}: the old game's record and its migration marker, if any.
  * Shared catalogs (v2WorldConfig, v2*Catalog, …) hold no player data and are not touched. */
 export function ownedDocumentPaths(uid: string): string[] {
@@ -65,8 +67,10 @@ export async function deleteMyAccountCommand(db: Firestore, auth: { uid: string 
       const devices = await tx.get(db.doc(`v2Players/${uid}/push/devices`));
       const tokenRefs = pushTokenIdsOf(devices.exists ? devices.data() : undefined, false).map(id => db.collection("v2PushTokens").doc(id));
       const tokens = await Promise.all(tokenRefs.map(ref => tx.get(ref)));
+      const ads = await tx.get(db.doc(`v2Companies/${companyIdForUid(uid)}/state/adRewards`));
       if (player.exists) tx.update(playerRef, { identityStatus: DELETING_STATUS });
       tokens.forEach((token, i) => { if (token.exists && token.data()?.uid === uid) tx.delete(tokenRefs[i]!); });
+      for (const id of adRewardIdsOf(ads.exists ? ads.data() : undefined)) tx.delete(db.collection("v2AdRewards").doc(id));
     });
     for (const path of ownedDocumentPaths(uid)) await db.recursiveDelete(db.doc(path));
   } catch (error) {

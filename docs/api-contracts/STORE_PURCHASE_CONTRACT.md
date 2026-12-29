@@ -205,7 +205,7 @@ Bütün belgeler strict şemadır, her okumada yeniden doğrulanır; bozuk belge
 
 - **LGC ve Altın yalnız bir kez:** aynı satın almanın LGC'si ve Altın'ı tek şirkete verilir.
 - **Şirket Puanı:** `purchasedMinor` net değerden düşülür; Altın net değere hiç girmez.
-- **Zaten açık şehrin karşılığı** o şehrin LGC açma fiyatıdır (CITY_UNLOCK_CONTRACT §3): merkez, ücretsiz komşu ve LGC ile açılmış şehir.
+- **Zaten açık şehrin karşılığı** o şehrin LGC açma fiyatıdır (CITY_UNLOCK_CONTRACT §3): merkez, ücretsiz komşu ve LGC ile açılmış şehir. **Reklamla yarı fiyata açılmış şehirde (29 Aralık) karşılık ödenen tutardır** (`state/cities.adCities[].paidMinor`, [AD_REWARD_CONTRACT](AD_REWARD_CONTRACT.md) §6); yoksa oyuncu yarısını ödediği şehrin tamamını geri alırdı.
 - **Şehir Altınla açılmışsa (Ö3):** şehir pakete geçer (`openedCityIds`), `state/gold.openedCities`'ten çıkar ve ödenen 10 Altın cüzdana döner. LGC verilmez. Gerekçe: yoksa 10 Altın'la açılan 21.700 LGC'lik şehir paketle LGC'ye çevrilirdi; Altın LGC'ye çevrilemez.
 
 ## 6. Mağaza bağlantısı ve taklit mağaza
