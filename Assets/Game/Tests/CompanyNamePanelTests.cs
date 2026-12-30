@@ -73,6 +73,8 @@ namespace LogistiCore.Tests
             {
                 OpsContent.SetupTitle, OpsContent.SetupBody, OpsContent.SetupHint, OpsContent.SetupSuggestion, OpsContent.SetupContinue,
                 OpsContent.SetupBusy, OpsContent.SetupFailedTitle, OpsContent.SetupFailed, OpsContent.SetupRetry,
+                OpsContent.SetupWaitTitle, OpsContent.SetupWaitBody, OpsContent.SetupWaitConnect, OpsContent.SetupWaitFleet,
+                OpsContent.SetupWaitFacility, OpsContent.SetupWaitCities,
                 OpsContent.SetupNameTooShort, OpsContent.SetupNameTooLong, OpsContent.SetupNameInvalidCharacters, OpsContent.SetupNameBlocked
             };
             foreach (var key in keys)
@@ -264,6 +266,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(_panel.ContinueButton.interactable, "no second tap while it works");
             Assert.IsFalse(_panel.Field.interactable);
             Assert.AreEqual("Setting up your company…", _panel.StatusText);
+            Assert.AreEqual(UiButtonState.Loading, _panel.ContinueButton.GetComponent<UiButtonFace>().State, "it shows that it is working");
             _panel.ContinueButton.onClick.Invoke();
             Assert.AreEqual(1, _names.Count);
         }
@@ -429,6 +432,24 @@ namespace LogistiCore.Tests
             var corners = new Vector3[4];
             rect.GetWorldCorners(corners);
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
+        [Test]
+        public void Title_StaysInTheCard_OnANotchedPhone_InThreeLanguages()
+        {
+            foreach (var locale in new[] { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German })
+            {
+                Assert.IsTrue(LocaleService.TrySelect(locale));
+                foreach (var safe in new[] { new Rect(59f, 21f, 734f, 372f), new Rect(0f, 0f, 852f, 393f) })
+                {
+                    _panel.Fit(852f, 393f, safe);
+                    _panel.SetOpen(true);
+                    _panel.Fit(852f, 393f, safe);
+                    var title = _panel.TitleLabel;
+                    Assert.Greater(title.rectTransform.rect.width, 0f);
+                    Assert.LessOrEqual(title.preferredWidth, title.rectTransform.rect.width + 0.5f, locale + " " + title.text);
+                }
+            }
         }
 
         [TestCase(844f, 390f)]

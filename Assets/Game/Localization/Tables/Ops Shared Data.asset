@@ -3639,6 +3639,30 @@ MonoBehaviour:
     m_Key: ops.ad.city_body
     m_Metadata:
       m_Items: []
+  - m_Id: 20285159103172608
+    m_Key: ops.setup.wait.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727040
+    m_Key: ops.setup.wait.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727041
+    m_Key: ops.setup.wait.connect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727042
+    m_Key: ops.setup.wait.fleet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727043
+    m_Key: ops.setup.wait.facility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727044
+    m_Key: ops.setup.wait.cities
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

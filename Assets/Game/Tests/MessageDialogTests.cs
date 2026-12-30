@@ -77,7 +77,7 @@ namespace LogistiCore.Tests
                 foreach (var code in Codes)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(code));
-                    foreach (var kind in new[] { "welcome", "guest only", "failed", "sign-in", "collision", "notify", "delete", "server", "offline", "help", "help privacy", "reminder" })
+                    foreach (var kind in new[] { "welcome", "guest only", "failed", "sign-in", "collision", "notify", "delete", "server", "offline", "help", "help privacy", "reminder", "wait" })
                     {
                         Root(Screens[s]);
                         var dialog = Make(kind);
@@ -263,6 +263,35 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ConnectionCard.Stays(CompanySetupStep.ReadCompany, false));
         }
 
+        [Test]
+        public void WaitCard_SaysWhatIsBeingMadeReady_AndHasNoButton()
+        {
+            Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.English));
+            Action<ClientSetupReadOutcome> answer = null;
+            MapCompanySetup.Read = (callable, done) => answer = done;
+            MapCompanySetup.Refresh = () => { };
+            Root(Screens[0]);
+            var card = SetupWaitCard.Open(_root.transform);
+            Assert.IsTrue(SetupWaitCard.AnyOpen);
+            Assert.AreEqual("Getting your company ready", card.TitleText);
+            Assert.AreEqual("Connecting to the server…", card.StepText);
+            Assert.IsEmpty(card.GetComponentsInChildren<Button>(true), "it goes by itself");
+            Assert.IsNotNull(card.GetComponentInChildren<UiSpinner>());
+
+            MapCompanySetup.HandleAuth("uid-1", new ClientBackendStatus(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready, ""));
+            Assert.IsNotNull(answer);
+            card.PaintForTests();
+            Assert.AreEqual("Connecting to the server…", card.StepText, "the first read is still the connection");
+
+            SetupWaitCard.Close();
+            Assert.IsFalse(SetupWaitCard.AnyOpen);
+            Assert.AreEqual(OpsContent.SetupBusy, SetupWaitCard.StepKey(CompanySetupStep.CreateCompany));
+            Assert.AreEqual(OpsContent.SetupBusy, SetupWaitCard.StepKey(CompanySetupStep.InitializeEconomy));
+            Assert.AreEqual(OpsContent.SetupWaitFleet, SetupWaitCard.StepKey(CompanySetupStep.ProvisionFleet));
+            Assert.AreEqual(OpsContent.SetupWaitFacility, SetupWaitCard.StepKey(CompanySetupStep.ProvisionFacility));
+            Assert.AreEqual(OpsContent.SetupWaitCities, SetupWaitCard.StepKey(CompanySetupStep.Done));
+        }
+
         MessageDialog Make(string kind)
         {
             var root = _root.transform;
@@ -305,6 +334,8 @@ namespace LogistiCore.Tests
                     var reminder = AccountSignInPanel.OpenReminder(root);
                     reminder.UseAuthenticator(new Ways(true, true));
                     return reminder;
+                case "wait":
+                    return SetupWaitCard.Open(root);
                 default:
                     ConnectionCard.Online = () => kind == "server";
                     return ConnectionCard.Open(root);

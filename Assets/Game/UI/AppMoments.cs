@@ -39,6 +39,8 @@ namespace LogistiCore.UI
         float _held;
         float _welcomeHeld;
         float _setupHeld;
+        CompanySetupStep _setupStep;
+        float _waited;
         float _signInHeld;
         AppTutorial _tutorial;
         IAccountAuthenticator _welcomeAuth;
@@ -166,6 +168,7 @@ namespace LogistiCore.UI
             if (_bar == null || _bar.Active != AppTab.WorldMap)
             {
                 MapGestures.FirstRunHoldsTaps = false;
+                ShowWait(false);
                 return;
             }
 
@@ -180,6 +183,12 @@ namespace LogistiCore.UI
             var welcomeDue = !overlayOpen && WelcomeDue();
             if (MapCompanySetup.Step != CompanySetupStep.Idle)
                 AccountWelcome.SessionReached();
+            if (_setupStep != MapCompanySetup.Step)
+            {
+                _setupStep = MapCompanySetup.Step;
+                _setupHeld = 0f;
+            }
+
             var step = AppFirstRun.Next(new AppFirstRunFacts
             {
                 OnMap = true,
@@ -195,6 +204,7 @@ namespace LogistiCore.UI
                 SignInHeldSeconds = _signInHeld,
                 FounderDue = FounderWelcome.Due,
                 FounderPending = MapCompanySetup.FounderPending,
+                SetupDone = MapCompanySetup.Done,
                 HeadquartersDue = HeadquartersDue(city),
                 HeadquartersLoading = city.Status == MapCityStateStatus.Loading,
                 GuideDue = guideDue,
@@ -203,6 +213,7 @@ namespace LogistiCore.UI
             MapGestures.FirstRunHoldsTaps = AppFirstRun.HoldsMapTaps(step, MapHeadquartersPanel.Choosing, MapHeadquartersPanel.AnyOpen);
             if (AppFirstRun.OpensCard(step))
                 ClearCitySelection();
+            ShowWait(AppFirstRun.ShowsWait(step));
             switch (step)
             {
                 case FirstRunStep.WaitWelcome:
@@ -247,6 +258,26 @@ namespace LogistiCore.UI
                         _guideChecked = true;
                     break;
             }
+        }
+
+        /// <summary>
+        /// The wait card, once a wait is longer than <see cref="SetupWaitCard.ShowAfterSeconds"/>. It is not one of the
+        /// open cards the first run stops for: the steps go on under it, and it closes in the frame the wait ends.
+        /// </summary>
+        void ShowWait(bool waiting)
+        {
+            if (!waiting)
+            {
+                _waited = 0f;
+                SetupWaitCard.Close();
+                return;
+            }
+
+            _waited += Time.unscaledDeltaTime;
+            if (_waited < SetupWaitCard.ShowAfterSeconds || SetupWaitCard.AnyOpen)
+                return;
+            ClearCitySelection();
+            SetupWaitCard.Open(ScreenRoot);
         }
 
         void OnApplicationPause(bool paused)

@@ -143,6 +143,7 @@ namespace LogistiCore.Map
         public string StatusText => _status != null ? _status.text : string.Empty;
         public string ContinueText => _continueLabel != null ? _continueLabel.text : string.Empty;
         internal RectTransform CardRect => _card;
+        internal Text TitleLabel => _title;
         internal CompanyNameLayout Layout => _layout;
 
         /// <summary>Opens the screen on the root canvas above <paramref name="anchor"/>.</summary>
@@ -305,6 +306,7 @@ namespace LogistiCore.Map
             }
 
             _title.text = Lookup(failed ? OpsContent.SetupFailedTitle : OpsContent.SetupTitle);
+            FitTitle();
             _body.text = failed ? string.Empty : Lookup(OpsContent.SetupBody);
             SetActive(_body.gameObject, _layout.ShowsBody && !failed);
             _fieldHint.text = Lookup(OpsContent.SetupHint);
@@ -320,7 +322,7 @@ namespace LogistiCore.Map
             }
             else if (_mode == Mode.Busy)
             {
-                _status.text = Lookup(OpsContent.SetupBusy);
+                _status.text = Lookup(SetupWaitCard.StepKey(MapCompanySetup.Step));
                 _status.color = MapHudPalette.InkMuted;
             }
             else
@@ -331,9 +333,16 @@ namespace LogistiCore.Map
                 _status.color = MapHudPalette.Warn;
             }
 
+            // Setup is four commands long: the button turns its mark until the last answer, so the card never looks stuck.
+            var face = _continue.GetComponent<UiButtonFace>();
+            face.Enable();
             _continueLabel.text = Lookup(failed ? OpsContent.SetupRetry : OpsContent.SetupContinue);
-            _continue.interactable = _mode != Mode.Busy;
+            if (_mode == Mode.Busy)
+                face.Load(null);
         }
+
+        /// <summary>The German title is wider than the card of a notched phone: it gets smaller by as much as it needs.</summary>
+        void FitTitle() => MapHeadquartersPanel.FitWidth(_title, UiType.PanelTitle.FontSize(_unit), _unit);
 
         /// <summary>Lays the card out for the screen (the game calls it on open and when the screen changes; tests call it).</summary>
         public void Fit(float screenWidth, float screenHeight, Rect safeArea)
@@ -358,7 +367,7 @@ namespace LogistiCore.Map
 
             var pad = CompanyNameLayout.Pad;
             Top(_title.rectTransform, pad, _layout.TitleTop, CompanyNameLayout.TitleHeight);
-            _title.fontSize = UiType.PanelTitle.FontSize(u);
+            FitTitle();
             Top(_body.rectTransform, pad, _layout.BodyTop, CompanyNameLayout.BodyHeight);
             _body.fontSize = UiType.Label.FontSize(u);
             Top((RectTransform)_field.transform, pad, _layout.FieldTop, CompanyNameLayout.FieldHeight);

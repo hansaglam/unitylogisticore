@@ -3685,6 +3685,31 @@ MonoBehaviour:
       ve bu \u015Fehre i\u015F alabilirsin."
     m_Metadata:
       m_Items: []
+  - m_Id: 20285159103172608
+    m_Localized: "\u015Eirketin haz\u0131rlan\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727040
+    m_Localized: "Bu biraz s\xFCrebilir. Haz\u0131r olunca oyun kendili\u011Finden
+      devam eder."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727041
+    m_Localized: "Sunucuya ba\u011Flan\u0131yoruz\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727042
+    m_Localized: "T\u0131r\u0131n haz\u0131rlan\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727043
+    m_Localized: "Tesisin haz\u0131rlan\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727044
+    m_Localized: "Harita haz\u0131rlan\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -60,6 +60,32 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void SetupDone_WaitsForTheCities_AlsoWhenTheGuideWasSeen()
+        {
+            var facts = new AppFirstRunFacts { OnMap = true, SetupDone = true, HeadquartersLoading = true };
+            Assert.AreEqual(FirstRunStep.Wait, AppFirstRun.Next(facts), "the headquarters screen may still come");
+            facts.HeldSeconds = AppFirstRun.HoldSeconds;
+            Assert.AreEqual(FirstRunStep.None, AppFirstRun.Next(facts), "bounded: the game goes on");
+            facts.HeldSeconds = 0f;
+            facts.HeadquartersLoading = false;
+            Assert.AreEqual(FirstRunStep.None, AppFirstRun.Next(facts));
+            facts.HeadquartersDue = true;
+            Assert.AreEqual(FirstRunStep.Headquarters, AppFirstRun.Next(facts));
+        }
+
+        [Test]
+        public void TheWaitCard_StandsForEveryWaitOnTheServer_AndNoOtherStep()
+        {
+            foreach (var step in (FirstRunStep[])System.Enum.GetValues(typeof(FirstRunStep)))
+            {
+                var waits = step == FirstRunStep.WaitSignIn || step == FirstRunStep.WaitSetup || step == FirstRunStep.Wait;
+                Assert.AreEqual(waits, AppFirstRun.ShowsWait(step), step.ToString());
+                if (waits)
+                    Assert.IsFalse(AppFirstRun.OpensCard(step), step + " opens no card of its own");
+            }
+        }
+
+        [Test]
         public void AnOpenScreen_BlocksEverything()
         {
             var facts = Map();

@@ -1029,6 +1029,13 @@ namespace LogistiCore.Localization
         public const string SetupFailedTitle = "ops.setup.failed_title";
         public const string SetupFailed = "ops.setup.failed";
         public const string SetupRetry = "ops.setup.retry";
+        // 31 Dec: what is being made ready while the first run waits for the server.
+        public const string SetupWaitTitle = "ops.setup.wait.title";
+        public const string SetupWaitBody = "ops.setup.wait.body";
+        public const string SetupWaitConnect = "ops.setup.wait.connect";
+        public const string SetupWaitFleet = "ops.setup.wait.fleet";
+        public const string SetupWaitFacility = "ops.setup.wait.facility";
+        public const string SetupWaitCities = "ops.setup.wait.cities";
         public const string ConnectionTitle = "ops.connection.title";
         public const string ConnectionBody = "ops.connection.body";
         public const string ConnectionOfflineTitle = "ops.connection.offline.title";
@@ -1933,6 +1940,12 @@ namespace LogistiCore.Localization
             SetupFailedTitle,
             SetupFailed,
             SetupRetry,
+            SetupWaitTitle,
+            SetupWaitBody,
+            SetupWaitConnect,
+            SetupWaitFleet,
+            SetupWaitFacility,
+            SetupWaitCities,
             ConnectionTitle,
             ConnectionBody,
             ConnectionOfflineTitle,
@@ -2854,6 +2867,12 @@ namespace LogistiCore.Localization
             new Line(SetupFailedTitle, "Setting up your company", "Şirketin kuruluyor", "Dein Unternehmen wird eingerichtet"),
             new Line(SetupFailed, "Setup didn't finish. Check your connection and try again.", "Kurulum tamamlanamadı. Bağlantını kontrol edip tekrar dene.", "Die Einrichtung ist nicht fertig geworden. Prüfe deine Verbindung und versuche es erneut."),
             new Line(SetupRetry, "Try again", "Tekrar dene", "Erneut versuchen"),
+            new Line(SetupWaitTitle, "Getting your company ready", "Şirketin hazırlanıyor", "Dein Unternehmen wird vorbereitet"),
+            new Line(SetupWaitBody, "This can take a moment. The game goes on by itself.", "Bu biraz sürebilir. Hazır olunca oyun kendiliğinden devam eder.", "Das kann einen Moment dauern. Sobald alles bereit ist, geht es von selbst weiter."),
+            new Line(SetupWaitConnect, "Connecting to the server…", "Sunucuya bağlanıyoruz…", "Verbindung zum Server…"),
+            new Line(SetupWaitFleet, "Getting your truck ready…", "Tırın hazırlanıyor…", "Dein Lkw wird vorbereitet…"),
+            new Line(SetupWaitFacility, "Getting your facility ready…", "Tesisin hazırlanıyor…", "Deine Anlage wird vorbereitet…"),
+            new Line(SetupWaitCities, "Getting the map ready…", "Harita hazırlanıyor…", "Die Karte wird vorbereitet…"),
             new Line(ConnectionTitle, "We cannot reach the server", "Sunucuya ulaşamıyoruz", "Der Server antwortet nicht"),
             new Line(ConnectionBody, "Your progress is safe on the server. We keep trying; the game goes on by itself as soon as it answers.", "İlerlemen sunucuda güvende. Biz denemeye devam ediyoruz; sunucu yanıt verince oyun kendiliğinden sürer.", "Dein Fortschritt ist auf dem Server sicher. Wir versuchen es weiter; sobald er antwortet, geht das Spiel von selbst weiter."),
             new Line(ConnectionOfflineTitle, "No internet connection", "İnternet bağlantısı yok", "Keine Internetverbindung"),

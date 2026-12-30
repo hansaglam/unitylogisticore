@@ -388,6 +388,7 @@ namespace LogistiCore.Map
             _inFlight = true;
             _version++;
             var callable = MapCompanySetupPlan.Callable(step);
+            var sent = Clock();
             if (read)
             {
                 Read(callable, outcome =>
@@ -395,6 +396,7 @@ namespace LogistiCore.Map
                     if (gen != _generation)
                         return;
                     _inFlight = false;
+                    GameLog.Info("Setup", callable + " answered in " + Milliseconds(sent) + " ms (" + outcome.Fault + ")");
                     OnRead(step, outcome);
                 });
                 return;
@@ -405,9 +407,13 @@ namespace LogistiCore.Map
                 if (gen != _generation)
                     return;
                 _inFlight = false;
+                GameLog.Info("Setup", callable + " answered in " + Milliseconds(sent) + " ms (" + outcome.Fault + ")");
                 OnCommand(step, outcome);
             });
         }
+
+        /// <summary>For the development log: which step a slow first start waits for.</summary>
+        static long Milliseconds(double since) => (long)((Clock() - since) * 1000d);
 
         static void OnRead(CompanySetupStep step, ClientSetupReadOutcome outcome)
         {

@@ -89,7 +89,7 @@ namespace LogistiCore.UI
         /// <summary>First setup's last read did not get through (<see cref="LogistiCore.Map.MapCompanySetup.OutOfReach"/>).</summary>
         public bool OutOfReach;
 
-        /// <summary>Seconds the first run has waited for first setup.</summary>
+        /// <summary>Seconds the first run has waited for first setup's current step.</summary>
         public float SetupHeldSeconds;
 
         /// <summary>
@@ -106,6 +106,9 @@ namespace LogistiCore.UI
 
         /// <summary>The company is being read again after its economy was made: it says whether the player is a founder.</summary>
         public bool FounderPending;
+
+        /// <summary>A signed-in player's first setup is done: the cities it asked for decide what comes next.</summary>
+        public bool SetupDone;
 
         public bool HeadquartersDue;
         public bool HeadquartersLoading;
@@ -134,7 +137,10 @@ namespace LogistiCore.UI
         /// </summary>
         public const float WelcomeHoldSeconds = 20f;
 
-        /// <summary>The longest first setup runs without the player before the connection card says that it is still trying.</summary>
+        /// <summary>
+        /// The longest one step of first setup runs without the player before the connection card says that it is still
+        /// trying. An answer starts it over: a slow server that does answer is not "out of reach".
+        /// </summary>
         public const float SetupHoldSeconds = 20f;
 
         /// <summary>The longest the first run waits for a welcome sign-in's session to reach first setup.</summary>
@@ -168,11 +174,20 @@ namespace LogistiCore.UI
                 return FirstRunStep.Founder;
             if (facts.HeadquartersDue)
                 return FirstRunStep.Headquarters;
-            if (!facts.GuideDue)
-                return FirstRunStep.None;
-            if (facts.HeadquartersLoading && facts.HeldSeconds < HoldSeconds)
+            // Owner's first live run (31 Dec): with the guide seen already nothing waited here, and the map stood empty
+            // until the city read brought the headquarters screen.
+            if ((facts.GuideDue || facts.SetupDone) && facts.HeadquartersLoading && facts.HeldSeconds < HoldSeconds)
                 return FirstRunStep.Wait;
-            return FirstRunStep.Guide;
+            return facts.GuideDue ? FirstRunStep.Guide : FirstRunStep.None;
+        }
+
+        /// <summary>
+        /// Pure: the steps in which the player waits for the server with nothing to do, so <see cref="SetupWaitCard"/> says
+        /// what is going on. (Firebase's own start before the welcome is on the device, and behind the opening film.)
+        /// </summary>
+        public static bool ShowsWait(FirstRunStep step)
+        {
+            return step == FirstRunStep.WaitSignIn || step == FirstRunStep.WaitSetup || step == FirstRunStep.Wait;
         }
 
         /// <summary>The order without the welcome's startup hold (kept for its callers and tests).</summary>

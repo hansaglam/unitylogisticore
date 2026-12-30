@@ -10,6 +10,7 @@
 - [ ] Şirketi olan oyuncu: filmden sonra doğrudan kendi şirketi görünüyor, boş ya da örnek bir ekran bir an bile görünmüyor.
 - [ ] Filme dokununca isme atlıyor. Uçak modunda açınca film bitip "Bağlantı yok" kartı geliyor.
 - [ ] "Misafir olarak devam et" → şirket adı → merkez şehri → rehber. Klavye açılınca ad kutusu görünüyor mu?
+- [ ] İlk açılışta uzun beklemede "Şirketin hazırlanıyor" kartı çıkıyor, iş bitince kendiliğinden kapanıyor. Misafir girişinden merkez şehir ekranına kadar kaç saniye?
 - [ ] İlk iş: şerit tırdan başlıyor, "Yola çık" tek dokunuşla gidiyor.
 - [ ] Çentik ve alt çizgi hiçbir düğmenin üstüne gelmiyor (telefonu iki yöne de çevirin).
 

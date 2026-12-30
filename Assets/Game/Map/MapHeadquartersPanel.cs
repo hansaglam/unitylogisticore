@@ -991,7 +991,7 @@ namespace LogistiCore.Map
         static float LineOf(UiTextStyle style) => Mathf.Max(style.Line, Mathf.Ceil(style.Size * FontLine) + 1f);
 
         /// <summary>The style's size, smaller only as far as the line needs to fit its box's width, never under 12 pt.</summary>
-        static void FitWidth(Text text, int size, float u)
+        internal static void FitWidth(Text text, int size, float u)
         {
             var floor = Mathf.Min(size, Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u)));
             var width = text.rectTransform.rect.width;

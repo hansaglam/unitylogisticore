@@ -3667,6 +3667,31 @@ MonoBehaviour:
       kannst du Auftr\xE4ge von und nach dieser Stadt nehmen."
     m_Metadata:
       m_Items: []
+  - m_Id: 20285159103172608
+    m_Localized: Dein Unternehmen wird vorbereitet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727040
+    m_Localized: Das kann einen Moment dauern. Sobald alles bereit ist, geht es von
+      selbst weiter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727041
+    m_Localized: "Verbindung zum Server\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727042
+    m_Localized: "Dein Lkw wird vorbereitet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727043
+    m_Localized: "Deine Anlage wird vorbereitet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727044
+    m_Localized: "Die Karte wird vorbereitet\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
