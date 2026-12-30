@@ -74,6 +74,10 @@ async function readCompanyPurchases(tx: Transaction, state: Pick<CompanyState, "
   return all.sort((a, b) => a.mine.addedAt.toMillis() - b.mine.addedAt.toMillis() || (a.key < b.key ? -1 : 1));
 }
 
+/** Several reads that find the same refund due settle it at the same moment and only one can win a round; with the usual five
+ * rounds the last of eight could run out and answer INTERNAL. Settling twice changes nothing, so it is safe to try more often. */
+const SETTLE_ATTEMPTS = 8;
+
 /** §7: brings the company in line with what the store said, in both directions, in one transaction. `checkedAt`: the next
  * question is due a day after this time; null leaves it as it was. */
 async function settle(db: Firestore, uid: string, clock: ServerClock, answers: ReadonlyMap<string, StoreAnswer>, checkedAt: number | null): Promise<void> {
@@ -145,7 +149,7 @@ async function settle(db: Firestore, uid: string, clock: ServerClock, answers: R
       debtKeys: [...store.debtKeys.filter(key => owing.includes(key)), ...owing.filter(key => !store.debtKeys.includes(key))],
       refunds: refunds.map(n => ({ ...n, closedCityIds: n.closedCityIds.filter(id => !reopened.has(id)) })).slice(-RULES.maxNotices),
       refundCheckedAt: checkedAt === null ? store.refundCheckedAt : Timestamp.fromMillis(checkedAt) }, now));
-  });
+  }, { maxAttempts: SETTLE_ATTEMPTS });
 }
 const joined = (def: PackDef, a: readonly string[], b: readonly string[]) => def.cityIds.filter(id => a.includes(id) || b.includes(id));
 
