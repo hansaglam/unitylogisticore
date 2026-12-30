@@ -261,7 +261,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void FunctionsInvoker_HoldsClaimsWhileLiveCommandsAreOff()
+        public void FunctionsInvoker_HoldsClaimsWithoutFirebase()
         {
             BindLocal();
             Exception error = null;

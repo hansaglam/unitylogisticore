@@ -1,9 +1,9 @@
 // PRODUCTION_ENTRYPOINT_PLAN: the very folder the owners deploy, started as the live server starts it, against the Firestore emulator under an
-// invented project id. Only two files of the copy are changed: the approval and the module that opens the database.
+// invented project id. Only one file of the copy is changed: the module that opens the database.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertLocalEnvironment, LOCAL_ENDPOINTS } from '../functions/lib/localEnvironment.js';
@@ -17,8 +17,6 @@ test('the live deploy folder: an empty database fills itself and a new player ca
   try {
     assert.equal((await wipe()).status, 200);
     await cp(path.join(root, 'functions/lib'), lib, { recursive: true });
-    const file = path.join(lib, 'liveCallables.js'), code = await readFile(file, 'utf8');
-    await writeFile(file, code.replace('exports.LIVE_LAUNCH_APPROVED = false;', 'exports.LIVE_LAUNCH_APPROVED = true;'));
     await buildLive(['--project', PROJECT, '--founder-cutoff', '2099-01-01T00:00Z'], { lib, out });
     await writeFile(path.join(out, 'lib/database.js'), `const { Firestore } = require('firebase-admin/firestore'); process.env.FIRESTORE_ENABLE_TRACING = 'off'; let db;
 exports.openDatabase = () => db ??= new Firestore({ projectId: ${JSON.stringify(PROJECT)}, host: '127.0.0.1:8080', ssl: false, customHeaders: { Authorization: 'Bearer owner' } });`);

@@ -9,7 +9,7 @@ namespace LogistiCore.Tests
 {
     /// <summary>
     /// İ9: one explicit environment setting with an empty Production profile; Production stays refused while the
-    /// committed ProductionApproved switch is off or the profile is incomplete.
+    /// ProductionApproved switch is off (the owner opened it on 30 Dec 2026) or the profile is incomplete.
     /// </summary>
     public class ClientEnvironmentLaunchTests
     {
@@ -21,9 +21,9 @@ namespace LogistiCore.Tests
         const string AndroidKey = "android-key-under-test";
 
         [Test]
-        public void ProductionApprovedSwitch_IsOffInTheRepo()
+        public void ProductionApprovedSwitch_IsOnSinceTheOwnersWord()
         {
-            Assert.IsFalse(ClientLaunchSwitches.ProductionApproved);
+            Assert.IsTrue(ClientLaunchSwitches.ProductionApproved);
         }
 
         [Test]
@@ -102,7 +102,8 @@ namespace LogistiCore.Tests
             }
 
             var complete = new ClientConnectionRequest(ClientBackendEnvironment.Production, true, true, true);
-            Assert.AreEqual(ClientConnectionDecision.Refused, ClientConnectionPolicy.Decide(complete));
+            Assert.AreEqual(ClientConnectionDecision.Refused, ClientConnectionPolicy.Decide(complete, false));
+            Assert.AreEqual(ClientConnectionDecision.ConnectToProduction, ClientConnectionPolicy.Decide(complete), "the committed switch");
             Assert.AreEqual(
                 ClientConnectionPolicy.ProductionDetail,
                 ClientConnectionPolicy.Describe(ClientBackendEnvironment.Production, ClientConnectionDecision.Refused));
@@ -173,7 +174,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Settings_CompleteProductionProfileIsStillRefusedWithTheCommittedSwitch()
+        public void Settings_CompleteProductionProfileConnectsOnlyWithTheSwitch()
         {
             var settings = Settings(ClientBackendEnvironment.Production);
             try
@@ -181,7 +182,8 @@ namespace LogistiCore.Tests
                 settings.ConfigureProduction(LiveProject, IosApp, IosKey, AndroidApp, AndroidKey);
                 var request = settings.ToRequest();
                 Assert.IsTrue(request.HasProductionProfile);
-                Assert.AreEqual(ClientConnectionDecision.Refused, ClientConnectionPolicy.Decide(request));
+                Assert.AreEqual(ClientConnectionDecision.ConnectToProduction, ClientConnectionPolicy.Decide(request), "the committed switch");
+                Assert.AreEqual(ClientConnectionDecision.Refused, ClientConnectionPolicy.Decide(request, false));
                 Assert.AreEqual(ClientConnectionDecision.ConnectToProduction, ClientConnectionPolicy.Decide(request, true));
                 Assert.AreEqual(LiveProject, settings.ConnectionProjectId);
                 Assert.IsFalse(ClientLocalEmulatorSecurity.TryValidate(settings, out _));

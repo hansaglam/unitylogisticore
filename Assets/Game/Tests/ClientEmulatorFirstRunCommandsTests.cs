@@ -10,7 +10,7 @@ namespace LogistiCore.Tests
     /// provisionCompanyStarterFleet, provisionCompanyStarterFacility, selectHeadquarters) go out only on the local emulator; owner, 23 Dec: so do the commands behind the game's own buttons
     /// (never deleteMyAccount). The
     /// allowance comes from the environment (validated LocalEmulator settings, a ready ConnectToEmulator connection),
-    /// never from a build flag. In the live environment, and for every other command everywhere, LIVE_HOLD stays.
+    /// never from a build flag. In the live environment the launch switches decide, not this list; for every other command elsewhere LIVE_HOLD stays.
     /// </summary>
     public sealed class ClientEmulatorFirstRunCommandsPureTests
     {
@@ -24,7 +24,7 @@ namespace LogistiCore.Tests
             "acceptContract", "startDelivery", "rerouteDelivery", "resolveRoadMoment", "claimDeliveryReward", "refreshMyAcquisitionOffers",
             "buyTruckWithDriver", "hireDriver", "unlockCity", "placeStructure", "cancelConstruction", "claimStructureCompletion",
             "resolveFacilityMoment", "hireStaff", "fireStaff", "claimOfflineEarnings", "claimLoginReward", "claimQuestReward",
-            "claimStorePurchase"
+            "claimStorePurchase", "beginAdReward", "claimAdReward"
         };
 
         internal static readonly string[] Allowed = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(FirstRun, Play));
@@ -157,15 +157,18 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Live_KeepsEveryCommandOnLiveHold()
+        public void Live_CommandsNeedAReadyProductionConnectionNotTheEmulatorList()
         {
             var settings = Production();
+            // Since 30 Dec 2026 the live switches are on: with Production settings and a ready connection every command goes
+            // out, the listed ones and the rest alike (deleteMyAccount too); what live offers is the server's list.
             foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
-                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, ProductionReady, true), callable);
-            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.OtherCommands())
-                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, ProductionReady, true), callable ?? "null");
+                Assert.IsTrue(ClientCommandAuthorization.AllowsDispatch(callable, settings, ProductionReady, true), callable);
+            Assert.IsTrue(ClientCommandAuthorization.AllowsDispatch("deleteMyAccount", settings, ProductionReady, true));
+            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, ProductionReady, false), callable + ": no Firebase app");
 
-            // Production settings with an emulator-looking status: still held (the settings are not the emulator).
+            // Production settings with an emulator-looking status: held (the settings are not the emulator).
             foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
                 Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, EmulatorReady, true), callable);
         }

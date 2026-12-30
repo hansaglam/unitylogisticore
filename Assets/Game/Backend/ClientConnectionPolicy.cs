@@ -65,8 +65,8 @@ namespace LogistiCore.Backend
 
     /// <summary>
     /// Decides whether this process may open a Firebase connection.
-    /// Production is refused while <see cref="ClientLaunchSwitches.ProductionApproved"/> is off (it is off in the
-    /// repo) or the Production profile is incomplete. Missing development or emulator configuration never selects
+    /// Production is refused while <see cref="ClientLaunchSwitches.ProductionApproved"/> is off (on since
+    /// 30 Dec 2026) or the Production profile is incomplete. Missing development or emulator configuration never selects
     /// another environment.
     /// </summary>
     public static class ClientConnectionPolicy

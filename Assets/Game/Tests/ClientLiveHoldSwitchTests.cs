@@ -7,7 +7,7 @@ namespace LogistiCore.Tests
 {
     /// <summary>
     /// İ9: LIVE_HOLD by environment. Live commands open only in Production with a complete profile, a ready
-    /// ConnectToProduction connection and the committed LiveCommands switch on; the switch is off in the repo.
+    /// ConnectToProduction connection and the committed LiveCommands switch on (since the owner's word of 30 Dec 2026).
     /// </summary>
     public class ClientLiveHoldSwitchTests
     {
@@ -45,10 +45,13 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void LiveCommandsSwitch_IsOffInTheRepo()
+        public void LiveSwitches_AreOnSinceTheOwnersWord_SalesAdsAndCrashReportsAreNot()
         {
-            Assert.IsFalse(ClientLaunchSwitches.LiveCommands);
-            Assert.IsFalse(ClientLaunchSwitches.ProductionApproved);
+            Assert.IsTrue(ClientLaunchSwitches.LiveCommands);
+            Assert.IsTrue(ClientLaunchSwitches.ProductionApproved);
+            Assert.IsFalse(ClientLaunchSwitches.StorePurchases);
+            Assert.IsFalse(ClientLaunchSwitches.RewardedAds);
+            Assert.IsFalse(ClientLaunchSwitches.CrashReports);
         }
 
         [Test]
@@ -91,7 +94,7 @@ namespace LogistiCore.Tests
             {
                 var status = new ClientBackendStatus(statusEnvironment, decision, phase, "");
                 Assert.IsFalse(ClientCommandAuthorization.AllowsLiveFunctions(
-                    settingsEnvironment, profile, status, ClientLaunchSwitches.LiveCommands));
+                    settingsEnvironment, profile, status, false));
             }
         }
 
@@ -119,15 +122,17 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void CompleteProductionSettings_StayOnLiveHoldWithTheCommittedSwitch()
+        public void CompleteProductionSettings_SendCommandsOnlyWithAReadyConnectionAndFirebase()
         {
             var settings = CompleteProduction();
             try
             {
-                Assert.IsFalse(ClientCommandAuthorization.AllowsLiveFunctions(settings, ProductionReady()));
-                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(settings, ProductionReady(), true));
-                Assert.IsTrue(ClientCommandAuthorization.AllowsLiveFunctions(
-                    settings.Environment, settings.Production.IsComplete, ProductionReady(), true));
+                Assert.IsTrue(ClientCommandAuthorization.AllowsLiveFunctions(settings, ProductionReady()));
+                Assert.IsTrue(ClientCommandAuthorization.AllowsDispatch(settings, ProductionReady(), true));
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(settings, ProductionReady(), false), "no Firebase app");
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(settings, ProductionStarting(), true), "not ready");
+                Assert.IsFalse(ClientCommandAuthorization.AllowsLiveFunctions(
+                    settings.Environment, settings.Production.IsComplete, ProductionReady(), false));
             }
             finally
             {
@@ -136,14 +141,16 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void CommandSessionGate_RefusesProductionWhileTheSwitchIsOff()
+        public void CommandSessionGate_OpensProductionOnlyWhenReady()
         {
             var settings = CompleteProduction();
             try
             {
                 ClientJobsRuntime.BindForTests(ProductionReady(), new ClientReadSession(), settings);
-                Assert.IsFalse(ClientCommandAuthorization.IsApproved(ProductionReady()));
-                Assert.IsFalse(ClientReadAuthorization.IsApproved(ProductionReady()));
+                Assert.IsTrue(ClientCommandAuthorization.IsApproved(ProductionReady()));
+                Assert.IsTrue(ClientReadAuthorization.IsApproved(ProductionReady()));
+                Assert.IsFalse(ClientCommandAuthorization.IsApproved(ProductionStarting()));
+                Assert.IsFalse(ClientReadAuthorization.IsApproved(ProductionStarting()));
             }
             finally
             {
@@ -152,7 +159,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void CommandInvoker_WithProductionSettings_FailsWithLiveHold()
+        public void CommandInvoker_WithProductionSettingsButNoFirebase_FailsWithLiveHold()
         {
             var settings = CompleteProduction();
             try
@@ -184,6 +191,15 @@ namespace LogistiCore.Tests
                 ClientBackendEnvironment.Production,
                 ClientConnectionDecision.ConnectToProduction,
                 ClientBackendPhase.Ready,
+                "");
+        }
+
+        static ClientBackendStatus ProductionStarting()
+        {
+            return new ClientBackendStatus(
+                ClientBackendEnvironment.Production,
+                ClientConnectionDecision.ConnectToProduction,
+                ClientBackendPhase.Starting,
                 "");
         }
 

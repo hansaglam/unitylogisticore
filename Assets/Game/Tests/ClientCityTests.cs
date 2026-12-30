@@ -403,7 +403,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void FunctionsInvoker_HoldsCommandsWhileLiveCommandsAreOff()
+        public void FunctionsInvoker_HoldsCommandsWithoutFirebase()
         {
             BindLocal();
             foreach (var callable in new[] { ClientCityCallables.SelectHeadquarters, ClientCityCallables.UnlockCity })

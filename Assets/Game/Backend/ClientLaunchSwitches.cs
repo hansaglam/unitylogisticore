@@ -1,20 +1,21 @@
 namespace LogistiCore.Backend
 {
     /// <summary>
-    /// The committed live-launch switches, in one place. Every switch stays false in the repo until the owner turns them on
-    /// at launch (docs/release/build-ve-yayin.md). A gitignored local asset cannot turn them on.
+    /// The committed live-launch switches, in one place. The owner opened the first two on 30 Dec 2026 for the internal test
+    /// (docs/release/ic-test.md); each of the others stays false until the owner turns it on. A gitignored local asset cannot
+    /// turn one on, and without a complete Production profile (never committed) the open ones connect to nothing.
     /// </summary>
     public static class ClientLaunchSwitches
     {
         /// <summary>Production may connect (with a complete Production profile). Off: Production is refused.</summary>
-        public const bool ProductionApproved = false;
+        public const bool ProductionApproved = true;
 
         /// <summary>
         /// Live gameplay commands may be sent and live reads made in Production (with ProductionApproved and a complete
         /// profile; one shared predicate, ClientLiveLaunchGate). Off: every live command fails with LIVE_HOLD, in every
         /// environment, and every Production read is refused.
         /// </summary>
-        public const bool LiveCommands = false;
+        public const bool LiveCommands = true;
 
         /// <summary>
         /// The App Store and Google Play are connected in a phone build (UnityStoreFront). Off: the store is never asked,

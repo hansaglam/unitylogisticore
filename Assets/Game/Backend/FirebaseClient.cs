@@ -33,7 +33,7 @@ namespace LogistiCore.Backend
     /// <summary>
     /// One-shot Firebase startup. Unconfigured and refused states never call the SDK. Production reaches the SDK only
     /// when <see cref="ClientConnectionPolicy"/> returns ConnectToProduction, which needs the committed
-    /// <see cref="ClientLaunchSwitches.ProductionApproved"/> switch (off in the repo) and a complete Production profile.
+    /// <see cref="ClientLaunchSwitches.ProductionApproved"/> switch (on since 30 Dec 2026) and a complete Production profile.
     /// Authentication providers are not started and no callable or Firestore request is made.
     /// </summary>
     public static class FirebaseClient

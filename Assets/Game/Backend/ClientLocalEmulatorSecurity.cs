@@ -102,8 +102,8 @@ namespace LogistiCore.Backend
 
     /// <summary>
     /// Live read gate. In Production reads open through <see cref="ClientLiveLaunchGate"/>, the same predicate as live
-    /// commands (both committed launch switches, a complete Production profile, a ready ConnectToProduction connection);
-    /// both switches are off, so every Production read is refused. LocalEmulator keeps the unchanged emulator read gate
+    /// commands (both committed launch switches, a complete Production profile, a ready ConnectToProduction connection).
+    /// LocalEmulator keeps the unchanged emulator read gate
     /// (<see cref="ClientLocalEmulatorSecurity.AllowsLiveReads"/>). Everything else is closed.
     /// </summary>
     public static class ClientReadAuthorization
@@ -164,7 +164,7 @@ namespace LogistiCore.Backend
     /// The one Production predicate shared by live reads and live commands, so they can never diverge: settings and
     /// status both Production, a complete Production profile, a ready ConnectToProduction connection, and both committed
     /// switches (<see cref="ClientLaunchSwitches.ProductionApproved"/>, <see cref="ClientLaunchSwitches.LiveCommands"/>)
-    /// on. Both switches are off in the repo, so it is always false.
+    /// on. The owner opened both on 30 Dec 2026; the profile is never committed, so a plain checkout still connects to nothing.
     /// </summary>
     public static class ClientLiveLaunchGate
     {
@@ -207,8 +207,8 @@ namespace LogistiCore.Backend
     /// Command gates. Outside Production they reuse the local emulator read bar (unchanged). Live Functions
     /// dispatch (LIVE_HOLD) opens only through <see cref="ClientLiveLaunchGate"/> (shared with live reads): Production, a
     /// complete Production profile, a ready ConnectToProduction connection and both committed switches
-    /// (<see cref="ClientLaunchSwitches.ProductionApproved"/>, <see cref="ClientLaunchSwitches.LiveCommands"/>) on. The
-    /// switches are off, so every live command still fails with LIVE_HOLD.
+    /// (<see cref="ClientLaunchSwitches.ProductionApproved"/>, <see cref="ClientLaunchSwitches.LiveCommands"/>) on.
+    /// Anything less fails with LIVE_HOLD.
     /// </summary>
     public static class ClientCommandAuthorization
     {

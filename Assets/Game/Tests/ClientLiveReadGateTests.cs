@@ -80,17 +80,20 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void LiveReads_WithTheCommittedSwitches_EveryProductionReadIsRefused()
+        public void LiveReads_WithTheCommittedSwitches_OpenOnlyForReadyProductionWithProfile()
         {
-            Assert.IsFalse(ClientLaunchSwitches.ProductionApproved);
-            Assert.IsFalse(ClientLaunchSwitches.LiveCommands);
+            var opened = 0;
             foreach (var settingsEnvironment in Environments)
             foreach (var profile in Flags)
             foreach (var decision in Decisions)
             foreach (var phase in Phases)
             {
                 var status = new ClientBackendStatus(ClientBackendEnvironment.Production, decision, phase, "");
-                Assert.IsFalse(ClientReadAuthorization.AllowsLiveReads(
+                var expected = profile
+                    && settingsEnvironment == ClientBackendEnvironment.Production
+                    && decision == ClientConnectionDecision.ConnectToProduction
+                    && phase == ClientBackendPhase.Ready;
+                Assert.AreEqual(expected, ClientReadAuthorization.AllowsLiveReads(
                         settingsEnvironment,
                         profile,
                         false,
@@ -98,7 +101,11 @@ namespace LogistiCore.Tests
                         ClientLaunchSwitches.ProductionApproved,
                         ClientLaunchSwitches.LiveCommands),
                     settingsEnvironment + " profile=" + profile + " " + decision + " " + phase);
+                if (expected)
+                    opened++;
             }
+
+            Assert.AreEqual(1, opened);
         }
 
         [Test]
@@ -158,9 +165,9 @@ namespace LogistiCore.Tests
             try
             {
                 var ready = ProductionReady();
-                Assert.IsFalse(ClientReadAuthorization.AllowsLiveReads(settings, ready));
-                Assert.IsFalse(ClientCommandAuthorization.AllowsLiveFunctions(settings, ready));
-                Assert.IsFalse(ClientLiveLaunchGate.Opens(settings, ready));
+                Assert.IsTrue(ClientReadAuthorization.AllowsLiveReads(settings, ready), "the committed switches");
+                Assert.IsTrue(ClientCommandAuthorization.AllowsLiveFunctions(settings, ready));
+                Assert.IsTrue(ClientLiveLaunchGate.Opens(settings, ready));
                 foreach (var productionApproved in Flags)
                 foreach (var liveCommands in Flags)
                 {
@@ -171,8 +178,8 @@ namespace LogistiCore.Tests
                 }
 
                 ClientJobsRuntime.BindForTests(ready, new ClientReadSession(), settings);
-                Assert.IsFalse(ClientReadAuthorization.IsApproved(ready));
-                Assert.IsFalse(ClientJobsRuntime.LiveAttached);
+                Assert.IsTrue(ClientReadAuthorization.IsApproved(ready));
+                Assert.IsTrue(ClientJobsRuntime.LiveAttached);
             }
             finally
             {

@@ -6,7 +6,7 @@
 
 - Canlı sunucu, oyunu yerelde denediğimiz kodun aynısıdır. Yalnız giriş kapısı farklıdır (`functions/src/live.ts`).
 - Yüklenecek klasörü `npm run build:live` komutu üretir: `backend/.live/functions` (repoya girmez).
-- **Kilit:** `functions/src/liveCallables.ts` içindeki `LIVE_LAUNCH_APPROVED` bugün `false`. `false` iken klasör üretilmez; üretilmiş bir klasör de çalışmaz. Siz "canlıya geçelim" deyince ayrı bir commit ile açılır.
+- **Kilit:** `functions/src/liveCallables.ts` içindeki `LIVE_LAUNCH_APPROVED` 30 Aralık'ta sahibin onayıyla açıldı (`true`), önce iç test için ([ic-test.md](ic-test.md)). `false` yapılırsa klasör üretilmez; o hâliyle üretilmiş bir klasör de çalışmaz.
 - Oyunun kuralları ve fiyatları (kataloglar) için ayrı bir betik çalıştırmazsınız. Yüklemeden sonraki ilk çağrı, eksik olanları kendisi yazar; var olanı değiştirmez.
 
 ## Önceden hazır olması gerekenler

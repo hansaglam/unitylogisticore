@@ -16,8 +16,9 @@ export const LIVE_CALLABLES: readonly string[] = Object.freeze([
 ]);
 
 /** The owner's word for the live launch, given by changing this line in a reviewed commit together with the client's switches
- * (ClientLaunchSwitches.cs). While it is false no live build can be made and a live build that exists does not start. */
-export const LIVE_LAUNCH_APPROVED: boolean = false;
+ * (ClientLaunchSwitches.cs): opened 30 Dec 2026 for the internal test (docs/release/ic-test.md). While it is false no live build can
+ * be made and a live build that exists does not start. */
+export const LIVE_LAUNCH_APPROVED: boolean = true;
 
 /** maxInstances for every live callable (10 Dec decision). The emulator entrypoint keeps 1. */
 export const LIVE_MAX_INSTANCES = 10;

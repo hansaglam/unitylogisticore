@@ -53,8 +53,8 @@ test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unus
   // Every export is decided exactly once: open in live or closed with a reason. A new callable must be added to one side.
   assert.deepEqual([...LIVE_CALLABLES, ...Object.keys(LIVE_CLOSED_CALLABLES)].sort(), [...exported].sort());
   for (const reason of Object.values(LIVE_CLOSED_CALLABLES)) assert.ok(typeof reason === 'string' && reason.length > 0);
-  // 27 Dec: what the launch opens is written down, and what stays closed after it (the five bank commands since the owner's word that day, the ads' four since 29 Dec); nothing opens before the owner's word.
-  assert.equal(LIVE_LAUNCH_APPROVED, false, 'the owner approves the live launch in a reviewed commit of its own');
+  // 27 Dec: what the launch opens is written down, and what stays closed after it (the five bank commands since the owner's word that day, the ads' four since 29 Dec); the owner gave the word on 30 Dec.
+  assert.equal(LIVE_LAUNCH_APPROVED, true, 'the owner opened the live launch on 30 Dec 2026 for the internal test');
   assert.ok(Object.isFrozen(LIVE_LAUNCH_CALLABLES)); assert.equal(new Set(LIVE_LAUNCH_CALLABLES).size, 16);
   assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).filter(name => !LIVE_LAUNCH_CALLABLES.includes(name)).sort(), ['adRewardCallback', 'beginAdReward', 'cancelCompanyLoanQuote', 'claimAdReward', 'generateCompanyContractOffers', 'getMyAdRewards', 'getMyBankState', 'getMyMarketState', 'getMyWorldEvents', 'localHealth',
     'quoteCompanyLoan', 'repayCompanyLoan', 'takeCompanyLoan']);

@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LOCAL_ENDPOINTS, LOCAL_PROJECT } from '../functions/lib/localEnvironment.js';
@@ -58,22 +57,25 @@ test('the build file: exact fields, a time with its zone, known features', () =>
   for (const argv of [[], ['--project', PROJECT], ['--project'], ['--project', PROJECT, '--project', PROJECT, '--founder-cutoff', CUTOFF], ['x'], ['--force'], ['--apple-store', '--apple-store']]) assert.throws(() => parseArguments(argv, Build.LIVE_FEATURES));
 });
 
-test('not approved: no folder is made and the live entry point does not start', async () => {
-  assert.equal(Live.LIVE_LAUNCH_APPROVED, false);
-  const out = path.join(await mkdtemp(path.join(tmpdir(), 'lc-live-')), 'functions');
-  await assert.rejects(buildLive(['--project', PROJECT, '--founder-cutoff', CUTOFF], { out }), /have not approved/);
-  assert.equal((await readdir(path.dirname(out))).length, 0); await rm(path.dirname(out), { recursive: true });
-  const result = spawnSync(process.execPath, [path.join(LIB, 'live.js')], { env: valid, encoding: 'utf8', timeout: 15000 });
-  assert.equal(result.status, 1); assert.match(result.stderr, /LIVE_LAUNCH_APPROVED is false/);
-});
-
-test('approved in a copy: the folder starts in its own project only and exports exactly the launch list with the live settings', { timeout: 120000 }, async () => {
-  // Inside backend/ so that the SDK is found the way the deploy tool finds it.
+test('closed again in a copy: no folder is made and the live entry point does not start', async () => {
+  assert.equal(Live.LIVE_LAUNCH_APPROVED, true);
   const work = await mkdtemp(path.join(root, '.live-test-')), lib = path.join(work, 'lib'), out = path.join(work, 'out');
   try {
     await cp(LIB, lib, { recursive: true });
     const file = path.join(lib, 'liveCallables.js'), code = await readFile(file, 'utf8');
-    assert.equal(code.split('exports.LIVE_LAUNCH_APPROVED = false;').length, 2); await writeFile(file, code.replace('exports.LIVE_LAUNCH_APPROVED = false;', 'exports.LIVE_LAUNCH_APPROVED = true;'));
+    assert.equal(code.split('exports.LIVE_LAUNCH_APPROVED = true;').length, 2); await writeFile(file, code.replace('exports.LIVE_LAUNCH_APPROVED = true;', 'exports.LIVE_LAUNCH_APPROVED = false;'));
+    await assert.rejects(buildLive(['--project', PROJECT, '--founder-cutoff', CUTOFF], { lib, out }), /have not approved/);
+    assert.deepEqual(await readdir(work), ['lib']);
+    const result = spawnSync(process.execPath, [path.join(lib, 'live.js')], { env: valid, encoding: 'utf8', timeout: 15000 });
+    assert.equal(result.status, 1); assert.match(result.stderr, /LIVE_LAUNCH_APPROVED is false/);
+  } finally { await rm(work, { recursive: true, force: true }); }
+});
+
+test('approved: the folder starts in its own project only and exports exactly the launch list with the live settings', { timeout: 120000 }, async () => {
+  // Inside backend/ so that the SDK is found the way the deploy tool finds it.
+  const work = await mkdtemp(path.join(root, '.live-test-')), lib = path.join(work, 'lib'), out = path.join(work, 'out');
+  try {
+    await cp(LIB, lib, { recursive: true });
     const { build } = await buildLive(['--project', PROJECT, '--founder-cutoff', CUTOFF, '--apple-store'], { lib, out });
     assert.deepEqual([build.project, build.founderCutoff, build.features], [PROJECT, CUTOFF, ['apple-store']]); assert.match(build.catalogs, /^[a-f0-9]{64}$/);
     await buildLive(['--project', PROJECT, '--founder-cutoff', CUTOFF, '--apple-store'], { lib, out }); // its own folder is made anew

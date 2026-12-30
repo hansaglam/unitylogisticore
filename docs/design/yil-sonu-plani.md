@@ -348,6 +348,11 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 - Eklenti Google Mobile Ads 11.5.0; Firebase paketleriyle birlikte yükseltilir, tek başına yükseltilmez. `ClientLaunchSwitches.RewardedAds` ve canlı sunucunun `rewarded-ads` özelliği kapalı; canlı geçişte sahiple açılır. Yetişmezse yayın reklamsız çıkar.
 - **Oyun küresel olacak:** ileride bütün ülkeler açılır. Uygulama simgesi, logo ve mağaza metni gibi kalıcı işler tek ülkeyi öne çıkarmaz.
 
+### 30 Aralık kararları
+
+- Sahip iç testi başlattı ve üç canlı kilidi açtı ("Evet, aç"): `LIVE_LAUNCH_APPROVED` (sunucu), `ProductionApproved` ve `LiveCommands` (oyun). Satış, reklam, çökme raporu ve kullanım ölçümü kapalı kalır.
+- İç testte sunucunun yalnız fonksiyonları yüklenir (`functions:game-v2`); yeni Firestore kuralları yayın gününe kalır, eski oyun çalışmaya devam eder. Adımlar `docs/release/ic-test.md`; yüklemeyi sahip yapar.
+
 ## Sonraki güncellemeler ve çıkarılanlar
 
 Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Düzenli güncelleme ayrıca oyuncuyu tutmanın kendisi: her ay yeni bir şey gelmesi geri dönüş sebebi.

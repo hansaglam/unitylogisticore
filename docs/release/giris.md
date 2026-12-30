@@ -78,8 +78,8 @@ Sonuç: Kimlik bilgisini Firebase'e verme ve hesap bağlama kodu hazır. Token'�
 |---|---|---|---|
 | `AccountFeatures.SignIn` | `Assets/Game/Backend/AccountAuth.cs` | `false` (her Play başında sıfırlanır) | Token kaynakları eklenince açılır (ör. açılışta `AccountFeatures.SignIn = true;` ve `AccountProviders.Register(...)`) |
 | `AccountFeatures.DeletionWebUrl` | aynı dosya | `""` | Sahibin yayınladığı silme sayfası |
-| `deleteMyAccount` | `backend/functions/src/liveCallables.ts` | `LIVE_CLOSED_CALLABLES` | `LIVE_LAUNCH_APPROVED` ile öbür 15 komutla birlikte açılır |
-| LIVE_HOLD | `ClientCommandAuthorization.AllowsLiveFunctions` | `false` | Canlı geçişte sahibiyle birlikte |
+| `deleteMyAccount` | `backend/functions/src/liveCallables.ts` | `LIVE_CLOSED_CALLABLES` | `LIVE_LAUNCH_APPROVED` ile öbür 15 komutla birlikte açıldı (30 Aralık) |
+| LIVE_HOLD | `ClientCommandAuthorization.AllowsLiveFunctions` | Anahtarlar açık (30 Aralık); canlı ayarı olmayan sürümde komut gitmez | Açıldı |
 
 `AnalyticsUpload.Enabled` ve `UiFeatures.RewardedAds` ile aynı kalıp. Testler açar ve kapatır.
 

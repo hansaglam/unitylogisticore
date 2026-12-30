@@ -10,7 +10,7 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 
 | # | İş | Kim | Ayrıntı |
 |---|---|---|---|
-| A1 | **Android yükleme anahtarını bulmak**; yoksa Play Console'dan sıfırlama istemek | Ethem | Bölüm 4. Onsuz Android sürümü yüklenemez |
+| A1 | **Android yükleme anahtarı bulundu** (30 Aralık, Windows bilgisayarda). Kalan: şifresiyle açılıp parmak izinin `039f78` ile bittiğini görmek | Sahipler | [ic-test](ic-test.md) bölüm 5 |
 | A2 | **Kapalı test gerekiyor mu:** Play hesabı kişisel mi ve 13 Kasım 2023'ten sonra mı açıldı? Öyleyse 12 kişi, 14 gün | Ethem | [Google](https://support.google.com/googleplay/android-developer/answer/14151465) |
 | A3 | Satış yapılacaksa: ücretli uygulama sözleşmesi, banka ve vergi bilgileri; Avrupa'da satış için tüccar bilgisi | Hesap sahibi | [satis-paketi-plani](../design/satis-paketi-plani.md) bölüm 10 |
 | A4 | Hukukçu ve mali müşavir görüşmesi | Sahipler | Aynı belge, "Hukukçuya sorulacaklar" ve [gizlilik taslağı](metinler/gizlilik-politikasi.md) |
@@ -53,6 +53,7 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 
 ### E. Birlikte, aynı gün
 
+0. **İç test:** canlı sunucuyla, yalnız tanıdık kişilerle, eski oyuna dokunmadan. Adımlar: [ic-test](ic-test.md).
 1. Telefonda deneme: [telefon-deneme-listesi](../test/telefon-deneme-listesi.md).
 2. Canlı geçiş: [canli-kurulum](canli-kurulum.md) sırasıyla. Yüklemeyi siz çalıştırırsınız.
 
@@ -92,7 +93,7 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 | Android parmak izleri | Dört SHA-1 kayıtlı. Sonları `039f78` (**yükleme anahtarı**), `64a51f`, `f4e9bf`, `d313d4` |
 | Play'in kendi imza anahtarı | Bu dördünden biri mi, yalnız Play Console'dan görülür: App integrity → App signing key certificate → SHA-1. Değilse Firebase'e eklenir ve dosya yeniden indirilir |
 
-Yükleme anahtarının parmak izi kayıtlı ama **anahtar dosyası bu bilgisayarda yok** (A1). Bulunan dosyanın doğru dosya olduğu, SHA-1'inin `039f78` ile bitmesinden anlaşılır.
+Yükleme anahtarının dosyası 30 Aralık'ta bulundu (A1): eski projenin `android/app` klasöründe ve bir yedekte, iki kopya aynı. Doğru dosya olduğu, SHA-1'inin `039f78` ile bitmesinden anlaşılır.
 
 - [ ] Google Cloud / Firebase'de OAuth istemcileri: **Web client** (Firebase'in otomatik oluşturduğu, Android'de `requestIdToken` için gerekir), **iOS client** (bundle id `com.ethemsincar.logisticore`; ters istemci kimliği URL scheme olur; eski uygulamada `com.googleusercontent.apps.363783837598-...`, `app.config.js`'te), **Android client** (paket adı + SHA-1 ile Firebase'in oluşturduğu).
 - [ ] **SHA parmak izleri.** Firebase Console > Android uygulaması > Add fingerprint. Dördü de eklenir: yükleme anahtarının SHA-1 ve SHA-256'sı, **Play uygulama imzalama anahtarının** SHA-1 ve SHA-256'sı. Play'den kurulan uygulamayı Google yeniden imzalar; yalnız yükleme anahtarı eklenirse mağazadan kuranlarda Google girişi çalışmaz. Kaynaklar:
@@ -119,7 +120,7 @@ Yükleme anahtarının parmak izi kayıtlı ama **anahtar dosyası bu bilgisayar
 
 ## 4. Android yükleme anahtarı
 
-- [ ] Eski `logisticore-upload.keystore` dosyasını ve şifrelerini bulun (eski repoda `android/app/logisticore-upload.keystore` diye geçiyor ama klasörde yok). **Yeni uygulama değil, güncelleme olduğu için aynı yükleme anahtarı gerekir.**
+- [x] Eski `logisticore-upload.keystore` dosyası bulundu (30 Aralık; [ic-test](ic-test.md) bölüm 5). Şifresi denenmedi. **Yeni uygulama değil, güncelleme olduğu için aynı yükleme anahtarı gerekir.**
 - [ ] Bulunamazsa: Play Console > App integrity > App signing > "Request upload key reset". Yeni anahtar ve `.pem` sertifikası nasıl üretilir: build belgesi bölüm 6. Sıfırlama onaylanıp yürürlüğe girene kadar yükleme yapılamaz, bu yüzden 22 Aralık'tan önce başlatılmalı.
 - [ ] Saklama: repo dışı klasör, şifreler parola yöneticisinde, şifreli ikinci yedek. Kaybolursa yalnız sıfırlama ile kurtarılır.
 

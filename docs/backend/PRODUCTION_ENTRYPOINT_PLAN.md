@@ -1,9 +1,9 @@
 # PRODUCTION_ENTRYPOINT_PLAN — Canlı giriş noktası planı (D-5 taslağı, 9 Aralık 2026)
 
-**27 Aralık 2026: kod yazıldı ve yerelde denendi; kapalı duruyor, hiçbir şey yüklenmedi.** Canlı geçiş gününün adımları: [`docs/release/canli-kurulum.md`](../release/canli-kurulum.md). Aşağıdaki plan 9 Aralık'taki hâliyle durur; uygulanan hâlin farkları:
+**27 Aralık 2026: kod yazıldı ve yerelde denendi. 30 Aralık: kilit sahibin onayıyla açıldı, henüz hiçbir şey yüklenmedi.** Canlı geçiş gününün adımları: [`docs/release/canli-kurulum.md`](../release/canli-kurulum.md). Aşağıdaki plan 9 Aralık'taki hâliyle durur; uygulanan hâlin farkları:
 
 - Ortam seçici `runtimeEnvironment.ts`, ortak komutlar `callables.ts`, canlı giriş `live.ts`. Canlı proje kimliği **koda yazılmadı** (21 Aralık kararı): yüklenecek klasör üretilirken `--project` ile verilir ve yalnız o klasördeki `liveBuild.json`'da durur; klasör başka projede çalışmaz.
-- Kilit `LIVE_LAUNCH_APPROVED` (`liveCallables.ts`), bugün `false`. Açılınca 33 komutun yanına lansman için gereken 16 komut da aynı anda açılır (`LIVE_LAUNCH_CALLABLES`), toplam 49. Beş banka komutu canlıda **kapalı** (sahip, 27 Aralık): v2.0'da banka ekranı yok, oyun onları hiç çağırmıyor.
+- Kilit `LIVE_LAUNCH_APPROVED` (`liveCallables.ts`), 30 Aralık'ta `true`. Açılınca 33 komutun yanına lansman için gereken 16 komut da aynı anda açılır (`LIVE_LAUNCH_CALLABLES`), toplam 49. Beş banka komutu canlıda **kapalı** (sahip, 27 Aralık): v2.0'da banka ekranı yok, oyun onları hiç çağırmıyor.
 - Kataloglar ayrı bir adım değildir: yüklemeden sonraki ilk çağrı eksikleri yazar, var olanı değiştirmez (`liveCatalogs.ts`). Sürüm adları yerelle aynı kaldı (`lc_dev_*`), `approval` değeri canlıda `owner_approved_v2_0`.
 - Ayarlar: 512 MiB, 60 sn, en çok 10 kopya, App Check kapalı (v2.1). Mağaza anahtarları Secret Manager'dan, yalnız o mağaza açılırsa.
 
