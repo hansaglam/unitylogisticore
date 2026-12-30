@@ -354,6 +354,7 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 - İç testte sunucunun yalnız fonksiyonları yüklenir (`functions:game-v2`); yeni Firestore kuralları yayın gününe kalır, eski oyun çalışmaya devam eder. Adımlar `docs/release/ic-test.md`; yüklemeyi sahip yapar.
 - Kurucu ödülü, eski oyuna 28 Şubat 2027 gününün sonuna kadar kaydolanlara verilir; mağaza onayı gecikirse diye yayın gününden geniş tutuldu.
 - Açılış filmi oyuna kondu ("Evet, koy"): 5,2 saniye; tır L yoldan iner, ışığın içinde uçağa dönüşür, dünyayı dolanıp turuncu bir yol bırakır, "LogistiCore" patlar, altına "Build your route" gelir. Harita ve sunucu bağlantısı arkada kurulur; ayrı yükleme ekranı yoktur. Dokunan oyuncu isme atlar. Geç kalırsa son karede küçük "Yükleniyor" halkası döner; sunucu cevap vermezse var olan "Tekrar dene" kartı gelir. İsim ve slogan Outfit 700. Ayrıntı [acilis/plan.md](acilis/plan.md).
+- "Made with Unity" ekranı kapatıldı ("Evet, kapat"): oyun doğrudan kendi filmimizle başlar. Şartı Unity Personal'ın sınırıdır: son 12 ayda 200.000 USD altı gelir ve yatırım.
 
 ## Sonraki güncellemeler ve çıkarılanlar
 

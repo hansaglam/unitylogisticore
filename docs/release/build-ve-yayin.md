@@ -46,7 +46,7 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 - Unity Personal ürün sayfası: "Unity Personal is for individuals and small organizations with less than $200K USD of revenue" — https://unity.com/products/unity-personal. Fiyat güncellemeleri sayfası: "less than $200K USD of revenue or funds raised in the prior 12 months" (1 Ocak 2025'ten itibaren) — https://unity.com/pricing-updates
 - Player Settings'in splash sayfası (`docs.unity3d.com/6000.x/.../class-PlayerSettingsSplashImage.html`) 404 verdi; yeni docs.unity.com 6000.3 kılavuzunda ayarın lisans notu bulunamadı.
 
-**Sonuç:** Unity 6 + Personal ile "Made with Unity" logosu kapatılabilir, şartı Personal'a uygunluktur: son 12 ayda 200.000 USD altı gelir ve yatırım. Sınır aşılırsa Pro gerekir. Projede şu an `m_ShowUnitySplashScreen: 1`, `m_ShowUnitySplashLogo: 1`. Sahibi Player Settings > Splash Image'da **Show Unity Logo**'yu kapatır, kendi logomuzu (`docs/design/vitrin/splash/logo-mark-1024.png`) **Logos** listesine ekler ya da **Show Splash Screen**'i tamamen kapatır. Editörde kutu gri kalırsa lisans Personal olarak görünmüyordur: Unity Hub > Licenses'a bakın. Ayar yapıldıktan sonra cihaz build'inde logo görünmediği doğrulanmalı.
+**Sonuç:** Unity 6 + Personal ile "Made with Unity" logosu kapatılabilir, şartı Personal'a uygunluktur: son 12 ayda 200.000 USD altı gelir ve yatırım. Sınır aşılırsa Pro gerekir. **Kapatıldı (30 Aralık, sahip: "Evet, kapat"):** `m_ShowUnitySplashScreen: 0`; oyun doğrudan kendi açılış filmiyle başlar ([plan](../design/acilis/plan.md)), Unity ekranına ayrıca logo eklenmez. Editörde kutu gri kalır ya da kendiliğinden açılırsa lisans Personal olarak görünmüyordur: Unity Hub > Licenses'a bakın. Telefon build'inde Unity ekranının çıkmadığı bir kez görülmeli.
 
 ## 4. Sahibin yapacağı ayar değişiklikleri (Player Settings)
 
@@ -58,7 +58,7 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 | 2 | Android > Other Settings > Bundle Version Code | `200` (İ9'da yapıldı) | `200` (bkz. bölüm 5) | Canlı 33'ten büyük olmalı |
 | 3 | iOS > Other Settings > Build | `1` (İ9'da yapıldı) | `1` (2.0.0'ın ilk build'i; bölüm 5) | Aynı sürüm içinde build numarası tekrar kullanılamaz |
 | 4 | iOS > Other Settings > Target Device | iPhone Only (İ9'da yapıldı) | iPhone Only (sahibin kararı, bölüm 2) | Canlı uygulamayla aynı |
-| 5 | Splash Image > Show Unity Logo | açık | kapalı; kendi logomuz | Bölüm 3 |
+| 5 | Splash Image > Show Splash Screen | kapalı (30 Aralık) | kapalı | Yapıldı, bölüm 3 |
 | 6 | Other Settings > Company Name | `DefaultCompany` | Şirket/geliştirici adı | Kayıt yolu ve görünen bilgi |
 | 7 | Android > Other Settings > Target API Level | Automatic (highest installed) | Kurulu SDK'da **API 36** olmalı | Google Play: "Starting August 31 2026: New apps and app updates must target Android 16 (API level 36) or higher" — https://developer.android.com/google/play/requirements/target-sdk |
 | 8 | Android > Publishing Settings > Custom Keystore | kapalı | açık, mevcut yükleme anahtarı (bölüm 6) | Play'e yüklenen AAB imzalı olmalı |
@@ -85,7 +85,7 @@ Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backe
 | iOS app icon | Application ve App Store (Marketing) ikonları dolu |
 | Android app icon | Legacy dolu (adaptive boşsa detayda yazar); Android Build Support yoksa MISSING |
 
-Bugünkü beklenen rapor (21 Aralık, sahibin sürüm kararları ve Team ID'den sonra): `7 OK, 5 MISSING, 0 DECIDE`. OK: Version, Android versionCode, iOS build number, iki id, Apple team id, iOS target device. MISSING: Android keystore, splash logo, client environment, iOS ve Android ikonu (ikonu sahibi sonra seçecek).
+Beklenen rapor (21 Aralık, sahibin sürüm kararları ve Team ID'den sonra): `7 OK, 5 MISSING, 0 DECIDE`; 30 Aralık'tan beri splash logo da OK: `8 OK, 4 MISSING, 0 DECIDE`. OK: Version, Android versionCode, iOS build number, iki id, Apple team id, iOS target device. MISSING: Android keystore, splash logo, client environment, iOS ve Android ikonu (ikonu sahibi sonra seçecek).
 
 ## 4b. Uygulama ikonu (İ9): seçime hazır, seçilmedi
 

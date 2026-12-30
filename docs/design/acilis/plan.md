@@ -24,6 +24,7 @@ Tır L yoldan iner, ışığın içinde uçağa dönüşür, dünyayı dolanır,
 ## Kalanlar ve notlar
 - Uçak artık kodla çizilen üç boyutlu kendi modelimiz (`kaynak/ucak.js`); Gemini resmi gerekmiyor. Unity'de aynı ölçülerle yeniden kurulur.
 - İsim ve slogan Outfit 700 (30 Aralık, sahip seçti; SIL OFL 1.1, `kaynak/outfit/`, Google Fonts deposundan). Oyunda yalnız bu harflerin resmi var (`OpeningLetters.png`), yazı tipi dosyası yok. Lisans kaydı `docs/assets-lisanslar.md`'de. "Yükleniyor" oyunun kendi yazısındadır (Barlow).
-- "Made with Unity" ekranının kapatılması: `ProjectSettings` değişikliği, sahibin onayıyla.
+- "Made with Unity" ekranı kapatıldı (30 Aralık, sahip: "Evet, kapat"): oyun doğrudan bu filmle başlar.
+- Windows'ta derlenmiş oyunda ölçüldü (30 Aralık, sunucu kapalı): ilk kare 1,4 saniyede, film saniyede 60 kare. Takılma yalnız görünmeyen iki yerde: ilk karanlık karede 0,7 saniye ve isim dururken harita açılırken 1,2 saniye. Sunucuya ulaşılamayınca "Yükleniyor", ardından "Tekrar dene" kartı geldi.
 - "Yükleniyor" için yeni metin gerekmedi: `ops.hud.loading` üç dilde de var.
 - Telefonda denenecek: akıcılık, ilk saniye ve sunucusu hazır, şirketi olan oyuncunun geçişi (bu bilgisayarda yerel sunucuyla birlikte denenemedi).

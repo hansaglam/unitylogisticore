@@ -3,6 +3,7 @@
 27 Aralık 2026. Bilgisayarda denenemeyen her şey. Bir iPhone ve bir Android ile yapılır. Yanına ✓ ya da gördüğünüz sorunu yazın; ekran görüntüsü yeter.
 
 ## 1. İlk beş dakika
+- [ ] Oyun doğrudan bizim filmle başlıyor, "Made with Unity" ekranı çıkmıyor.
 - [ ] Açılış filmi akıcı oynuyor (tır, uçak, dünya, isim); isim ve slogan çentiğe girmiyor.
 - [ ] Film bitince harita takılmadan, yumuşakça geliyor; açılıştan haritaya kaç saniye sürdü?
 - [ ] Şirketi olan oyuncu: filmden sonra doğrudan kendi şirketi görünüyor, boş ya da örnek bir ekran bir an bile görünmüyor.
