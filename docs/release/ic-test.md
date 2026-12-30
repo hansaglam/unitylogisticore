@@ -30,6 +30,10 @@ Dikkat:
 
 ## 3. Sunucu
 
+**31 Aralık: sahip yükledi, 49 fonksiyon kuruldu ("Deploy complete!").** Canlıdaki eski kurallara bakıldı: listede olmayan her yer kapalı, oldukları gibi kaldı. Aşağısı yeniden yükleme içindir.
+
+Proje **Blaze** planında olmalı (Firebase Console, sol altta); değilse yükleme "could not be upgraded" diye durur ve `--dry-run` bunu göstermez.
+
 Önce Firebase Console → Authentication → Sign-in method: **Anonymous**, **Google** ve **Apple** açık. Firestore → Rules sekmesindeki bugünkü kuralları bir dosyaya kopyalayın. Kurallar arasında `match /{document=**}` altında yazma izni görürseniz durun ve haber verin.
 
 Komutlar `backend` klasöründe. `<PROJE>` canlı proje kimliğidir (`logisticore-53ab4`, [canli-gecis-kontrol-listesi](canli-gecis-kontrol-listesi.md)).
@@ -64,19 +68,12 @@ npx firebase deploy --config firebase.production.json --project <PROJE> --only f
 ## 4. Oyunun canlı ayarı (sürümü alan bilgisayarda)
 
 1. `google-services.json` ve `GoogleService-Info.plist` → `Assets/Firebase/`. Git'e girmez.
-2. **LogistiCore → Backend → Ensure Local Emulator Environment**, sonra oluşan `Assets/Game/Backend/Resources/LocalClientEnvironment.asset` dosyasında:
+2. Unity'de **LogistiCore → Backend → Connect To Live Server**. Değerleri iki dosyadan kendisi bulur (Android dosyasındaki eski deneme uygulamasını değil, `com.ethemsincar.logisticore`'u alır), proje kimliğini gösterip sorar, onaylayınca `Assets/Game/Backend/Resources/LocalClientEnvironment.asset`'e yazar (Git'e girmez). Dosya eksik, çift ya da başka bir projeninse hiçbir şey yazmaz ve nedenini söyler.
+3. Console'da "Decision: ConnectToProduction" ve "complete yes" yazmalı (**Show Active Environment** aynı yazıyı yeniden gösterir).
 
-| Alan | Değer |
-|---|---|
-| Environment | `Production` |
-| Production → Project Id | canlı proje kimliği |
-| Production → Android App Id / Api Key | `google-services.json`: `mobilesdk_app_id` / `current_key` (**paket adı `com.ethemsincar.logisticore` olan bölümden**; dosyada eski bir deneme uygulaması da var) |
-| Production → iOS App Id / Api Key | `GoogleService-Info.plist`: `GOOGLE_APP_ID` / `API_KEY` |
-| Messaging Sender Id | `GoogleService-Info.plist`: `GCM_SENDER_ID` |
+Bu ayar açıkken editörde Play'e basmak da canlı sunucuya bağlanır ve gerçek kayıt oluşturur. İşiniz bitince **LogistiCore → Backend → Disconnect From Live Server**. Elle girmek isterseniz alanların listesi [canli-ortam](canli-ortam.md)'da.
 
-3. **LogistiCore → Backend → Show Active Environment**: "complete yes" yazmalı.
-
-Bu dosya dururken editörde Play'e basmak da canlı sunucuya bağlanır. Sürümü aldıktan sonra Environment'ı `Unconfigured` yapın.
+**Sürüm almadan önce editörde deneyin:** `Assets/Game/Scenes/Opening.unity` → Play → misafir girişi → şirket adı → merkez → ilk iş. Sunucuyla ilgili bir sorun varsa burada, Android sürümünü beklemeden görünür.
 
 ## 5. Android
 

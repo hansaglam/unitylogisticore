@@ -73,7 +73,7 @@ npx firebase crashlytics:symbols:upload --app=<ANDROID_APP_ID> <symbols.zip yolu
 
 ## Canlı geçişte (sahiple birlikte)
 
-1. `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur ve `messagingSenderId` alanına projenin GCM gönderen kimliğini (proje numarası, `GoogleService-Info.plist` > `GCM_SENDER_ID`) gir; boş kalırsa canlıda bildirim olmaz. Menüyle kontrol et: "Production profile ... complete yes".
+1. **LogistiCore → Backend → Connect To Live Server** (31 Aralık) bu adımı iki Firebase dosyasından kendisi yapar ([ic-test](ic-test.md) bölüm 4); kapatmak için **Disconnect From Live Server**. Elle yapılacaksa `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur ve `messagingSenderId` alanına projenin GCM gönderen kimliğini (proje numarası, `GoogleService-Info.plist` > `GCM_SENDER_ID`) gir; boş kalırsa canlıda bildirim olmaz. Menüyle kontrol et: "Production profile ... complete yes".
 2. `ProductionApproved` ve `LiveCommands` 30 Aralık'ta açıldı (`Assets/Game/Backend/ClientLaunchSwitches.cs`), sunucudaki `LIVE_LAUNCH_APPROVED` ile birlikte. Satış, çökme raporu ve reklam (`StorePurchases`, `CrashReports`, `RewardedAds`) hazır olunca, sahibin onayıyla ayrı bir commit'te açılır.
 
 ## Açık kararlar (canlıdan önce)
