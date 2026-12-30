@@ -1,0 +1,663 @@
+fileFormatVersion: 2
+guid: 416b539ae48000f4a993cd001f4aa110
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6640675821600102073
+    second: OpeningLetters_0
+  - first:
+      213: 2631052767654433919
+    second: OpeningLetters_1
+  - first:
+      213: -9178677490807303079
+    second: OpeningLetters_2
+  - first:
+      213: 4557251035809290610
+    second: OpeningLetters_3
+  - first:
+      213: -6294280014977560138
+    second: OpeningLetters_4
+  - first:
+      213: 7349813283984671854
+    second: OpeningLetters_5
+  - first:
+      213: 913923456966072691
+    second: OpeningLetters_6
+  - first:
+      213: -8937725710224551138
+    second: OpeningLetters_7
+  - first:
+      213: -9184083194764341381
+    second: OpeningLetters_8
+  - first:
+      213: 7399752019643580442
+    second: OpeningLetters_9
+  - first:
+      213: 3596058190097102920
+    second: OpeningLetters_10
+  - first:
+      213: 4687415734391461993
+    second: OpeningLetters_11
+  - first:
+      213: -9024188123481976106
+    second: OpeningLetters_12
+  - first:
+      213: -458505369265674883
+    second: OpeningLetters_13
+  - first:
+      213: 2895634998896300152
+    second: OpeningLetters_14
+  - first:
+      213: -422812690652216616
+    second: OpeningLetters_15
+  - first:
+      213: -7523332738247264435
+    second: OpeningLetters_16
+  - first:
+      213: -4542921120824442721
+    second: OpeningLetters_17
+  - first:
+      213: 1788840941321019728
+    second: OpeningLetters_18
+  - first:
+      213: 853190469745588280
+    second: OpeningLetters_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 2
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 10
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: OpeningLetters_0
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 306
+        width: 140
+        height: 209
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b6dff6d97b682c50800000000000000
+      internalID: 6640675821600102073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_1
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 367
+        width: 159
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f74d9516d80638420800000000000000
+      internalID: 2631052767654433919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_2
+      rect:
+        serializedVersion: 2
+        x: 340
+        y: 307
+        width: 151
+        height: 210
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9549e8ce379ce9080800000000000000
+      internalID: -9178677490807303079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_3
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 462
+        width: 52
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27991b5fbab9e3f30800000000000000
+      internalID: 4557251035809290610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_4
+      rect:
+        serializedVersion: 2
+        x: 572
+        y: 367
+        width: 127
+        height: 152
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b11c66cca936a8a0800000000000000
+      internalID: -6294280014977560138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_5
+      rect:
+        serializedVersion: 2
+        x: 713
+        y: 315
+        width: 112
+        height: 203
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e648a55ad38cff560800000000000000
+      internalID: 7349813283984671854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_6
+      rect:
+        serializedVersion: 2
+        x: 506
+        y: 302
+        width: 48
+        height: 145
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3791c5cba88eeac00800000000000000
+      internalID: 913923456966072691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_7
+      rect:
+        serializedVersion: 2
+        x: 9
+        y: 76
+        width: 189
+        height: 215
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e13903612d1d6f380800000000000000
+      internalID: -8937725710224551138
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_8
+      rect:
+        serializedVersion: 2
+        x: 212
+        y: 143
+        width: 115
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7fcf646ef49b8080800000000000000
+      internalID: -9184083194764341381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_9
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 140
+        width: 151
+        height: 151
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a10c5dc914331b660800000000000000
+      internalID: 7399752019643580442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_10
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 10
+        width: 43
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8483f540fd3c7e130800000000000000
+      internalID: 3596058190097102920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_11
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 9
+        width: 46
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 968daf286cb0d0140800000000000000
+      internalID: 4687415734391461993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_12
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 10
+        width: 15
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d2de81c6b4a3c280800000000000000
+      internalID: -9024188123481976106
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_13
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 10
+        width: 37
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d756f41cbcf03a9f0800000000000000
+      internalID: -458505369265674883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_14
+      rect:
+        serializedVersion: 2
+        x: 199
+        y: 10
+        width: 51
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 870176490bc5f2820800000000000000
+      internalID: 2895634998896300152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_15
+      rect:
+        serializedVersion: 2
+        x: 262
+        y: 10
+        width: 51
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8d2c527191ed12af0800000000000000
+      internalID: -422812690652216616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_16
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 8
+        width: 56
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4774b12cb0c79790800000000000000
+      internalID: -7523332738247264435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_17
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 10
+        width: 45
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f90c3ae5f4d44f0c0800000000000000
+      internalID: -4542921120824442721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_18
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 10
+        width: 46
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0516d13cb5d33d810800000000000000
+      internalID: 1788840941321019728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: OpeningLetters_19
+      rect:
+        serializedVersion: 2
+        x: 508
+        y: 10
+        width: 40
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8383fea363427db00800000000000000
+      internalID: 853190469745588280
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      OpeningLetters_0: 6640675821600102073
+      OpeningLetters_1: 2631052767654433919
+      OpeningLetters_10: 3596058190097102920
+      OpeningLetters_11: 4687415734391461993
+      OpeningLetters_12: -9024188123481976106
+      OpeningLetters_13: -458505369265674883
+      OpeningLetters_14: 2895634998896300152
+      OpeningLetters_15: -422812690652216616
+      OpeningLetters_16: -7523332738247264435
+      OpeningLetters_17: -4542921120824442721
+      OpeningLetters_18: 1788840941321019728
+      OpeningLetters_19: 853190469745588280
+      OpeningLetters_2: -9178677490807303079
+      OpeningLetters_3: 4557251035809290610
+      OpeningLetters_4: -6294280014977560138
+      OpeningLetters_5: 7349813283984671854
+      OpeningLetters_6: 913923456966072691
+      OpeningLetters_7: -8937725710224551138
+      OpeningLetters_8: -9184083194764341381
+      OpeningLetters_9: 7399752019643580442
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

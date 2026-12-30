@@ -45,10 +45,10 @@ npx firebase functions:list --project <PROJE>
 Listede `getMyCompanyState` ya da `createCompany` gibi bizim adlarımızdan biri varsa durun.
 
 ```powershell
-npm run build:live -- --project <PROJE> --founder-cutoff 2027-01-15T12:00+03:00
+npm run build:live -- --project <PROJE> --founder-cutoff 2027-03-01T00:00+03:00
 ```
 
-Çıktıda **49 callable** ve "nothing (both stores closed)" yazmalı. `--founder-cutoff` yayın gününüzdür; sunucu bunu bir kez yazar. Tarih değişirse Firestore'da `v2WorldConfig/founder_reward` belgesindeki `cutoffAt` elle düzeltilir.
+Çıktıda **49 callable** ve "nothing (both stores closed)" yazmalı. `--founder-cutoff` Kurucu ödülünün bitişidir: **28 Şubat 2027 günü dahil** (sahip, 30 Aralık; mağaza onayı gecikirse diye yayın gününden geniş tutuldu). Çıktıda dünya saatiyle `2027-02-28T21:00:00.000Z` görünür, Türkiye'de 28 Şubat gece yarısıdır. Sunucu bunu bir kez yazar. Tarih değişirse Firestore'da `v2WorldConfig/founder_reward` belgesindeki `cutoffAt` elle düzeltilir.
 
 ```powershell
 npx firebase deploy --config firebase.production.json --project <PROJE> --only functions:game-v2 --dry-run

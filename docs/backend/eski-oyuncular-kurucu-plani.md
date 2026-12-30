@@ -6,7 +6,7 @@
 
 **25 Aralık'ta değişti:** ödüle **50 Altın** eklendi (5 şehir). Aynı hak, aynı tek sefer, aynı transaction; ayar belgesine `gold` alanı gelir ([ECONOMY_CONTRACT](../api-contracts/ECONOMY_CONTRACT.md) "Kurucu ödülü"). Karşılama metnine Altın eklenecek. Henüz uygulanmadı.
 
-**Sahip cevapları (23 Aralık):** Kesim tarihi canlıya geçiş anıdır; sunucu ayarıdır, canlı değerini geçiş günü sahipler yazar. Değer yoksa ödül verilmez, oyuncu yine oynar. Kurucu parası Şirket Puanı'na sayılmaz. Google/Apple girişi canlı geçişte açılır: bölüm 5'te (a) geçerli, (b) yok.
+**Sahip cevapları (23 Aralık):** Kesim tarihi canlıya geçiş anıdır; sunucu ayarıdır, canlı değerini geçiş günü sahipler yazar. (30 Aralık'ta değişti: canlı değeri 28 Şubat 2027 gününün sonu.) Değer yoksa ödül verilmez, oyuncu yine oynar. Kurucu parası Şirket Puanı'na sayılmaz. Google/Apple girişi canlı geçişte açılır: bölüm 5'te (a) geçerli, (b) yok.
 
 ## Kısaca
 

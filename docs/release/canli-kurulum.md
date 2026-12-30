@@ -36,10 +36,10 @@ npm ci --ignore-scripts --no-fund --no-audit
 npm run validate
 ```
 
-**2. Yüklenecek klasörü üretmek.** Zaman, oyunun canlıya geçtiği andır: o andan **önce** kayıtlı eski oyuncular Kurucu sayılır.
+**2. Yüklenecek klasörü üretmek.** Zaman, Kurucu ödülünün bitişidir: o andan **önce** eski oyuna kayıtlı oyuncular Kurucu sayılır. Sahip 30 Aralık'ta 28 Şubat 2027 gününün sonunu seçti.
 
 ```powershell
-npm run build:live -- --project <PROJE> --founder-cutoff 2027-01-15T12:00+03:00 --apple-store --google-store
+npm run build:live -- --project <PROJE> --founder-cutoff 2027-03-01T00:00+03:00 --apple-store --google-store
 ```
 
 Çıktıda proje adını, 49 komutu ve açılan mağazaları okuyun.

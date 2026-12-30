@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using LogistiCore.EditorTools;
 using LogistiCore.Localization;
 using LogistiCore.Map;
+using LogistiCore.Opening;
 using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor;
@@ -49,13 +50,15 @@ namespace LogistiCore.Tests
         [Test]
         public void ApplicationBuild_EnablesTheMapCompanyAndFacilityAndDisablesTestScenes()
         {
-            // The game opens on the map; the Home screen is gone.
+            // The opening film loads the map behind it (30 Dec); the Home screen is gone.
             Assert.IsFalse(File.Exists("Assets/Game/Scenes/Home.unity"));
             var scenes = EditorBuildSettings.scenes;
-            Assert.AreEqual(AppNavigation.MapScenePath, scenes[0].path);
+            Assert.AreEqual(OpeningView.ScenePath, scenes[0].path);
             Assert.IsTrue(scenes[0].enabled);
-            Assert.AreEqual(AppNavigation.CompanyScenePath, scenes[1].path);
+            Assert.AreEqual(AppNavigation.MapScenePath, scenes[1].path);
             Assert.IsTrue(scenes[1].enabled);
+            Assert.AreEqual(AppNavigation.CompanyScenePath, scenes[2].path);
+            Assert.IsTrue(scenes[2].enabled);
 
             var sample = false;
             var verification = false;
@@ -93,7 +96,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(sample);
             Assert.IsTrue(verification);
             Assert.IsTrue(facility);
-            Assert.AreEqual(3, enabled);
+            Assert.AreEqual(4, enabled);
         }
 
         [Test]
@@ -225,11 +228,11 @@ namespace LogistiCore.Tests
             StringAssert.DoesNotContain("HomeReturn", mapText);
             StringAssert.DoesNotContain("HomeShell", mapText);
 
-            // The map is the first build scene: the screen the game opens on.
+            // The map comes right after the opening film: the screen the game opens on.
             var scenes = EditorBuildSettings.scenes;
-            Assert.Greater(scenes.Length, 0);
-            Assert.AreEqual(AppNavigation.MapScenePath, scenes[0].path);
-            Assert.IsTrue(scenes[0].enabled);
+            Assert.Greater(scenes.Length, 1);
+            Assert.AreEqual(AppNavigation.MapScenePath, scenes[1].path);
+            Assert.IsTrue(scenes[1].enabled);
 
             for (var i = 0; i < 10; i++)
             {

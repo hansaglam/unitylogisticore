@@ -3,7 +3,10 @@
 27 Aralık 2026. Bilgisayarda denenemeyen her şey. Bir iPhone ve bir Android ile yapılır. Yanına ✓ ya da gördüğünüz sorunu yazın; ekran görüntüsü yeter.
 
 ## 1. İlk beş dakika
-- [ ] Oyun açılıyor; açılıştan haritaya kaç saniye sürdü?
+- [ ] Açılış filmi akıcı oynuyor (tır, uçak, dünya, isim); isim ve slogan çentiğe girmiyor.
+- [ ] Film bitince harita takılmadan, yumuşakça geliyor; açılıştan haritaya kaç saniye sürdü?
+- [ ] Şirketi olan oyuncu: filmden sonra doğrudan kendi şirketi görünüyor, boş ya da örnek bir ekran bir an bile görünmüyor.
+- [ ] Filme dokununca isme atlıyor. Uçak modunda açınca film bitip "Bağlantı yok" kartı geliyor.
 - [ ] "Misafir olarak devam et" → şirket adı → merkez şehri → rehber. Klavye açılınca ad kutusu görünüyor mu?
 - [ ] İlk iş: şerit tırdan başlıyor, "Yola çık" tek dokunuşla gidiyor.
 - [ ] Çentik ve alt çizgi hiçbir düğmenin üstüne gelmiyor (telefonu iki yöne de çevirin).

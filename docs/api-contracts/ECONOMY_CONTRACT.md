@@ -31,7 +31,7 @@ Timestamp alanları server timestamp; bozuk/eksik/ek alan, yanlış para birimi/
 Eski oyunun oyuncusu, şirketinin ekonomisi kurulurken bir kez ek para alır. Ayrı callable, düğme ya da istek alanı yoktur.
 
 - **Hak:** `users/{uid}` ya da `users/{uid}/serverState/current` var **ve** var olanlardan en az birinin sunucu oluşturma zamanı (`createTime`) `cutoffAt`'ten önce. Belgelerin içindeki hiçbir alan okunmaz (oyuncu onları kendisi yazabiliyordu); belgelere yazılmaz.
-- **Sunucu ayarı:** `v2WorldConfig/founder_reward`, tam şema `schemaVersion:1, cutoffAt (Timestamp), amount (minor, > 0), currency, scale`; para birimi ve scale ekonomi config'iyle aynı olmalı. `cutoffAt` canlıya geçiş anıdır, canlı değeri geçiş günü sahipler yazar. İstekten asla okunmaz.
+- **Sunucu ayarı:** `v2WorldConfig/founder_reward`, tam şema `schemaVersion:1, cutoffAt (Timestamp), amount (minor, > 0), currency, scale`; para birimi ve scale ekonomi config'iyle aynı olmalı. `cutoffAt` ödülün bitiş anıdır; canlı değeri 28 Şubat 2027 gününün sonu, Türkiye saatiyle (sahip, 30 Aralık 2026). İstekten asla okunmaz.
   - Belge **yoksa** ödül verilmez, oyuncu normal başlar. Ödül sonradan verilmez.
   - Belge var ama **bozuksa** eski oyuncunun kurulumu hiçbir şey yazmadan `FAILED_PRECONDITION` ile durur (ödül sessizce kaybolmasın); ayar düzeltilince aynı istek geçer. Yeni oyuncu etkilenmez, ayar onun için okunmaz.
 - **Yazı:** initialize transaction'ına iki belge eklenir: `ledger` satırı (reason `founder_reward`, source `founder_v2`, delta `amount`, `balanceAfter` başlangıç + ödül) ve `claims/founder_v2`. XP 0. Başlangıç satırı değişmez. Result'taki `balance` ikisinin toplamıdır.

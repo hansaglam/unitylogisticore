@@ -18,6 +18,8 @@ Domain values stay numeric. Display code formats them. Currency is an explicit I
 
 There is no game manager, singleton service, or dependency container. `RuntimeFoundation` applies the frame-rate target once before the first scene.
 
+The first scene is `Opening` (30 Dec): a 5.2 s film drawn by `Assets/Game/Opening`, with the world map loading behind it. `OpeningGate` decides when the game behind it may be shown.
+
 ## Localization
 
 English (`en`) is the master language. Turkish (`tr`) and German (`de`) are the other V1 languages. Locales are language codes, not regions, so a device using `en-GB` or `de-AT` still matches.
