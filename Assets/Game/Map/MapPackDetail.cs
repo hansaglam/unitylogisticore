@@ -18,6 +18,8 @@ namespace LogistiCore.Map
         public const string Name = "PackDetail";
         const float MaxWidth = 720f;
         const float Pad = 14f;
+        /// <summary>The least width beside the picture that holds a full totals line and a price button.</summary>
+        const float OfferW = 374f;
         const float RowH = 34f;
         const float RowGap = 4f;
         const float ThumbW = 52f;
@@ -55,7 +57,8 @@ namespace LogistiCore.Map
             fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
             MapPackWidgets.Put(detail.Window, (hostW - w) * 0.5f, topBar + (hostH - topBar - h) * 0.5f, w, h, unit);
             MapPanelCover.Mark(detail.Window);
-            var pictureW = Mathf.Round(w * 0.36f);
+            // On a squarer screen (a tablet) the window is narrower: the picture gives way first, so the totals never reach the price.
+            var pictureW = Mathf.Round(Mathf.Clamp(w - OfferW - Pad * 2f, w * 0.3f, w * 0.36f));
             detail.Picture(pack, pictureW, h);
             detail.Offer(pack, pictureW, w, h, onClose);
             return detail;
