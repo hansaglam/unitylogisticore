@@ -111,7 +111,8 @@ namespace LogistiCore.Opening
             _mesh.MarkDynamic();
             _mesh.SetVertexBufferParams(MaxCorners, Layout);
             _mesh.SetIndexBufferParams(MaxIndices, IndexFormat.UInt16);
-            _mesh.subMeshCount = MaxDraws;
+            // Not subMeshCount: it measures the corners at once, and nothing has been written into them yet.
+            _mesh.SetSubMeshes(_draws, 0, MaxDraws, Quiet);
             _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
         }
 
