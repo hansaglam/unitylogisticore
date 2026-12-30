@@ -85,11 +85,18 @@ Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backe
 | iOS app icon | Application ve App Store (Marketing) ikonları dolu |
 | Android app icon | Legacy dolu (adaptive boşsa detayda yazar); Android Build Support yoksa MISSING |
 
-Beklenen rapor (21 Aralık, sahibin sürüm kararları ve Team ID'den sonra): `7 OK, 5 MISSING, 0 DECIDE`; 30 Aralık'tan beri splash logo da OK: `8 OK, 4 MISSING, 0 DECIDE`. OK: Version, Android versionCode, iOS build number, iki id, Apple team id, iOS target device. MISSING: Android keystore, splash logo, client environment, iOS ve Android ikonu (ikonu sahibi sonra seçecek).
+Beklenen rapor (30 Aralık, simge konduktan sonra): `10 OK, 2 MISSING, 0 DECIDE`. MISSING yalnız: Android keystore ve client environment (ikisi de build gününde sahiple girilir).
 
-## 4b. Uygulama ikonu (İ9): seçime hazır, seçilmedi
+## 4b. Uygulama simgesi: L yol ve tır (30 Aralık, oyunda)
 
-Üç konsept (`docs/design/vitrin/icon`) `python3 -I tools/copy-app-icons.py` ile `Assets/Game/AppIcon/` altına kopyalandı (`--check` farkı denetler). **Henüz hiçbir ikon Player Settings'e atanmadı.**
+Sahip seçti ("Evet, koy"): turkuaz zeminde L harfi biçiminde yol ve kırmızı tır. Kalıcıdır. Kaynak `docs/design/vitrin/icon/concept-l-road-kaynak.jpg` (2000×2000); `docs/design/vitrin/tools/simge_l.py` boyutları ve Android katmanlarını üretir, `tools/copy-app-icons.py` `Assets/Game/AppIcon/L-Road/` altına kopyalar, **LogistiCore → Release → Apply App Icon → L** Player Settings'e yazar. iPhone'un ve Android'in bütün alanları doludur; `AppIconPlanTests` bunu denetler. Boş bir denemede iki platform için derlendi ve çıkan simge dosyalarına bakıldı.
+
+- Google Play mağaza kaydına yüklenecek simge: `docs/design/vitrin/icon/concept-l-road-512.png`. App Store simgeyi sürümün içinden alır.
+- Android 13'ün tek renkli (temalı) simgesi için Unity'de alan yok; katman `android-adaptive-monochrome-432.png` olarak hazır durur, kullanılmaz.
+
+### Eski üç taslak
+
+Üç konsept (`docs/design/vitrin/icon`) `python3 -I tools/copy-app-icons.py` ile `Assets/Game/AppIcon/` altına kopyalandı (`--check` farkı denetler). Kullanılmıyorlar.
 
 | Klasör | iOS | Android Legacy/Round | Android Adaptive |
 | --- | --- | --- | --- |
@@ -99,8 +106,8 @@ Beklenen rapor (21 Aralık, sahibin sürüm kararları ve Team ID'den sonra): `7
 
 - Adaptive katmanlar yalnız favori (A) için çizilmişti; B ya da C seçilirse katmanlar `vitrin_gen.py` (`FAVOURITE`, Pillow gerekir) ile yeniden üretilir ve kopyalama betiği yeniden çalıştırılır. Bunu yapmadan B/C uygulanırsa menü Adaptive alanını boşaltır; Android 8+ başlatıcıları o zaman legacy ikonu kendi maskesine sığdırır (kenarlarda beyaz/küçük görünebilir).
 - Diğer boyutlar (iOS 180/120/…, Android mdpi…xxxhdpi) ayrı dosya olarak üretilmedi: menü her alana en büyük dosyayı atar, Unity build'de ölçekler.
-- Sahibi seçince Unity'de **LogistiCore → Release → Apply App Icon → A (Dock) / B (Monogram) / C (Crate)** çalıştırır. Menü onay ister, yalnız iOS ve Android ikon alanlarını yazar (`ProjectSettings.asset`), Console'a hangi dosyanın hangi alana gittiğini yazar. Android Build Support kurulu değilse Android atlanır ve raporda yazar.
-- Adaptive katman sırası Unity'nin iç `customLayerLabels` değerinden yansımayla okunur; okunamazsa Unity'nin varsayılan sırası (Background, Foreground) kullanılır. Bu sıra Android modülü kurulu bir editörde doğrulanmadı (bu makinede 6000.3.23f1 altında `PlaybackEngines/AndroidPlayer` bulunamadı): Player Settings → Android → Icon'da arka planın arkada, işaretin önde olduğuna bir kez bakın.
+- Bir taslağı denemek için Unity'de **LogistiCore → Release → Apply App Icon → A (Dock) / B (Monogram) / C (Crate)** çalıştırır. Menü onay ister, yalnız iOS ve Android ikon alanlarını yazar (`ProjectSettings.asset`), Console'a hangi dosyanın hangi alana gittiğini yazar. Android Build Support kurulu değilse Android atlanır ve raporda yazar.
+- Unity 6000.3 Android alanlarını "Adaptive (API 26)" ve "Round (API 25)" diye adlandırır; menü ve denetim adın yalnız ilk kısmına bakar (30 Aralık'a kadar bu iki alan atlanıyordu). Adaptive katman sırası Background, Foreground'dur; derlenmiş çıktıda doğrulandı.
 
 ## 5. Sürüm numarası kuralı
 

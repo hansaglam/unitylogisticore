@@ -8,7 +8,9 @@ Yeniden üretmek için: `python3 docs/design/vitrin/tools/vitrin_gen.py`. Font b
 
 | Dosya | Ne |
 | --- | --- |
-| `icon/concept-a-dock.*` | **A (favori):** rampaya geri yanaşan turuncu tır, açık mavi depo, yeşil rampa ışığı |
+| `icon/concept-l-road*` | **L, oyunun simgesi (30 Aralık):** turkuaz zeminde L yol ve kırmızı tır. `-kaynak.jpg` Gemini'den gelen resim, `-1024.png` App Store, `-512.png` Google Play. `tools/simge_l.py` üretir |
+| `icon/android-adaptive-l/` | L'nin Android katmanları ve maskelerle önizlemesi |
+| `icon/concept-a-dock.*` | **A (eski favori):** rampaya geri yanaşan turuncu tır, açık mavi depo, yeşil rampa ışığı |
 | `icon/concept-b-monogram.*` | B: "LC" monogramı. C açık mavi bir halka, L ondan çıkan turuncu, kesik çizgili bir yol |
 | `icon/concept-c-crate.*` | C: izometrik koli ve etrafında turuncu rota oku |
 | `icon/<konsept>.svg` | Vektör kaynak (1024×1024) |

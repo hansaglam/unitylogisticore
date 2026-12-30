@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""Copies the three app icon concepts into the Unity project (repeatable), without choosing one.
+"""Copies the app icon (L, chosen 30 December 2026) and the three earlier concepts into the Unity project (repeatable).
 
-Source: docs/design/vitrin/icon/ (our own drawings, docs/design/vitrin/README.md):
+Source: docs/design/vitrin/icon/ (docs/design/vitrin/README.md):
   concept-<x>-1024.png                    App Store icon, 1024x1024, no alpha
   concept-<x>-512.png                     Google Play / Android legacy icon, 512x512
   android-adaptive/{background,foreground,monochrome}-432.png
                                           Android adaptive layers, 108 dp = 432 px. They exist only for the
                                           favourite concept (FAVOURITE in docs/design/vitrin/tools/vitrin_gen.py),
-                                          so only that concept gets them.
+                                          so of the three only that concept gets them.
+  android-adaptive-l/*-432.png            the same layers of the chosen icon (docs/design/vitrin/tools/simge_l.py)
 Target: Assets/Game/AppIcon/<Folder>/ (not under Resources: icons reach the build only through Player Settings)
-  ios-marketing-1024.png, android-legacy-512.png and, for the favourite,
+  ios-marketing-1024.png, android-legacy-512.png and, for L and the favourite,
   android-adaptive-background-432.png, android-adaptive-foreground-432.png, android-adaptive-monochrome-432.png
 
 Each PNG gets a hand-written .meta: Default texture, no mipmaps, uncompressed, no power-of-two rescale (432 stays
 432), clamp, max size 1024. GUIDs come from the target path, so a rerun keeps them. A target PNG whose source is
 gone is removed with its .meta. Size and alpha are checked first; on any error nothing is written and the script
-exits 1. The menu LogistiCore/Release/Apply App Icon/<A|B|C> (Assets/Game/Editor/AppIconMenu.cs) sets the icons;
+exits 1. The menu LogistiCore/Release/Apply App Icon/<L|A|B|C> (Assets/Game/Editor/AppIconMenu.cs) sets the icons;
 this script never touches ProjectSettings.
 
 Standard library only; run from the repo root with ``python3 -I tools/copy-app-icons.py`` (``--check`` only
@@ -32,12 +33,14 @@ SOURCE = os.path.join(ROOT, "docs", "design", "vitrin", "icon")
 GENERATOR = os.path.join(ROOT, "docs", "design", "vitrin", "tools", "vitrin_gen.py")
 TARGET = os.path.join(ROOT, "Assets", "Game", "AppIcon")
 
-# (menu letter, source concept, project folder); AppIconPlan.Concepts in C# lists the same three.
+# (menu letter, source concept, project folder); AppIconPlan.Concepts in C# lists the same four.
 CONCEPTS = [
+    ("L", "concept-l-road", "L-Road"),
     ("A", "concept-a-dock", "A-Dock"),
     ("B", "concept-b-monogram", "B-Monogram"),
     ("C", "concept-c-crate", "C-Crate"),
 ]
+CHOSEN = "concept-l-road"
 ADAPTIVE_LAYERS = ["background", "foreground", "monochrome"]
 TARGET_NAME = re.compile(r"^(ios-marketing-1024|android-legacy-512|android-adaptive-[a-z]+-432)\.png$")
 
@@ -203,9 +206,10 @@ def plan():
     for _, concept, folder in CONCEPTS:
         add(concept + "-1024.png", folder, "ios-marketing-1024.png", 1024, False)
         add(concept + "-512.png", folder, "android-legacy-512.png", 512, True)
-        if concept == chosen:
+        if concept in (CHOSEN, chosen):
+            layers = "android-adaptive-l" if concept == CHOSEN else "android-adaptive"
             for layer in ADAPTIVE_LAYERS:
-                add(os.path.join("android-adaptive", layer + "-432.png"), folder,
+                add(os.path.join(layers, layer + "-432.png"), folder,
                     f"android-adaptive-{layer}-432.png", 432, True)
     if errors:
         for line in errors:
@@ -218,10 +222,18 @@ def project_name(path):
     return os.path.relpath(path, os.path.join(ROOT, "Assets", "Game", "AppIcon")).replace(os.sep, "/")
 
 
-def write_if_changed(path, data):
-    raw = data if isinstance(data, bytes) else data.encode("utf-8")
-    if os.path.exists(path) and open(path, "rb").read() == raw:
+def same(path, data):
+    """True when the file holds the data; a .meta checked out with Windows line endings counts as the same."""
+    if not os.path.exists(path):
         return False
+    old = open(path, "rb").read()
+    return old == data if isinstance(data, bytes) else old.replace(b"\r\n", b"\n") == data.encode("utf-8")
+
+
+def write_if_changed(path, data):
+    if same(path, data):
+        return False
+    raw = data if isinstance(data, bytes) else data.encode("utf-8")
     with open(path, "wb") as handle:
         handle.write(raw)
     return True
@@ -247,8 +259,7 @@ def main():
                     stale += [path, path + ".meta"]
 
     if check:
-        wrong = [p for p, d in expected.items() if not os.path.exists(p)
-                 or open(p, "rb").read() != (d if isinstance(d, bytes) else d.encode("utf-8"))]
+        wrong = [p for p, d in expected.items() if not same(p, d)]
         wrong += [p for p in stale if os.path.exists(p)]
         for path in wrong:
             print("DIFFERS " + os.path.relpath(path, ROOT))
@@ -267,7 +278,7 @@ def main():
             os.remove(path)
             changed += 1
             print("removed " + os.path.relpath(path, ROOT))
-    print(f"{len(files)} icon files (adaptive layers: {favourite()}), {changed} files changed")
+    print(f"{len(files)} icon files (adaptive layers: {CHOSEN}, {favourite()}), {changed} files changed")
 
 
 if __name__ == "__main__":

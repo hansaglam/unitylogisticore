@@ -48,7 +48,7 @@ Oyun ve sunucu tarafı hazır; kalanlar hesap, anahtar, imza, karar ya da gerçe
 | D2 | Gizlilik politikası: yayındaki sayfa eski oyunu (reklam, pazar) anlatıyor, metni değişmeli | [gizlilik-politikasi](metinler/gizlilik-politikasi.md) |
 | D3 | Hesap silme sayfası: uygulama içi yol artık Ayarlar → Hesap → Hesabı sil; Altın ve satın alma cümleleri | `backend/hosting/public/hesap-silme/index.html` metni kopyalanabilir |
 | D4 | App Privacy, Data safety, yaş anketi, reklam kimliği beyanı; reklam açılacaksa **[Reklam]** satırları | [formlar](metinler/formlar.md) |
-| D5 | Uygulama ikonu seçimi ve açılış görseli; Apple logosunun kullanım kuralı | Arkadaş |
+| D5 | Uygulama simgesi seçildi ve oyunda (30 Aralık); Play mağaza kaydına yüklenecek dosya `docs/design/vitrin/icon/concept-l-road-512.png`. Kalan: Apple logosunun kullanım kuralı | Arkadaş |
 | D6 | Ekran görüntüleri ve 1024×500 tanıtım görseli | [vitrin](../design/vitrin/README.md) |
 
 ### E. Birlikte, aynı gün
@@ -144,7 +144,7 @@ Yükleme anahtarının dosyası 30 Aralık'ta bulundu (A1): eski projenin `andro
 - [ ] **İçerik derecelendirmesi (IARC anketi)**: Play Console > Policy > App content > Content rating. Oyun değiştiği için anket yeniden doldurulur (simülasyon/tycoon, şiddet yok, kullanıcılar arası etkileşim yok, **uygulama içi satın alma var**: üç paket ve Altın, 25 Aralık kararı).
 - [ ] Hedef kitle ve içerik, reklam beyanı ("Contains ads": reklam anahtarı açık çıkıyorsa Evet, kapalıysa Hayır), uygulama erişimi (giriş gerekiyorsa inceleme için test hesabı veya "anonim başla" açıklaması).
 - [ ] Hedef API: yeni güncellemeler API 36 hedeflemeli (build belgesi bölüm 4, satır 7).
-- [ ] Öne çıkan görsel 1024×500 (ikon seçiminden sonra, vitrin README).
+- [ ] Öne çıkan görsel 1024×500 (simge hazır; vitrin README).
 
 ## 6. Unity lisansı
 

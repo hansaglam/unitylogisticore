@@ -108,11 +108,22 @@ namespace LogistiCore.EditorTools
             }
         }
 
+        /// <summary>
+        /// Unity adds the API level to some kind names ("Adaptive (API 26)", "Round (API 25)"); only the name counts.
+        /// </summary>
+        public static bool Is(string unityName, string kindName)
+        {
+            var name = unityName ?? string.Empty;
+            var suffix = name.IndexOf(" (", StringComparison.Ordinal);
+            return string.Equals(suffix < 0 ? name : name.Substring(0, suffix), kindName,
+                StringComparison.OrdinalIgnoreCase);
+        }
+
         public static PlatformIconKind Find(NamedBuildTarget target, string kindName)
         {
             foreach (var kind in Kinds(target))
             {
-                if (string.Equals(kind.ToString(), kindName, StringComparison.OrdinalIgnoreCase))
+                if (Is(kind.ToString(), kindName))
                 {
                     return kind;
                 }

@@ -98,7 +98,7 @@ Mağazadaki eski oyunu kullanan telefonda yeni sürüm **güncelleme** olarak ge
 ## 6. iPhone (Mac'te)
 
 1. Bölüm 4 Mac'te de yapılır.
-2. **Uygulama simgesi atanmış olmalı.** Simgesiz sürümü Apple yüklemede geri çevirir; bugün simge boş.
+2. **Uygulama simgesi oyunda** (30 Aralık). Simgesiz sürümü Apple yüklemede geri çevirir; bütün alanlar dolu.
 3. [build-ve-yayin](build-ve-yayin.md) bölüm 7. Reklam eklentisi yeni olduğu için ilk iPhone derlemesi budur; hata çıkarsa Xcode'un yazdığı ilk kırmızı satır yeter.
 4. App Store Connect → TestFlight → **iç test grubu**. Herkese açık bağlantı açılmaz.
 

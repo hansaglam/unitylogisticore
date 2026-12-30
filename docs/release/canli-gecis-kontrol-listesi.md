@@ -27,7 +27,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 |---|---|---|---|
 | 1.1 | Canlı Firebase proje kimliği ve bölge (eski oyunun projesi mi, yeni mi) | Sahip | **Karar verildi** (21 Aralık): proje `logisticore-53ab4`, bölge `us-central1`. Kimlik yapılandırmaya ve koda yazılmaz; deploy'da `--project logisticore-53ab4` ile sahip yazar ([firestore-ve-hosting.md](firestore-ve-hosting.md)). Yalnız yerel `LocalClientEnvironment.asset` canlı profiline girer (3.1) |
 | 1.2 | Android versionCode ve iOS Build numarası | Sahip | **Karar verildi** (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son kod 33, yenisi `200`. `ProjectSettings.asset`'e yazıldı; kural [build-ve-yayin.md](build-ve-yayin.md) bölüm 5 |
-| 1.3 | Uygulama ikonu seçimi (A rampa ve tır / B "LC" monogramı / C koli ve rota oku) | Arkadaş | Sahip arkadaştan bekliyor; sonra `LogistiCore/Release/Apply App Icon/<A|B|C>` |
+| 1.3 | Uygulama simgesi: L yol ve tır | Sahip | **Yapıldı** (30 Aralık, "Evet, koy"): iPhone ve Android alanlarının hepsi dolu; telefonda görülecek |
 | 1.4 | Target Device | Sahip | **Karar verildi** (21 Aralık): **iPhone Only** (`targetDevice: 0`), canlı uygulamayla aynı; [build-ve-yayin.md](build-ve-yayin.md) bölüm 2 |
 | 1.5 | Giriş: Apple için kendi iOS köprümüz mü, `lupidan/apple-signin-unity` mi; Google için `siwg-mobile-unity-plugin` kurulsun mu (paket onayı) | Sahip | [giris.md](giris.md) "Karar bekleyenler" 1–4 |
 | 1.6 | İlk açılış: anonim başla + Ayarlar'dan bağla mı, ilk açılışta giriş paneli mi | Sahip | [giris.md](giris.md) karar 4 |

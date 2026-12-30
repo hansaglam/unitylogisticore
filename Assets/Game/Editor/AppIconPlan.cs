@@ -17,7 +17,7 @@ namespace LogistiCore.EditorTools
         public string Folder { get; }
         public string Label { get; }
 
-        /// <summary>The adaptive layers were drawn only for the favourite concept (A).</summary>
+        /// <summary>The adaptive layers were drawn for the chosen icon (L) and the earlier favourite (A).</summary>
         public bool HasAdaptiveLayers { get; }
 
         public string IosMarketing => AppIconPlan.Root + Folder + "/ios-marketing-1024.png";
@@ -43,8 +43,10 @@ namespace LogistiCore.EditorTools
         public const string Foreground = "Foreground";
         public const string Monochrome = "Monochrome";
 
+        /// <summary>L is the game's icon (owners, 30 December 2026); A, B and C are the earlier drafts.</summary>
         public static readonly AppIconConcept[] Concepts =
         {
+            new AppIconConcept("L", "L-Road", "L road and truck", true),
             new AppIconConcept("A", "A-Dock", "Dock", true),
             new AppIconConcept("B", "B-Monogram", "Monogram", false),
             new AppIconConcept("C", "C-Crate", "Crate", false)
@@ -74,8 +76,8 @@ namespace LogistiCore.EditorTools
                 return true;
             }
 
-            return Is(kindName, AppIconSlots.AndroidLegacy) || Is(kindName, AppIconSlots.AndroidRound)
-                || Is(kindName, AppIconSlots.AndroidAdaptive);
+            return AppIconSlots.Is(kindName, AppIconSlots.AndroidLegacy) || AppIconSlots.Is(kindName, AppIconSlots.AndroidRound)
+                || AppIconSlots.Is(kindName, AppIconSlots.AndroidAdaptive);
         }
 
         public static string LayerLabel(string kindName, string[] customLabels, int layer)
@@ -85,7 +87,7 @@ namespace LogistiCore.EditorTools
                 return customLabels[layer];
             }
 
-            if (customLabels == null && Is(kindName, AppIconSlots.AndroidAdaptive) && layer < DefaultAdaptiveLabels.Length)
+            if (customLabels == null && AppIconSlots.Is(kindName, AppIconSlots.AndroidAdaptive) && layer < DefaultAdaptiveLabels.Length)
             {
                 return DefaultAdaptiveLabels[layer];
             }
@@ -101,12 +103,12 @@ namespace LogistiCore.EditorTools
                 return concept.IosMarketing;
             }
 
-            if (Is(kindName, AppIconSlots.AndroidLegacy) || Is(kindName, AppIconSlots.AndroidRound))
+            if (AppIconSlots.Is(kindName, AppIconSlots.AndroidLegacy) || AppIconSlots.Is(kindName, AppIconSlots.AndroidRound))
             {
                 return concept.AndroidLegacy;
             }
 
-            if (!Is(kindName, AppIconSlots.AndroidAdaptive) || !concept.HasAdaptiveLayers)
+            if (!AppIconSlots.Is(kindName, AppIconSlots.AndroidAdaptive) || !concept.HasAdaptiveLayers)
             {
                 return null;
             }

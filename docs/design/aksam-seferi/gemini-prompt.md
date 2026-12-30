@@ -549,6 +549,28 @@ Large: the figure is shown from the waist up, the head about 30% down from the t
 No other people, no vehicles, no text, no letters, no numbers, no logos, no signs.
 ```
 
+# Uygulama simgesi: L yol ve tır (30 Aralık)
+
+Sahip 2 numaranın hafif modernleştirilmiş halini seçti ("Evet, sağdaki"; karşılaştırma `../acilis/simge-2-karsilastirma.jpg`). Yeni sohbet, tek görsel `gemini/simge-L-ornek.jpg`. Gelen resim `gemini/simge-L-1.jpg` olarak kaydedilir; kesmeyi, boyutları ve oyuna koymayı biz yaparız.
+
+```text
+Use the attached picture as the exact reference and repaint it as a finished, premium mobile game app icon. Square 1:1, highest resolution.
+
+Keep the composition exactly: a thick road shaped like a big capital L, seen from the same angle. The orange road comes down the tall part, bends in one smooth curve and runs forward along the foot. One red truck with a white box stands on the foot of the road, facing the viewer at three-quarter angle. Keep the size and place of the truck and of the road as in the reference.
+
+Improve the finish:
+- Hand-painted digital illustration, soft light from the upper left, rich but clean colours, smooth shading with a little visible brushwork. Not flat, not plastic, not a photo.
+- The dark teal sides of the road block are calm and smooth, painted in three or four broad soft planes from lighter teal at the top to deep navy teal at the bottom. Only one thin glowing amber line runs across each part, like a route on a night map. No cracks, no veins, no rocks, no sparkles.
+- Clean, slightly rounded edges with a thin light rim where the road meets the sides.
+- The orange road glows warmly, with pale yellow edge lines and a dashed centre line. The headlights throw a soft warm light on the road.
+- The truck is crisp and simple: red cab, plain white box with one dark navy and one turquoise slanted stripe, dark windows without faces or eyes, a simple dark grille of our own design that resembles no real truck brand.
+- Background: one smooth bright turquoise, slightly lighter behind the truck, completely empty. One soft shadow under the block.
+
+Fill the square to its edges with the background: no rounded corners, no frame, no border. Leave about 8% free space around the L on every side. It must be easy to read when it is only 60 pixels wide.
+
+No text, no letters written on anything, no numbers, no logos, no badges, no licence plate, no people, no other vehicles.
+```
+
 # Eski metin (1., kullanılmadı)
 
 ## Karadeniz paketi, A yolu: Gemini promptu

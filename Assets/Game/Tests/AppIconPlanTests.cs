@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using LogistiCore.EditorTools;
 using NUnit.Framework;
+using UnityEditor.Build;
 
 namespace LogistiCore.Tests
 {
@@ -16,7 +17,7 @@ namespace LogistiCore.Tests
         public void Concepts_MatchTheCopyScriptAndExistWithMetas()
         {
             var script = File.ReadAllText("tools/copy-app-icons.py");
-            var listed = Regex.Matches(script, "\\(\"([A-C])\", \"concept-[a-z-]+\", \"([A-Za-z-]+)\"\\)")
+            var listed = Regex.Matches(script, "\\(\"([A-CL])\", \"concept-[a-z-]+\", \"([A-Za-z-]+)\"\\)")
                 .Cast<Match>().Select(m => m.Groups[1].Value + "/" + m.Groups[2].Value).ToArray();
             CollectionAssert.AreEqual(AppIconPlan.Concepts.Select(c => c.Letter + "/" + c.Folder), listed);
 
@@ -37,9 +38,9 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void OnlyTheFavouriteHasAdaptiveLayers()
+        public void OnlyTheChosenIconAndTheFavouriteHaveAdaptiveLayers()
         {
-            CollectionAssert.AreEqual(new[] { true, false, false }, AppIconPlan.Concepts.Select(c => c.HasAdaptiveLayers));
+            CollectionAssert.AreEqual(new[] { true, true, false, false }, AppIconPlan.Concepts.Select(c => c.HasAdaptiveLayers));
             foreach (var concept in AppIconPlan.Concepts.Where(c => !c.HasAdaptiveLayers))
             {
                 Assert.IsFalse(File.Exists(concept.AdaptiveForeground), concept.AdaptiveForeground);
@@ -86,6 +87,62 @@ namespace LogistiCore.Tests
             Assert.IsNull(AppIconPlan.TextureFor(b, true, "Adaptive", "Foreground"), "B has no adaptive layers: cleared");
             Assert.IsFalse(AppIconPlan.Handles(true, "Splash"));
             Assert.IsNull(AppIconPlan.Find("D"));
+        }
+
+        [Test]
+        public void Android_KindNamesCarryAnApiLevel()
+        {
+            var icon = AppIconPlan.Find("L");
+            Assert.IsTrue(AppIconPlan.Handles(true, "Adaptive (API 26)"));
+            Assert.AreEqual("Foreground", AppIconPlan.LayerLabel("Adaptive (API 26)", null, 1));
+            Assert.AreEqual(icon.AdaptiveForeground, AppIconPlan.TextureFor(icon, true, "Adaptive (API 26)", "Foreground"));
+            Assert.AreEqual(icon.AndroidLegacy, AppIconPlan.TextureFor(icon, true, "Round (API 25)", null));
+        }
+
+        [Test]
+        public void Android_TheMenuWritesEveryKindTheEditorHas()
+        {
+            var kinds = AppIconSlots.Kinds(NamedBuildTarget.Android).Select(k => k.ToString()).ToArray();
+            Assume.That(kinds, Is.Not.Empty, "Android build support is not installed");
+            foreach (var kind in kinds)
+            {
+                Assert.IsTrue(AppIconPlan.Handles(true, kind), kind);
+            }
+
+            Assert.IsNotNull(AppIconSlots.Find(NamedBuildTarget.Android, AppIconSlots.AndroidAdaptive));
+            Assert.IsNotNull(AppIconSlots.Find(NamedBuildTarget.Android, AppIconSlots.AndroidRound));
+        }
+
+        /// <summary>
+        /// The painted L road is the game's icon for good: every iPhone and Android slot of Player Settings holds it.
+        /// The slots are read from the file, so the test does not depend on the installed build modules.
+        /// </summary>
+        [Test]
+        public void PlayerSettings_EveryIconSlotHoldsTheLRoad()
+        {
+            var icon = AppIconPlan.Find("L");
+            Assert.AreSame(AppIconPlan.Concepts[0], icon);
+            var settings = File.ReadAllText("ProjectSettings/ProjectSettings.asset").Replace("\r\n", "\n");
+            var start = settings.IndexOf("m_BuildTargetPlatformIcons:", System.StringComparison.Ordinal);
+            var end = settings.IndexOf("m_BuildTargetBatching:", System.StringComparison.Ordinal);
+            var block = settings.Substring(start, end - start);
+            StringAssert.Contains("m_BuildTarget: iPhone", block);
+            StringAssert.Contains("m_BuildTarget: Android", block);
+            StringAssert.DoesNotContain("m_Textures: []", block, "an empty icon slot");
+
+            var allowed = icon.RequiredAssets.Select(Guid).ToArray();
+            var used = Regex.Matches(block, "guid: ([0-9a-f]{32})").Cast<Match>().Select(m => m.Groups[1].Value)
+                .Distinct().ToArray();
+            CollectionAssert.IsSubsetOf(used, allowed);
+            foreach (var path in new[] { icon.IosMarketing, icon.AndroidLegacy, icon.AdaptiveBackground, icon.AdaptiveForeground })
+            {
+                CollectionAssert.Contains(used, Guid(path), path);
+            }
+        }
+
+        static string Guid(string path)
+        {
+            return Regex.Match(File.ReadAllText(path + ".meta"), "guid: ([0-9a-f]{32})").Groups[1].Value;
         }
 
         [Test]

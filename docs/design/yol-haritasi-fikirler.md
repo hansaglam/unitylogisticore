@@ -1,6 +1,6 @@
 # Yol haritası — fikir defteri
 
-Son güncelleme: 27 Aralık 2026
+Son güncelleme: 30 Aralık 2026
 
 Konuştuğumuz ama **şimdi yapmayacağımız** her şey burada durur. Amaç hiçbir fikri kaybetmemek: dosyayı açar, birlikte konuşur, seçileni plana alırız.
 
@@ -125,6 +125,7 @@ Ayrıntı: [harita-genisleme.md](harita-genisleme.md).
 | Çökme raporu (Crashlytics) | **Yapıldı**, kapalı (27 Aralık) | v2.0 | Canlı geçişte gizlilik metniyle birlikte açılır |
 | Mağazada puan isteme penceresi | Öneri | v2.1 | iOS'ta hazır, Android'de paket ister. İyi bir andan sonra, nadiren |
 | Elle yönetilen olay takvimi ve yönetim paneli | Fikir | Açık | Bayram, hava olayı gibi özel günleri kolayca ekleme |
+| Özel gün simgesi ve açılışı (sahip, 30 Aralık) | Fikir | v2.1 (öneri) | Asıl simge kalıcıdır, değişmez. Özel günlerde aynı L yolun o güne özel hali: (1) açılış filminde kendiliğinden (kar, ışıklar), (2) oyuncunun Ayarlar'dan seçtiği simge; o gün oynayan kazanır, onda kalır. Simge resimleri uygulamanın içinde gelir, yenisi güncelleme ister. Android'de simge değişince oyun kapanabilir, bu yüzden kendiliğinden değiştirilmez; iki telefonda da önce denenir. Herkese ortak günler (yılbaşı, oyunun yaş günü) önce, ülkeye özel günler yalnız o ülkede |
 
 ## Burada olmayanlar
 

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace LogistiCore.EditorTools
 {
     /// <summary>
-    /// LogistiCore/Release/Apply App Icon/A|B|C: after a confirmation, sets the iOS and Android app icons in Player
+    /// LogistiCore/Release/Apply App Icon/L|A|B|C: after a confirmation, sets the iOS and Android app icons in Player
     /// Settings to one concept copied by tools/copy-app-icons.py. Writes ProjectSettings only when the owner runs it;
     /// nothing calls it automatically. Then run LogistiCore/Release/Check Release Settings.
     /// </summary>
@@ -16,19 +16,25 @@ namespace LogistiCore.EditorTools
     {
         const string MenuRoot = "LogistiCore/Release/Apply App Icon/";
 
-        [MenuItem(MenuRoot + "A (Dock)")]
+        [MenuItem(MenuRoot + "L (Road and truck, the chosen icon)", false, 0)]
+        public static void ApplyRoad()
+        {
+            Confirm(AppIconPlan.Find("L"));
+        }
+
+        [MenuItem(MenuRoot + "A (Dock)", false, 20)]
         public static void ApplyDock()
         {
             Confirm(AppIconPlan.Find("A"));
         }
 
-        [MenuItem(MenuRoot + "B (Monogram)")]
+        [MenuItem(MenuRoot + "B (Monogram)", false, 21)]
         public static void ApplyMonogram()
         {
             Confirm(AppIconPlan.Find("B"));
         }
 
-        [MenuItem(MenuRoot + "C (Crate)")]
+        [MenuItem(MenuRoot + "C (Crate)", false, 22)]
         public static void ApplyCrate()
         {
             Confirm(AppIconPlan.Find("C"));
@@ -39,7 +45,8 @@ namespace LogistiCore.EditorTools
             var adaptive = concept.HasAdaptiveLayers
                 ? "Android gets adaptive, round and legacy icons."
                 : "This concept has no Android adaptive layers: Android gets round and legacy icons, adaptive is cleared.";
-            if (!EditorUtility.DisplayDialog("Apply app icon",
+            // -executeMethod LogistiCore.EditorTools.AppIconMenu.ApplyRoad: there is nobody to answer a window
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Apply app icon",
                     $"Set the iOS and Android app icons to concept {concept.Letter} ({concept.Label})?\n\n{adaptive}\n\n" +
                     "This changes ProjectSettings/ProjectSettings.asset.",
                     "Apply", "Cancel"))
