@@ -75,6 +75,8 @@ Bu ayar açıkken editörde Play'e basmak da canlı sunucuya bağlanır ve gerç
 
 **Sürüm almadan önce editörde deneyin:** `Assets/Game/Scenes/Opening.unity` → Play → misafir girişi → şirket adı → merkez → ilk iş. Sunucuyla ilgili bir sorun varsa burada, Android sürümünü beklemeden görünür.
 
+İlk açılış yavaştır: 31 Aralık'taki ilk denemede şirketin kurulması yaklaşık bir dakika sürdü (büyük ihtimalle sunucunun her parçası ilk çağrıda uyandığı için). Misafir girişinden sonra şirket adı, addan sonra merkez seçimi kendiliğinden gelir; o sırada harita sekmesinde kalın ve Unity penceresinden ayrılmayın, pencere arkadayken oyun durur. Play'i yarıda keserseniz kayıt kaybolmaz, sonraki Play kaldığı adımdan sürer.
+
 ## 5. Android
 
 İmza anahtarı bulundu: `logisticore-upload.keystore` bu bilgisayarda, eski projenin `android/app` klasöründe ve bir yedekte (iki kopya aynı). Yanındaki not, parmak izinin sonunu `039f78` diye yazıyor; Firebase'deki kayıtla aynı. Kesin kontrol, şifreyi kendiniz yazarak:

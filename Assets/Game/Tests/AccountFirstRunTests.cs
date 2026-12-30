@@ -26,6 +26,16 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Guest_PlaysOnEveryPhone_AndInTheEditorOnTheLiveServerOnly()
+        {
+            Assert.IsTrue(AppMoments.GuestPlays(true, false, ClientConnectionDecision.StayOffline), "a phone always could");
+            Assert.IsTrue(AppMoments.GuestPlays(false, true, ClientConnectionDecision.ConnectToProduction), "the owner's live try in the editor");
+            Assert.IsFalse(AppMoments.GuestPlays(false, true, ClientConnectionDecision.StayOffline), "the demo in the editor stays as it was");
+            Assert.IsFalse(AppMoments.GuestPlays(false, true, ClientConnectionDecision.ConnectToEmulator), "the emulator has its own test sign-in");
+            Assert.IsFalse(AppMoments.GuestPlays(false, false, ClientConnectionDecision.ConnectToProduction), "no desktop player");
+        }
+
+        [Test]
         public void Switch_IsOfferedOnlyAfterACollision()
         {
             Action<Action<AccountSignInResult>> switchAccount = done => { };

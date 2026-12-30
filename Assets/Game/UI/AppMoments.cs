@@ -385,7 +385,7 @@ namespace LogistiCore.UI
                 return false;
             _welcomeAuth ??= new FirebaseAccountAuthenticator();
             var ready = _welcomeAuth.IsAvailable(AccountProvider.Apple) || _welcomeAuth.IsAvailable(AccountProvider.Google)
-                || (Application.isMobilePlatform && FirebaseClient.SdkAppReady);
+                || (GuestPlaysHere && FirebaseClient.SdkAppReady);
             if (!ready)
                 return false;
             return AccountWelcome.Due(true, false, true, _welcomeAuth.Link != AccountLink.None);
@@ -395,8 +395,21 @@ namespace LogistiCore.UI
         /// A provider can give a token here, or this is a phone, where a guest can always play: one without Google's
         /// services (and no Apple) saw no welcome and so never got a session (27 Dec).
         /// </summary>
-        static bool AnyWayIn => Application.isMobilePlatform
+        static bool AnyWayIn => GuestPlaysHere
             || AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google);
+
+        static bool GuestPlaysHere =>
+            GuestPlays(Application.isMobilePlatform, Application.isEditor, FirebaseClient.Current.Decision);
+
+        /// <summary>
+        /// Pure: a guest can play on every phone, and in the editor connected to the live server (31 Dec: the owner's
+        /// first live try in the editor saw no welcome and stayed in the demo). The editor on the emulator keeps its
+        /// own test sign-in.
+        /// </summary>
+        internal static bool GuestPlays(bool phone, bool editor, ClientConnectionDecision decision)
+        {
+            return phone || (editor && decision == ClientConnectionDecision.ConnectToProduction);
+        }
 
         /// <summary>
         /// The welcome may still become due: Firebase has not finished starting, so <see cref="WelcomeDue"/> cannot
