@@ -359,7 +359,7 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 
 ### 31 Aralık kararları
 
-- Sunucu tek işleve çevrildi ("Evet, çevir"): 49 ayrı işlev yerine `game`; açılıştaki dört okuma tek çağrı (`getMyStart`), oyun sunucuyu açılış filmi sırasında uyandırır (`docs/api-contracts/GAME_DOOR_CONTRACT.md`). Aylık ek ücreti yoktur. Sunucuyu hep uyanık tutmak (ayda yaklaşık 10 $) ayrı bir karardır, sahibe sorulur.
+- Sunucu tek işleve çevrildi ("Evet, çevir"): 49 ayrı işlev yerine `game`; açılıştaki dört okuma tek çağrı (`getMyStart`), oyun sunucuyu açılış filmi sırasında uyandırır (`docs/api-contracts/GAME_DOOR_CONTRACT.md`). Aylık ek ücreti yoktur. Sunucuyu hep uyanık tutmak (ayda yaklaşık 10 $) şimdilik kapalı (sahip: "Şimdilik kapalı"); sonradan yüklemede `--always-awake` ile açılabilir.
 
 ## Sonraki güncellemeler ve çıkarılanlar
 
