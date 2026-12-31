@@ -13,10 +13,11 @@ import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries, rea
 import { Firestore } from "firebase-admin/firestore";
 import { CallableOptions, HttpsError, HttpsOptions, onCall, onRequest } from "firebase-functions/v2/https";
 import { openDatabase } from "./database";
+import { doorHandler, DoorCalls } from "./gameDoor";
 import { initializeIdentity } from "./identity";
 import { readyForPlayers } from "./liveCatalogs";
 import { LIVE_MAX_INSTANCES } from "./liveCallables";
-import { liveSecrets } from "./liveBuild";
+import { liveSecrets, staysAwake } from "./liveBuild";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { isLive } from "./runtimeEnvironment";
 import { extendOffersForNewTruck } from "./offerRefresh";
@@ -27,6 +28,7 @@ import { readMyFleetState, readMyWarehouseState } from "./logisticsReads";
 import { initializeCompanyEconomyCommand, readMyEconomyState } from "./economy";
 import { createCompanyCommand, readMyCompanyState } from "./company";
 import { enforceCommandRate, enforceRequestSize, ReadRateLimiter } from "./rateLimit";
+import { readMyStart } from "./start";
 import { unexpectedReadError } from "./commands";
 import { deleteMyAccountCommand } from "./account";
 import { clearMyPushTokenCommand, registerMyPushTokenCommand } from "./pushTokens";
@@ -47,7 +49,7 @@ const LOCAL_OPTIONS: CallableOptions = { region: "us-central1", maxInstances: 1,
 /** One place for every callable's options (SECURITY_AUDIT_V2). App Check arrives with v2.1 (10 Dec decision): it is turned on
  * here, for every callable at once, after the client sends App Check tokens. */
 const CALLABLE_OPTIONS: CallableOptions = !isLive() ? LOCAL_OPTIONS :
-  { region: "us-central1", maxInstances: LIVE_MAX_INSTANCES, concurrency: 80, cpu: 1, memory: "512MiB", timeoutSeconds: 60, enforceAppCheck: false, secrets: liveSecrets() };
+  { region: "us-central1", maxInstances: LIVE_MAX_INSTANCES, concurrency: 80, cpu: 1, memory: "512MiB", timeoutSeconds: 60, enforceAppCheck: false, secrets: liveSecrets(), ...(staysAwake() ? { minInstances: 1 } : {}) };
 
 /** Read callable: no idempotency key, no Firestore rate counter. Order: body size (D-7), the in-memory per-UID read limit (D-3),
  * then the handler. An unexpected non-HttpsError is logged with redacted fields (D-6) and returned as INTERNAL.
@@ -75,6 +77,11 @@ function command(handler: Handler) {
     return handler(database, request.auth, request.data);
   });
 }
+/** GAME_DOOR_CONTRACT (31 Dec): one function in front of the callables below, so that a player waits for one server to start and not
+ * for one per call. Whatever a call passes on its own it passes here too: the door runs the callable itself. */
+export function openDoor(calls: DoorCalls) {
+  return onCall(CALLABLE_OPTIONS, doorHandler(database, calls));
+}
 
 export const getMyWorldEvents = read("getMyWorldEvents", readMyWorldEvents);
 export const getMyMarketState = read("getMyMarketState", readMyMarketState);
@@ -85,6 +92,8 @@ export const takeCompanyLoan = command((db, auth, data) => bankCommand(db, auth,
 export const repayCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "repayCompanyLoan"));
 // Identity bootstrap is an idempotent read-like call without an idempotency key; it is not rate-counted.
 export const ensurePlayerIdentity = read("ensurePlayerIdentity", initializeIdentity);
+// GAME_DOOR_CONTRACT §3: the four reads of every start in one answer.
+export const getMyStart = read("getMyStart", readMyStart);
 
 // ACCOUNT_CONTRACT: rate-counted like a command; it carries no idempotency key (its receipts are deleted with the player).
 export const deleteMyAccount = command((db, auth, data) => deleteMyAccountCommand(db, auth, data));

@@ -88,11 +88,15 @@ test('approved: the folder starts in its own project only and exports exactly th
     const run = env => spawnSync(process.execPath, ['-e', show], { env: { ...env, SystemRoot: process.env.SystemRoot }, encoding: 'utf8', timeout: 30000, maxBuffer: 1 << 24 });
     const live = run(valid); assert.equal(live.status, 0, live.stderr.slice(0, 800));
     const endpoints = JSON.parse(live.stdout);
-    assert.deepEqual(Object.keys(endpoints).sort(), [...Live.liveExports()].sort());
+    assert.deepEqual(Object.keys(endpoints), ['game'], 'one function for the whole game (GAME_DOOR_CONTRACT)');
     for (const [name, e] of Object.entries(endpoints)) {
       assert.deepEqual([e.platform, e.region, e.maxInstances, e.concurrency, e.cpu, e.availableMemoryMb, e.timeoutSeconds], ['gcfv2', ['us-central1'], 10, 80, 1, 512, 60], name);
-      assert.ok(e.callableTrigger, name); assert.deepEqual(e.secretEnvironmentVariables.map(s => s.key), Build.FEATURE_SECRETS['apple-store'], name);
+      assert.ok(e.callableTrigger, name); assert.equal(typeof e.minInstances, 'object', 'nothing is kept awake unless the owners say so'); assert.deepEqual(e.secretEnvironmentVariables.map(s => s.key), Build.FEATURE_SECRETS['apple-store'], name);
     }
+    const paid = path.join(work, 'paid'); await buildLive(['--project', PROJECT, '--founder-cutoff', CUTOFF, '--always-awake', '--rewarded-ads', '--ad-units', '1234567890'], { lib, out: paid });
+    const awake = spawnSync(process.execPath, ['-e', show.replace(JSON.stringify(out), JSON.stringify(paid))], { env: { ...valid, SystemRoot: process.env.SystemRoot }, encoding: 'utf8', timeout: 30000, maxBuffer: 1 << 24 });
+    assert.equal(awake.status, 0, awake.stderr.slice(0, 800)); const two = JSON.parse(awake.stdout);
+    assert.deepEqual(Object.keys(two).sort(), ['adRewardCallback', 'game']); assert.equal(two.game.minInstances, 1); assert.ok(two.adRewardCallback.httpsTrigger);
     for (const env of [local, { ...valid, GCLOUD_PROJECT: 'synthetic-other', FIREBASE_CONFIG: undefined }, { ...valid, ...LOCAL_ENDPOINTS }, { ...valid, GOOGLE_APPLICATION_CREDENTIALS: 'x' }]) {
       const refused = run(Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined))); assert.equal(refused.status, 1); assert.match(refused.stderr, /Live isolation/);
     }

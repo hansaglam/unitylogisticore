@@ -5,3 +5,8 @@ import { assertLocalEnvironment } from "./localEnvironment";
 assertLocalEnvironment(process.env, true);
 
 export * from "./callables";
+import callables = require("./callables");
+import { callsOf } from "./gameDoor";
+
+/** GAME_DOOR_CONTRACT: what the game itself calls, here and in the live project; the callables above stay for the tests and tools. */
+export const game = callables.openDoor(callsOf(callables));

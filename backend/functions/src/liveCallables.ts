@@ -1,11 +1,11 @@
-/** Callables the live (production) entrypoint exports — 10 Dec 2026 decision, docs/design/yil-sonu-plani.md
+/** Calls the live (production) entrypoint answers — 10 Dec 2026 decision, docs/design/yil-sonu-plani.md
  * "10 Aralık kararları" and docs/backend/PRODUCTION_ENTRYPOINT_PLAN.md §4. Data only: this module holds no live project id,
  * location or deploy setting (owner HOLD) and is not imported by the emulator entrypoint (index.ts), which keeps exporting every callable locally.
- * The live entrypoint (owner HOLD) exports exactly LIVE_CALLABLES; tests/liveLaunch.unit.test.mjs pins that every
+ * Since 31 Dec they come in through one function, `game` (GAME_DOOR_CONTRACT); tests/liveLaunch.unit.test.mjs pins that every
  * index.ts export appears in exactly one of the two lists below.
  */
 export const LIVE_CALLABLES: readonly string[] = Object.freeze([
-  "ensurePlayerIdentity", "createCompany", "getMyCompanyState",
+  "getMyStart", "ensurePlayerIdentity", "createCompany", "getMyCompanyState",
   "getMyEconomyState", "initializeCompanyEconomy", "provisionCompanyStarterFleet", "provisionCompanyStarterFacility",
   "getMyFleetState", "getMyWarehouseState", "getMyAcquisitionOffers",
   "buyVehicle", "hireDriver", "acquireTrailer", "openWarehouse", "upgradeWarehouse",
@@ -20,7 +20,7 @@ export const LIVE_CALLABLES: readonly string[] = Object.freeze([
  * be made and a live build that exists does not start. */
 export const LIVE_LAUNCH_APPROVED: boolean = true;
 
-/** maxInstances for every live callable (10 Dec decision). The emulator entrypoint keeps 1. */
+/** maxInstances for the live door (10 Dec decision). The emulator entrypoint keeps 1. */
 export const LIVE_MAX_INSTANCES = 10;
 
 const BANK_CLOSED = "27 Dec owner decision: v2.0 has no bank screen, so nothing in the game calls it; opens with that screen (BANK_CONTRACT).";
@@ -69,6 +69,10 @@ export const LIVE_LAUNCH_CALLABLES: readonly string[] = Object.freeze([
 export const LIVE_FEATURE_CALLABLES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   "rewarded-ads": Object.freeze(["getMyAdRewards", "beginAdReward", "claimAdReward", "adRewardCallback"]),
 });
-/** What live.ts exports; it only runs after the approval above. */
-export const liveExports = (features: readonly string[] = []): readonly string[] =>
-  [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES, ...features.flatMap(f => LIVE_FEATURE_CALLABLES[f] ?? [])];
+/** The one function of the game (GAME_DOOR_CONTRACT) and the one address that is not the player's (AD_REWARD_CONTRACT §7). */
+export const LIVE_DOOR = "game", AD_CALLBACK = "adRewardCallback";
+const opened = (features: readonly string[]) => [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES, ...features.flatMap(f => LIVE_FEATURE_CALLABLES[f] ?? [])];
+/** What the live door lets through; it only opens after the approval above. */
+export const liveCalls = (features: readonly string[] = []): readonly string[] => opened(features).filter(name => name !== AD_CALLBACK);
+/** What live.ts exports: the functions of the live project. */
+export const liveFunctions = (features: readonly string[] = []): readonly string[] => [LIVE_DOOR, ...opened(features).filter(name => name === AD_CALLBACK)];

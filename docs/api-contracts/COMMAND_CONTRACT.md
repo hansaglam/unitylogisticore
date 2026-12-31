@@ -1,5 +1,7 @@
 # LogistiCore — Command Contract
 
+> 31 Aralık 2026: oyun komutları ve okumaları tek işlevden gönderir; istek ve yanıt değişmedi. Adres: [GAME_DOOR_CONTRACT](GAME_DOOR_CONTRACT.md).
+
 Durum: BACKEND-03. **IMPLEMENTED:** yalnız internal TypeScript `executeCommand`; callable endpoint eklenmedi. `localHealth` ve `ensurePlayerIdentity` sözleşmeleri değişmedi. Aşağıdaki request/response örnekleri gelecekteki komuta özgü Unity entegrasyonuna hazırlıktır; bugün çağrılabilir oyun endpoint'i değildir.
 
 ## Request ve trusted sınır

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const { LIVE_CALLABLES, LIVE_CLOSED_CALLABLES, LIVE_LAUNCH_APPROVED, LIVE_LAUNCH_CALLABLES, LIVE_MAX_INSTANCES, liveExports } = await import('../functions/lib/liveCallables.js');
+const { LIVE_CALLABLES, LIVE_CLOSED_CALLABLES, LIVE_LAUNCH_APPROVED, LIVE_LAUNCH_CALLABLES, LIVE_MAX_INSTANCES, liveCalls, liveFunctions } = await import('../functions/lib/liveCallables.js');
 
 test('10 Dec: live callables run with maxInstances 10; the emulator entrypoint keeps 1', async () => {
   assert.equal(LIVE_MAX_INSTANCES, 10);
@@ -42,14 +42,14 @@ test('10 Dec: Firestore TTL on expiresAt for command receipts, command rate coun
 test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unused by the client), the dev offer generator and localHealth; İ3 reroute and road events stay closed until İ9', async () => {
   const source = await readFile(new URL('../functions/src/callables.ts', import.meta.url), 'utf8');
   const exported = [...source.matchAll(/^export const (\w+) = /gm)].map(m => m[1]);
-  assert.equal(exported.length, 62);
+  assert.equal(exported.length, 63);
   assert.ok(Object.isFrozen(LIVE_CALLABLES) && Object.isFrozen(LIVE_CLOSED_CALLABLES));
   assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['adRewardCallback', 'beginAdReward', 'buyTruckWithDriver', 'cancelCompanyLoanQuote', 'claimAdReward', 'claimStorePurchase', 'clearMyPushToken', 'deleteMyAccount', 'generateCompanyContractOffers', 'getMyAchievements', 'getMyAdRewards', 'getMyBankState', 'getMyCityState',
     'getMyFacilityMoments', 'getMyMarketState', 'getMyRoadEvents', 'getMyStore', 'getMyWorldEvents', 'localHealth', 'quoteCompanyLoan', 'refreshMyAcquisitionOffers', 'registerMyPushToken', 'repayCompanyLoan', 'rerouteDelivery',
     'resolveFacilityMoment', 'resolveRoadMoment', 'selectHeadquarters', 'takeCompanyLoan', 'unlockCity']);
   for (const name of Object.keys(LIVE_CLOSED_CALLABLES)) assert.ok(!LIVE_CALLABLES.includes(name), name);
   assert.equal(new Set(LIVE_CALLABLES).size, LIVE_CALLABLES.length);
-  assert.equal(LIVE_CALLABLES.length, 33);
+  assert.equal(LIVE_CALLABLES.length, 34);
   // Every export is decided exactly once: open in live or closed with a reason. A new callable must be added to one side.
   assert.deepEqual([...LIVE_CALLABLES, ...Object.keys(LIVE_CLOSED_CALLABLES)].sort(), [...exported].sort());
   for (const reason of Object.values(LIVE_CLOSED_CALLABLES)) assert.ok(typeof reason === 'string' && reason.length > 0);
@@ -59,10 +59,13 @@ test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unus
   assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).filter(name => !LIVE_LAUNCH_CALLABLES.includes(name)).sort(), ['adRewardCallback', 'beginAdReward', 'cancelCompanyLoanQuote', 'claimAdReward', 'generateCompanyContractOffers', 'getMyAdRewards', 'getMyBankState', 'getMyMarketState', 'getMyWorldEvents', 'localHealth',
     'quoteCompanyLoan', 'repayCompanyLoan', 'takeCompanyLoan']);
   for (const name of LIVE_LAUNCH_CALLABLES) assert.ok(name in LIVE_CLOSED_CALLABLES, name);
-  assert.deepEqual(liveExports(), [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES]);
+  assert.deepEqual(liveCalls(), [...LIVE_CALLABLES, ...LIVE_LAUNCH_CALLABLES]);
+  // 31 Dec (GAME_DOOR_CONTRACT): they all come in through one function.
+  assert.deepEqual(liveFunctions(), ['game']); assert.deepEqual(liveFunctions(['apple-store', 'google-store', 'always-awake']), ['game']);
   // 29 Dec: the ads' four never come with the launch by themselves, only with their own feature.
-  assert.deepEqual(liveExports(['rewarded-ads']).slice(liveExports().length), ['getMyAdRewards', 'beginAdReward', 'claimAdReward', 'adRewardCallback']);
-  assert.deepEqual(liveExports(['apple-store', 'google-store']), liveExports());
+  assert.deepEqual(liveCalls(['rewarded-ads']).slice(liveCalls().length), ['getMyAdRewards', 'beginAdReward', 'claimAdReward']);
+  assert.deepEqual(liveFunctions(['rewarded-ads']), ['game', 'adRewardCallback']);
+  assert.deepEqual(liveCalls(['apple-store', 'google-store', 'always-awake']), liveCalls());
   // No production configuration is written before the owner approves it (CLAUDE.md HOLD).
   const live = await readFile(new URL('../functions/src/liveCallables.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(live, /projectId|GCLOUD_PROJECT|region|europe-|us-central1|initializeApp|onCall/);

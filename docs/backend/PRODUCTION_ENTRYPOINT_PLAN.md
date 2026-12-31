@@ -4,6 +4,7 @@
 
 - Ortam seçici `runtimeEnvironment.ts`, ortak komutlar `callables.ts`, canlı giriş `live.ts`. Canlı proje kimliği **koda yazılmadı** (21 Aralık kararı): yüklenecek klasör üretilirken `--project` ile verilir ve yalnız o klasördeki `liveBuild.json`'da durur; klasör başka projede çalışmaz.
 - Kilit `LIVE_LAUNCH_APPROVED` (`liveCallables.ts`), 30 Aralık'ta `true`. Açılınca 33 komutun yanına lansman için gereken 16 komut da aynı anda açılır (`LIVE_LAUNCH_CALLABLES`), toplam 49. Beş banka komutu canlıda **kapalı** (sahip, 27 Aralık): v2.0'da banka ekranı yok, oyun onları hiç çağırmıyor.
+- 31 Aralık: canlıda tek işlev var, `game` ([GAME_DOOR_CONTRACT](../api-contracts/GAME_DOOR_CONTRACT.md)). Aşağıdaki "dışa aktarılan callable" listesi artık bu kapıdan geçen adların listesidir: `getMyStart` ile 34 + 16 = 50 (`liveCalls`); dışa aktarılanlar `liveFunctions`. Reklam özelliğinde `adRewardCallback` ayrı işlev olarak kalır.
 - Kataloglar ayrı bir adım değildir: yüklemeden sonraki ilk çağrı eksikleri yazar, var olanı değiştirmez (`liveCatalogs.ts`). Sürüm adları yerelle aynı kaldı (`lc_dev_*`), `approval` değeri canlıda `owner_approved_v2_0`.
 - Ayarlar: 512 MiB, 60 sn, en çok 10 kopya, App Check kapalı (v2.1). Mağaza anahtarları Secret Manager'dan, yalnız o mağaza açılırsa.
 

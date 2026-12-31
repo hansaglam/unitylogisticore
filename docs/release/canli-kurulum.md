@@ -7,6 +7,7 @@
 - Canlı sunucu, oyunu yerelde denediğimiz kodun aynısıdır. Yalnız giriş kapısı farklıdır (`functions/src/live.ts`).
 - Yüklenecek klasörü `npm run build:live` komutu üretir: `backend/.live/functions` (repoya girmez).
 - **Kilit:** `functions/src/liveCallables.ts` içindeki `LIVE_LAUNCH_APPROVED` 30 Aralık'ta sahibin onayıyla açıldı (`true`), önce iç test için ([ic-test.md](ic-test.md)). `false` yapılırsa klasör üretilmez; o hâliyle üretilmiş bir klasör de çalışmaz.
+- **Tek işlev** (31 Aralık): oyunun bütün çağrıları `game` adlı tek bir işlevden geçer ([GAME_DOOR_CONTRACT](../api-contracts/GAME_DOOR_CONTRACT.md)). İlk yüklemede 49 ayrı işlev vardı; her biri kendi başına uyanıyordu.
 - Oyunun kuralları ve fiyatları (kataloglar) için ayrı bir betik çalıştırmazsınız. Yüklemeden sonraki ilk çağrı, eksik olanları kendisi yazar; var olanı değiştirmez.
 
 ## Önceden hazır olması gerekenler
@@ -42,9 +43,11 @@ npm run validate
 npm run build:live -- --project <PROJE> --founder-cutoff 2027-03-01T00:00+03:00 --apple-store --google-store
 ```
 
-Çıktıda proje adını, 49 komutu ve açılan mağazaları okuyun.
+Çıktıda proje adını, `functions  game`, `calls  50` ve açılan mağazaları okuyun.
 
-**Reklam da açılacaksa** (29 Aralık; sonraya da kalabilir) aynı komutun sonuna `--rewarded-ads --ad-units <iPhone birimi>,<Android birimi>` eklenir. Birim, AdMob'daki kimliğin `/` işaretinden sonraki rakamlarıdır. O zaman 53 adım görünür: `getMyAdRewards`, `beginAdReward`, `claimAdReward` ve Google'ın çağırdığı `adRewardCallback`. Yüklemeden sonra konsolda `adRewardCallback`'in adresi AdMob'daki iki birimin "Server-side verification" alanına yazılır. Bu, projenin herkese açık tek adresidir; imzası Google'ın olmayan hiçbir isteği işlemez.
+**Sunucu hep uyanık kalsın istenirse** komutun sonuna `--always-awake` eklenir: kimse oynamazken de bir kopya açık durur, ilk oyuncu beklemez. Google'ın fiyat listesine göre ayda yaklaşık 10 $ (31 Aralık). Sahip karar vermeden eklenmez.
+
+**Reklam da açılacaksa** (29 Aralık; sonraya da kalabilir) aynı komutun sonuna `--rewarded-ads --ad-units <iPhone birimi>,<Android birimi>` eklenir. Birim, AdMob'daki kimliğin `/` işaretinden sonraki rakamlarıdır. O zaman üç çağrı daha açılır (`getMyAdRewards`, `beginAdReward`, `claimAdReward`; `calls  53`) ve `game`'in yanında Google'ın çağırdığı `adRewardCallback` işlevi görünür. Yüklemeden sonra konsolda `adRewardCallback`'in adresi AdMob'daki iki birimin "Server-side verification" alanına yazılır. Bu, projenin herkese açık tek adresidir; imzası Google'ın olmayan hiçbir isteği işlemez.
 
 **3. Oturum**
 
@@ -52,7 +55,7 @@ npm run build:live -- --project <PROJE> --founder-cutoff 2027-03-01T00:00+03:00 
 npx firebase login
 ```
 
-**4. Ad çakışması kontrolü.** Eski oyunun fonksiyonları aynı projede duruyor. Listede bizim 49 adımızdan biri varsa **durun**: yükleme eskisinin üstüne yazar.
+**4. Ad çakışması kontrolü.** Eski oyunun fonksiyonları aynı projede duruyor. 31 Aralık'ta bakıldı, çakışma yok. Listede bizim yüklemediğimiz bir `game` varsa **durun**: yükleme eskisinin üstüne yazar.
 
 ```powershell
 npx firebase functions:list --project <PROJE>
@@ -84,7 +87,7 @@ npx firebase deploy --config firebase.production.json --project <PROJE> --only f
 npx firebase deploy --config firebase.production.json --project <PROJE> --only functions:game-v2
 ```
 
-CLI "şu fonksiyonlar silinsin mi" diye sorarsa **hayır** deyin ve bize yazın.
+CLI "Would you like to proceed with deletion?" diye sorarsa **N** deyin: yükleme devam eder. Listede 31 Aralık'taki ilk yüklemeden kalan 49 işlev görünür; ne zaman silinecekleri [ic-test.md](ic-test.md) bölüm 3'te.
 
 **7. Firestore kuralları ve otomatik silme süreleri.** Ayrıntı: [firestore-ve-hosting.md](firestore-ve-hosting.md).
 
@@ -102,6 +105,7 @@ Google Cloud Console → Logging. Kayıtlarda oyuncu kimliği, e-posta ve anahta
 | `live_catalog_conflict` | Aynı adla farklı bir içerik duruyor; dokunulmadı | Bize yazın, oyunu açmayın |
 | `live_catalogs_failed` | Yazılamadı, sonraki çağrı yeniden dener | Sürerse bize yazın |
 | `store_no_answer` | Mağaza cevap vermedi; yanında nedeni yazar (`refused` = anahtar ya da izin) | [magaza-dogrulama.md](../backend/magaza-dogrulama.md) |
+| `slow_call` | Bir çağrı 1 saniyeden uzun sürdü; adı, süresi ve sunucunun ilk çağrısı olup olmadığı (`cold`) yazar | Uyanık sunucuda (`cold: false`) sık görünürse bize yazın |
 | `offer_refresh_failed` | İş listesi yenilenemedi | Bize yazın |
 | `command_internal_failure`, `read_internal_failure` | Beklenmeyen hata | Bize yazın |
 
@@ -116,8 +120,8 @@ Kurucu ödülünün zamanı sonradan değişirse Firestore'da `v2WorldConfig/fou
 
 ## Bilinen sınırlar
 
-- Uzun süre kimse oynamayınca ilk açılış birkaç saniye yavaş olur, çünkü sunucu uykudan kalkar. Sürekli açık tutmak aylık ücret ister; v2.0'da açılmadı.
-- Her komut en çok 10 kopya çalışır (10 Aralık kararı). Yeni projelerde Google'ın işlemci kotası düşük olabilir; yükleme "quota" hatası verirse kota artışı istenir.
+- Uzun süre kimse oynamayınca ilk açılış yavaş olur, çünkü sunucu uykudan kalkar. Oyun onu açılış filmi sırasında uyandırır. Sürekli açık tutmak aylık ücret ister (`--always-awake`).
+- Sunucu en çok 10 kopya çalışır (10 Aralık kararı), her kopya aynı anda 80 çağrıya bakar. Yeni projelerde Google'ın işlemci kotası düşük olabilir; yükleme "quota" hatası verirse kota artışı istenir.
 - App Check v2.1'de.
 - Hesap silen oyuncunun eski oyundaki başka koleksiyonlarda satırı kalıp kalmadığı ancak canlı projeye bakınca görülür ([kontrol listesi](canli-gecis-kontrol-listesi.md) 3.6).
 

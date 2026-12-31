@@ -1,6 +1,7 @@
 // Makes the folder the owners deploy to the live project: backend/.live/functions (ignored by git). It connects to nothing, asks
 // for no key and deploys nothing. Steps and settings: docs/release/canli-kurulum.md.
 // Usage: npm run build:live -- --project <live project id> --founder-cutoff 2027-01-15T12:00+03:00 [--apple-store] [--google-store]
+//        [--always-awake]   one server kept awake, paid every month (GAME_DOOR_CONTRACT §5)
 //        [--rewarded-ads --ad-units <unit>,<unit>]   the digits after the slash of the game's own rewarded units (AD_REWARD_CONTRACT §10)
 import { spawnSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -63,7 +64,7 @@ export function liveCatalogsDigest(lib, project) {
 
 export async function buildLive(argv, { lib = path.join(root, 'functions/lib'), out = path.join(root, '.live/functions') } = {}) {
   const url = file => pathToFileURL(path.join(lib, file)).href;
-  const { LIVE_LAUNCH_APPROVED, liveExports } = await import(url('liveCallables.js')), { LIVE_BUILD_FILE, LIVE_FEATURES, validateLiveBuild } = await import(url('liveBuild.js'));
+  const { LIVE_LAUNCH_APPROVED, liveCalls, liveFunctions } = await import(url('liveCallables.js')), { LIVE_BUILD_FILE, LIVE_FEATURES, validateLiveBuild } = await import(url('liveBuild.js'));
   if (!LIVE_LAUNCH_APPROVED) throw new Error('LIVE_LAUNCH_APPROVED is false in functions/src/liveCallables.ts: the owners have not approved the live launch. Nothing was made.');
   const said = parseArguments(argv, LIVE_FEATURES);
   validateLiveBuild({ ...said, catalogs: '0'.repeat(64) }); // the arguments first: no half-made folder for a typing error
@@ -80,11 +81,11 @@ export async function buildLive(argv, { lib = path.join(root, 'functions/lib'), 
   await writeFile(path.join(out, 'package.json'), json(manifest));
   await writeFile(path.join(out, 'package-lock.json'), json(functionsLockfile(JSON.parse(await readFile(path.join(root, 'package-lock.json'), 'utf8')), manifest)));
   await writeFile(path.join(out, 'lib', LIVE_BUILD_FILE), json(build));
-  return { out, build, callables: liveExports(build.features).length };
+  return { out, build, functions: liveFunctions(build.features), calls: liveCalls(build.features).length };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  buildLive(process.argv.slice(2)).then(({ out, build, callables }) => {
-    console.log(`Made ${out}\n  project         ${build.project}\n  callables       ${callables}\n  switched on     ${build.features.join(', ') || 'nothing (both stores closed)'}\n  founder cutoff  ${new Date(build.founderCutoff).toISOString()}\nNothing was deployed.`);
+  buildLive(process.argv.slice(2)).then(({ out, build, functions, calls }) => {
+    console.log(`Made ${out}\n  project         ${build.project}\n  functions       ${functions.join(', ')}\n  calls           ${calls}\n  switched on     ${build.features.join(', ') || 'nothing (both stores closed)'}\n  founder cutoff  ${new Date(build.founderCutoff).toISOString()}\nNothing was deployed.`);
   }, error => { console.error(error.message); process.exitCode = 1; });
 }

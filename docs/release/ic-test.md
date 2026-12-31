@@ -19,7 +19,7 @@ Satın alma ve reklam ikinci turda açılır: ikisi de mağaza ve AdMob tarafın
 
 30 Aralık'ta eski oyunun bu bilgisayardaki koduna bakıldı (son kayıt 15 Ekim 2026; canlı projeye bağlanılmadı):
 
-- **Fonksiyonlar:** eskinin 70, bizim 49 adımımız var, aynı adı taşıyan yok. Bizimki ayrı bir grupta (`game-v2`) yüklenir.
+- **Fonksiyonlar:** eskinin 70 işlevi var, bizimkilerle aynı adı taşıyan yok (31 Aralık'tan beri bizimki tek: `game`). Bizimki ayrı bir grupta (`game-v2`) yüklenir.
 - **Kayıtlar:** yeni oyun kendi alanlarına (`v2...`) yazar. Eski oyunun kaydından yalnız "var mı" diye bakar (Kurucu ödülü).
 - **Kurallar:** yeni oyun veritabanına doğrudan bağlanmaz, bu yüzden iç testte **yeni kurallar yüklenmez**. Yüklenirse eski oyun o an çalışmaz. Eski kurallar, listesinde olmayan her alanı zaten kapatıyor.
 
@@ -46,13 +46,13 @@ npx firebase login
 npx firebase functions:list --project <PROJE>
 ```
 
-Listede `getMyCompanyState` ya da `createCompany` gibi bizim adlarımızdan biri varsa durun.
+İlk yüklemeden kalan 49 işlev burada görünür (31 Aralık).
 
 ```powershell
 npm run build:live -- --project <PROJE> --founder-cutoff 2027-03-01T00:00+03:00
 ```
 
-Çıktıda **49 callable** ve "nothing (both stores closed)" yazmalı. `--founder-cutoff` Kurucu ödülünün bitişidir: **28 Şubat 2027 günü dahil** (sahip, 30 Aralık; mağaza onayı gecikirse diye yayın gününden geniş tutuldu). Çıktıda dünya saatiyle `2027-02-28T21:00:00.000Z` görünür, Türkiye'de 28 Şubat gece yarısıdır. Sunucu bunu bir kez yazar. Tarih değişirse Firestore'da `v2WorldConfig/founder_reward` belgesindeki `cutoffAt` elle düzeltilir.
+Çıktıda **`functions  game`**, **`calls  50`** ve "nothing (both stores closed)" yazmalı. `--founder-cutoff` Kurucu ödülünün bitişidir: **28 Şubat 2027 günü dahil** (sahip, 30 Aralık; mağaza onayı gecikirse diye yayın gününden geniş tutuldu). Çıktıda dünya saatiyle `2027-02-28T21:00:00.000Z` görünür, Türkiye'de 28 Şubat gece yarısıdır. Sunucu bunu bir kez yazar. Tarih değişirse Firestore'da `v2WorldConfig/founder_reward` belgesindeki `cutoffAt` elle düzeltilir.
 
 ```powershell
 npx firebase deploy --config firebase.production.json --project <PROJE> --only functions:game-v2 --dry-run
@@ -63,7 +63,13 @@ npx firebase deploy --config firebase.production.json --project <PROJE> --only f
 ```
 
 - `--only functions:game-v2` **her zaman** yazılır. Onsuz komut kuralları da yükler ve eski oyunu durdurur.
-- "Şu fonksiyonlar silinsin mi" diye sorarsa **hayır**.
+- "Would you like to proceed with deletion?" diye sorarsa **N**. Yükleme devam eder.
+
+**49 işlevden tek işleve geçiş (31 Aralık, sahip: "Evet, çevir").** Sıra önemli:
+
+1. Sunucu yukarıdaki komutlarla yüklenir, silme sorusuna **N** denir. Eski 49 işlev yerinde kalır, oyunun bugünkü hâli çalışmaya devam eder.
+2. Oyunun yeni hâli (bütün çağrılar `game`'e) alınır ve editörde denenir. Yeni oyun yüklenmemiş sunucuyla çalışmaz, o yüzden önce sunucu.
+3. Herkes (iki bilgisayar, telefonlar) yeni hâle geçince aynı yükleme komutu bir kez daha çalıştırılır; silinecekler listesinde yalnız bizim 49 adımız olduğuna bakılıp bu kez **y** denir. Dursalar da ücretleri yoktur.
 
 ## 4. Oyunun canlı ayarı (sürümü alan bilgisayarda)
 
@@ -75,7 +81,7 @@ Bu ayar açıkken editörde Play'e basmak da canlı sunucuya bağlanır ve gerç
 
 **Sürüm almadan önce editörde deneyin:** `Assets/Game/Scenes/Opening.unity` → Play → misafir girişi → şirket adı → merkez → ilk iş. Sunucuyla ilgili bir sorun varsa burada, Android sürümünü beklemeden görünür.
 
-İlk açılış yavaştır: 31 Aralık'taki ilk denemede şirketin kurulması yaklaşık bir dakika sürdü (büyük ihtimalle sunucunun her parçası ilk çağrıda uyandığı için). Aynı gün iki şey eklendi: beklerken "Şirketin hazırlanıyor" kartı neyin hazırlandığını yazar, oyun da açılış filmi sırasında bu parçaları boş bir istekle uyandırır. Yeni süre Console'daki "[Setup] … answered in … ms" satırlarında görünür. Misafir girişinden sonra şirket adı, addan sonra merkez seçimi kendiliğinden gelir; o sırada Unity penceresinden ayrılmayın, pencere arkadayken oyun durur. Play'i yarıda keserseniz kayıt kaybolmaz, sonraki Play kaldığı adımdan sürer.
+İlk açılış yavaştır: 31 Aralık'taki ilk denemede şirketin kurulması yaklaşık bir dakika sürdü (sunucunun her parçası ilk çağrıda ayrı ayrı uyanıyordu: 15,8 + 10,8 + 2,7 + 1,1 sn). Beklerken "Şirketin hazırlanıyor" kartı neyin hazırlandığını yazar. Tek işleve geçince yalnız bir uyanma kalır, oyun onu açılış filmi sırasında başlatır ve ilk dört okumayı tek çağrıda alır. Bilgisayarda ölçülen: 6 sn yerine 1,4–1,8 sn, sunucu uyanıksa 0,2 sn'nin altı; canlıdaki süre Console'daki "[Setup] … answered in … ms" satırında (`getMyStart answered in … ms`) görünür. Misafir girişinden sonra şirket adı, addan sonra merkez seçimi kendiliğinden gelir; o sırada Unity penceresinden ayrılmayın, pencere arkadayken oyun durur. Play'i yarıda keserseniz kayıt kaybolmaz, sonraki Play kaldığı adımdan sürer.
 
 ## 5. Android
 

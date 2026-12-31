@@ -357,6 +357,10 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 - "Made with Unity" ekranı kapatıldı ("Evet, kapat"): oyun doğrudan kendi filmimizle başlar. Şartı Unity Personal'ın sınırıdır: son 12 ayda 200.000 USD altı gelir ve yatırım.
 - Uygulama simgesi seçildi ve oyuna kondu ("Evet, koy"): turkuaz zeminde L yol ve kırmızı tır, Gemini ile boyandı. Kalıcıdır, tek ülkeyi öne çıkarmaz. Özel günlere özel simge ve açılış ilk yayından sonraya kaldı ([yol haritası](yol-haritasi-fikirler.md)).
 
+### 31 Aralık kararları
+
+- Sunucu tek işleve çevrildi ("Evet, çevir"): 49 ayrı işlev yerine `game`; açılıştaki dört okuma tek çağrı (`getMyStart`), oyun sunucuyu açılış filmi sırasında uyandırır (`docs/api-contracts/GAME_DOOR_CONTRACT.md`). Aylık ek ücreti yoktur. Sunucuyu hep uyanık tutmak (ayda yaklaşık 10 $) ayrı bir karardır, sahibe sorulur.
+
 ## Sonraki güncellemeler ve çıkarılanlar
 
 Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Düzenli güncelleme ayrıca oyuncuyu tutmanın kendisi: her ay yeni bir şey gelmesi geri dönüş sebebi.

@@ -64,6 +64,13 @@ test('Auth + Functions: synthetic identity accepted, missing/invalid identity an
       assert.equal(rejected.status, 400);
       assert.equal(rejected.body.error.details.code, 'INVALID_ARGUMENT');
     }
+    // GAME_DOOR_CONTRACT: the same call through the game's one function, with the same answers and the same refusals.
+    const door = (call, data, as) => post(`http://127.0.0.1:5001/${LOCAL_PROJECT}/us-central1/game`, { data: { call, data } }, as);
+    assert.deepEqual((await door('localHealth', { protocolVersion: 1 }, token)).body.result.result, { status: 'ok' });
+    const nobody = await door('localHealth', { protocolVersion: 1 }); assert.equal(nobody.status, 401); assert.equal(nobody.body.error.details.code, 'UNAUTHENTICATED');
+    const wrong = await door('localHealth', { protocolVersion: 2 }, token); assert.equal(wrong.status, 400); assert.equal(wrong.body.error.details.code, 'INVALID_ARGUMENT');
+    const unknown = await door('adRewardCallback', { protocolVersion: 1 }, token); assert.equal(unknown.status, 404); assert.equal(unknown.body.error.message, 'NOT_FOUND');
+    assert.deepEqual((await door('wake', { protocolVersion: 1 })).body.result.result, { status: 'awake' });
   } finally {
     const removed = await post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:delete?key=synthetic-key', { idToken: token });
     assert.equal(removed.status, 200);

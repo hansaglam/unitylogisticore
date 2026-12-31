@@ -7,8 +7,9 @@ import { isLive, isLiveProjectId } from "./runtimeEnvironment";
 
 export const LIVE_BUILD_FILE = "liveBuild.json";
 
-/** What a build may switch on; each needs something only the owners can set up (docs/release/canli-kurulum.md). */
-export const LIVE_FEATURES = ["apple-store", "google-store", "rewarded-ads"] as const;
+/** What a build may switch on; each needs something only the owners can set up (docs/release/canli-kurulum.md). always-awake costs
+ * money every month (GAME_DOOR_CONTRACT §5). */
+export const LIVE_FEATURES = ["apple-store", "google-store", "rewarded-ads", "always-awake"] as const;
 export type LiveFeature = typeof LIVE_FEATURES[number];
 /** founderCutoff: players of the old game from before this time are Founders. catalogs: liveCatalogs.ts catalogsDigest. adUnits: the
  * game's own rewarded ad units (the digits after the slash), named exactly when rewarded-ads is on (AD_REWARD_CONTRACT §7, §10). */
@@ -19,6 +20,7 @@ export const FEATURE_SECRETS: Readonly<Record<LiveFeature, readonly string[]>> =
   "apple-store": ["APPLE_IAP_PRIVATE_KEY", "APPLE_IAP_KEY_ID", "APPLE_IAP_ISSUER_ID"],
   "google-store": [],
   "rewarded-ads": [],
+  "always-awake": [],
 };
 
 const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/;
@@ -46,4 +48,5 @@ export function liveBuild(): LiveBuild {
   if (!isLive() || build === null) throw new Error("Live isolation: no live build.");
   return build;
 }
+export const staysAwake = (): boolean => liveBuild().features.includes("always-awake");
 export const liveSecrets = (): string[] => liveBuild().features.flatMap(f => [...FEATURE_SECRETS[f]]);
