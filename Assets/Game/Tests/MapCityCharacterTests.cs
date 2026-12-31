@@ -280,7 +280,7 @@ namespace LogistiCore.Tests
         // ----- The headquarters screen -----
 
         [Test]
-        public void Headquarters_EveryRowNamesTheBackendsCargoWhole_OnEveryScreenAndLanguage()
+        public void Headquarters_TheChosenCityNamesTheBackendsCargoWhole_OnEveryScreenAndLanguage()
         {
             InHeadquarters((shell, panel) =>
             {
@@ -293,77 +293,45 @@ namespace LogistiCore.Tests
                     {
                         shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                         panel.Fit(Screens[s].x, Screens[s].y, Safes[s]);
-                        panel.PaintForTests();
                         for (var i = 0; i < MapCities.All.Length; i++)
                         {
                             var id = MapCities.All[i].Id;
                             var where = Locales[l] + " " + Screens[s] + " #" + s + " " + id;
-                            var label = panel.RowTypical(id);
+                            panel.Select(id, false);
                             var pair = table[id];
-                            Assert.IsTrue(label.gameObject.activeSelf, where + " shown");
-                            Assert.AreEqual(MapDispatchCard.Resolve(OpsContent.CargoKey(pair[0])) + "\n" + MapDispatchCard.Resolve(OpsContent.CargoKey(pair[1])), label.text, where);
-                            Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, where + " fits its place");
-                            var row = MapCityPanelFeedbackTests.WorldRect(panel.Row(id));
-                            var names = MapCityPanelFeedbackTests.WorldRect(label.rectTransform);
-                            var city = panel.RowName(id);
-                            var cityEnd = MapCityPanelFeedbackTests.WorldRect(city.rectTransform).xMin + MapTextFit.Width(city, city.text) * city.rectTransform.lossyScale.x;
-                            Assert.GreaterOrEqual(names.xMin, cityEnd, where + " never over the city's name");
-                            Assert.LessOrEqual(names.xMax, row.xMax, where + " inside the row");
-                            Assert.LessOrEqual(names.yMax, row.yMax, where + " inside the row");
-                            Assert.GreaterOrEqual(names.yMin, row.yMin, where + " inside the row");
-                            Assert.LessOrEqual(label.preferredHeight, label.rectTransform.rect.height + 0.5f, where + " as tall as its two lines");
+                            Assert.IsTrue(panel.Facts.gameObject.activeInHierarchy, where + " shown");
+                            var place = MapCityPanelFeedbackTests.WorldRect(panel.Facts);
+                            var end = place.xMin;
+                            for (var k = 0; k < 2; k++)
+                            {
+                                var label = k == 0 ? panel.DryCargo : panel.ColdCargo;
+                                Assert.AreEqual(MapDispatchCard.Resolve(OpsContent.CargoKey(pair[k])), label.text, where);
+                                Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, where + " fits its place");
+                                var at = MapCityPanelFeedbackTests.WorldRect(label.rectTransform);
+                                Assert.GreaterOrEqual(at.xMin, end - 0.5f, where + " never over what is before it");
+                                Assert.LessOrEqual(at.xMax, place.xMax + 0.5f, where + " inside the card");
+                                end = at.xMax;
+                            }
                         }
                     }
                 }
             });
         }
 
-        /// <summary>The list's last row is cut below its name on a short screen: its cargo waits until both lines are whole.</summary>
         [Test]
-        public void Headquarters_ACutRowNeverShowsHalfItsCargo()
-        {
-            InHeadquarters((shell, panel) =>
-            {
-                MapCityStore.Override(MapCitySnapshot.Fixture(State(null, null, "")));
-                panel.PaintForTests();
-                var view = MapCityPanelFeedbackTests.WorldRect(panel.List.viewport);
-                var cut = 0;
-                for (var i = 0; i < MapCities.All.Length; i++)
-                {
-                    var id = panel.ShownCityId(i);
-                    var label = panel.RowTypical(id);
-                    var line = MapCityPanelFeedbackTests.WorldRect(label.rectTransform);
-                    if (line.yMax < view.yMin)
-                        break;
-                    if (line.yMin < view.yMin - 1f)
-                    {
-                        cut++;
-                        Assert.IsFalse(label.enabled, id + " cut: not drawn");
-                    }
-                    else
-                    {
-                        Assert.IsTrue(label.enabled, id + " whole: drawn");
-                    }
-                }
-
-                Assert.AreEqual(1, cut, "the short phone's last row is cut under its name");
-            });
-        }
-
-        [Test]
-        public void Headquarters_WithoutTheBackendsCargo_ShowsTheNameAlone()
+        public void Headquarters_WithoutTheBackendsCargo_ShowsTheCityAlone()
         {
             InHeadquarters((shell, panel) =>
             {
                 MapCityStore.Override(MapCitySnapshot.Fixture(State("", "", "")));
-                panel.PaintForTests();
-                Assert.IsFalse(panel.RowTypical("tr-33-mersin").gameObject.activeSelf);
+                panel.Select("tr-33-mersin", false);
+                Assert.IsFalse(panel.Facts.gameObject.activeSelf);
 
                 MapCityStore.Override(MapCitySnapshot.Fixture(State("lc_cargo_dry_food_v1", "lc_cargo_dairy_v1", "")));
                 panel.PaintForTests();
-                Assert.IsTrue(panel.RowTypical("tr-33-mersin").gameObject.activeSelf);
-                Assert.AreEqual("Dry food\nDairy", panel.RowTypical("tr-33-mersin").text, "the read arrived while the screen is open");
-                Assert.IsFalse(panel.RowTypical("tr-33-mersin").raycastTarget, "the row stays one button");
+                Assert.IsTrue(panel.Facts.gameObject.activeSelf, "the read arrived while the screen is open");
+                Assert.AreEqual("Dry food", panel.DryCargo.text);
+                Assert.AreEqual("Dairy", panel.ColdCargo.text);
             });
         }
 

@@ -199,6 +199,10 @@ namespace LogistiCore.Map
             hud._xpCount = new MapHudCountUp(hud.FormatXpCount);
             hud._balanceMotion = MapTopHudMotion.Add(hud._balanceRoot.gameObject, hud, true);
             hud._levelMotion = MapTopHudMotion.Add(hud._levelRoot.gameObject, hud, false);
+            // A new player has nothing to read in them yet: they wait behind the first run's curtain.
+            FirstRunVeil.Put(hud._levelRoot.gameObject);
+            FirstRunVeil.Put(hud._balanceRoot.gameObject);
+            FirstRunVeil.Put(hud._goldRoot.gameObject);
             return hud;
         }
 
@@ -241,8 +245,21 @@ namespace LogistiCore.Map
         /// <summary>The demo company is what the player plays: no live session, and Firebase is not about to bring one.</summary>
         internal static bool DemoCompany()
         {
-            return NoLiveSession() && !MapCompanyStore.HasTrusted
-                && (FirebaseClient.Current.Phase != ClientBackendPhase.Starting || ClientJobsRuntime.Settings == null);
+            return NoLiveSession() && !MapCompanyStore.HasTrusted && !SessionCanCome();
+        }
+
+        /// <summary>
+        /// The game has a server the player can sign in to (first minutes, 31 Dec): a new player saw "95,000 LGC · Demo"
+        /// behind the welcome card. Only a build without a server, or one that could not start it, plays the demo company.
+        /// </summary>
+        internal static bool SessionCanCome()
+        {
+            return DemoProbeForTests == null && CanCome(FirebaseClient.Current.Phase, ClientJobsRuntime.Settings != null);
+        }
+
+        internal static bool CanCome(ClientBackendPhase phase, bool hasSettings)
+        {
+            return hasSettings && (phase == ClientBackendPhase.Idle || phase == ClientBackendPhase.Starting || phase == ClientBackendPhase.Ready);
         }
 
         /// <summary>
@@ -306,7 +323,7 @@ namespace LogistiCore.Map
             _goldLabel.text = _goldCopy;
             _goldValue.text = MapPackShopStore.Current.HasWallet ? MapPackCopy.Number(MapPackShopStore.Current.GoldBalance) : GoldPlaceholder;
 
-            _showsDemo = !MapCompanyStore.HasTrusted && NoLiveSession();
+            _showsDemo = !MapCompanyStore.HasTrusted && NoLiveSession() && !SessionCanCome();
             // The "Demo" mark is a badge beside the amount, in the warning colour, never part of the number.
             _demoText.text = _demoCopy;
             var showBadge = _showsDemo && !string.IsNullOrEmpty(_demoCopy);

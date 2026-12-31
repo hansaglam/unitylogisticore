@@ -2071,10 +2071,6 @@ MonoBehaviour:
     m_Key: ops.city.locked_jobs
     m_Metadata:
       m_Items: []
-  - m_Id: 15990000000000042
-    m_Key: ops.hq.neighbour_bonus
-    m_Metadata:
-      m_Items: []
   - m_Id: 15990000000000043
     m_Key: ops.setup.title
     m_Metadata:
@@ -3661,6 +3657,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 20285159136727044
     m_Key: ops.setup.wait.cities
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727045
+    m_Key: ops.fleet.location.road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727046
+    m_Key: ops.hq.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727047
+    m_Key: ops.hq.free_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727048
+    m_Key: ops.setup.suggestion.b
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727049
+    m_Key: ops.setup.suggestion.c
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727050
+    m_Key: ops.setup.suggestion.d
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727051
+    m_Key: ops.setup.suggestion.e
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727052
+    m_Key: ops.setup.suggestion.f
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727053
+    m_Key: ops.hq.done_body_bonus
     m_Metadata:
       m_Items: []
   m_Metadata:

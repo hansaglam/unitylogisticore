@@ -1935,8 +1935,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: Chosen once. Your facility moves here and the nearest cities open
-      for free.
+    m_Localized: Chosen once. Your facility is built here, and the two nearest cities
+      open for free.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000007
@@ -1960,7 +1960,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000012
-    m_Localized: This choice is final. Your facility, ramps and staff move to {0}.
+    m_Localized: This choice is final. Your facility is built in {0} and your trucks
+      start from there.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000013
@@ -2078,10 +2079,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000041
     m_Localized: Unlock this city to take jobs from here
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15990000000000042
-    m_Localized: +{0} first delivery bonus
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000043
@@ -3679,6 +3676,42 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 20285159136727044
     m_Localized: "Getting the map ready\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727045
+    m_Localized: On the road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727046
+    m_Localized: Another city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727047
+    m_Localized: These two open for free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727048
+    m_Localized: North Haul
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727049
+    m_Localized: Blue Road Freight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727050
+    m_Localized: Windward Cargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727051
+    m_Localized: Red Lorry Freight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727052
+    m_Localized: Long Road Cargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727053
+    m_Localized: '{0} and {1} are open for free. Their first delivery pays a bonus.'
     m_Metadata:
       m_Items: []
   references:

@@ -323,6 +323,7 @@ namespace LogistiCore.Map
             var layer = Create(item, camera);
             if (layer != null)
                 layer._markers = markers;
+            MapParkedTruck.Create(item, camera, markers);
             return layer;
         }
 
@@ -395,6 +396,42 @@ namespace LogistiCore.Map
             world = default;
             return false;
         }
+
+        /// <summary>
+        /// The delivery whose truck the city names step aside for (31 Dec): the player's first truck, while the guide shows
+        /// it. Every other truck goes quiet under a name (<see cref="Slot.Yielded"/>). Empty for none.
+        /// </summary>
+        internal string Watched = string.Empty;
+
+        /// <summary>
+        /// The watched truck's box on screen, pixels, in whole steps of <see cref="WatchedStep"/> points, so the names are
+        /// not placed again on every frame it drives.
+        /// </summary>
+        internal bool TryWatched(Vector2 cameraCenter, float orthographicSize, float width, float height, out Rect box)
+        {
+            box = default;
+            for (var i = 0; Watched.Length > 0 && Valid(i); i++)
+            {
+                var slot = _slots[i];
+                if (!slot.Used || !slot.Truck || slot.Key != Watched || slot.Vehicle == null || !slot.Vehicle.gameObject.activeInHierarchy)
+                    continue;
+                var scale = MapCommandLayout.PointScale(width, height);
+                var metre = TruckPoints / MapTruckSheet.Length * scale;
+                var screen = MapMarkerLod.ToScreen(slot.Base, cameraCenter, PixelUnits(orthographicSize, height), width, height);
+                var one = screen + TruckPart(slot.Direction, metre, 0);
+                var other = screen + TruckPart(slot.Direction, metre, TruckParts - 1);
+                var half = TruckPartHalf * metre;
+                var min = Vector2.Min(one, other) - half;
+                var max = Vector2.Max(one, other) + half;
+                var step = WatchedStep * scale;
+                box = Rect.MinMaxRect(Mathf.Floor(min.x / step) * step, Mathf.Floor(min.y / step) * step, Mathf.Ceil(max.x / step) * step, Mathf.Ceil(max.y / step) * step);
+                return true;
+            }
+
+            return false;
+        }
+
+        const float WatchedStep = 6f;
 
         internal string SlotDelivery(int index) => Valid(index) && _slots[index].Used ? _slots[index].Key : string.Empty;
         internal string SlotTruck(int index) => Valid(index) && _slots[index].Used ? _slots[index].TruckId : string.Empty;

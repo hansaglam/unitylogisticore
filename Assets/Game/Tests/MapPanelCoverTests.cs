@@ -202,6 +202,7 @@ namespace LogistiCore.Tests
             }
 
             // Left between two rows, or searched: it settles on a row and shows no strip on the way.
+            panel.ShowList();
             var content = panel.List.content;
             foreach (var offset in new[] { 13f, 471f, 1290f })
             {
@@ -236,8 +237,11 @@ namespace LogistiCore.Tests
                     continue;
                 var top = -row.offsetMax.y - y;
                 var bottom = -row.offsetMin.y - y;
-                var name = row.Find("Name").GetComponent<Text>();
-                var middle = (top + bottom) * 0.5f;
+                Assert.LessOrEqual(top, bottom);
+                // The name stands on the picture's upper edge: where its tag is, not in the row's middle.
+                var name = panel.RowName(city.Id);
+                var tag = (RectTransform)name.transform.parent;
+                var middle = top - tag.anchoredPosition.y + tag.rect.height * 0.5f;
                 Assert.GreaterOrEqual(middle - name.fontSize * 0.5f, -0.5f, at + ": " + city.Id + " name cut above");
                 Assert.LessOrEqual(middle + name.fontSize * 0.5f, view + 0.5f, at + ": " + city.Id + " name cut below");
                 readable++;

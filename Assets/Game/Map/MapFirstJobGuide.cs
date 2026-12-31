@@ -88,12 +88,11 @@ namespace LogistiCore.Map
         bool _onRoad;
         bool _watched;
         bool _revealed;
-        bool _reveals;
         float _noJob;
         float _poll;
         FacilityEffectsSettings _effects;
         MapCameraRig _rig;
-        readonly Vector2[] _points = new Vector2[2];
+        readonly Vector2[] _points = new Vector2[3];
         static readonly Vector3[] Corners = new Vector3[4];
 
         public static bool AnyOpen => _open != null && _open.gameObject.activeInHierarchy;
@@ -191,6 +190,8 @@ namespace LogistiCore.Map
             _onRoad = false;
             _watched = false;
             _revealed = false;
+            _left = 0f;
+            _near = 0f;
             _noJob = 0f;
             _copyFor = -1;
             gameObject.SetActive(true);
@@ -230,7 +231,8 @@ namespace LogistiCore.Map
             if (_poll < 0.25f)
                 return;
             _poll = 0f;
-            ShowTruck();
+            LeaveJobs(0.25f);
+            ShowTruck(0.25f);
             WatchForJobs(0.25f);
         }
 
@@ -300,6 +302,8 @@ namespace LogistiCore.Map
             if (step != _step && _copyFor >= 0)
                 AppAnalytics.Events.TutorialStep((int)step, StepCount, TabOf(step), false, AnalyticsEvents.FirstJobFlow);
             _step = step;
+            if (step != FirstJobStep.Watch)
+                WatchTruck(string.Empty);
             if (step == FirstJobStep.Reward && _bar.Active != AppTab.WorldMap)
             {
                 Finish(false);
@@ -429,8 +433,49 @@ namespace LogistiCore.Map
             _ring.localScale = new Vector3(size, size, 1f);
         }
 
-        /// <summary>The truck and the city it drives to come into the open map once, when the player looks at it.</summary>
-        void ShowTruck()
+        /// <summary>How long the Jobs screen still shows the job that left, before the map takes over.</summary>
+        internal const float LeaveSeconds = 1.2f;
+
+        float _left;
+
+        /// <summary>
+        /// First minutes (31 Dec): the player's first truck drove away under the Jobs screen. Once it is on the road the
+        /// screen closes by itself, one time, and the map shows it; a player who opens it again keeps it.
+        /// </summary>
+        internal void LeaveJobs(float seconds)
+        {
+            if (_left < 0f || _step != FirstJobStep.Watch || _shell == null)
+                return;
+            if (OnMap)
+            {
+                _left = -1f;
+                return;
+            }
+
+            if (_shell.ActiveModule != MapModule.Jobs)
+                return;
+            _left += seconds;
+            if (_left < LeaveSeconds)
+                return;
+            _left = -1f;
+            _shell.CloseContext();
+        }
+
+        /// <summary>How long the camera stays by the truck before it shows where the truck goes.</summary>
+        internal const float NearSeconds = 3f;
+
+        /// <summary>What shows on each side of the truck then, as a share of the country's width.</summary>
+        const float NearShare = 0.045f;
+
+        float _near;
+        float _nearAt;
+
+        /// <summary>
+        /// The first trip, once, when the player looks at the map (31 Dec: from the country's view the truck was a dot):
+        /// the camera goes to the truck as it leaves, then back until the whole trip shows. A player who moves the map
+        /// keeps their own view.
+        /// </summary>
+        void ShowTruck(float seconds)
         {
             if (_revealed || _step != FirstJobStep.Watch || !OnMap)
                 return;
@@ -446,18 +491,46 @@ namespace LogistiCore.Map
                     _rig = FindAnyObjectByType<MapCameraRig>();
                 if (_rig == null)
                     return;
-                _points[0] = vehicle;
-                var count = 1;
-                if (MapCities.TryGet(items[i].DestinationCityId, out var city))
-                    _points[count++] = MapProjection.Project(city.Latitude, city.Longitude);
                 var edge = 40f * _point;
                 MapPlayArea.Chrome(_screen.x, _screen.y, _safe, _point, out var top, out _);
                 var low = Box(_strip).yMax + edge;
                 var window = UnityEngine.Rect.MinMaxRect(_safe.xMin + edge, low, _safe.xMax - edge, Mathf.Max(low + 1f, top.yMin - edge));
-                _reveals = _rig.Reveal(_points, count, window) || _rig.Reveal(_points, 1, window);
+                WatchTruck(items[i].DeliveryId);
+                if (_near <= 0f)
+                {
+                    MapFrames.Turkey(out var min, out var max);
+                    var around = Vector2.one * ((max.x - min.x) * NearShare);
+                    _points[0] = vehicle - around;
+                    _points[1] = vehicle + around;
+                    _rig.FramePoints(_points, 2, window, true);
+                    _near = seconds;
+                    _nearAt = Time.unscaledTime;
+                    return;
+                }
+
+                _near += seconds;
+                if (_near < NearSeconds)
+                    return;
                 _revealed = true;
+                if (_rig.LastPlayerMove > _nearAt)
+                    return;
+                _points[0] = vehicle;
+                var count = 1;
+                if (MapCities.TryGet(items[i].OriginCityId, out var origin))
+                    _points[count++] = MapProjection.Project(origin.Latitude, origin.Longitude);
+                if (MapCities.TryGet(items[i].DestinationCityId, out var city))
+                    _points[count++] = MapProjection.Project(city.Latitude, city.Longitude);
+                _rig.FramePoints(_points, count, window, true);
                 return;
             }
+        }
+
+        /// <summary>City names step aside for this truck while the guide shows it; empty: for none.</summary>
+        static void WatchTruck(string deliveryId)
+        {
+            var layer = MapRouteLayer.Current;
+            if (layer != null)
+                layer.Watched = deliveryId ?? string.Empty;
         }
 
         // ---------------------------------------------------------------- The end
@@ -488,9 +561,7 @@ namespace LogistiCore.Map
         void Close()
         {
             _open = null;
-            if (_reveals && _rig != null)
-                _rig.EndReveal();
-            _reveals = false;
+            WatchTruck(string.Empty);
             if (gameObject.activeSelf)
                 gameObject.SetActive(false);
         }
@@ -531,7 +602,8 @@ namespace LogistiCore.Map
             var tab = PointedTab();
             var label = tab != AppTab.None ? _bar.Label(tab)
                 : _step != FirstJobStep.Accept && _step != FirstJobStep.Depart ? ""
-                : OnBoard ? _shell.Management.Jobs.Board.DepartText
+                // While the truck is being sent the button says "Sending…": the strip keeps naming the button that was tapped.
+                : OnBoard ? (MapJobsDeparture.Busy || MapDispatch.Busy) && _label.Length > 0 ? _label : _shell.Management.Jobs.Board.DepartText
                 : _step == FirstJobStep.Accept ? _shell.Management.Jobs.AcceptText
                 : Line(OpsContent.RouteDepart);
             var copy = (int)_step * 2 + (watching ? 1 : 0);
@@ -706,6 +778,9 @@ namespace LogistiCore.Map
             _strip = UiGlass.Panel(transform, "Strip", unit, out var fill);
             fill.raycastTarget = true;
             fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
+            // No city name is cut at its edge (31 Dec); it is a strip on the map, not an open panel.
+            MapPanelCover.Mark(_strip);
+            _strip.GetComponent<MapPanelCover>().Passive = true;
             _icon = UiGlass.Icon(_strip, "Icon", UiIcons.Contracts, UiMetrics.IconTitle, MapHudPalette.Cyan, unit);
             _title = UiGlass.Label(_strip, "Title", UiType.CardTitleStrong, unit);
             _count = UiGlass.Label(_strip, "Count", UiType.Label, unit);

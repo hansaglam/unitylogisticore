@@ -9,10 +9,11 @@ namespace LogistiCore.Map
     /// <summary>
     /// The headquarters screen's frame and rows (Ş9), as plain arithmetic so it also runs without Unity. The card is
     /// the management panel's compact frame (<see cref="MapManagementLayout.Compact"/>, the side panel Fleet and the
-    /// city panel use), so the map stays in view on the left; its rows are in design points (the art direction's
-    /// sizes) from the card's top: the title row, one or two lines of copy (dropped first on a short screen), the
-    /// search field, the scrolling city list, a status line and the one primary button. The list keeps one card
-    /// and the next one's name in view, so it reads as one that scrolls.
+    /// city panel use), so the map stays in view on the left, down to the screen's lower edge: the tab bar waits behind
+    /// the first run's curtain (<see cref="LogistiCore.UI.FirstRunCurtain"/>). Its rows are in design points from the
+    /// card's top. Two faces (first minutes, 31 Dec): the list (title, one or two lines of copy dropped first on a short
+    /// screen, the search field and the city pictures, two beside each other) and the chosen city (title, its large
+    /// picture, what it is known for, the two free neighbours' pictures and the one primary button at the foot).
     /// </summary>
     public readonly struct MapHeadquartersLayout
     {
@@ -21,21 +22,39 @@ namespace LogistiCore.Map
         public const float TitleHeight = 25f;
         public const float BodyHeight = 30f;
         public const float SearchHeight = UiMetrics.SecondaryHeight;
-        public const float StatusHeight = 15f;
+        public const float StatusHeight = 16f;
         public const float ButtonHeight = UiMetrics.ActionHeight;
-        public const float Row = UiMetrics.CardHeight;
+
+        /// <summary>A city's picture card in the list: at a phone's width nearly the whole banner shows.</summary>
+        public const float Row = 68f;
+
+        /// <summary>City cards beside each other.</summary>
+        public const int Columns = 2;
+
+        /// <summary>The line with the cargo the chosen city is known for.</summary>
+        public const float FactsHeight = 20f;
+
+        /// <summary>A free neighbour's picture: its name over its bonus.</summary>
+        public const float NeighbourHeight = 50f;
+
+        /// <summary>Two lines for a refusal, in the neighbours' place.</summary>
+        public const float RefusalHeight = 32f;
 
         /// <summary>
         /// The card's least width in design points: the longest button label ("Kahramanmaraş merkezim olsun", 28
-        /// characters of the 16 pt primary label at 0.62 em) and the padding. A 4:3 tablet's compact frame is narrower.
+        /// characters of the 16 pt primary label at 0.62 em), and two city pictures wide enough for "Kahramanmaraş".
         /// </summary>
-        public const float MinWidth = 300f;
+        public const float MinWidth = 340f;
 
         /// <summary>The most of the map's viewport the card may take, so the map stays in view on the left.</summary>
         public const float MaxViewportShare = 0.62f;
 
-        /// <summary>The part of a row that must be in view for its name (in its middle) to read whole.</summary>
-        public const float ReadableRow = 31f;
+        /// <summary>The part of a row that must be in view for its name (on its upper edge) to read whole.</summary>
+        public const float ReadableRow = NameTop + NameHeight + 4f;
+
+        /// <summary>The name tag on a city's picture.</summary>
+        public const float NameTop = 5f;
+        public const float NameHeight = 20f;
 
         /// <summary>The fewest list rows the card keeps in view: one whole card and the next one down to its name.</summary>
         public const float MinListRows = 1f + ReadableRow / Row;
@@ -97,9 +116,21 @@ namespace LogistiCore.Map
         public float SearchTop => ShowsBody ? BodyTop + BodyHeight + Gap : BodyTop + Gap;
         public float ListTop => SearchTop + SearchHeight + Gap;
         public float ListHeight { get; }
-        public float StatusTop => ListTop + ListHeight + Gap;
-        public float ButtonTop => StatusTop + StatusHeight;
-        public float Bottom => ButtonTop + ButtonHeight + Pad;
+
+        // The chosen city, from the foot up: the button, the neighbours, their heading, the cargo; the picture gets the rest.
+        public float ButtonTop => Height - Pad - ButtonHeight;
+        public float NeighboursTop => ButtonTop - Gap - 2f - NeighbourHeight;
+        public float PictureTop => BodyTop + 4f;
+
+        /// <summary>The heading over the neighbours; without them the line (or a refusal) sits on the button.</summary>
+        public float StatusTop(bool neighbours) => neighbours ? NeighboursTop - 3f - StatusHeight : ButtonTop - Gap - RefusalHeight;
+
+        public float FactsTop(bool neighbours) => StatusTop(neighbours) - 4f - FactsHeight;
+
+        public float PictureHeight(bool neighbours) => FactsTop(neighbours) - Gap - PictureTop;
+
+        /// <summary>One of the two columns, in points.</summary>
+        public float ColumnWidth => (Inner - Gap) / Columns;
 
         /// <summary>The width the rows, the search field and the button get: the card less its padding.</summary>
         public float Inner => Width - Pad * 2f;
@@ -131,14 +162,14 @@ namespace LogistiCore.Map
         public static MapHeadquartersLayout Evaluate(float screenWidth, float screenHeight, Rect safeArea, float pointPixels)
         {
             var safe = safeArea.width < 1f || safeArea.height < 1f ? new Rect(0f, 0f, screenWidth, screenHeight) : safeArea;
-            var metrics = MapCommandLayout.Evaluate(screenWidth, screenHeight, AppTabBarLayout.Above(screenWidth, screenHeight, safe), false);
+            var metrics = MapCommandLayout.Evaluate(screenWidth, screenHeight, safe, false);
             var card = MapManagementLayout.Compact(metrics.Viewport, metrics.FontPixels, MapCommandLayout.TouchPixels(screenWidth, screenHeight));
             var point = pointPixels > 0.0001f ? pointPixels : 1f;
             var width = Mathf.Min(Mathf.Max(card.width, MinWidth * point), metrics.Viewport.width * MaxViewportShare);
             if (width > card.width)
                 card = new Rect(card.xMax - width, card.y, width, card.height);
             var height = card.height / point;
-            var fixedRows = Pad + TitleHeight + Gap + SearchHeight + Gap + Gap + StatusHeight + ButtonHeight + Pad;
+            var fixedRows = Pad + TitleHeight + Gap + SearchHeight + Gap + Pad;
             var body = height - fixedRows - BodyHeight - Gap >= MinList;
             var list = height - fixedRows - (body ? BodyHeight + Gap : 0f);
             return new MapHeadquartersLayout(card, point, body, FitList(list));

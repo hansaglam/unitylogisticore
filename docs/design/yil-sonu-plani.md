@@ -361,6 +361,10 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 
 - Sunucu tek işleve çevrildi ("Evet, çevir"): 49 ayrı işlev yerine `game`; açılıştaki dört okuma tek çağrı (`getMyStart`), oyun sunucuyu açılış filmi sırasında uyandırır (`docs/api-contracts/GAME_DOOR_CONTRACT.md`). Aylık ek ücreti yoktur. Sunucuyu hep uyanık tutmak (ayda yaklaşık 10 $) şimdilik kapalı (sahip: "Şimdilik kapalı"); sonradan yüklemede `--always-awake` ile açılabilir.
 
+### 1 Ocak kararları
+
+- "İlk dakikalar" paketi oyuna kondu ("Evet, koy"). Merkez seçilene kadar üst göstergeler, alt menü ve yol olayları görünmez; "Demo" yazısı ve örnek bakiye sunucusu olan oyunda hiç çıkmaz. Merkez, 81 boyalı şehir resmiyle seçilir; şehrin yükleri ve ücretsiz açılacak iki şehir, şehre dokununca görünür. Seçimden sonra kutlama kartı gelir. İlk tır yola çıkınca İşler bir kez kendiliğinden kapanır, kamera önce tıra, sonra bütün yola bakar. Sunucu ve ekonomi değişmedi. Ayrıntı [oyuncu-gozuyle/ilk-dakikalar-plan.md](oyuncu-gozuyle/ilk-dakikalar-plan.md).
+
 ## Sonraki güncellemeler ve çıkarılanlar
 
 Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Düzenli güncelleme ayrıca oyuncuyu tutmanın kendisi: her ay yeni bir şey gelmesi geri dönüş sebebi.

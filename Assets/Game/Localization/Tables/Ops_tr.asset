@@ -1947,8 +1947,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: "Bir kez se\xE7ilir. Tesisin buraya ta\u015F\u0131n\u0131r, en yak\u0131n
-      \u015Fehirler \xFCcretsiz a\xE7\u0131l\u0131r."
+    m_Localized: "Bir kez se\xE7ilir. Tesisin burada kurulur, en yak\u0131n iki \u015Fehir
+      \xFCcretsiz a\xE7\u0131l\u0131r."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000007
@@ -1972,8 +1972,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000012
-    m_Localized: "Bu se\xE7im geri al\u0131namaz. Tesisin, rampalar\u0131n ve \xE7al\u0131\u015Fanlar\u0131n
-      {0} \u015Fehrine ta\u015F\u0131n\u0131r."
+    m_Localized: "Bu se\xE7im geri al\u0131namaz. Tesisin {0} \u015Fehrinde kurulur,
+      t\u0131rlar\u0131n oradan yola \xE7\u0131kar."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000013
@@ -2093,10 +2093,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000041
     m_Localized: "Bu \u015Fehri a\xE7\u0131nca buradan i\u015F alabilirsin"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15990000000000042
-    m_Localized: +{0} ilk sevkiyat bonusu
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000043
@@ -3708,6 +3704,43 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 20285159136727044
     m_Localized: "Harita haz\u0131rlan\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727045
+    m_Localized: Yolda
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727046
+    m_Localized: "Ba\u015Fka \u015Fehir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727047
+    m_Localized: "Bu iki \u015Fehir \xFCcretsiz a\xE7\u0131l\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727048
+    m_Localized: Kuzey Yolu Nakliyat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727049
+    m_Localized: Mavi Yol Lojistik
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727050
+    m_Localized: "R\xFCzgar Nakliyat"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727051
+    m_Localized: "K\u0131z\u0131l T\u0131r Nakliyat"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727052
+    m_Localized: Uzun Yol Lojistik
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727053
+    m_Localized: "{0} ve {1} \xFCcretsiz a\xE7\u0131ld\u0131. \u0130lk sevkiyatlar\u0131
+      bonus kazand\u0131r\u0131r."
     m_Metadata:
       m_Items: []
   references:

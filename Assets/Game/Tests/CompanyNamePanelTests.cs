@@ -71,7 +71,8 @@ namespace LogistiCore.Tests
         {
             var keys = new[]
             {
-                OpsContent.SetupTitle, OpsContent.SetupBody, OpsContent.SetupHint, OpsContent.SetupSuggestion, OpsContent.SetupContinue,
+                OpsContent.SetupTitle, OpsContent.SetupBody, OpsContent.SetupHint, OpsContent.SetupSuggestion, OpsContent.SetupSuggestionB,
+                OpsContent.SetupSuggestionC, OpsContent.SetupSuggestionD, OpsContent.SetupSuggestionE, OpsContent.SetupSuggestionF, OpsContent.SetupContinue,
                 OpsContent.SetupBusy, OpsContent.SetupFailedTitle, OpsContent.SetupFailed, OpsContent.SetupRetry,
                 OpsContent.SetupWaitTitle, OpsContent.SetupWaitBody, OpsContent.SetupWaitConnect, OpsContent.SetupWaitFleet,
                 OpsContent.SetupWaitFacility, OpsContent.SetupWaitCities,
@@ -92,7 +93,12 @@ namespace LogistiCore.Tests
         [Test]
         public void Suggestions_AreNamesTheBackendAccepts()
         {
-            var line = Line(OpsContent.SetupSuggestion);
+            foreach (var key in CompanyNamePanel.Suggestions)
+                AssertAccepted(Line(key));
+        }
+
+        static void AssertAccepted(OpsContent.Line line)
+        {
             foreach (var name in new[] { line.English, line.Turkish, line.German })
             {
                 Assert.AreEqual(name.Trim(), name, name);
@@ -269,6 +275,22 @@ namespace LogistiCore.Tests
             Assert.AreEqual(UiButtonState.Loading, _panel.ContinueButton.GetComponent<UiButtonFace>().State, "it shows that it is working");
             _panel.ContinueButton.onClick.Invoke();
             Assert.AreEqual(1, _names.Count);
+        }
+
+        /// <summary>31 Dec: everybody was "Yıldız Lojistik"; the button in the field offers another name.</summary>
+        [Test]
+        public void AnotherName_GoesThroughTheSuggestions_AndNeverSendsAnything()
+        {
+            var seen = new HashSet<string> { _panel.Field.text };
+            for (var i = 1; i < CompanyNamePanel.Suggestions.Length; i++)
+            {
+                _panel.AnotherButton.onClick.Invoke();
+                Assert.IsTrue(seen.Add(_panel.Field.text), _panel.Field.text + " is new");
+            }
+
+            _panel.AnotherButton.onClick.Invoke();
+            Assert.AreEqual("Star Logistics", _panel.Field.text, "round to the first");
+            Assert.AreEqual(0, _names.Count);
         }
 
         [Test]

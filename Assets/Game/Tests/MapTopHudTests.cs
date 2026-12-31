@@ -20,7 +20,7 @@ namespace LogistiCore.Tests
         const string ScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         const string SceneSha = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
         const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
-        const string ProjectSettingsSha = "fb6ef68447c0d4c179e14642e0dc2b676c92f675535adefc6e9888e2a29e298b";
+        const string ProjectSettingsSha = "6bbd8e3e544b1e6d684b1ffbc233369d9f4569ec368a80d638967ca6f298945b";
 
         MapCommandShell _shell;
         GameObject _root;

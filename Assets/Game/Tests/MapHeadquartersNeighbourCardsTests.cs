@@ -24,9 +24,9 @@ namespace LogistiCore.Tests
 
         static readonly string[][] Wording =
         {
-            new[] { LocaleCodes.Turkish, "ilk sevkiyat bonusu" },
-            new[] { LocaleCodes.English, "first delivery bonus" },
-            new[] { LocaleCodes.German, "Bonus bei erster Lieferung" }
+            new[] { LocaleCodes.Turkish, "bonus", "lk sevkiyat" },
+            new[] { LocaleCodes.English, "bonus", "first" },
+            new[] { LocaleCodes.German, "Bonus", "erste Lieferung" }
         };
 
         GameObject _root;
@@ -39,7 +39,7 @@ namespace LogistiCore.Tests
             LocalizationSettings.InitializationOperation.WaitForCompletion();
             LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
             MapDispatch.ResetForTests();
-            MapCityBanners.DisableForTests();
+            MapCityBanners.ResetForTests();
         }
 
         [TearDown]
@@ -98,9 +98,8 @@ namespace LogistiCore.Tests
                     var id = i == 0 ? First : Second;
                     Assert.IsTrue(panel.NeighbourCard(i).gameObject.activeInHierarchy, at + " card " + i);
                     Assert.AreEqual(Name(id), panel.NeighbourName(i).text, at);
-                    Assert.IsNotNull(panel.NeighbourIconImage(i).sprite, at);
-                    Assert.AreSame(UiIcons.Get(UiIcons.City), panel.NeighbourIconImage(i).sprite, at + " Material Symbols location_city");
-                    Assert.IsFalse(panel.NeighbourBonus(i).gameObject.activeSelf, at + " no amount before the read: never computed");
+                    Assert.IsNotNull(panel.NeighbourPicture(i).texture, at + " its picture");
+                    Assert.IsFalse(panel.NeighbourBonus(i).gameObject.activeInHierarchy, at + " no amount before the read: never computed");
                 }
 
                 AssertFits(panel, width, height, at + " before the read");
@@ -120,6 +119,7 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(MapHudPalette.Amber, bonus.color, at);
                 }
 
+                StringAssert.Contains(words[2], panel.BodyLabel.text, at + " the words say what the bonus is for");
                 AssertFits(panel, width, height, at + " after the read");
 
                 // The map frames the headquarters and both neighbours left of the card.
@@ -155,20 +155,21 @@ namespace LogistiCore.Tests
             var card = World(panel.CardRect);
             var body = World(panel.BodyLabel.rectTransform);
             var button = World((RectTransform)panel.ChooseButton.transform);
-            var status = World(panel.StatusLabel.rectTransform);
             Assert.LessOrEqual(panel.BodyLabel.preferredHeight, panel.BodyLabel.rectTransform.rect.height + 0.5f, at + " the body whole");
-            var previousBottom = body.yMin;
+            var previousRight = card.xMin;
+            Assert.LessOrEqual(body.yMax, World(panel.Badge).yMin + 0.5f, at + " the words under the badge");
             for (var i = 0; i < 2; i++)
             {
                 var r = World(panel.NeighbourCard(i));
                 AssertInside(card, r, at + " card " + i + " inside the panel");
-                Assert.LessOrEqual(r.yMax, previousBottom + 0.5f, at + " card " + i + " under the one above");
-                Assert.GreaterOrEqual(r.yMin, Mathf.Max(status.yMax, button.yMax) - 0.5f, at + " card " + i + " above the status and the button");
-                previousBottom = r.yMin;
-                AssertInside(r, World((RectTransform)panel.NeighbourIconImage(i).transform), at + " icon");
+                Assert.LessOrEqual(r.yMax, body.yMin + 0.5f, at + " card " + i + " under the words");
+                Assert.GreaterOrEqual(r.xMin, previousRight - 0.5f, at + " card " + i + " beside the first");
+                Assert.GreaterOrEqual(r.yMin, button.yMax - 0.5f, at + " card " + i + " above the button");
+                previousRight = r.xMax;
+                AssertInside(r, World(panel.NeighbourPicture(i).rectTransform), at + " picture");
                 foreach (var text in new[] { panel.NeighbourName(i), panel.NeighbourBonus(i) })
                 {
-                    if (!text.gameObject.activeSelf)
+                    if (!text.gameObject.activeInHierarchy)
                         continue;
                     AssertInside(r, World(text.rectTransform), at + " " + text.name);
                     var generator = text.cachedTextGenerator;

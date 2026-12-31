@@ -549,7 +549,7 @@ namespace LogistiCore.Map
             if (_listening)
             {
                 if (_close != null)
-                    _close.onClick.RemoveListener(CloseContext);
+                    _close.onClick.RemoveListener(CloseCard);
                 if (_summaryButton != null)
                     _summaryButton.onClick.RemoveListener(OpenJobsFromStrip);
                 for (var i = 0; i < _moduleButtons.Length; i++)
@@ -756,6 +756,14 @@ namespace LogistiCore.Map
             _moduleIndex = -1;
             _soonRestoreOpen = false;
             WithoutReframe(Relayout);
+        }
+
+        /// <summary>The card's own close button: a city's ring goes with its card (31 Dec: it stayed on the map).</summary>
+        internal void CloseCard()
+        {
+            CloseContext();
+            if (_markers != null && !MapHeadquartersPanel.AnyOpen)
+                WithoutReframe(_markers.ClearSelection);
         }
 
         public void OpenSoon(int railIndex)
@@ -1215,7 +1223,7 @@ namespace LogistiCore.Map
             if (_summary == null)
                 return;
 
-            var show = _stripShown && !ManagementOpen && !UnderACard();
+            var show = _stripShown && !ManagementOpen && !FirstRunCurtain.Up && !MapFirstJobGuide.AnyOpen && !UnderACard();
             if (_summary.gameObject.activeSelf != show)
                 _summary.gameObject.SetActive(show);
         }
@@ -1771,7 +1779,7 @@ namespace LogistiCore.Map
                 return;
 
             if (_close != null)
-                _close.onClick.AddListener(CloseContext);
+                _close.onClick.AddListener(CloseCard);
             if (_summaryButton != null)
                 _summaryButton.onClick.AddListener(OpenJobsFromStrip);
             for (var i = 0; i < _moduleButtons.Length; i++)
@@ -2622,6 +2630,7 @@ namespace LogistiCore.Map
             _regionChip = chip.GetComponent<Button>();
             _regionChip.targetGraphic = chipImage;
             Quiet(_regionChip);
+            FirstRunVeil.Put(chip);
             _regionChip.onClick.AddListener(ToggleRegionMenu);
             chip.GetComponent<Outline>().enabled = false;
             // The face is a glass chip like the others; the button around it keeps the 44 pt touch area.

@@ -89,10 +89,23 @@ namespace LogistiCore.Tests
             Assert.LessOrEqual(layout.Card.yMax, height + 0.5f);
             Assert.LessOrEqual(layout.Card.width, width * MapHeadquartersLayout.MaxViewportShare + 0.5f, "the map stays in view beside the card");
             Assert.GreaterOrEqual(layout.ListHeight, MapHeadquartersLayout.MinList - 0.01f, width + "x" + height + " the list keeps one card and a half");
-            Assert.LessOrEqual(layout.Bottom, layout.Height + 0.01f, width + "x" + height + " the button inside the card");
+            Assert.LessOrEqual(layout.ListTop + layout.ListHeight, layout.Height - MapHeadquartersLayout.Pad + 0.01f, width + "x" + height + " the list inside the card");
             Assert.Less(layout.TitleTop, layout.SearchTop);
             Assert.Less(layout.SearchTop + MapHeadquartersLayout.SearchHeight, layout.ListTop + 0.01f);
-            Assert.LessOrEqual(layout.ListTop + layout.ListHeight, layout.StatusTop + 0.01f);
+            foreach (var neighbours in new[] { true, false })
+            {
+                // The chosen city's face, from the top down: the picture, the cargo, the line, the pictures, the button.
+                var at = width + "x" + height + " neighbours " + neighbours;
+                Assert.GreaterOrEqual(layout.PictureTop, layout.BodyTop, at);
+                Assert.GreaterOrEqual(layout.PictureHeight(neighbours), 90f, at + " the picture stays large");
+                Assert.LessOrEqual(layout.PictureTop + layout.PictureHeight(neighbours), layout.FactsTop(neighbours) + 0.01f, at);
+                Assert.LessOrEqual(layout.FactsTop(neighbours) + MapHeadquartersLayout.FactsHeight, layout.StatusTop(neighbours) + 0.01f, at);
+                Assert.LessOrEqual(layout.StatusTop(neighbours) + (neighbours ? MapHeadquartersLayout.StatusHeight : MapHeadquartersLayout.RefusalHeight),
+                    (neighbours ? layout.NeighboursTop : layout.ButtonTop) + 0.01f, at);
+            }
+
+            Assert.LessOrEqual(layout.NeighboursTop + MapHeadquartersLayout.NeighbourHeight, layout.ButtonTop + 0.01f);
+            Assert.LessOrEqual(layout.ButtonTop + MapHeadquartersLayout.ButtonHeight, layout.Height - MapHeadquartersLayout.Pad + 0.01f, "the button inside the card");
             Assert.GreaterOrEqual(MapHeadquartersLayout.ButtonHeight, UiMetrics.MinTouch - 1f, "a touch target");
             // The longest button label ("Kahramanmaraş merkezim olsun") fits the button at its size (0.62 em a character).
             var label = "Kahramanmaraş merkezim olsun".Length * UiType.ButtonPrimary.Size * 0.62f;
@@ -104,8 +117,13 @@ namespace LogistiCore.Tests
         {
             var tall = MapHeadquartersLayout.Evaluate(1024f, 768f, new Rect(0f, 0f, 1024f, 768f), UiScale.Factor(768f));
             Assert.IsTrue(tall.ShowsBody, "a 4:3 tablet has room for the copy");
-            var shortLayout = MapHeadquartersLayout.Evaluate(800f, 300f, new Rect(0f, 0f, 800f, 300f), 1f);
+            // First minutes, 31 Dec: without the tab bar and the list's own button both still fit at 300 pt.
+            var low = MapHeadquartersLayout.Evaluate(800f, 300f, new Rect(0f, 0f, 800f, 300f), 1f);
+            Assert.IsTrue(low.ShowsBody, "room for both");
+            Assert.GreaterOrEqual(low.ListHeight, MapHeadquartersLayout.MinList - 0.01f);
+            var shortLayout = MapHeadquartersLayout.Evaluate(800f, 270f, new Rect(0f, 0f, 800f, 270f), 1f);
             Assert.IsFalse(shortLayout.ShowsBody, "a very short screen keeps the list instead");
+            Assert.GreaterOrEqual(shortLayout.ListHeight, MapHeadquartersLayout.MinList - 0.01f, "the list keeps its least height");
         }
 
         // ---- search and order ----
@@ -213,6 +231,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Pick a city", _panel.ChooseText);
             Assert.IsFalse(_panel.ChooseButton.interactable, "nothing to confirm before a city is picked");
             Assert.IsNull(_root.transform.Find(MapHeadquartersPanel.ObjectName).Find("Close"), "no way out but choosing");
+            Assert.IsFalse(_panel.CityOpen);
+            Assert.IsFalse(_panel.ChooseButton.gameObject.activeSelf, "the list has no button that does nothing");
+            Assert.IsNotNull(_panel.RowPicture("tr-01-adana").texture, "each city by its picture");
         }
 
         [Test]
@@ -225,6 +246,14 @@ namespace LogistiCore.Tests
             Assert.AreEqual("tr-50-nevsehir", _panel.SelectedCityId);
             Assert.AreEqual("Make Nevşehir my HQ", _panel.ChooseText);
             Assert.IsTrue(_panel.ChooseButton.interactable);
+            Assert.IsTrue(_panel.CityOpen, "the chosen city's own face");
+            Assert.AreEqual("Nevşehir", _panel.CityNameLabel.text);
+            Assert.IsNotNull(_panel.CityPicture.texture);
+            Assert.IsFalse(_panel.List.gameObject.activeSelf);
+            _panel.OtherButton.onClick.Invoke();
+            Assert.IsFalse(_panel.CityOpen, "\"Another city\": the list again");
+            Assert.IsTrue(_panel.List.gameObject.activeSelf);
+            Assert.IsFalse(_panel.ChooseButton.interactable);
             _panel.Search.text = "zzz";
             Assert.AreEqual(0, _panel.ShownCount);
             _panel.Select("tr-35-izmir", false);
@@ -309,6 +338,20 @@ namespace LogistiCore.Tests
             Assert.AreEqual(confirm, _panel.ConfirmTitleText);
         }
 
+        /// <summary>31 Dec: the next player on the phone met the last one's search and city.</summary>
+        [Test]
+        public void OpenedAgain_ItStartsFresh()
+        {
+            _panel.Search.text = "esk";
+            _panel.Select("tr-26-eskisehir", false);
+            _panel.SetOpen(false);
+            _panel.SetOpen(true);
+            Assert.AreEqual("", _panel.Search.text);
+            Assert.AreEqual(MapCities.All.Length, _panel.ShownCount);
+            Assert.AreEqual("", _panel.SelectedCityId);
+            Assert.IsFalse(_panel.CityOpen);
+        }
+
         [Test]
         public void Choosing_HoldsOnlyWhileTheScreenIsOpen()
         {
@@ -324,6 +367,7 @@ namespace LogistiCore.Tests
         {
             _shell.Apply(width, height, new Rect(0f, 0f, width, height));
             _panel.Fit(width, height, new Rect(0f, 0f, width, height));
+            _panel.Select("tr-46-kahramanmaras", false);
             var card = _panel.CardRect.rect;
             var button = (RectTransform)_panel.ChooseButton.transform;
             Assert.LessOrEqual(-button.offsetMin.y, card.height + 0.5f, "the button inside the card");

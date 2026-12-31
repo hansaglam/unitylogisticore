@@ -1940,7 +1940,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage zieht hierher, die n\xE4chsten
+    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage entsteht hier, die zwei n\xE4chsten
       St\xE4dte \xF6ffnen kostenlos."
     m_Metadata:
       m_Items: []
@@ -1965,8 +1965,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000012
-    m_Localized: "Diese Wahl ist endg\xFCltig. Deine Anlage, Rampen und Mitarbeiter
-      ziehen nach {0}."
+    m_Localized: "Diese Wahl ist endg\xFCltig. Deine Anlage entsteht in {0}, deine
+      Lkw starten von dort."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000013
@@ -2084,10 +2084,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000041
     m_Localized: "Schalte diese Stadt frei, um hier Auftr\xE4ge anzunehmen"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 15990000000000042
-    m_Localized: +{0} Bonus bei erster Lieferung
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000043
@@ -3690,6 +3686,43 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 20285159136727044
     m_Localized: "Die Karte wird vorbereitet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727045
+    m_Localized: Unterwegs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727046
+    m_Localized: Andere Stadt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727047
+    m_Localized: "Diese zwei \xF6ffnen kostenlos"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727048
+    m_Localized: Nordwind Fracht
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727049
+    m_Localized: Blauweg Logistik
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727050
+    m_Localized: Fernweg Fracht
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727051
+    m_Localized: Roter Laster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727052
+    m_Localized: Silberweg Logistik
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20285159136727053
+    m_Localized: '{0} und {1} sind kostenlos offen. Die erste Lieferung bringt einen
+      Bonus.'
     m_Metadata:
       m_Items: []
   references:

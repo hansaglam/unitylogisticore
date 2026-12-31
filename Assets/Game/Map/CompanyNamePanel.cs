@@ -112,6 +112,33 @@ namespace LogistiCore.Map
         bool _built;
         bool _edited;
 
+        /// <summary>Names to begin with; the owner's example is the first.</summary>
+        internal static readonly string[] Suggestions =
+        {
+            OpsContent.SetupSuggestion, OpsContent.SetupSuggestionB, OpsContent.SetupSuggestionC,
+            OpsContent.SetupSuggestionD, OpsContent.SetupSuggestionE, OpsContent.SetupSuggestionF
+        };
+
+        public const string AnotherName = "AnotherCompanyName";
+        int _suggestion;
+        Button _another;
+        RectTransform _anotherIcon;
+        internal Button AnotherButton => _another;
+
+        /// <summary>The next suggestion in the field; it follows the language again until the player types.</summary>
+        void SuggestAnother()
+        {
+            if (_mode != Mode.Name)
+                return;
+            _suggestion = (_suggestion + 1) % Suggestions.Length;
+            _edited = false;
+            _filling = true;
+            _field.SetTextWithoutNotify(Lookup(Suggestions[_suggestion]));
+            _filling = false;
+            Paint();
+        }
+
+
         /// <summary>The field's text when Continue sent it (null before): the backend's reason is about this name.</summary>
         string _sent;
         bool _filling;
@@ -301,7 +328,7 @@ namespace LogistiCore.Map
             if (!_edited && (languageChanged || _field.text.Length == 0))
             {
                 _filling = true;
-                _field.SetTextWithoutNotify(Lookup(OpsContent.SetupSuggestion));
+                _field.SetTextWithoutNotify(Lookup(Suggestions[_suggestion]));
                 _filling = false;
             }
 
@@ -311,6 +338,7 @@ namespace LogistiCore.Map
             SetActive(_body.gameObject, _layout.ShowsBody && !failed);
             _fieldHint.text = Lookup(OpsContent.SetupHint);
             SetActive(_field.gameObject, !failed);
+            _another.interactable = _mode == Mode.Name;
             _field.interactable = _mode == Mode.Name;
 
             var code = MapCompanySetup.ErrorCode;
@@ -380,8 +408,15 @@ namespace LogistiCore.Map
                 icon.anchoredPosition = new Vector2(pad * u, 0f);
             }
 
-            Inset(_fieldText.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
-            Inset(_fieldHint.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
+            // Another name stands at the field's right end, in a square as high as the field.
+            var room = CompanyNameLayout.FieldHeight;
+            Inset(_fieldText.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, room * u);
+            Inset(_fieldHint.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, room * u);
+            var another = (RectTransform)_another.transform;
+            another.anchorMin = another.anchorMax = another.pivot = new Vector2(1f, 0.5f);
+            another.sizeDelta = new Vector2(Mathf.Max(room, UiMetrics.MinTouch) * u, Mathf.Max(room, UiMetrics.MinTouch) * u);
+            another.anchoredPosition = Vector2.zero;
+            _anotherIcon.sizeDelta = new Vector2(UiMetrics.IconNav * u, UiMetrics.IconNav * u);
             Top(_status.rectTransform, pad, _layout.StatusTop, CompanyNameLayout.StatusHeight);
             _status.fontSize = UiType.Label.FontSize(u);
             // The button's face is drawn at the unit it is built with: build it at this layout's unit.
@@ -465,6 +500,19 @@ namespace LogistiCore.Map
             _field.contentType = InputField.ContentType.Standard;
             _field.keyboardType = TouchScreenKeyboardType.Default;
             _field.onValueChanged.AddListener(OnEdit);
+
+            var hit = OverlayWidgets.Image(face, AnotherName, OverlayWidgets.Clear, false, true);
+            _another = hit.gameObject.AddComponent<Button>();
+            _another.transition = Selectable.Transition.None;
+            _another.targetGraphic = hit;
+            _another.onClick.AddListener(SuggestAnother);
+            UiPressFeel.Add(_another);
+            var sign = UiGlass.Icon(_another.transform, "Icon", UiIcons.Restore, UiMetrics.IconNav, MapHudPalette.Cyan, u);
+            _anotherIcon = (RectTransform)sign.transform;
+            _anotherIcon.anchorMin = _anotherIcon.anchorMax = _anotherIcon.pivot = new Vector2(0.5f, 0.5f);
+            _anotherIcon.anchoredPosition = Vector2.zero;
+            // Every player started as the same company (31 Dec): a new one begins somewhere else in the list.
+            _suggestion = Application.isPlaying ? UnityEngine.Random.Range(0, Suggestions.Length) : 0;
 
             _status = UiGlass.Label(_card, "Status", UiType.Label, u);
             _status.color = MapHudPalette.Warn;

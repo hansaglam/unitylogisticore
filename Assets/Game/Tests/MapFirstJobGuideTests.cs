@@ -117,6 +117,18 @@ namespace LogistiCore.Tests
             jobs.Board.DepartButton.onClick.Invoke();
             guide.Refresh();
             Assert.AreEqual(FirstJobStep.Watch, guide.Step);
+
+            // 31 Dec: the first truck is seen on the map without another tap; once, so the screen can be opened again.
+            guide.LeaveJobs(MapFirstJobGuide.LeaveSeconds * 0.5f);
+            Assert.IsTrue(_shell.ManagementOpen, "a moment to see that it left");
+            guide.LeaveJobs(MapFirstJobGuide.LeaveSeconds);
+            Assert.IsFalse(_shell.ManagementOpen, "the map takes over");
+            guide.Refresh();
+            Assert.IsTrue(guide.GoButton.gameObject.activeSelf);
+            _bar.TabButton(AppTab.Contracts).onClick.Invoke();
+            guide.Refresh();
+            guide.LeaveJobs(MapFirstJobGuide.LeaveSeconds * 2f);
+            Assert.IsTrue(_shell.ManagementOpen, "opened again by the player: it stays");
         }
 
         [Test]

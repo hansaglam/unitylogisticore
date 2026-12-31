@@ -169,6 +169,7 @@ namespace LogistiCore.Tests
         [TestCase(2868f, 1320f)]
         public void HeadquartersPreview_NamesTheBackendsTwoFreeNeighboursBeforeConfirm(float width, float height)
         {
+            MapCityBanners.ResetForTests();
             MapCityStore.Override(MapCitySnapshot.Fixture(PreviewState(true)));
             foreach (var code in Codes)
             {
@@ -177,23 +178,22 @@ namespace LogistiCore.Tests
                 Root(width, height);
                 var panel = MapHeadquartersPanel.Open(_root.transform);
                 panel.Fit(width, height, new Rect(0f, 0f, width, height));
-                Assert.AreEqual(string.Empty, panel.PreviewText, label + " nothing selected, no line");
+                Assert.IsFalse(panel.NeighbourCard(0).gameObject.activeSelf, label + " nothing selected, no neighbours");
 
                 panel.Select("tr-42-konya", false);
                 var konya = Free("tr-70-karaman", "tr-68-aksaray");
                 if (code == LocaleCodes.Turkish)
                     Assert.AreEqual("Ücretsiz açılacak: Karaman, Aksaray", konya, "the owner's line");
-                Assert.AreEqual(konya, panel.PreviewText, label);
+                AssertNeighbours(panel, "tr-70-karaman", "tr-68-aksaray", label);
                 Assert.AreEqual(MapHudPalette.Cyan, panel.StatusLabel.color, label);
                 Assert.AreEqual("tr-70-karaman", panel.PreviewFirst, label + " the map lights the backend's ids");
                 Assert.AreEqual("tr-68-aksaray", panel.PreviewSecond, label);
-                AssertWhole(panel.StatusLabel, label + " the line under the list");
+                AssertWhole(panel.StatusLabel, label + " the line over the two pictures");
 
                 // The longest names the preview can bring, in the line and in the confirmation.
                 panel.Select("tr-01-adana", false);
                 var adana = Free("tr-46-kahramanmaras", "tr-03-afyonkarahisar");
-                Assert.AreEqual(adana, panel.PreviewText, label);
-                AssertWhole(panel.StatusLabel, label + " the longest line");
+                AssertNeighbours(panel, "tr-46-kahramanmaras", "tr-03-afyonkarahisar", label + " the longest names");
                 panel.Choose();
                 Assert.IsTrue(panel.ConfirmOpen, label);
                 Assert.AreEqual(adana, panel.ConfirmFreeText, label + " the confirmation names them too");
@@ -207,7 +207,7 @@ namespace LogistiCore.Tests
 
                 // A city the preview does not list: no line, nothing lit.
                 panel.Select("tr-06-ankara", false);
-                Assert.AreEqual(string.Empty, panel.PreviewText, label);
+                Assert.IsFalse(panel.NeighbourCard(0).gameObject.activeSelf, label);
                 Assert.AreEqual(string.Empty, panel.PreviewFirst, label);
                 panel.Choose();
                 Assert.AreEqual(string.Empty, panel.ConfirmFreeText, label);
@@ -220,8 +220,23 @@ namespace LogistiCore.Tests
             var plain = MapHeadquartersPanel.Open(_root.transform);
             plain.Fit(width, height, new Rect(0f, 0f, width, height));
             plain.Select("tr-42-konya", false);
-            Assert.AreEqual(string.Empty, plain.PreviewText);
+            Assert.IsFalse(plain.NeighbourCard(0).gameObject.activeSelf);
             Assert.AreEqual(string.Empty, plain.PreviewFirst);
+        }
+
+        /// <summary>The two pictures under the chosen city, in the backend's order, each with its whole name.</summary>
+        static void AssertNeighbours(MapHeadquartersPanel panel, string first, string second, string label)
+        {
+            var ids = new[] { first, second };
+            for (var i = 0; i < 2; i++)
+            {
+                AssertWhole(panel.NeighbourName(i), label + " " + ids[i]);
+                Assert.AreEqual(Name(ids[i]), panel.NeighbourName(i).text, label);
+                Assert.IsNotNull(panel.NeighbourPicture(i).texture, label + " " + ids[i] + " its picture");
+                var card = World(panel.NeighbourCard(i));
+                var name = World(panel.NeighbourName(i).rectTransform);
+                Assert.LessOrEqual(name.xMax, card.xMax + 0.5f, label + " " + ids[i] + " inside its picture");
+            }
         }
 
         static ClientCityState PreviewState(bool withOptions)

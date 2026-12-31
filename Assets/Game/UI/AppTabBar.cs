@@ -201,6 +201,7 @@ namespace LogistiCore.UI
             var bar = item.AddComponent<AppTabBar>();
             item.SetActive(true);
             bar.BuildIfNeeded();
+            FirstRunVeil.Put(item);
             item.transform.SetAsLastSibling();
             return bar;
         }

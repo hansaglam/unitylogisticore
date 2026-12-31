@@ -96,6 +96,9 @@ namespace LogistiCore.UI
         /// <summary>True while a sign-in panel (the welcome included) is on screen.</summary>
         public static bool AnyOpen => _shown != null && _shown.gameObject.activeSelf;
 
+        /// <summary>True while it is open as a new player's welcome.</summary>
+        public static bool WelcomeOpen => AnyOpen && _shown._welcome;
+
         const float ButtonGap = 8f;
         const float WordRow = 32f;
 

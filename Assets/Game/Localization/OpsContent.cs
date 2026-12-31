@@ -333,6 +333,7 @@ namespace LogistiCore.Localization
         public const string FleetUnassigned = "ops.fleet.unassigned";
         public const string FleetCapacity = "ops.fleet.capacity";
         public const string FleetLocationUnknown = "ops.fleet.location.unknown";
+        public const string FleetLocationRoad = "ops.fleet.location.road";
         public const string FleetLocationCity = "ops.fleet.location.city";
         public const string FleetLocationGps = "ops.fleet.location.gps";
         public const string FleetShowCity = "ops.fleet.action.show_city";
@@ -1016,14 +1017,21 @@ namespace LogistiCore.Localization
         // Akış 10: a locked city's panel instead of the jobs list (loaded or not)
         public const string CityLockedJobs = "ops.city.locked_jobs";
 
-        // Akış-2 (c): a free neighbour's card on the headquarters done card; {0} is the backend's amount
-        public const string HqNeighbourBonus = "ops.hq.neighbour_bonus";
+        // First minutes (31 Dec): the chosen city's face and the done card once the read after the choice named the bonuses
+        public const string HqOther = "ops.hq.other";
+        public const string HqFreeTitle = "ops.hq.free_title";
+        public const string HqDoneBodyBonus = "ops.hq.done_body_bonus";
 
         // First setup (22 Dec, second round): the company name screen and its setup states.
         public const string SetupTitle = "ops.setup.title";
         public const string SetupBody = "ops.setup.body";
         public const string SetupHint = "ops.setup.hint";
         public const string SetupSuggestion = "ops.setup.suggestion";
+        public const string SetupSuggestionB = "ops.setup.suggestion.b";
+        public const string SetupSuggestionC = "ops.setup.suggestion.c";
+        public const string SetupSuggestionD = "ops.setup.suggestion.d";
+        public const string SetupSuggestionE = "ops.setup.suggestion.e";
+        public const string SetupSuggestionF = "ops.setup.suggestion.f";
         public const string SetupContinue = "ops.setup.continue";
         public const string SetupBusy = "ops.setup.busy";
         public const string SetupFailedTitle = "ops.setup.failed_title";
@@ -1088,6 +1096,7 @@ namespace LogistiCore.Localization
             FleetUnassigned,
             FleetCapacity,
             FleetLocationUnknown,
+            FleetLocationRoad,
             FleetLocationCity,
             FleetLocationGps,
             FleetShowCity,
@@ -1930,11 +1939,18 @@ namespace LogistiCore.Localization
             FirstJobPickCardBody,
             HqFreePreview,
             CityLockedJobs,
-            HqNeighbourBonus,
+            HqOther,
+            HqFreeTitle,
+            HqDoneBodyBonus,
             SetupTitle,
             SetupBody,
             SetupHint,
             SetupSuggestion,
+            SetupSuggestionB,
+            SetupSuggestionC,
+            SetupSuggestionD,
+            SetupSuggestionE,
+            SetupSuggestionF,
             SetupContinue,
             SetupBusy,
             SetupFailedTitle,
@@ -2015,6 +2031,7 @@ namespace LogistiCore.Localization
             new Line(FleetUnassigned, "No current assignment", "Aktif görev yok", "Keine aktuelle Zuweisung"),
             new Line(FleetCapacity, "Capacity", "Kapasite", "Kapazität"),
             new Line(FleetLocationUnknown, "Location unknown", "Konum bilinmiyor", "Standort unbekannt"),
+            new Line(FleetLocationRoad, "On the road", "Yolda", "Unterwegs"),
             new Line(FleetLocationCity, "City location on file", "Kayıtlı şehir konumu", "Stadtstandort bekannt"),
             new Line(FleetLocationGps, "Reported vehicle position", "Bildirilen araç konumu", "Gemeldete Fahrzeugposition"),
             new Line(FleetShowCity, "Show city", "Şehri göster", "Stadt zeigen"),
@@ -2807,13 +2824,13 @@ namespace LogistiCore.Localization
             new Line(CityLgcAtLevel, "LGC from level {0} · Gold any time", "LGC {0}. seviyede · Altınla şimdi", "LGC ab Stufe {0} · Gold sofort"),
             new Line(CityInPack, "Included in {0}", "Bu şehir {0} paketinde", "Im Paket {0}"),
             new Line(HqTitle, "Choose your headquarters", "Merkez şehrini seç", "Wähle deinen Hauptsitz"),
-            new Line(HqBody, "Chosen once. Your facility moves here and the nearest cities open for free.", "Bir kez seçilir. Tesisin buraya taşınır, en yakın şehirler ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage zieht hierher, die nächsten Städte öffnen kostenlos."),
+            new Line(HqBody, "Chosen once. Your facility is built here, and the two nearest cities open for free.", "Bir kez seçilir. Tesisin burada kurulur, en yakın iki şehir ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage entsteht hier, die zwei nächsten Städte öffnen kostenlos."),
             new Line(HqSearch, "Search city", "Şehir ara", "Stadt suchen"),
             new Line(HqNone, "No city found", "Şehir bulunamadı", "Keine Stadt gefunden"),
             new Line(HqPick, "Pick a city", "Bir şehir seç", "Wähle eine Stadt"),
             new Line(HqChoose, "Make {0} my HQ", "{0} merkezim olsun", "{0} als Hauptsitz"),
             new Line(HqConfirmTitle, "{0} as your headquarters?", "{0} merkezin olsun mu?", "{0} als Hauptsitz?"),
-            new Line(HqConfirmBody, "This choice is final. Your facility, ramps and staff move to {0}.", "Bu seçim geri alınamaz. Tesisin, rampaların ve çalışanların {0} şehrine taşınır.", "Diese Wahl ist endgültig. Deine Anlage, Rampen und Mitarbeiter ziehen nach {0}."),
+            new Line(HqConfirmBody, "This choice is final. Your facility is built in {0} and your trucks start from there.", "Bu seçim geri alınamaz. Tesisin {0} şehrinde kurulur, tırların oradan yola çıkar.", "Diese Wahl ist endgültig. Deine Anlage entsteht in {0}, deine Lkw starten von dort."),
             new Line(HqConfirmYes, "Confirm", "Onayla", "Bestätigen"),
             new Line(HqConfirmNo, "Back", "Vazgeç", "Zurück"),
             new Line(HqBusy, "Saving…", "Kaydediliyor…", "Wird gespeichert…"),
@@ -2857,11 +2874,18 @@ namespace LogistiCore.Localization
             new Line(FirstJobPickCardBody, "The pay is on each card. Any of them will do.", "Kazancın kartın üstünde yazıyor. İstediğini seçebilirsin.", "Der Lohn steht auf der Karte. Nimm, welchen du willst."),
             new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
             new Line(CityLockedJobs, "Unlock this city to take jobs from here", "Bu şehri açınca buradan iş alabilirsin", "Schalte diese Stadt frei, um hier Aufträge anzunehmen"),
-            new Line(HqNeighbourBonus, "+{0} first delivery bonus", "+{0} ilk sevkiyat bonusu", "+{0} Bonus bei erster Lieferung"),
+            new Line(HqOther, "Another city", "Başka şehir", "Andere Stadt"),
+            new Line(HqFreeTitle, "These two open for free", "Bu iki şehir ücretsiz açılır", "Diese zwei öffnen kostenlos"),
+            new Line(HqDoneBodyBonus, "{0} and {1} are open for free. Their first delivery pays a bonus.", "{0} ve {1} ücretsiz açıldı. İlk sevkiyatları bonus kazandırır.", "{0} und {1} sind kostenlos offen. Die erste Lieferung bringt einen Bonus."),
             new Line(SetupTitle, "Name your company", "Şirketine bir ad ver", "Gib deinem Unternehmen einen Namen"),
             new Line(SetupBody, "It shows on your company card and can't be changed later.", "Şirket kartında görünür, sonradan değiştirilemez.", "Er steht auf deiner Firmenkarte und lässt sich später nicht ändern."),
             new Line(SetupHint, "Company name", "Şirket adı", "Firmenname"),
             new Line(SetupSuggestion, "Star Logistics", "Yıldız Lojistik", "Stern Logistik"),
+            new Line(SetupSuggestionB, "North Haul", "Kuzey Yolu Nakliyat", "Nordwind Fracht"),
+            new Line(SetupSuggestionC, "Blue Road Freight", "Mavi Yol Lojistik", "Blauweg Logistik"),
+            new Line(SetupSuggestionD, "Windward Cargo", "Rüzgar Nakliyat", "Fernweg Fracht"),
+            new Line(SetupSuggestionE, "Red Lorry Freight", "Kızıl Tır Nakliyat", "Roter Laster"),
+            new Line(SetupSuggestionF, "Long Road Cargo", "Uzun Yol Lojistik", "Silberweg Logistik"),
             new Line(SetupContinue, "Continue", "Devam", "Weiter"),
             new Line(SetupBusy, "Setting up your company…", "Şirketin kuruluyor…", "Dein Unternehmen wird eingerichtet…"),
             new Line(SetupFailedTitle, "Setting up your company", "Şirketin kuruluyor", "Dein Unternehmen wird eingerichtet"),

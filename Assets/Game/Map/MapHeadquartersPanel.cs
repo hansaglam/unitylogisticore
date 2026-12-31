@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -12,11 +13,13 @@ namespace LogistiCore.Map
     /// Ş9 headquarters screen (owner, 21 Dec: first run, after sign-in and before the guide; once for players from
     /// before v2.0 too). Fleet's glass side panel over the map's right side (<see cref="MapHeadquartersLayout"/>), so
     /// the map stays in view: the title, one line on what the choice does, a search field and the 81 province centres
-    /// in alphabetical order. A tap on a row, or on a city on the map, selects it and centres the map on it. The one
+    /// in alphabetical order, each as its painted picture (first minutes, 31 Dec, owner: the plain list looked like a
+    /// form). A tap on a picture, or on a city on the map, opens that city: its large picture, the cargo it is known
+    /// for and the two neighbours that open with it; "Another city" goes back to the list. The one
     /// primary button ("Make Nevşehir my HQ") opens an irreversible confirmation; its Confirm sends
     /// <c>selectHeadquarters</c> once (<see cref="MapCityCommands"/>: one intent per tap, never retried, behind
-    /// LIVE_HOLD). On success the card names the headquarters and the two free neighbours from the backend's result
-    /// and "Continue" closes it. The client neither computes the free neighbours nor opens a city: the city state is
+    /// LIVE_HOLD). On success the card celebrates the headquarters with the two free neighbours from the backend's
+    /// result and "Continue" closes it. The client neither computes the free neighbours nor opens a city: the city state is
     /// read again. There is no close button: the screen opens again on the map until the backend has a headquarters.
     /// </summary>
     [DisallowMultipleComponent]
@@ -32,12 +35,17 @@ namespace LogistiCore.Map
         public const string ConfirmNoName = "HeadquartersConfirmNo";
         public const string RowPrefix = "City_";
         public const string NeighbourPrefix = "HeadquartersNeighbour_";
+        public const string OtherName = "HeadquartersOther";
 
-        /// <summary>A free neighbour's card on the done card: its icon, in points.</summary>
-        public const float NeighbourIcon = 20f;
+        /// <summary>The round badge on the done card's picture, in points, and how far it hangs below it.</summary>
+        const float BadgeSize = 44f;
+        const float BadgeHang = 7f;
 
-        /// <summary>The smallest a neighbour card gets on a short card (two lines of copy still fit).</summary>
-        public const float NeighbourMinHeight = 36f;
+        /// <summary>The dark plate a name stands on over a picture: the job cards' one.</summary>
+        static readonly Color TagPlate = new Color(0.03f, 0.07f, 0.12f, 0.78f);
+
+        /// <summary>A neighbour that is not open yet: the job cards' dimming of an unchosen picture.</summary>
+        static readonly Color NotYet = new Color(0.74f, 0.77f, 0.82f, 1f);
 
         /// <summary>
         /// Barlow's line (ascent 1000 + descent 200 per 1000 units): a line box shorter than 1.2 em with vertical
@@ -76,18 +84,19 @@ namespace LogistiCore.Map
 
         readonly List<int> _shown = new List<int>(81);
         RectTransform[] _rows;
+        Image[] _rowWindows;
+        RawImage[] _rowPictures;
+        bool[] _rowLoaded;
         Image[] _rowFills;
+        Image[] _rowTags;
         Text[] _rowNames;
         Text[] _rowPlates;
-        // City character: the cargo each city is known for, from the city read, and what the labels were painted from
-        // (81 rows are written again only for a new read or language).
-        Text[] _rowTypical;
-        int _typicalVersion = -1;
-        string _typicalCode;
-        float _typicalBottom;
-        const float RowTextGap = 8f;
         int[] _order;
         int _selected = -1;
+        /// <summary>The chosen city's face shows; false is the list (nothing chosen, or "Another city").</summary>
+        bool _opened;
+        /// <summary>This screen itself is moving the map's selection: its echo is not a tap.</summary>
+        bool _marking;
         Phase _phase;
         bool _built;
         string _painted;
@@ -97,11 +106,13 @@ namespace LogistiCore.Map
         string _previewFirst = "";
         string _previewSecond = "";
         int _cityVersion = -1;
-        bool _confirmFreeShown;
         const float FreeHeight = 20f;
         readonly RectTransform[] _neighbourCards = new RectTransform[2];
-        readonly Image[] _neighbourIcons = new Image[2];
+        readonly Image[] _neighbourWindows = new Image[2];
+        readonly RawImage[] _neighbourPictures = new RawImage[2];
+        readonly Image[] _neighbourTags = new Image[2];
         readonly Text[] _neighbourNames = new Text[2];
+        readonly Image[] _neighbourBonusTags = new Image[2];
         readonly Text[] _neighbourBonus = new Text[2];
         string[] _framed = new string[0];
         Vector2Int _fittedScreen;
@@ -131,6 +142,24 @@ namespace LogistiCore.Map
         Text _confirmFree;
         Button _confirmYes;
         Button _confirmNo;
+        Button _other;
+        Image _hero;
+        RawImage _heroPicture;
+        Image _heroFade;
+        Image _heroPlate;
+        Text _heroPlateText;
+        Text _heroName;
+        RectTransform _facts;
+        Text _factsTitle;
+        Image _dryIcon;
+        Text _dry;
+        Image _coldIcon;
+        Text _cold;
+        RectTransform _badge;
+        UiCelebration _celebration;
+        FacilityEffectsSettings _effects;
+        Image _confirmWindow;
+        RawImage _confirmPicture;
         Image _cardFill;
         Image _confirmFill;
         Image[] _rowLines;
@@ -149,18 +178,29 @@ namespace LogistiCore.Map
         public string StatusText => _status != null ? _status.text : string.Empty;
         public string ConfirmTitleText => _confirmTitle != null ? _confirmTitle.text : string.Empty;
 
-        /// <summary>Akış 7: the free-neighbour line under the list ("" without the backend's preview).</summary>
-        public string PreviewText => _status != null && _statusKey.Length == 0 && _previewFirst.Length > 0 ? _status.text : string.Empty;
+        /// <summary>True while the chosen city's face shows in the list's place.</summary>
+        public bool CityOpen => _phase != Phase.Done && _opened && _selected >= 0;
 
         /// <summary>Akış 7: the same line in the confirmation ("" without one).</summary>
         public string ConfirmFreeText => _confirmFree != null && _confirmFree.gameObject.activeSelf ? _confirmFree.text : string.Empty;
 
         internal Text StatusLabel => _status;
         internal RectTransform NeighbourCard(int index) => index >= 0 && index < 2 ? _neighbourCards[index] : null;
-        internal Image NeighbourIconImage(int index) => index >= 0 && index < 2 ? _neighbourIcons[index] : null;
+        internal RawImage NeighbourPicture(int index) => index >= 0 && index < 2 ? _neighbourPictures[index] : null;
         internal Text NeighbourName(int index) => index >= 0 && index < 2 ? _neighbourNames[index] : null;
         internal Text NeighbourBonus(int index) => index >= 0 && index < 2 ? _neighbourBonus[index] : null;
         internal Text BodyLabel => _body;
+        internal Text TitleLabel => _title;
+        internal Button OtherButton => _other;
+        internal RawImage CityPicture => _heroPicture;
+        internal Text CityNameLabel => _heroName;
+        internal RectTransform Badge => _badge;
+        internal UiCelebration Celebration => _celebration;
+
+        /// <summary>The chosen city's dry and cold cargo ("" without them); tests read them.</summary>
+        internal Text DryCargo => _dry;
+        internal Text ColdCargo => _cold;
+        internal RectTransform Facts => _facts;
 
         /// <summary>The cities the map was last asked to frame (the selected city first); tests read it.</summary>
         internal string[] FramedCityIds => _framed;
@@ -183,11 +223,11 @@ namespace LogistiCore.Map
             return i >= 0 && _rows != null ? _rows[i] : null;
         }
 
-        /// <summary>The row's typical cargo names (tests read them), or null.</summary>
-        internal Text RowTypical(string cityId)
+        /// <summary>The city picture in the row, or null (tests check it is there once the row shows).</summary>
+        internal RawImage RowPicture(string cityId)
         {
             var i = MapCities.IndexOf(cityId);
-            return i >= 0 && _rowTypical != null ? _rowTypical[i] : null;
+            return i >= 0 && _rowPictures != null ? _rowPictures[i] : null;
         }
 
         internal Text RowName(string cityId)
@@ -240,16 +280,27 @@ namespace LogistiCore.Map
                 transform.SetAsLastSibling();
                 _phase = Phase.Choosing;
                 _statusKey = string.Empty;
+                // A fresh choice: neither the last player's search nor their city stays.
+                _selected = -1;
+                _opened = false;
+                _search.SetTextWithoutNotify(string.Empty);
+                ApplyFilter();
+                _content.anchoredPosition = Vector2.zero;
                 _open = this;
                 HookMarkers();
                 Fit(Screen.width, Screen.height, Screen.safeArea);
                 Paint();
+                ShowCountry();
             }
             else if (_open == this)
             {
-                _open = null;
+                _celebration.Stop();
                 ClearMapPreview();
                 UnhookMarkers();
+                // The ring of the chosen city goes with the screen; the headquarters keeps its own mark.
+                if (_markers != null)
+                    _markers.ClearSelection();
+                _open = null;
             }
 
             if (gameObject.activeSelf != open)
@@ -280,18 +331,21 @@ namespace LogistiCore.Map
             {
                 _markers.SelectionChanged -= OnMapSelection;
                 _markers.SelectionChanged += OnMapSelection;
+                _markers.HidesLocks = true;
             }
         }
 
         void UnhookMarkers()
         {
-            if (_markers != null)
-                _markers.SelectionChanged -= OnMapSelection;
+            if (_markers == null)
+                return;
+            _markers.SelectionChanged -= OnMapSelection;
+            _markers.HidesLocks = false;
         }
 
         void OnMapSelection()
         {
-            if (_phase != Phase.Choosing || _markers == null)
+            if (_marking || _phase != Phase.Choosing || _markers == null)
                 return;
             var id = _markers.SelectedId;
             if (!string.IsNullOrEmpty(id))
@@ -301,7 +355,10 @@ namespace LogistiCore.Map
                 FocusMap(_selected);
         }
 
-        /// <summary>Selects <paramref name="cityId"/> (a row's or the map's tap): the row lights up and comes into view.</summary>
+        /// <summary>
+        /// Selects <paramref name="cityId"/> (a row's or the map's tap): its face opens, the ring on the map goes to it and
+        /// its picture in the list is marked and in view for the way back.
+        /// </summary>
         public void Select(string cityId, bool focusMap = true)
         {
             if (_phase != Phase.Choosing)
@@ -310,6 +367,7 @@ namespace LogistiCore.Map
             if (index < 0)
                 return;
             _selected = index;
+            _opened = true;
             _statusKey = string.Empty;
             if (!_shown.Contains(index) && _search != null && _search.text.Length > 0)
             {
@@ -320,8 +378,41 @@ namespace LogistiCore.Map
             PaintSelection();
             ScrollIntoView(index);
             Paint();
+            MarkOnMap();
             if (focusMap)
                 FocusMap(index);
+        }
+
+        /// <summary>"Another city": back to the list, where the last one is marked; the map's ring and lights go.</summary>
+        public void ShowList()
+        {
+            if (_phase != Phase.Choosing || !_opened)
+                return;
+            _opened = false;
+            _statusKey = string.Empty;
+            Paint();
+            MarkOnMap();
+            LoadPictures(Application.isPlaying ? 1 : int.MaxValue);
+            ShowCountry();
+        }
+
+        /// <summary>
+        /// The map's ring is on the city this screen shows (31 Dec: a city chosen in the list left the ring on the one
+        /// tapped before), also after a tap on the empty map; the list has none.
+        /// </summary>
+        void MarkOnMap()
+        {
+            if (_markers == null || _phase == Phase.Done)
+                return;
+            var id = CityOpen ? MapCities.All[_selected].Id : null;
+            if (_markers.SelectedId == id)
+                return;
+            _marking = true;
+            if (id == null)
+                _markers.ClearSelection();
+            else
+                _markers.Select(id);
+            _marking = false;
         }
 
         /// <summary>
@@ -343,11 +434,43 @@ namespace LogistiCore.Map
             if (rig == null)
                 return;
             var count = FramePoints(index, first, second, _framePoints);
-            var window = MapHeadquartersLayout.MapWindow(Screen.width, Screen.height, Screen.safeArea, UiScale.Screen(Screen.height));
-            rig.FramePoints(_framePoints, count, window);
+            // By the eastern border the map cannot slide far enough for the whole region to leave the panel: then the
+            // three cities alone, as close as the map goes.
+            if (!rig.FramePoints(_framePoints, AddRegion(_framePoints, count), MapSide(), true))
+                rig.FramePoints(_framePoints, count, MapSide(), true);
         }
 
-        readonly Vector2[] _framePoints = new Vector2[3];
+        /// <summary>Close enough to see the region (31 Dec), with the country round the first point as far as the border.</summary>
+        internal static int AddRegion(Vector2[] points, int count)
+        {
+            MapFrames.Turkey(out var min, out var max);
+            var around = Vector2.one * ((max.x - min.x) * RegionShare);
+            points[count] = Vector2.Max(points[0] - around, min);
+            points[count + 1] = Vector2.Min(points[0] + around, max);
+            return count + 2;
+        }
+
+        /// <summary>The list has every city to choose from: so has the map, all of it left of the panel (31 Dec: the east lay under it).</summary>
+        void ShowCountry()
+        {
+            if (!Application.isPlaying)
+                return;
+            var rig = FindAnyObjectByType<MapCameraRig>();
+            if (rig == null)
+                return;
+            MapFrames.Turkey(out _framePoints[0], out _framePoints[1]);
+            rig.FramePoints(_framePoints, 2, MapSide(), true);
+        }
+
+        static Rect MapSide()
+        {
+            return MapHeadquartersLayout.MapWindow(Screen.width, Screen.height, Screen.safeArea, UiScale.Screen(Screen.height));
+        }
+
+        /// <summary>How much of the country shows on each side of the chosen city, as a share of its width.</summary>
+        const float RegionShare = 0.15f;
+
+        readonly Vector2[] _framePoints = new Vector2[5];
 
         /// <summary>The projected city at <paramref name="index"/> and the neighbours that are known cities; returns how many.</summary>
         internal static int FramePoints(int index, string first, string second, Vector2[] points)
@@ -411,6 +534,7 @@ namespace LogistiCore.Map
                 _freeNeighbours = outcome.Headquarters != null ? outcome.Headquarters.FreeNeighbourCityIds : new string[0];
                 AppAnalytics.Events.HeadquartersSelected(cityId);
                 Paint();
+                Celebrate();
                 // Akış-2 (c): the map shows the headquarters and both free neighbours left of the done card.
                 var hasTwo = _freeNeighbours.Length >= 2;
                 FocusMap(_selected, hasTwo ? _freeNeighbours[0] : "", hasTwo ? _freeNeighbours[1] : "");
@@ -438,6 +562,14 @@ namespace LogistiCore.Map
             Paint();
         }
 
+        /// <summary>The company has its first home: a level-up's badge, confetti (by Effects quality), sound and short vibration.</summary>
+        void Celebrate()
+        {
+            _celebration.Play(_card, _badge, UiFeel.Read(ref _effects));
+            UiSoundPlayer.Play(this, UiSoundCue.LevelUp);
+            UiSoundPlayer.Pulse(this, UiHapticMoment.LevelUp);
+        }
+
         void Close()
         {
             SetOpen(false);
@@ -458,6 +590,9 @@ namespace LogistiCore.Map
             }
 
             SettleList(Time.unscaledDeltaTime);
+            // One picture a frame: eighty-one at once would stop the first screen a new player touches.
+            LoadPictures(1);
+            MarkOnMap();
 
             // Akış 7: the city read (and its preview) arrived or changed while the screen is open.
             if (_cityVersion != MapCityStore.Version)
@@ -484,13 +619,13 @@ namespace LogistiCore.Map
             _painted = LocaleService.LoadedCode(OpsContent.Table);
             _cityVersion = MapCityStore.Version;
             var done = _phase == Phase.Done;
+            var city = CityOpen;
             ReadPreview(done);
             if (done)
             {
-                var hq = _selected >= 0 ? MapCities.All[_selected].Id : string.Empty;
-                _title.text = OverlayWidgets.Format(Lookup(OpsContent.HqDoneTitle), CityName(hq));
+                _title.text = OverlayWidgets.Format(Lookup(OpsContent.HqDoneTitle), SelectedName);
                 _body.text = _freeNeighbours.Length >= 2
-                    ? OverlayWidgets.Format(Lookup(OpsContent.HqDoneBody), CityName(_freeNeighbours[0]), CityName(_freeNeighbours[1]))
+                    ? OverlayWidgets.Format(Lookup(PaysBonus ? OpsContent.HqDoneBodyBonus : OpsContent.HqDoneBody), CityName(_freeNeighbours[0]), CityName(_freeNeighbours[1]))
                     : Lookup(OpsContent.HqDoneBodyNone);
             }
             else
@@ -499,55 +634,109 @@ namespace LogistiCore.Map
                 _body.text = Lookup(OpsContent.HqBody);
             }
 
-            PaintNeighbours(done);
-
-            // The done card says what opened in the list's place, so it shows the body whatever the layout.
-            SetActive(_body.gameObject, done || _layout.ShowsBody);
-            SetActive(_search.gameObject, !done);
-            SetActive(_scroll.gameObject, !done);
+            _title.alignment = done ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            _body.alignment = done ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft;
+            SetActive(_body.gameObject, done || (!city && _layout.ShowsBody));
+            SetActive(_search.gameObject, !done && !city);
+            SetActive(_scroll.gameObject, !done && !city);
             _searchHint.text = Lookup(OpsContent.HqSearch);
             _empty.text = Lookup(OpsContent.HqNone);
-            SetActive(_empty.gameObject, !done && _shown.Count == 0);
+            SetActive(_empty.gameObject, !done && !city && _shown.Count == 0);
+            SetActive(_other.gameObject, city);
+            _other.interactable = _phase == Phase.Choosing;
+            SetLabel(_other, Lookup(OpsContent.HqOther));
             _chooseLabel.text = done
                 ? Lookup(OpsContent.HqContinue)
-                : _selected >= 0 ? OverlayWidgets.Format(Lookup(OpsContent.HqChoose), SelectedName) : Lookup(OpsContent.HqPick);
-            var ready = done || (_phase == Phase.Choosing && _selected >= 0);
+                : city ? OverlayWidgets.Format(Lookup(OpsContent.HqChoose), SelectedName) : Lookup(OpsContent.HqPick);
+            var ready = done || (_phase == Phase.Choosing && city);
             var face = _choose.GetComponent<UiButtonFace>();
-            // Off it looks off: its own words ("Pick a city") say what is missing.
             if (ready)
                 face.Enable();
             else
                 face.Disable(string.Empty);
-            // A status (a refusal, "sending") wins the slot; else the selected city's free neighbours (Akış 7).
+            SetActive(_choose.gameObject, done || city);
+
+            var refused = Refused;
             var free = _previewFirst.Length > 0
                 ? OverlayWidgets.Format(Lookup(OpsContent.HqFreePreview), CityName(_previewFirst), CityName(_previewSecond))
                 : string.Empty;
-            _status.text = _statusKey.Length > 0 ? Lookup(_statusKey) : free;
+            // A refusal takes the neighbours' place; else the line says what the two pictures under it are (Akış 7).
+            _status.text = _statusKey.Length > 0 ? Lookup(_statusKey) : city && _previewFirst.Length > 0 ? Lookup(OpsContent.HqFreeTitle) : string.Empty;
             _status.color = _statusKey.Length > 0 ? MapHudPalette.Warn : MapHudPalette.Cyan;
+            SetActive(_status.gameObject, city && _status.text.Length > 0);
+            PaintCity(city || done, done);
+            PaintNeighbours(done, city && !refused);
+
             var confirming = _phase == Phase.Confirming || _phase == Phase.Sending;
             _confirmFree.text = free;
             SetActive(_confirmFree.gameObject, confirming && free.Length > 0);
-            if (_confirmFreeShown != (free.Length > 0) && _fittedScreen.x > 0)
-            {
-                _confirmFreeShown = free.Length > 0;
-                var canvas = GetComponentInParent<Canvas>();
-                var scale = canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
-                FitConfirm(_fittedScreen.x, _fittedScreen.y, scale, _unit);
-            }
             SetActive(_confirm.gameObject, confirming);
             if (confirming)
             {
                 _confirm.SetAsLastSibling();
                 _confirmTitle.text = OverlayWidgets.Format(Lookup(OpsContent.HqConfirmTitle), SelectedName);
-                _confirmBody.text = _phase == Phase.Sending ? Lookup(OpsContent.HqBusy) : OverlayWidgets.Format(Lookup(OpsContent.HqConfirmBody), SelectedName);
-                _confirmYes.interactable = _phase == Phase.Confirming;
-                _confirmNo.interactable = _phase == Phase.Confirming;
+                _confirmBody.text = OverlayWidgets.Format(Lookup(OpsContent.HqConfirmBody), SelectedName);
+                var yes = _confirmYes.GetComponent<UiButtonFace>();
+                var no = _confirmNo.GetComponent<UiButtonFace>();
+                yes.Enable();
+                no.Enable();
                 SetLabel(_confirmYes, Lookup(OpsContent.HqConfirmYes));
                 SetLabel(_confirmNo, Lookup(OpsContent.HqConfirmNo));
+                if (_phase == Phase.Sending)
+                {
+                    yes.Load(Lookup(OpsContent.HqBusy));
+                    no.Disable(string.Empty);
+                }
+
+                if (_fittedScreen.x > 0)
+                    FitConfirm(_fittedScreen.x, _fittedScreen.y, CanvasScale(), _unit);
             }
 
             PaintRows();
-            PlaceDoneBody(done);
+            PlaceFace();
+        }
+
+        /// <summary>The read after the choice named both neighbours' first delivery bonus.</summary>
+        bool PaysBonus => NeighbourBonusText(_freeNeighbours[0]).Length > 0 && NeighbourBonusText(_freeNeighbours[1]).Length > 0;
+
+        /// <summary>The backend or the connection said no to the last try, and the choice is open again.</summary>
+        bool Refused => _phase == Phase.Choosing && _statusKey.Length > 0;
+
+        float CanvasScale()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            return canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
+        }
+
+        /// <summary>The chosen city's large picture with its plate and name, and the cargo it is known for (the city read's, §7).</summary>
+        void PaintCity(bool shows, bool done)
+        {
+            SetActive(_hero.gameObject, shows);
+            SetActive(_badge.gameObject, done);
+            if (!shows || _selected < 0)
+            {
+                SetActive(_facts.gameObject, false);
+                return;
+            }
+
+            var id = MapCities.All[_selected].Id;
+            var texture = MapCityBanners.Get(id);
+            _heroPicture.texture = texture;
+            _heroPicture.enabled = texture != null;
+            _confirmPicture.texture = texture;
+            _confirmPicture.enabled = texture != null;
+            _heroPlateText.text = MapCities.All[_selected].Plate;
+            _heroName.text = SelectedName;
+            // The done card says the name in its title; the badge stands where it was.
+            SetActive(_heroPlate.gameObject, !done);
+            SetActive(_heroName.gameObject, !done);
+            var dry = "";
+            var cold = "";
+            var known = !done && MapCargoCopy.TryTypical(MapCityStore.Current, id, Lookup, out dry, out cold);
+            SetActive(_facts.gameObject, known);
+            _factsTitle.text = Lookup(OpsContent.CityTypicalTitle);
+            _dry.text = known ? dry : string.Empty;
+            _cold.text = known ? cold : string.Empty;
         }
 
         /// <summary>
@@ -559,10 +748,15 @@ namespace LogistiCore.Map
             var first = "";
             var second = "";
             var state = MapCityStore.Current.State;
-            if (!done && _selected >= 0 && state != null)
+            if (done)
+            {
+                first = _freeNeighbours.Length >= 2 ? _freeNeighbours[0] : "";
+                second = _freeNeighbours.Length >= 2 ? _freeNeighbours[1] : "";
+            }
+            else if (CityOpen && state != null)
                 state.TryFreeNeighbours(MapCities.All[_selected].Id, out first, out second);
-            _previewFirst = first;
-            _previewSecond = second;
+            _previewFirst = done ? "" : first;
+            _previewSecond = done ? "" : second;
             if (_markers != null)
                 _markers.SetPreview(first, second);
         }
@@ -573,92 +767,59 @@ namespace LogistiCore.Map
                 return;
             for (var i = 0; i < _rows.Length; i++)
             {
-                _rowNames[i].text = MapCities.Name(MapCities.All[i], LocaleService.CurrentCode);
+                var name = MapCities.Name(MapCities.All[i], LocaleService.CurrentCode);
+                if (_rowNames[i].text == name && _rowTags[i].rectTransform.sizeDelta.x > 0f && _taggedUnit == _unit && _taggedWidth == _layout.ColumnWidth)
+                    continue;
+                _rowNames[i].text = name;
                 _rowPlates[i].text = MapCities.All[i].Plate;
+                if (_layout.PointPixels > 0f)
+                    PlaceTag(_rowTags[i], _rowPlates[i], _rowNames[i], MapHeadquartersLayout.NameTop, _layout.ColumnWidth - 10f, UiType.Body);
             }
 
-            PaintTypical();
+            _taggedUnit = _unit;
+            _taggedWidth = _layout.ColumnWidth;
             PaintSelection();
         }
 
-        /// <summary>
-        /// City character: at the right of each row the dry and the cold cargo the city is known for, the city read's
-        /// (§7 typicalCargoIds). A row without it keeps its name alone.
-        /// </summary>
-        void PaintTypical()
-        {
-            var code = LocaleService.CurrentCode;
-            if (_typicalVersion == MapCityStore.Version && _typicalCode == code)
-                return;
-            // Not taken as painted while the text table is still loading: the next Paint asks again.
-            if (!string.IsNullOrEmpty(Lookup(OpsContent.CityTypicalTitle)))
-            {
-                _typicalVersion = MapCityStore.Version;
-                _typicalCode = code;
-            }
-
-            var cities = MapCityStore.Current;
-            for (var i = 0; i < _rowTypical.Length; i++)
-            {
-                _rowTypical[i].text = MapCargoCopy.TryTypical(cities, MapCities.All[i].Id, Lookup, out var dry, out var cold)
-                    ? dry + "\n" + cold
-                    : string.Empty;
-            }
-
-            FitTypical();
-        }
+        float _taggedUnit;
+        float _taggedWidth;
 
         /// <summary>
-        /// The two names one under the other, right-aligned, beside the city's name. Never cut and never over the
-        /// name: a row without room for them (no city today) shows its name alone.
+        /// The dark tag at a picture's upper left: the plate (when there is one) in a quiet ink, then the name; as wide as
+        /// its words, never wider than <paramref name="room"/> points (the name steps down to the least size).
         /// </summary>
-        void FitTypical()
+        void PlaceTag(Image tag, Text plate, Text name, float top, float room, UiTextStyle style)
         {
-            if (_rowTypical == null || _layout.PointPixels <= 0f)
-                return;
+            const float pad = 6f;
             var u = _unit;
-            var pad = MapHeadquartersLayout.Pad;
-            var lines = LineOf(UiType.Label) * 2f;
-            var top = (MapHeadquartersLayout.Row - lines) * 0.5f;
-            _typicalBottom = top + lines;
-            for (var i = 0; i < _rowTypical.Length; i++)
+            var x = pad;
+            if (plate != null)
             {
-                var typical = _rowTypical[i];
-                typical.fontSize = UiType.Label.FontSize(u);
-                var shows = typical.text.Length > 0;
-                var width = 0f;
-                if (shows)
-                {
-                    width = Mathf.Ceil(typical.preferredWidth) + 1f;
-                    var room = _rowNames[i].rectTransform.rect.width - MapTextFit.Width(_rowNames[i], _rowNames[i].text);
-                    shows = width + RowTextGap * u <= room;
-                }
-
-                SetActive(typical.gameObject, shows);
-                if (!shows)
-                    continue;
-                var rect = typical.rectTransform;
-                rect.anchorMin = new Vector2(1f, 1f);
-                rect.anchorMax = new Vector2(1f, 1f);
-                rect.pivot = new Vector2(1f, 1f);
-                rect.sizeDelta = new Vector2(width, lines * u);
-                rect.anchoredPosition = new Vector2(-pad * u, -top * u);
+                plate.fontSize = UiType.BadgeStrong.FontSize(u);
+                var plateWidth = MapTextFit.Width(plate, plate.text) / u + 1f;
+                MapPackWidgets.Put(plate.rectTransform, x, 0f, plateWidth, MapHeadquartersLayout.NameHeight, u);
+                x += plateWidth + 5f;
             }
 
-            ShowReadableRows();
+            name.fontSize = style.FontSize(u);
+            var wide = Mathf.Min(room - x - pad, MapTextFit.Width(name, name.text) / u + 1.5f);
+            MapPackWidgets.Put(name.rectTransform, x, 0f, wide, MapHeadquartersLayout.NameHeight, u);
+            MapPackWidgets.FitLine(name, style.FontSize(u), UiType.MinPoints, u);
+            MapPackWidgets.Put(tag.rectTransform, 5f, top, x + wide + pad, MapHeadquartersLayout.NameHeight, u);
+            UiShapes.Round(tag, UiShapes.Fill(), UiMetrics.RadiusBadge * u);
         }
 
         void PaintSelection()
         {
             if (_rowFills == null)
                 return;
-            // Fleet's selected card: the cyan fill and a cyan outline (the fill alone hardly shows on the glass).
+            // The job cards' chosen picture: a cyan line round it, and a breath of cyan over it.
             for (var i = 0; i < _rowFills.Length; i++)
             {
                 var selected = i == _selected;
-                _rowFills[i].color = selected ? MapHudPalette.CyanFill : MapHudPalette.CardGlass;
-                if (_rowLines != null && _rowLines[i] != null)
-                    _rowLines[i].color = selected ? MapHudPalette.Cyan : MapHudPalette.LineQuiet;
+                _rowFills[i].color = selected ? MapHudPalette.CyanFill : OverlayWidgets.Clear;
+                _rowLines[i].color = selected ? MapHudPalette.Cyan : MapHudPalette.LineQuiet;
+                _rowLines[i].sprite = UiShapes.Line(UiMetrics.RadiusCard, selected ? 2f : UiMetrics.LineWidth);
             }
         }
 
@@ -703,18 +864,17 @@ namespace LogistiCore.Map
                 SetActive(_rows[i].gameObject, false);
             var row = MapHeadquartersLayout.Row * _unit;
             var gap = MapHeadquartersLayout.Gap * _unit;
+            const int columns = MapHeadquartersLayout.Columns;
+            var width = _layout.PointPixels > 0f ? _layout.ColumnWidth : 0f;
             for (var i = 0; i < _shown.Count; i++)
             {
                 var rect = _rows[_shown[i]];
                 SetActive(rect.gameObject, true);
-                rect.anchorMin = new Vector2(0f, 1f);
-                rect.anchorMax = new Vector2(1f, 1f);
-                rect.pivot = new Vector2(0.5f, 1f);
-                rect.offsetMin = new Vector2(0f, -(i * (row + gap) + row));
-                rect.offsetMax = new Vector2(0f, -(i * (row + gap)));
+                MapPackWidgets.Put(rect, i % columns * (width + MapHeadquartersLayout.Gap), i / columns * MapHeadquartersLayout.RowStep, width, MapHeadquartersLayout.Row, _unit);
             }
 
-            _content.sizeDelta = new Vector2(0f, Mathf.Max(0f, _shown.Count * (row + gap) - gap));
+            var lines = (_shown.Count + columns - 1) / columns;
+            _content.sizeDelta = new Vector2(0f, Mathf.Max(0f, lines * (row + gap) - gap));
             if (_scroll != null && _content.anchoredPosition.y > ListEnd)
                 _content.anchoredPosition = new Vector2(0f, ListEnd);
             ShowReadableRows();
@@ -730,6 +890,7 @@ namespace LogistiCore.Map
             var at = _shown.IndexOf(index);
             if (at < 0 || _scroll == null)
                 return;
+            at /= MapHeadquartersLayout.Columns;
             var step = (MapHeadquartersLayout.Row + MapHeadquartersLayout.Gap) * _unit;
             if (ListView <= 0.5f)
                 return;
@@ -765,10 +926,7 @@ namespace LogistiCore.Map
         /// <summary>A row slower than this many rows a second settles, at this speed.</summary>
         const float SettleRowsPerSecond = 5f;
 
-        /// <summary>
-        /// While the list moves, a row cut so far that its name does not read is not drawn: no nameless strip. The
-        /// same for the row's typical cargo: its two lines show once both are above the list's lower edge.
-        /// </summary>
+        /// <summary>While the list moves, a row cut so far that its name does not read is not drawn: no nameless strip.</summary>
         void ShowReadableRows()
         {
             if (_rows == null || _scroll == null)
@@ -776,25 +934,60 @@ namespace LogistiCore.Map
             var y = _content.anchoredPosition.y;
             var view = ListView;
             var step = MapHeadquartersLayout.RowStep * _unit;
-            var row = MapHeadquartersLayout.Row * _unit;
-            var least = Mathf.Min(MapHeadquartersLayout.ReadableRow * _unit, view) - 0.5f * _unit;
+            var name = (MapHeadquartersLayout.NameTop - 0.5f) * _unit;
+            var readable = MapHeadquartersLayout.ReadableRow * _unit - 0.5f * _unit;
             for (var i = 0; i < _shown.Count; i++)
             {
-                var top = i * step - y;
-                var inView = Mathf.Min(top + row, view) - Mathf.Max(top, 0f);
+                var top = i / MapHeadquartersLayout.Columns * step - y;
                 var group = _rowGroups[_shown[i]];
-                var alpha = inView >= least ? 1f : 0f;
+                var alpha = top + name >= 0f && top + Mathf.Min(readable, view) <= view ? 1f : 0f;
                 if (group.alpha != alpha)
                 {
                     group.alpha = alpha;
                     group.blocksRaycasts = alpha > 0f;
                 }
-
-                var typical = _rowTypical[_shown[i]];
-                var whole = view - top >= (_typicalBottom - 0.5f) * _unit;
-                if (typical.enabled != whole)
-                    typical.enabled = whole;
             }
+
+            if (!Application.isPlaying)
+                LoadPictures(int.MaxValue);
+        }
+
+        /// <summary>
+        /// Loads the pictures of the rows in view (and the next one down), at most <paramref name="most"/> at a time;
+        /// each comes up softly on its dark plate. A picture that is there costs a flag's look.
+        /// </summary>
+        void LoadPictures(int most)
+        {
+            if (_rows == null || _scroll == null || !_scroll.gameObject.activeSelf)
+                return;
+            var y = _content.anchoredPosition.y;
+            var step = MapHeadquartersLayout.RowStep * _unit;
+            var end = ListView + step;
+            for (var i = 0; i < _shown.Count && most > 0; i++)
+            {
+                var city = _shown[i];
+                var top = i / MapHeadquartersLayout.Columns * step - y;
+                if (_rowLoaded[city] || top > end || top + step < 0f)
+                    continue;
+                _rowLoaded[city] = true;
+                most--;
+                var texture = MapCityBanners.Get(MapCities.All[city].Id);
+                var picture = _rowPictures[city];
+                picture.texture = texture;
+                picture.enabled = texture != null;
+                CropRow(city);
+                if (texture == null || !Application.isPlaying)
+                    continue;
+                picture.canvasRenderer.SetAlpha(0f);
+                picture.CrossFadeAlpha(1f, 0.2f, true);
+            }
+        }
+
+        void CropRow(int city)
+        {
+            var texture = _rowPictures[city].texture;
+            if (texture != null && _layout.PointPixels > 0f)
+                _rowPictures[city].uvRect = MapCityBanners.Crop(texture.width, texture.height, _layout.ColumnWidth, MapHeadquartersLayout.Row);
         }
 
         void OnListMoved(Vector2 _) => ShowReadableRows();
@@ -817,8 +1010,7 @@ namespace LogistiCore.Map
             BuildIfNeeded();
             _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
             _fittedSafe = safeArea;
-            var canvas = GetComponentInParent<Canvas>();
-            var scale = canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
+            var scale = CanvasScale();
             var point = Application.isPlaying ? UiScale.Screen(screenHeight) : UiScale.Factor(screenHeight);
             _layout = MapHeadquartersLayout.Evaluate(screenWidth, screenHeight, safeArea, point);
             _unit = point / scale;
@@ -835,8 +1027,6 @@ namespace LogistiCore.Map
             var pad = MapHeadquartersLayout.Pad;
             Top(_title.rectTransform, pad, _layout.TitleTop, MapHeadquartersLayout.TitleHeight);
             _title.fontSize = UiType.PanelTitle.FontSize(u);
-            Top(_body.rectTransform, pad, _layout.BodyTop, MapHeadquartersLayout.BodyHeight);
-            _body.fontSize = UiType.Label.FontSize(u);
             Top((RectTransform)_search.transform, pad, _layout.SearchTop, MapHeadquartersLayout.SearchHeight);
             _searchText.fontSize = UiType.Body.FontSize(u);
             _searchHint.fontSize = UiType.Body.FontSize(u);
@@ -852,10 +1042,8 @@ namespace LogistiCore.Map
             Top((RectTransform)_scroll.transform, pad, _layout.ListTop, _layout.ListHeight);
             // One wheel notch is one row: less would settle back to where it was.
             _scroll.scrollSensitivity = MapHeadquartersLayout.RowStep * u;
-            Top(_empty.rectTransform, pad, _layout.ListTop, MapHeadquartersLayout.Row);
+            Top(_empty.rectTransform, pad, _layout.ListTop, UiMetrics.CardHeight);
             _empty.fontSize = UiType.Secondary.FontSize(u);
-            Top(_status.rectTransform, pad, _layout.StatusTop, MapHeadquartersLayout.StatusHeight);
-            _status.fontSize = UiType.Label.FontSize(u);
             // The buttons' faces are drawn at the unit they are built with: build them at this layout's unit.
             _choose = UiButtons.AtUnit(_choose, u);
             _chooseLabel = _choose.GetComponent<UiButtonFace>().Label;
@@ -864,55 +1052,47 @@ namespace LogistiCore.Map
 
             for (var i = 0; i < _rows.Length; i++)
             {
-                var plateWidth = 30f * u;
-                var badge = (RectTransform)_rowPlates[i].transform.parent;
-                badge.anchorMin = new Vector2(0f, 0.5f);
-                badge.anchorMax = new Vector2(0f, 0.5f);
-                badge.pivot = new Vector2(0f, 0.5f);
-                badge.sizeDelta = new Vector2(plateWidth, UiMetrics.BadgeHeight * u);
-                badge.anchoredPosition = new Vector2(pad * u, 0f);
-                _rowPlates[i].fontSize = UiType.BadgeStrong.FontSize(u);
-                _rowNames[i].fontSize = UiType.CardTitleStrong.FontSize(u);
-                var name = _rowNames[i].rectTransform;
-                name.anchorMin = new Vector2(0f, 0f);
-                name.anchorMax = new Vector2(1f, 1f);
-                name.offsetMin = new Vector2(pad * u * 2f + plateWidth, 0f);
-                name.offsetMax = new Vector2(-pad * u, 0f);
+                UiShapes.Round(_rowWindows[i], UiShapes.Fill(), UiMetrics.RadiusCard * u);
+                UiShapes.Round(_rowFills[i], UiShapes.Fill(), UiMetrics.RadiusCard * u);
+                UiShapes.Round(_rowLines[i], _rowLines[i].sprite, UiMetrics.RadiusCard * u);
+                CropRow(i);
             }
 
-            FitTypical();
-
+            PaintRows();
             FitConfirm(screenWidth, screenHeight, scale, u);
             PlaceRows();
             if (_selected >= 0)
                 ScrollIntoView(_selected);
-            PlaceDoneBody(_phase == Phase.Done);
+            PlaceFace();
         }
 
         /// <summary>
-        /// Akış-2 (c): the done card names each free neighbour on its own small card: the city icon, the name and,
-        /// once the city state read after the choice has come (it knows the headquarters), "+X first delivery
-        /// bonus" with the backend's amount for that city. Before that read, or for a paid bonus, no amount line;
-        /// the amount is never computed here.
+        /// The free neighbours' two pictures, beside each other: before the choice they say what comes with the city;
+        /// on the done card they are lit and, once the city state read after the choice has come (it knows the
+        /// headquarters), carry the backend's first delivery bonus for that city. Before that read, or for a paid
+        /// bonus, no amount; it is never computed here.
         /// </summary>
-        void PaintNeighbours(bool done)
+        void PaintNeighbours(bool done, bool city)
         {
-            var shows = done && _freeNeighbours.Length >= 2;
+            var shows = done ? _freeNeighbours.Length >= 2 : city && _previewFirst.Length > 0;
             for (var i = 0; i < 2; i++)
             {
                 SetActive(_neighbourCards[i].gameObject, shows);
                 if (!shows)
                     continue;
-                _neighbourNames[i].text = CityName(_freeNeighbours[i]);
-                var bonus = NeighbourBonusText(_freeNeighbours[i]);
+                var id = done ? _freeNeighbours[i] : i == 0 ? _previewFirst : _previewSecond;
+                var texture = MapCityBanners.Get(id);
+                _neighbourPictures[i].texture = texture;
+                _neighbourPictures[i].enabled = texture != null;
+                _neighbourPictures[i].color = done ? Color.white : NotYet;
+                _neighbourNames[i].text = CityName(id);
+                var bonus = done ? NeighbourBonusText(id) : string.Empty;
                 _neighbourBonus[i].text = bonus;
-                SetActive(_neighbourBonus[i].gameObject, bonus.Length > 0);
+                SetActive(_neighbourBonusTags[i].gameObject, bonus.Length > 0);
             }
-
-            PlaceDoneBody(done);
         }
 
-        /// <summary>"+X first delivery bonus" from the backend's read after the choice; "" before it or when paid.</summary>
+        /// <summary>"+X bonus" (the first delivery's) from the backend's read after the choice; "" before it or when paid.</summary>
         internal static string NeighbourBonusText(string cityId)
         {
             var cities = MapCityStore.Current;
@@ -920,75 +1100,154 @@ namespace LogistiCore.Map
                 return string.Empty;
             var culture = LocaleService.CurrentCulture;
             var money = MapDispatchCopy.Money(terms.FirstDeliveryBonusMinor, cities.Currency, cities.Scale, culture);
-            return money.Length > 0 ? MapDispatchCopy.Format(Lookup(OpsContent.HqNeighbourBonus), money, culture) : string.Empty;
+            return money.Length > 0 ? MapDispatchCopy.Format(Lookup(OpsContent.JobsCityBonusShort), money, culture) : string.Empty;
         }
 
-        /// <summary>
-        /// The done card's body and, under it, the two neighbour cards (at most <see cref="UiMetrics.CardHeight"/>
-        /// each, down to <see cref="NeighbourMinHeight"/> on a short card) above the status line.
-        /// </summary>
-        void PlaceDoneBody(bool done)
+        /// <summary>Puts the chosen city's face, or the done card, in its places for what it shows now.</summary>
+        void PlaceFace()
         {
             if (!_built || _layout.PointPixels <= 0f)
                 return;
-            var cards = done && _neighbourCards[0] != null && _neighbourCards[0].gameObject.activeSelf;
-            var pad = MapHeadquartersLayout.Pad;
-            var gap = MapHeadquartersLayout.Gap;
-            var region = _layout.StatusTop - _layout.BodyTop;
-            var cardHeight = 0f;
-            if (cards)
-            {
-                var room = region - MapHeadquartersLayout.BodyHeight - gap * 2f;
-                cardHeight = Mathf.Clamp((room - gap) * 0.5f, NeighbourMinHeight, UiMetrics.CardHeight);
-            }
-
-            var cardsHeight = cards ? cardHeight * 2f + gap * 2f : 0f;
-            var height = done ? Mathf.Max(MapHeadquartersLayout.BodyHeight, region - cardsHeight) : MapHeadquartersLayout.BodyHeight;
-            Top(_body.rectTransform, pad, _layout.BodyTop, height);
-            _body.fontSize = done ? UiType.Body.FontSize(_unit) : UiType.Label.FontSize(_unit);
-            if (!cards)
-                return;
-
-            var top = _layout.BodyTop + height + gap;
-            for (var i = 0; i < 2; i++)
-            {
-                Top(_neighbourCards[i], pad, top + i * (cardHeight + gap), cardHeight);
-                PlaceNeighbour(i, cardHeight);
-            }
-        }
-
-        void PlaceNeighbour(int index, float cardHeight)
-        {
             var u = _unit;
-            UiGlass.Refit(_neighbourCards[index], UiMetrics.RadiusCard, 0f, 0f, u);
-            var inset = MapHeadquartersLayout.Pad;
-            var icon = (RectTransform)_neighbourIcons[index].transform;
-            icon.anchorMin = new Vector2(0f, 0.5f);
-            icon.anchorMax = new Vector2(0f, 0.5f);
-            icon.pivot = new Vector2(0f, 0.5f);
-            icon.sizeDelta = new Vector2(NeighbourIcon * u, NeighbourIcon * u);
-            icon.anchoredPosition = new Vector2(inset * u, 0f);
-            var left = inset * 2f + NeighbourIcon;
-            var name = _neighbourNames[index];
-            var bonus = _neighbourBonus[index];
-            var withBonus = bonus.gameObject.activeSelf;
-            var nameLine = LineOf(UiType.CardTitleStrong);
-            var bonusLine = LineOf(UiType.Label);
-            var lines = withBonus ? nameLine + bonusLine : nameLine;
-            var top = Mathf.Max(0f, (cardHeight - lines) * 0.5f);
-            Line(name.rectTransform, left, inset, top, nameLine);
-            FitWidth(name, UiType.CardTitleStrong.FontSize(u), u);
-            if (!withBonus)
-                return;
-            Line(bonus.rectTransform, left, inset, top + nameLine, bonusLine);
-            FitWidth(bonus, UiType.Label.FontSize(u), u);
+            var pad = MapHeadquartersLayout.Pad;
+            var inner = _layout.Inner;
+            var done = _phase == Phase.Done;
+            var two = done || (!Refused && _neighbourCards[0].gameObject.activeSelf);
+
+            // The title gives "Another city" its room.
+            var other = (RectTransform)_other.transform;
+            var face = _other.GetComponent<UiButtonFace>();
+            face.Label.fontSize = UiType.Link.FontSize(u);
+            var otherWidth = MapTextFit.Width(face.Label, face.Label.text) / u + 2f;
+            other.anchorMin = other.anchorMax = other.pivot = new Vector2(1f, 1f);
+            other.anchoredPosition = new Vector2(-pad * u, -_layout.TitleTop * u);
+            other.sizeDelta = new Vector2(otherWidth * u, MapHeadquartersLayout.TitleHeight * u);
+            face.FitTouch();
+            Slot(_title.rectTransform, pad, _layout.TitleTop, CityOpen ? inner - otherWidth - 8f : inner, MapHeadquartersLayout.TitleHeight);
+            FitWidth(_title, UiType.PanelTitle.FontSize(u), u);
+
+            if (done)
+            {
+                // Between the badge and the two pictures.
+                var top = _layout.FactsTop(true) + BadgeHang - 6f;
+                Top(_body.rectTransform, pad, top, _layout.NeighboursTop - 3f - top);
+                _body.fontSize = UiType.Body.FontSize(u);
+                if (_body.preferredHeight > _body.rectTransform.rect.height)
+                    _body.fontSize = UiType.Secondary.FontSize(u);
+            }
+            else
+            {
+                Top(_body.rectTransform, pad, _layout.BodyTop, MapHeadquartersLayout.BodyHeight);
+                _body.fontSize = UiType.Label.FontSize(u);
+            }
+
+            Top(_status.rectTransform, pad, _layout.StatusTop(two), two ? MapHeadquartersLayout.StatusHeight : MapHeadquartersLayout.RefusalHeight);
+            _status.fontSize = UiType.Label.FontSize(u);
+            PlaceHero(_hero, _heroPicture, pad, _layout.PictureTop, inner, _layout.PictureHeight(two));
+            var tall = _layout.PictureHeight(two);
+            const float fade = 46f;
+            MapPackWidgets.Put(_heroFade.rectTransform, 0f, tall - fade, inner, fade, u);
+            const float nameHeight = 28f;
+            const float plate = 30f;
+            var nameTop = tall - nameHeight - 5f;
+            UiShapes.Round(_heroPlate, UiShapes.Fill(), UiMetrics.RadiusBadge * u);
+            _heroPlateText.fontSize = UiType.BadgeStrong.FontSize(u);
+            var room = inner - plate - 28f;
+            MapPackWidgets.Put(_heroName.rectTransform, 10f, nameTop, room, nameHeight, u);
+            FitWidth(_heroName, UiType.CityName.FontSize(u), u);
+            var nameWidth = Mathf.Min(room, MapTextFit.Width(_heroName, _heroName.text) / u);
+            MapPackWidgets.Put(_heroPlate.rectTransform, 10f + nameWidth + 8f, nameTop + (nameHeight - UiMetrics.BadgeHeight) * 0.5f + 1f, plate, UiMetrics.BadgeHeight, u);
+
+            Centre(_badge, pad + inner * 0.5f, _layout.PictureTop + tall + BadgeHang - BadgeSize * 0.5f, BadgeSize);
+            UiGlass.Refit(_badge, BadgeSize * 0.5f, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, u);
+            var sign = (RectTransform)_badge.Find("Icon");
+            sign.sizeDelta = new Vector2(UiMetrics.IconTitle * u, UiMetrics.IconTitle * u);
+
+            PlaceFacts(_layout.FactsTop(two), inner);
+            for (var i = 0; i < 2; i++)
+                PlaceNeighbour(i);
         }
 
-        /// <summary>
-        /// A style's line box in points: its type-scale line, never under the font's own line plus a point for the
-        /// rounding of the size to whole canvas units (name 19, bonus 16: both fit the 36 pt card).
-        /// </summary>
-        static float LineOf(UiTextStyle style) => Mathf.Max(style.Line, Mathf.Ceil(style.Size * FontLine) + 1f);
+        void PlaceHero(Image window, RawImage picture, float x, float y, float w, float h)
+        {
+            MapPackWidgets.Put(window.rectTransform, x, y, w, h, _unit);
+            UiShapes.Round(window, UiShapes.Fill(), UiMetrics.RadiusCard * _unit);
+            var line = window.transform.Find("Line");
+            if (line != null)
+                UiShapes.Round(line.GetComponent<Image>(), line.GetComponent<Image>().sprite, UiMetrics.RadiusCard * _unit);
+            OverlayWidgets.Stretch(picture.rectTransform);
+            var texture = picture.texture;
+            if (texture != null)
+                picture.uvRect = MapCityBanners.Crop(texture.width, texture.height, w, h);
+        }
+
+        void Centre(RectTransform rect, float x, float y, float size)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(size * _unit, size * _unit);
+            rect.anchoredPosition = new Vector2(x * _unit, -y * _unit);
+        }
+
+        /// <summary>"Known for", then the dry and the cold cargo, each behind its sign; without room for all, the words before them go first.</summary>
+        void PlaceFacts(float top, float inner)
+        {
+            if (!_facts.gameObject.activeSelf)
+                return;
+            const float icon = UiMetrics.IconRow;
+            const float toText = 5f;
+            const float between = 14f;
+            const float h = MapHeadquartersLayout.FactsHeight;
+            var u = _unit;
+            Top(_facts, MapHeadquartersLayout.Pad, top, h);
+            _factsTitle.fontSize = UiType.Label.FontSize(u);
+            var title = MapTextFit.Width(_factsTitle, _factsTitle.text) / u + 1f;
+            float dry = 0f, cold = 0f;
+            var signs = icon * 2f + toText * 2f + between;
+            for (var size = UiType.Secondary.FontSize(u); ; size--)
+            {
+                _dry.fontSize = size;
+                _cold.fontSize = size;
+                dry = MapTextFit.Width(_dry, _dry.text) / u + 1f;
+                cold = MapTextFit.Width(_cold, _cold.text) / u + 1f;
+                if (signs + dry + cold <= inner || size <= Mathf.RoundToInt(UiType.MinPoints * u))
+                    break;
+            }
+
+            var says = title + between + signs + dry + cold <= inner;
+            SetActive(_factsTitle.gameObject, says);
+            var x = 0f;
+            if (says)
+            {
+                MapPackWidgets.Put(_factsTitle.rectTransform, 0f, 0f, title, h, u);
+                x = title + between;
+            }
+
+            MapPackWidgets.Put((RectTransform)_dryIcon.transform, x, (h - icon) * 0.5f, icon, icon, u);
+            x += icon + toText;
+            MapPackWidgets.Put(_dry.rectTransform, x, 0f, dry, h, u);
+            x += dry + between;
+            MapPackWidgets.Put((RectTransform)_coldIcon.transform, x, (h - icon) * 0.5f, icon, icon, u);
+            x += icon + toText;
+            MapPackWidgets.Put(_cold.rectTransform, x, 0f, cold, h, u);
+        }
+
+        void PlaceNeighbour(int index)
+        {
+            var card = _neighbourCards[index];
+            if (!card.gameObject.activeSelf)
+                return;
+            var u = _unit;
+            var w = _layout.ColumnWidth;
+            const float h = MapHeadquartersLayout.NeighbourHeight;
+            MapPackWidgets.Put(card, MapHeadquartersLayout.Pad + index * (w + MapHeadquartersLayout.Gap), _layout.NeighboursTop, w, h, u);
+            PlaceHero(_neighbourWindows[index], _neighbourPictures[index], 0f, 0f, w, h);
+            var line = card.Find("Line").GetComponent<Image>();
+            UiShapes.Round(line, line.sprite, UiMetrics.RadiusCard * u);
+            PlaceTag(_neighbourTags[index], null, _neighbourNames[index], 4f, w - 10f, UiType.Body);
+            if (_neighbourBonusTags[index].gameObject.activeSelf)
+                PlaceTag(_neighbourBonusTags[index], null, _neighbourBonus[index], h - MapHeadquartersLayout.NameHeight - 4f, w - 10f, UiType.BadgeStrong);
+        }
 
         /// <summary>The style's size, smaller only as far as the line needs to fit its box's width, never under 12 pt.</summary>
         internal static void FitWidth(Text text, int size, float u)
@@ -1000,43 +1259,52 @@ namespace LogistiCore.Map
                 text.fontSize--;
         }
 
-        /// <summary>A line <paramref name="top"/> points under a card's top, inset left and right, in points.</summary>
-        void Line(RectTransform rect, float left, float right, float top, float height)
-        {
-            var u = _unit;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.offsetMin = new Vector2(left * u, -(top + height) * u);
-            rect.offsetMax = new Vector2(-right * u, -top * u);
-        }
-
         void FitConfirm(float screenWidth, float screenHeight, float scale, float u)
         {
             OverlayWidgets.Stretch(_confirm);
-            var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
-            _confirmFreeShown = _previewFirst.Length > 0;
-            var free = _confirmFreeShown ? FreeHeight : 0f;
-            var height = MapHeadquartersLayout.Pad * 2f + MapHeadquartersLayout.TitleHeight + 52f + free + UiMetrics.ActionHeight + MapHeadquartersLayout.Gap;
+            // The city's picture on the left, what the choice means and the two buttons beside it.
+            const float words = 300f;
+            const float widest = 170f;
+            const float least = 96f;
+            const float body = 52f;
+            var pad = MapHeadquartersLayout.Pad;
+            var gap = MapHeadquartersLayout.Gap;
+            var width = Mathf.Min(560f, screenWidth / scale / u * 0.88f);
+            var picture = Mathf.Clamp(width - pad * 2f - gap * 2f - words, 0f, widest);
+            if (picture < least)
+                picture = 0f;
+            var left = picture > 0f ? pad + picture + gap * 2f : pad;
+            var column = width - left - pad;
+            _confirmFree.fontSize = UiType.Label.FontSize(u);
+            var free = 0f;
+            if (_previewFirst.Length > 0)
+                free = MapTextFit.Width(_confirmFree, _confirmFree.text) / u + 1f > column ? 32f : FreeHeight;
+            var height = pad * 2f + MapHeadquartersLayout.TitleHeight + body + free + UiMetrics.ActionHeight + gap;
             _confirmCard.anchorMin = new Vector2(0.5f, 0.5f);
             _confirmCard.anchorMax = new Vector2(0.5f, 0.5f);
             _confirmCard.pivot = new Vector2(0.5f, 0.5f);
-            _confirmCard.sizeDelta = new Vector2(width, height * u);
+            _confirmCard.sizeDelta = new Vector2(width * u, height * u);
             _confirmCard.anchoredPosition = Vector2.zero;
             UiGlass.Refit(_confirmCard, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, u);
-            var pad = MapHeadquartersLayout.Pad;
-            Top(_confirmTitle.rectTransform, pad, pad, MapHeadquartersLayout.TitleHeight);
-            _confirmTitle.fontSize = UiType.PanelTitle.FontSize(u);
-            Top(_confirmBody.rectTransform, pad, pad + MapHeadquartersLayout.TitleHeight, 52f);
+            SetActive(_confirmWindow.gameObject, picture > 0f);
+            if (picture > 0f)
+            {
+                PlaceHero(_confirmWindow, _confirmPicture, pad, pad, picture, height - pad * 2f);
+                if (_selected >= 0 && _confirmPicture.texture is Texture2D texture)
+                    _confirmPicture.uvRect = MapPackWidgets.CityPart(MapCities.All[_selected].Id, texture, (height - pad * 2f) / picture);
+            }
+
+            Slot(_confirmTitle.rectTransform, left, pad, column, MapHeadquartersLayout.TitleHeight);
+            FitWidth(_confirmTitle, UiType.PanelTitle.FontSize(u), u);
+            Slot(_confirmBody.rectTransform, left, pad + MapHeadquartersLayout.TitleHeight + 2f, column, body - 2f);
             _confirmBody.fontSize = UiType.Body.FontSize(u);
-            Top(_confirmFree.rectTransform, pad, pad + MapHeadquartersLayout.TitleHeight + 52f, FreeHeight);
-            _confirmFree.fontSize = UiType.Label.FontSize(u);
-            var buttonsTop = pad + MapHeadquartersLayout.TitleHeight + 52f + free + MapHeadquartersLayout.Gap;
-            var half = (width / u - pad * 3f) * 0.5f;
+            Slot(_confirmFree.rectTransform, left, pad + MapHeadquartersLayout.TitleHeight + body, column, free);
+            var buttonsTop = pad + MapHeadquartersLayout.TitleHeight + body + free + gap;
+            var half = (column - pad) * 0.5f;
             _confirmNo = UiButtons.AtUnit(_confirmNo, u);
             _confirmYes = UiButtons.AtUnit(_confirmYes, u);
-            Slot((RectTransform)_confirmNo.transform, pad, buttonsTop, half, UiMetrics.ActionHeight);
-            Slot((RectTransform)_confirmYes.transform, pad * 2f + half, buttonsTop, half, UiMetrics.ActionHeight);
+            Slot((RectTransform)_confirmNo.transform, left, buttonsTop, half, UiMetrics.ActionHeight);
+            Slot((RectTransform)_confirmYes.transform, left + pad + half, buttonsTop, half, UiMetrics.ActionHeight);
             UiButtons.FillHeight(_confirmNo);
             UiButtons.FillHeight(_confirmYes);
         }
@@ -1137,61 +1405,74 @@ namespace LogistiCore.Map
             var cities = MapCities.All;
             _rows = new RectTransform[cities.Length];
             _rowGroups = new CanvasGroup[cities.Length];
+            _rowWindows = new Image[cities.Length];
+            _rowPictures = new RawImage[cities.Length];
+            _rowLoaded = new bool[cities.Length];
             _rowFills = new Image[cities.Length];
+            _rowTags = new Image[cities.Length];
             _rowNames = new Text[cities.Length];
             _rowPlates = new Text[cities.Length];
-            _rowTypical = new Text[cities.Length];
             _rowLines = new Image[cities.Length];
             for (var i = 0; i < cities.Length; i++)
             {
-                var row = UiGlass.Card(_content, RowPrefix + cities[i].Id, u, out var rowFill);
-                rowFill.raycastTarget = true;
+                var row = OverlayWidgets.Node(_content, RowPrefix + cities[i].Id);
                 _rows[i] = row;
                 _rowGroups[i] = row.gameObject.AddComponent<CanvasGroup>();
-                _rowFills[i] = rowFill;
-                var line = row.Find("Line");
-                _rowLines[i] = line != null ? line.GetComponent<Image>() : null;
-                var button = row.gameObject.AddComponent<Button>();
-                button.targetGraphic = rowFill;
+                _rowWindows[i] = PictureWindow(row, u, out _rowPictures[i]);
+                OverlayWidgets.Stretch(_rowWindows[i].rectTransform);
+                OverlayWidgets.Stretch(_rowPictures[i].rectTransform);
+                var veil = OverlayWidgets.Image(row, "Fill", OverlayWidgets.Clear, false, true);
+                OverlayWidgets.Stretch(veil.rectTransform);
+                UiShapes.Round(veil, UiShapes.Fill(), UiMetrics.RadiusCard * u);
+                _rowFills[i] = veil;
+                _rowTags[i] = Tag(row, "Tag", u, out _rowNames[i]);
+                _rowPlates[i] = UiGlass.Label(_rowTags[i].transform, "Plate", UiType.BadgeStrong, u);
+                _rowPlates[i].color = MapHudPalette.InkSecondary;
+                _rowLines[i] = UiGlass.Outline(row, MapHudPalette.LineQuiet, UiMetrics.RadiusCard, UiMetrics.LineWidth, u);
                 var id = cities[i].Id;
-                button.onClick.AddListener(() => Select(id));
-                var badge = UiGlass.Badge(row, "Plate", u, out _);
-                _rowPlates[i] = UiGlass.Label(badge, "Text", UiType.BadgeStrong, u);
-                _rowPlates[i].alignment = TextAnchor.MiddleCenter;
-                OverlayWidgets.Stretch(_rowPlates[i].rectTransform);
-                _rowNames[i] = UiGlass.Label(row, "Name", UiType.CardTitleStrong, u);
-                _rowNames[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                _rowNames[i].verticalOverflow = VerticalWrapMode.Truncate;
-                var typical = UiGlass.Label(row, "TypicalCargo", UiType.Label, u);
-                typical.color = MapHudPalette.InkSecondary;
-                typical.alignment = TextAnchor.MiddleRight;
-                typical.horizontalOverflow = HorizontalWrapMode.Overflow;
-                typical.verticalOverflow = VerticalWrapMode.Overflow;
-                typical.gameObject.SetActive(false);
-                _rowTypical[i] = typical;
+                MapPackWidgets.Tappable(row, veil, () => Select(id));
             }
 
             _empty = UiGlass.Label(_card, "Empty", UiType.Secondary, u);
+            _hero = PictureWindow(_card, u, out _heroPicture);
+            _hero.name = "City";
+            _heroFade = OverlayWidgets.Image(_hero.transform, "Fade", Color.white, false, false);
+            var ground = OverlayWidgets.OpaqueCard;
+            var clear = ground;
+            clear.a = 0f;
+            _heroFade.gameObject.AddComponent<UiVerticalGradient>().Set(clear, ground);
+            _heroPlate = OverlayWidgets.Image(_hero.transform, "Plate", new Color(1f, 1f, 1f, 0.2f), false, false);
+            _heroPlateText = UiGlass.Label(_heroPlate.transform, "Text", UiType.BadgeStrong, u);
+            _heroPlateText.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(_heroPlateText.rectTransform);
+            _heroName = UiGlass.Label(_hero.transform, "Name", UiType.CityName, u);
+            _facts = OverlayWidgets.Node(_card, "KnownFor");
+            _factsTitle = UiGlass.Label(_facts, "Title", UiType.Label, u);
+            _dryIcon = UiGlass.Icon(_facts, "DryIcon", UiIcons.StaffWorker, UiMetrics.IconRow, MapHudPalette.InkSecondary, u);
+            _dry = UiGlass.Label(_facts, "Dry", UiType.Secondary, u);
+            _coldIcon = UiGlass.Icon(_facts, "ColdIcon", UiIcons.ColdChain, UiMetrics.IconRow, MapHudPalette.Cyan, u);
+            _cold = UiGlass.Label(_facts, "Cold", UiType.Secondary, u);
+            _dry.color = _cold.color = MapHudPalette.Ink;
             for (var i = 0; i < 2; i++)
             {
-                var neighbour = UiGlass.Card(_card, NeighbourPrefix + i, u, out var neighbourFill);
-                neighbourFill.raycastTarget = false;
+                var neighbour = OverlayWidgets.Node(_card, NeighbourPrefix + i);
                 _neighbourCards[i] = neighbour;
-                _neighbourIcons[i] = UiGlass.Icon(neighbour, "Icon", UiIcons.City, NeighbourIcon, MapHudPalette.Cyan, u);
-                _neighbourNames[i] = UiGlass.Label(neighbour, "Name", UiType.CardTitleStrong, u);
-                _neighbourBonus[i] = UiGlass.Label(neighbour, "Bonus", UiType.Label, u);
+                _neighbourWindows[i] = PictureWindow(neighbour, u, out _neighbourPictures[i]);
+                _neighbourTags[i] = Tag(neighbour, "Tag", u, out _neighbourNames[i]);
+                _neighbourBonusTags[i] = Tag(neighbour, "BonusTag", u, out _neighbourBonus[i]);
+                _neighbourBonus[i].name = "Bonus";
                 _neighbourBonus[i].color = MapHudPalette.Amber;
-                foreach (var text in new[] { _neighbourNames[i], _neighbourBonus[i] })
-                {
-                    // One line each, sized by PlaceNeighbour to the card's width; never cut by its box.
-                    text.alignment = TextAnchor.MiddleLeft;
-                    text.horizontalOverflow = HorizontalWrapMode.Overflow;
-                    text.verticalOverflow = VerticalWrapMode.Overflow;
-                    text.resizeTextForBestFit = false;
-                }
-
+                UiGlass.Outline(neighbour, MapHudPalette.CyanLine, UiMetrics.RadiusCard, UiMetrics.LineWidth, u);
                 neighbour.gameObject.SetActive(false);
             }
+
+            _badge = UiGlass.Chip(_card, "HomeBadge", u, BadgeSize * 0.5f, out var badgeFill);
+            badgeFill.raycastTarget = false;
+            badgeFill.color = OverlayWidgets.OpaqueCard;
+            UiGlass.Icon(_badge, "Icon", UiIcons.City, UiMetrics.IconTitle, MapHudPalette.Amber, u);
+            _other = UiButtons.Link(_card, OtherName, u);
+            _other.onClick.AddListener(ShowList);
+            _other.GetComponent<UiButtonFace>().Label.alignment = TextAnchor.MiddleRight;
 
             _status = UiGlass.Label(_card, "Status", UiType.Label, u);
             _status.color = MapHudPalette.Warn;
@@ -1209,6 +1490,7 @@ namespace LogistiCore.Map
             confirmFill.raycastTarget = true;
             confirmFill.color = OverlayWidgets.OpaqueCard;
             _confirmFill = confirmFill;
+            _confirmWindow = PictureWindow(_confirmCard, u, out _confirmPicture);
             _confirmTitle = UiGlass.Label(_confirmCard, "Title", UiType.PanelTitle, u);
             _confirmBody = UiGlass.Label(_confirmCard, "Body", UiType.Body, u);
             _confirmBody.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -1217,6 +1499,7 @@ namespace LogistiCore.Map
             _confirmFree = UiGlass.Label(_confirmCard, "Free", UiType.Label, u);
             _confirmFree.color = MapHudPalette.Cyan;
             _confirmFree.alignment = TextAnchor.MiddleLeft;
+            _confirmFree.horizontalOverflow = HorizontalWrapMode.Wrap;
             _confirmFree.gameObject.SetActive(false);
             _confirmNo = UiButtons.Secondary(_confirmCard, ConfirmNoName, u);
             _confirmNo.onClick.AddListener(Back);
@@ -1224,9 +1507,27 @@ namespace LogistiCore.Map
             _confirmYes.onClick.AddListener(Confirm);
             _confirm.gameObject.SetActive(false);
 
+            _celebration = UiCelebration.Attach(root);
             UiPanelFade.Attach(gameObject);
             _order = MapHeadquartersList.Order(LocaleService.CurrentCode);
             ApplyFilter();
+        }
+
+        /// <summary>A rounded window with a city's picture in it (<see cref="PlaceHero"/> sizes and crops it).</summary>
+        static Image PictureWindow(Transform parent, float unit, out RawImage picture)
+        {
+            var window = MapPackWidgets.Window(parent, "Window", 0f, 0f, 1f, 1f, UiMetrics.RadiusCard, MapPackWidgets.Base, unit);
+            picture = MapPackWidgets.Picture(window, "Picture", null, 0f, 0f, 1f, 1f, MapCityBanners.FocusX, 0.5f, unit);
+            return window.GetComponent<Image>();
+        }
+
+        /// <summary>The dark tag over a picture with its one line (<see cref="PlaceTag"/> sizes it to its words).</summary>
+        static Image Tag(Transform parent, string name, float unit, out Text label)
+        {
+            var tag = OverlayWidgets.Image(parent, name, TagPlate, false, false);
+            UiShapes.Round(tag, UiShapes.Fill(), UiMetrics.RadiusBadge * unit);
+            label = UiGlass.Label(tag.transform, "Name", UiType.CardTitleStrong, unit);
+            return tag;
         }
 
         static void Inset(RectTransform rect, float left, float right)

@@ -351,7 +351,8 @@ namespace LogistiCore.Map
             }
 
             // Owner, 20 Dec: the world view shows no event icon; they hide where the loops stop and return closer.
-            var level = MapRoadEventFx.LevelFor(orthographicSize, aspect);
+            // Nor do a new player's first screens: the day's weather says nothing about a name or a city to live in.
+            var level = FirstRunCurtain.Up || MapHeadquartersPanel.AnyOpen ? 0f : MapRoadEventFx.LevelFor(orthographicSize, aspect);
             var near = level > 0f;
             HideUnderStrip(orthographicSize, screenWidth, height1, cameraCenter);
             if (cull)

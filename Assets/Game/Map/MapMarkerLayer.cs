@@ -112,8 +112,8 @@ namespace LogistiCore.Map
         // Map controls the city names keep clear of: the transport button and its open list (fb8 6), and the
         // floating tab bar, the status chip and the road event icons (visual identity step 6: a name without a
         // plate must not sit under any of them).
-        readonly Rect[] _obstacles = new Rect[5 + MapPanelCover.Max + MapRoadMomentBubble.Max + MapRoadEventLayer.MaxIcons];
-        readonly Rect[] _placedObstacles = new Rect[5 + MapPanelCover.Max + MapRoadMomentBubble.Max + MapRoadEventLayer.MaxIcons];
+        readonly Rect[] _obstacles = new Rect[6 + MapPanelCover.Max + MapRoadMomentBubble.Max + MapRoadEventLayer.MaxIcons];
+        readonly Rect[] _placedObstacles = new Rect[6 + MapPanelCover.Max + MapRoadMomentBubble.Max + MapRoadEventLayer.MaxIcons];
         int _obstacleCount;
         int _placedObstacleCount = -1;
         // Owner, 21 Dec: the HUD a name may never sit under (the top chips' band and the floating tab bar); a name
@@ -518,6 +518,35 @@ namespace LogistiCore.Map
             SetSelected(null);
         }
 
+        /// <summary>Selects <paramref name="cityId"/> as a tap on it does (a list's choice: the ring follows it).</summary>
+        public void Select(string cityId)
+        {
+            if (string.IsNullOrEmpty(cityId) || cityId == _selectedId || !MapCities.TryGet(cityId, out _))
+                return;
+
+            EnsureCapacity();
+            SetSelected(cityId);
+        }
+
+        /// <summary>
+        /// While the headquarters is chosen every city is open to choose, so none carries a lock, and none is the
+        /// headquarters yet: Ankara glowed as if it had been chosen (31 Dec). Set by
+        /// <see cref="MapHeadquartersPanel"/>; the marks are drawn again when it changes.
+        /// </summary>
+        public bool HidesLocks
+        {
+            get => _hidesLocks;
+            set
+            {
+                if (_hidesLocks == value)
+                    return;
+                _hidesLocks = value;
+                _marksDirty = true;
+            }
+        }
+
+        bool _hidesLocks;
+
         public bool TryGetLocalizedName(string cityId, out string name)
         {
             name = null;
@@ -892,8 +921,9 @@ namespace LogistiCore.Map
                 }
 
                 // Ş10: closed only when the city read has arrived and says so; no read leaves every city as before.
-                var locked = !string.IsNullOrEmpty(id) && cities.TryGet(id, out var terms) && !terms.Open;
-                var mark = MapCityMarks.Of(hasWarehouse, hasJobs, locked);
+                var locked = !_hidesLocks && !string.IsNullOrEmpty(id) && cities.TryGet(id, out var terms) && !terms.Open;
+                var waits = _hidesLocks && !(hasWarehouse && cities.IsHeadquarters(id));
+                var mark = waits ? MapCityMark.Quiet : MapCityMarks.Of(hasWarehouse, hasJobs, locked);
                 if (_mark[i] == mark)
                     continue;
                 _mark[i] = mark;
@@ -1459,6 +1489,9 @@ namespace LogistiCore.Map
             if (mapCamera != null)
             {
                 var eye = mapCamera.transform.position;
+                var routes = MapRouteLayer.Current;
+                if (routes != null && routes.gameObject.scene == gameObject.scene && routes.TryWatched(new Vector2(eye.x, eye.y), mapCamera.orthographicSize, width, height, out var watched))
+                    _obstacles[_obstacleCount++] = watched;
                 if (MapRoadEventChip.TryCovered(gameObject.scene, new Vector2(eye.x, eye.y), mapCamera.orthographicSize, width, height, out var covered))
                     _obstacles[_obstacleCount++] = covered;
             }

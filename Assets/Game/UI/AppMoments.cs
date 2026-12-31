@@ -168,6 +168,7 @@ namespace LogistiCore.UI
             if (_bar == null || _bar.Active != AppTab.WorldMap)
             {
                 MapGestures.FirstRunHoldsTaps = false;
+                FirstRunCurtain.Lift();
                 ShowWait(false);
                 return;
             }
@@ -211,6 +212,8 @@ namespace LogistiCore.UI
                 HeldSeconds = _held
             });
             MapGestures.FirstRunHoldsTaps = AppFirstRun.HoldsMapTaps(step, MapHeadquartersPanel.Choosing, MapHeadquartersPanel.AnyOpen);
+            FirstRunCurtain.Follow(step, MapHeadquartersPanel.AnyOpen || AccountSignInPanel.WelcomeOpen || CompanyNamePanel.AnyOpen
+                || (FirstRunCurtain.Up && (FounderWelcomeCard.AnyOpen || ConnectionCard.AnyOpen)), Time.unscaledDeltaTime);
             if (AppFirstRun.OpensCard(step))
                 ClearCitySelection();
             ShowWait(AppFirstRun.ShowsWait(step));

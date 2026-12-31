@@ -60,6 +60,40 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>First minutes (31 Dec): the choice comes close to its region; Van lay under the panel, so there the cities alone.</summary>
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        public void ChosenCity_ComesClose_AndStaysLeftOfThePanel(float width, float height)
+        {
+            var safe = new Rect(0f, 0f, width, height);
+            var point = UiScale.Factor(height);
+            var aspect = width / height;
+            var window = MapHeadquartersLayout.MapWindow(width, height, safe, point);
+            var points = new Vector2[5];
+            var close = 0;
+            for (var i = 0; i < MapCities.All.Length; i++)
+            {
+                var id = MapCities.All[i].Id;
+                var count = MapHeadquartersPanel.FramePoints(i, "", "", points);
+                foreach (var triple in Triples)
+                {
+                    if (triple[0] == id)
+                        count = MapHeadquartersPanel.FramePoints(i, triple[1], triple[2], points);
+                }
+
+                var region = MapHeadquartersPanel.AddRegion(points, count);
+                if (MapCameraRig.FrameClose(MapScope.Turkey, points, region, aspect, width, height, safe, window, Vector2.zero, Vector2.zero, out var center, out var size))
+                    close++;
+                else
+                    Assert.IsTrue(MapCameraRig.FrameClose(MapScope.Turkey, points, count, aspect, width, height, safe, window, Vector2.zero, Vector2.zero, out center, out size), id);
+                var at = MapMarkerLod.ToScreen(points[0], center, MapMarkerLod.UnitsPerPixel(size, height), width, height);
+                Assert.IsTrue(window.Contains(at), id + " at " + at + " in " + window);
+                Assert.Less(size, MapCameraRig.MaxSize(MapScope.Turkey, aspect), id + ": nearer than the whole country");
+            }
+
+            Assert.Greater(close, MapCities.All.Length / 2, "most cities show with their region");
+        }
+
         [Test]
         public void WithoutThePreview_TheCityAloneIsFramed_AndUnknownNeighboursAreLeftOut()
         {

@@ -1200,7 +1200,8 @@ namespace LogistiCore.Map
             else
             {
                 cells.Add(Pair(OpsContent.FleetLabelTruck, PartnerName(fleet, asset, MapFleetKind.Truck, OpsContent.FleetTruckNone)));
-                cells.Add(Pair(OpsContent.FleetLocation, LocationCopy(asset)));
+                // On the road its place is the road: the route and the arrival under it say more than "Location unknown".
+                cells.Add(Pair(OpsContent.FleetLocation, hasDelivery && !asset.HasGps && !asset.HasKnownCity ? Line(OpsContent.FleetLocationRoad) : LocationCopy(asset)));
             }
 
             cells.Add(Pair(OpsContent.FleetRoute, hasDelivery ? RouteCopy(delivery) : Line(OpsContent.FleetRouteNone)));
