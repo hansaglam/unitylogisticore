@@ -36,15 +36,34 @@ namespace LogistiCore.Tests
             _refuse = null;
             _status = "offered";
             _left = "";
+            Bind(ClientBackendEnvironment.LocalEmulator);
+            MapJobsDeparture.Left += OnLeft;
+        }
+
+        /// <summary>The same game against a server that only this test plays: the local one, or the live one's settings.</summary>
+        void Bind(ClientBackendEnvironment environment)
+        {
             ClientConnectionAuthorization.ApproveForTests();
+            if (_settings != null)
+                Object.DestroyImmediate(_settings);
             _settings = ScriptableObject.CreateInstance<ClientEnvironmentSettings>();
-            _settings.Configure(ClientBackendEnvironment.LocalEmulator, ClientProtocol.DemoProjectId, "local-app", "fake-api-key", "127.0.0.1",
-                ClientLocalEmulatorSecurity.FirestorePort, ClientLocalEmulatorSecurity.AuthPort, ClientLocalEmulatorSecurity.FunctionsOrigin, ClientProtocol.FunctionsRegion);
+            var live = environment == ClientBackendEnvironment.Production;
+            if (live)
+            {
+                _settings.Configure(environment, "", "", "", "", 0, 0, "", ClientProtocol.FunctionsRegion);
+                _settings.ConfigureProduction("live-project-under-test", "1:000:ios:under-test", "ios-key-under-test", "1:000:android:under-test", "android-key-under-test");
+            }
+            else
+            {
+                _settings.Configure(environment, ClientProtocol.DemoProjectId, "local-app", "fake-api-key", "127.0.0.1",
+                    ClientLocalEmulatorSecurity.FirestorePort, ClientLocalEmulatorSecurity.AuthPort, ClientLocalEmulatorSecurity.FunctionsOrigin, ClientProtocol.FunctionsRegion);
+            }
+
             var read = new ClientReadSession();
             read.SetInvoker((name, payload) => Envelope(name == ClientCallableCatalog.GetMyContracts && _status.Length > 0
                 ? Map("items", new[] { Row(_status) }, "nextCursor", null)
                 : Map("items", new object[0], "nextCursor", null)));
-            ClientJobsRuntime.BindForTests(new ClientBackendStatus(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready, ""), read, _settings);
+            ClientJobsRuntime.BindForTests(new ClientBackendStatus(environment, live ? ClientConnectionDecision.ConnectToProduction : ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready, ""), read, _settings);
             ClientJobsRuntime.SetCommandAsyncInvokerForTests((name, payload, ok, fail) =>
             {
                 _sent.Add(name);
@@ -53,7 +72,6 @@ namespace LogistiCore.Tests
                 _refuse = fail;
             });
             ClientJobsRuntime.NotifyAuth(Uid);
-            MapJobsDeparture.Left += OnLeft;
         }
 
         [TearDown]
@@ -89,6 +107,26 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapJobsDeparture.Busy);
             Assert.AreEqual(2, _sent.Count);
             Assert.IsTrue(MapJobsDeparture.IsLeaving("truck_b"), "until the read shows it on the road the card says it left");
+        }
+
+        /// <summary>
+        /// 31 Dec, the first evening on the live server: the accept still asked for the local server by itself and
+        /// refused every job there, without sending anything.
+        /// </summary>
+        [Test]
+        public void OnTheLiveServer_OneTap_SendsTheSameTwoCommands()
+        {
+            Reset();
+            Bind(ClientBackendEnvironment.Production);
+            MapJobsDeparture.Left += OnLeft;
+            Assert.IsTrue(MapJobsDeparture.TryGo(Job, "truck_b", "driver_b"), MapJobsDeparture.MessageFor(Job));
+            CollectionAssert.AreEqual(new[] { ClientCallableCatalog.AcceptContract }, _sent);
+            _status = "accepted";
+            _answer(Envelope(Accepted()));
+            CollectionAssert.AreEqual(new[] { ClientCallableCatalog.AcceptContract, ClientCallableCatalog.StartDelivery }, _sent);
+            _status = "";
+            _answer(Envelope(Map("deliveryId", "delivery_1", "contractId", Job, "status", "active")));
+            Assert.AreEqual(Job + "|truck_b", _left);
         }
 
         [Test]

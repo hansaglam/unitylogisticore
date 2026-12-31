@@ -267,6 +267,29 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Whether a call may go out is asked in one place (ClientReadAuthorization, ClientCommandAuthorization), which knows
+        /// the live server. A screen or store that asks for the local server by itself is dead on the live one
+        /// (31 Dec: every job was refused there).
+        /// </summary>
+        [Test]
+        public void NoScreen_AsksForTheLocalServerByItself()
+        {
+            var root = System.IO.Path.Combine(Application.dataPath, "Game");
+            var found = new System.Collections.Generic.List<string>();
+            foreach (var file in System.IO.Directory.GetFiles(root, "*.cs", System.IO.SearchOption.AllDirectories))
+            {
+                var path = file.Replace('\\', '/');
+                if (path.Contains("/Game/Tests/") || path.Contains("/Game/Editor/") || path.Contains("/Game/Backend/"))
+                    continue;
+                var text = System.IO.File.ReadAllText(file);
+                if (text.Contains("ClientLocalEmulatorSecurity") || text.Contains("ClientConnectionDecision.ConnectToEmulator"))
+                    found.Add(System.IO.Path.GetFileName(file));
+            }
+
+            CollectionAssert.IsEmpty(found);
+        }
+
         static ClientProductionProfile Profile(string project, string iosApp, string iosKey, string androidApp, string androidKey)
         {
             var profile = new ClientProductionProfile();

@@ -143,8 +143,6 @@ namespace LogistiCore.Map
                 return false;
             if (string.IsNullOrEmpty(_uid) || _session == null || !_session.HasInvoker)
                 return false;
-            if (!ClientLocalEmulatorSecurity.TryValidate(ClientJobsRuntime.Settings, out _))
-                return false;
             var gate = ClientConnectionGate.Inspect(
                 _status,
                 true,
@@ -176,12 +174,6 @@ namespace LogistiCore.Map
             if (string.IsNullOrEmpty(_uid) || _session == null)
             {
                 Fail("UNAUTHENTICATED", OpsContent.JobsAcceptUnauthenticated);
-                return false;
-            }
-
-            if (!ClientLocalEmulatorSecurity.TryValidate(ClientJobsRuntime.Settings, out _))
-            {
-                Fail("", OpsContent.JobsAcceptUnavailable);
                 return false;
             }
 
