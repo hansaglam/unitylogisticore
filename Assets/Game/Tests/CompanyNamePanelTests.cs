@@ -215,9 +215,12 @@ namespace LogistiCore.Tests
             _commands.Clear();
             MapCompanySetup.Read = (callable, done) =>
             {
-                object result = callable == "ensurePlayerIdentity"
-                    ? new Dictionary<string, object> { { "playerId", "uid-1" }, { "schemaVersion", 1L }, { "identityStatus", "active" } }
-                    : new Dictionary<string, object> { { "hasCompany", false } };
+                Assert.AreEqual("getMyStart", callable);
+                object result = new Dictionary<string, object>
+                {
+                    { "identity", new Dictionary<string, object> { { "playerId", "uid-1" }, { "schemaVersion", 1L }, { "identityStatus", "active" } } },
+                    { "company", new Dictionary<string, object> { { "hasCompany", false } } }, { "fleet", null }, { "facility", null }
+                };
                 done(new ClientSetupReadOutcome(ClientCallableFault.None, new ClientEnvelope(1, "2026-12-22T10:00:00.000Z", result)));
             };
             MapCompanySetup.Command = (callable, key, name, done) =>

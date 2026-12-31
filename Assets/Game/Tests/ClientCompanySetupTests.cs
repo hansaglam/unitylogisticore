@@ -41,7 +41,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Callables_AreTheFourReadsAndTheFourCommands()
         {
-            foreach (var read in new[] { "ensurePlayerIdentity", "getMyCompanyState", "getMyFleetState", "getMyFacilityState" })
+            foreach (var read in new[] { "getMyStart", "getMyCompanyState", "getMyFleetState", "getMyFacilityState" })
             {
                 Assert.IsTrue(ClientSetupCallables.IsRead(read), read);
                 Assert.IsFalse(ClientSetupCallables.IsCommand(read), read);
@@ -56,6 +56,29 @@ namespace LogistiCore.Tests
             Assert.IsFalse(ClientSetupCallables.IsCommand("selectHeadquarters"), "the city session sends it");
             Assert.IsFalse(ClientSetupCallables.IsCommand("unlockCity"));
             Assert.IsFalse(ClientSetupCallables.IsCommand(null));
+        }
+
+        [Test]
+        public void Start_IsTakenApart_AndNeedsTheIdentityAndTheCompany()
+        {
+            var identity = new Dictionary<string, object> { { "playerId", "uid-1" }, { "schemaVersion", 1L }, { "identityStatus", "active" } };
+            var none = new Dictionary<string, object> { { "hasCompany", false } };
+            var start = new Dictionary<string, object> { { "identity", identity }, { "company", none }, { "fleet", null }, { "facility", null } };
+            Assert.IsTrue(ClientSetupParser.TryStart(start, out var company, out var fleet, out var facility));
+            Assert.AreSame(none, company);
+            Assert.IsNull(fleet);
+            Assert.IsNull(facility);
+            start["fleet"] = none;
+            Assert.IsTrue(ClientSetupParser.TryStart(start, out _, out fleet, out _));
+            Assert.AreSame(none, fleet);
+            foreach (var part in new[] { "identity", "company" })
+            {
+                var broken = new Dictionary<string, object>(start) { [part] = null };
+                Assert.IsFalse(ClientSetupParser.TryStart(broken, out _, out _, out _), part);
+            }
+
+            Assert.IsFalse(ClientSetupParser.TryStart(null, out _, out _, out _));
+            Assert.IsFalse(ClientSetupParser.TryStart(identity, out _, out _, out _), "another read's answer");
         }
 
         [Test]

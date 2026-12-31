@@ -12,8 +12,11 @@ namespace LogistiCore.Backend
     /// </summary>
     public static class ClientSetupCallables
     {
-        /// <summary>A read on the backend (payload <c>{protocolVersion}</c> only; safe to repeat).</summary>
-        public const string EnsurePlayerIdentity = ClientCallableCatalog.EnsurePlayerIdentity;
+        /// <summary>
+        /// The four reads of every start in one answer (GAME_DOOR_CONTRACT §3): the identity, the company and, once it has an
+        /// economy, the fleet and the facility. A read on the backend (payload <c>{protocolVersion}</c> only; safe to repeat).
+        /// </summary>
+        public const string GetMyStart = "getMyStart";
         public const string GetMyCompanyState = ClientCallableCatalog.GetMyCompanyState;
         public const string GetMyFleetState = ClientCallableCatalog.GetMyFleetState;
         public const string GetMyFacilityState = ClientFacilityCallables.GetMyFacilityState;
@@ -25,7 +28,7 @@ namespace LogistiCore.Backend
 
         public static bool IsRead(string name)
         {
-            return name == EnsurePlayerIdentity
+            return name == GetMyStart
                 || name == GetMyCompanyState
                 || name == GetMyFleetState
                 || name == GetMyFacilityState;
@@ -108,6 +111,23 @@ namespace LogistiCore.Backend
     /// <summary>The setup facts a read gives (only what first setup needs), from the backend's own flags.</summary>
     public static class ClientSetupParser
     {
+        /// <summary>
+        /// getMyStart taken apart: each part is the result of its own read. The fleet and the facility are null while there is no
+        /// company with an economy; the identity and the company are always there.
+        /// </summary>
+        public static bool TryStart(object result, out object company, out object fleet, out object facility)
+        {
+            company = null;
+            fleet = null;
+            facility = null;
+            if (!ClientValue.TryMap(result, out var map) || !ClientReadParser.TryIdentity(ClientValue.Get(map, "identity"), out _))
+                return false;
+            company = ClientValue.Get(map, "company");
+            fleet = ClientValue.Get(map, "fleet");
+            facility = ClientValue.Get(map, "facility");
+            return company != null;
+        }
+
         /// <summary>getMyCompanyState: whether a company exists, its name and whether its economy is ready.</summary>
         public static bool TryCompany(object result, out bool hasCompany, out bool economyReady, out string name)
         {

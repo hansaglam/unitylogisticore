@@ -419,9 +419,7 @@ namespace LogistiCore.Backend
                     return;
                 }
 
-                var functions = FirebaseFunctions.GetInstance(app, ClientProtocol.FunctionsRegion);
-                functions.GetHttpsCallable(callable)
-                    .CallAsync(data)
+                ClientGameDoor.Call(app, callable, data)
                     .ContinueWithOnMainThread(task =>
                     {
                         if (task.IsCanceled)

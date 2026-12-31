@@ -11,7 +11,9 @@ namespace LogistiCore.Map
     {
         /// <summary>No signed-in session that may read the backend: nothing to do (the demo, or before sign-in).</summary>
         Idle = 0,
-        EnsureIdentity = 1,
+
+        /// <summary>Who the player is and how far they are, in one read; the read steps below are for what it could not say yet.</summary>
+        ReadStart = 1,
         ReadCompany = 2,
 
         /// <summary>No company yet: the name screen asks the player (owner, 22 Dec).</summary>
@@ -47,7 +49,7 @@ namespace LogistiCore.Map
     /// <summary>
     /// The first-setup order (owner, 22 Dec, second round; IDENTITY_CONTRACT, COMPANY_CONTRACT, ECONOMY_CONTRACT,
     /// FLEET_CONTRACT, FACILITY_CONTRACT, CITY_UNLOCK_CONTRACT §6a). Pure, so every combination is tested:
-    /// ensurePlayerIdentity → getMyCompanyState → the name screen only when there is no company → createCompany →
+    /// getMyStart (identity, company, fleet and facility at once) → the name screen only when there is no company → createCompany →
     /// initializeCompanyEconomy (createCompany never does it) → the starter fleet and the starter facility (both need
     /// the economy; their order does not matter) → done. The headquarters (selectHeadquarters, which also needs the
     /// economy) and the guide follow in <see cref="LogistiCore.UI.AppFirstRun"/>. Nothing here decides a rule: every
@@ -60,7 +62,7 @@ namespace LogistiCore.Map
             if (!facts.Signed)
                 return CompanySetupStep.Idle;
             if (!facts.IdentityDone)
-                return CompanySetupStep.EnsureIdentity;
+                return CompanySetupStep.ReadStart;
             if (!facts.CompanyKnown)
                 return CompanySetupStep.ReadCompany;
             if (!facts.HasCompany)
@@ -80,7 +82,7 @@ namespace LogistiCore.Map
 
         public static bool IsRead(CompanySetupStep step)
         {
-            return step == CompanySetupStep.EnsureIdentity
+            return step == CompanySetupStep.ReadStart
                 || step == CompanySetupStep.ReadCompany
                 || step == CompanySetupStep.ReadFleet
                 || step == CompanySetupStep.ReadFacility;
@@ -99,7 +101,7 @@ namespace LogistiCore.Map
         {
             switch (step)
             {
-                case CompanySetupStep.EnsureIdentity: return ClientSetupCallables.EnsurePlayerIdentity;
+                case CompanySetupStep.ReadStart: return ClientSetupCallables.GetMyStart;
                 case CompanySetupStep.ReadCompany: return ClientSetupCallables.GetMyCompanyState;
                 case CompanySetupStep.ReadFleet: return ClientSetupCallables.GetMyFleetState;
                 case CompanySetupStep.ReadFacility: return ClientSetupCallables.GetMyFacilityState;
@@ -447,10 +449,16 @@ namespace LogistiCore.Map
         {
             switch (step)
             {
-                case CompanySetupStep.EnsureIdentity:
-                    if (!ClientReadParser.TryIdentity(result, out _))
+                case CompanySetupStep.ReadStart:
+                    if (!ClientSetupParser.TryStart(result, out var company, out var fleet, out var facility)
+                        || !Apply(CompanySetupStep.ReadCompany, company))
                         return false;
                     _facts.IdentityDone = true;
+                    // A part that is missing or unreadable stays unknown: the plan reads it by itself.
+                    if (fleet != null)
+                        Apply(CompanySetupStep.ReadFleet, fleet);
+                    if (facility != null)
+                        Apply(CompanySetupStep.ReadFacility, facility);
                     return true;
                 case CompanySetupStep.ReadCompany:
                     if (!ClientSetupParser.TryCompany(result, out var hasCompany, out var economyReady, out var name))

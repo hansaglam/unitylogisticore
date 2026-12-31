@@ -45,13 +45,11 @@ namespace LogistiCore.Backend
                     return;
                 }
 
-                var functions = FirebaseFunctions.GetInstance(app, ClientProtocol.FunctionsRegion);
                 var data = payload ?? ClientValue.ReadRequest();
 #if UNITY_EDITOR
                 ClientReadLifecycleTrace.ReadEvent(trace, ClientReadLifecycleTrace.Event.CallAsyncEntered);
 #endif
-                functions.GetHttpsCallable(callable)
-                    .CallAsync(data)
+                ClientGameDoor.Call(app, callable, data)
                     .ContinueWithOnMainThread(task =>
                     {
                         if (task.IsCanceled)

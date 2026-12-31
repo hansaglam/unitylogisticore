@@ -1,24 +1,20 @@
-using System;
-using System.Collections.Generic;
 using LogistiCore.Backend;
-using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
 
 namespace LogistiCore.Tests
 {
-    /// <summary>The knock that wakes the live server while the opening film plays: live only, once, and never a command.</summary>
+    /// <summary>The knock that wakes the live server while the opening film plays: live only and once.</summary>
     public sealed class ServerWakeTests
     {
-        const string Project = "made-up-project";
-        readonly List<string> _knocks = new List<string>();
+        int _knocks;
 
         [SetUp]
         public void SetUp()
         {
             ServerWake.ResetForTests();
-            _knocks.Clear();
-            ServerWake.Knock = _knocks.Add;
+            _knocks = 0;
+            ServerWake.Knock = () => _knocks++;
         }
 
         [TearDown]
@@ -35,46 +31,22 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void ANewPlayer_WakesEverythingFirstSetupNeeds_Once()
+        public void TheLiveServer_IsWokenOncePerStart()
         {
-            var sent = ServerWake.Wake(Live(), Project, true);
-            Assert.AreEqual(sent, _knocks.Count);
-            CollectionAssert.AllItemsAreUnique(_knocks);
-            foreach (var step in (CompanySetupStep[])Enum.GetValues(typeof(CompanySetupStep)))
-            {
-                var name = MapCompanySetupPlan.Callable(step);
-                if (name.Length > 0)
-                    CollectionAssert.Contains(_knocks, ServerWake.Address(Project, name), step + " is awake");
-            }
-
-            CollectionAssert.Contains(_knocks, ServerWake.Address(Project, ClientCityCallables.SelectHeadquarters));
-            Assert.AreEqual(0, ServerWake.Wake(Live(), Project, true), "once per start");
-            Assert.AreEqual(sent, _knocks.Count);
+            Assert.IsTrue(ServerWake.Wake(Live()));
+            Assert.IsFalse(ServerWake.Wake(Live()), "once per start");
+            Assert.AreEqual(1, _knocks);
         }
 
         [Test]
-        public void AReturningPlayer_WakesOnlySetupsReads()
+        public void NoOtherServer_IsWoken_AndTheLiveOneNotBeforeFirebaseIsReady()
         {
-            ServerWake.Wake(Live(), Project, false);
-            Assert.AreEqual(4, _knocks.Count);
-            CollectionAssert.DoesNotContain(_knocks, ServerWake.Address(Project, ClientSetupCallables.CreateCompany));
-        }
-
-        [Test]
-        public void OnlyTheLiveServer_IsWoken()
-        {
-            Assert.AreEqual(0, ServerWake.Wake(Status(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready), Project, true));
-            Assert.AreEqual(0, ServerWake.Wake(Status(ClientBackendEnvironment.Unconfigured, ClientConnectionDecision.StayOffline, ClientBackendPhase.Offline), Project, true));
-            Assert.AreEqual(0, ServerWake.Wake(Status(ClientBackendEnvironment.Production, ClientConnectionDecision.Refused, ClientBackendPhase.Refused), Project, true));
-            Assert.AreEqual(0, ServerWake.Wake(Live(ClientBackendPhase.Starting), Project, true), "not before Firebase is ready");
-            Assert.AreEqual(0, ServerWake.Wake(Live(), "", true), "no project, no address");
-            Assert.IsEmpty(_knocks);
-        }
-
-        [Test]
-        public void TheAddress_IsTheOneTheSdkCalls()
-        {
-            Assert.AreEqual("https://us-central1-made-up-project.cloudfunctions.net/getMyCompanyState", ServerWake.Address(Project, "getMyCompanyState"));
+            Assert.IsFalse(ServerWake.Wake(Status(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready)));
+            Assert.IsFalse(ServerWake.Wake(Status(ClientBackendEnvironment.Unconfigured, ClientConnectionDecision.StayOffline, ClientBackendPhase.Offline)));
+            Assert.IsFalse(ServerWake.Wake(Status(ClientBackendEnvironment.Production, ClientConnectionDecision.Refused, ClientBackendPhase.Refused)));
+            Assert.IsFalse(ServerWake.Wake(Live(ClientBackendPhase.Starting)));
+            Assert.AreEqual(0, _knocks);
+            Assert.IsTrue(ServerWake.Wake(Live()), "a refused look does not use up the one knock");
         }
     }
 }

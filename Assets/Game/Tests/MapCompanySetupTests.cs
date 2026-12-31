@@ -89,6 +89,12 @@ namespace LogistiCore.Tests
             { "hasCompany", true }, { "economyReady", true }, { flag, ready }
         };
 
+        /// <summary>getMyStart's answer: the fleet and the facility only once there is a company with an economy.</summary>
+        static Dictionary<string, object> Start(object company, object fleet = null, object facility = null) => new Dictionary<string, object>
+        {
+            { "identity", Identity }, { "company", company }, { "fleet", fleet }, { "facility", facility }
+        };
+
         void ReplyRead(object result) => _reads.Dequeue()(ReadOk(result));
         void ReplyCommand(ClientCommandOutcome outcome) => _commands.Dequeue()(outcome);
 
@@ -100,9 +106,9 @@ namespace LogistiCore.Tests
             var facts = new MapCompanySetupFacts();
             Assert.AreEqual(CompanySetupStep.Idle, MapCompanySetupPlan.Next(facts), "no session: nothing");
             facts.Signed = true;
-            Assert.AreEqual(CompanySetupStep.EnsureIdentity, MapCompanySetupPlan.Next(facts));
+            Assert.AreEqual(CompanySetupStep.ReadStart, MapCompanySetupPlan.Next(facts), "everything at once");
             facts.IdentityDone = true;
-            Assert.AreEqual(CompanySetupStep.ReadCompany, MapCompanySetupPlan.Next(facts));
+            Assert.AreEqual(CompanySetupStep.ReadCompany, MapCompanySetupPlan.Next(facts), "what is unknown again is read by itself");
             facts.CompanyKnown = true;
             Assert.AreEqual(CompanySetupStep.NeedName, MapCompanySetupPlan.Next(facts), "no company: the name screen");
             facts.NameGiven = true;
@@ -138,7 +144,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Plan_StepsMapToTheirCallables()
         {
-            Assert.AreEqual("ensurePlayerIdentity", MapCompanySetupPlan.Callable(CompanySetupStep.EnsureIdentity));
+            Assert.AreEqual("getMyStart", MapCompanySetupPlan.Callable(CompanySetupStep.ReadStart));
             Assert.AreEqual("getMyCompanyState", MapCompanySetupPlan.Callable(CompanySetupStep.ReadCompany));
             Assert.AreEqual("createCompany", MapCompanySetupPlan.Callable(CompanySetupStep.CreateCompany));
             Assert.AreEqual("initializeCompanyEconomy", MapCompanySetupPlan.Callable(CompanySetupStep.InitializeEconomy));
@@ -161,34 +167,33 @@ namespace LogistiCore.Tests
         public void NewGuest_NameThenEveryCommandOnce_InOrder()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            CollectionAssert.AreEqual(new[] { "ensurePlayerIdentity" }, _calls);
+            CollectionAssert.AreEqual(new[] { "getMyStart" }, _calls);
             Assert.IsTrue(MapCompanySetup.Running);
-            ReplyRead(Identity);
-            ReplyRead(NoCompany);
+            ReplyRead(Start(NoCompany));
             Assert.AreEqual(CompanySetupStep.NeedName, MapCompanySetup.Step);
             Assert.IsTrue(MapCompanySetup.NeedsPlayer);
             Assert.IsFalse(MapCompanySetup.Running);
-            Assert.AreEqual(2, _calls.Count, "nothing goes out before the name");
+            Assert.AreEqual(1, _calls.Count, "one read, and nothing goes out before the name");
 
             Assert.IsTrue(MapCompanySetup.SubmitName("  Yıldız Lojistik  "));
-            Assert.AreEqual("createCompany", _calls[2]);
+            Assert.AreEqual("createCompany", _calls[1]);
             Assert.AreEqual("Yıldız Lojistik", _names[0], "trimmed only");
             Assert.IsFalse(MapCompanySetup.SubmitName("again"), "one at a time");
             ReplyCommand(CommandOk(new Dictionary<string, object> { { "name", "Yıldız Lojistik" }, { "economyReady", false } }));
             Assert.AreEqual("Yıldız Lojistik", MapCompanySetup.CompanyName);
 
-            Assert.AreEqual("initializeCompanyEconomy", _calls[3]);
+            Assert.AreEqual("initializeCompanyEconomy", _calls[2]);
             ReplyCommand(CommandOk());
-            Assert.AreEqual("provisionCompanyStarterFleet", _calls[4], "a new company has no fleet: no read first");
+            Assert.AreEqual("provisionCompanyStarterFleet", _calls[3], "a new company has no fleet: no read first");
             ReplyCommand(CommandOk());
-            Assert.AreEqual("provisionCompanyStarterFacility", _calls[5]);
+            Assert.AreEqual("provisionCompanyStarterFacility", _calls[4]);
             ReplyCommand(CommandOk());
 
             Assert.AreEqual(CompanySetupStep.Done, MapCompanySetup.Step);
             Assert.IsTrue(MapCompanySetup.Done);
             Assert.IsTrue(MapCompanySetup.Finished);
             Assert.IsFalse(MapCompanySetup.Running);
-            Assert.AreEqual(6, _calls.Count);
+            Assert.AreEqual(5, _calls.Count);
             Assert.AreEqual(4, new HashSet<string>(_keys).Count, "each command its own key");
         }
 
@@ -202,8 +207,7 @@ namespace LogistiCore.Tests
             var refreshes = 0;
             MapCompanySetup.Refresh = () => refreshes++;
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
-            ReplyRead(NoCompany);
+            ReplyRead(Start(NoCompany));
             MapCompanySetup.SubmitName("Deneme Kargo");
             ReplyCommand(CommandOk(new Dictionary<string, object> { { "name", "Deneme Kargo" }, { "economyReady", false } }));
             ReplyCommand(CommandOk());
@@ -233,8 +237,7 @@ namespace LogistiCore.Tests
             {
                 MapCompanySetup.HandleAuth("uid-1", Ready);
                 Assert.IsFalse(MapOperationStrip.Founding(MapCompanySetup.Step), "who the player is, is not known yet");
-                ReplyRead(Identity);
-                ReplyRead(NoCompany);
+                ReplyRead(Start(NoCompany));
                 Assert.AreEqual(CompanySetupStep.NeedName, MapCompanySetup.Step);
                 Assert.AreEqual(MapOperationStatus.Unconfigured, MapOperationStrip.Current.Status, "no chip beside the name screen");
                 MapCompanySetup.SubmitName("Deneme Kargo");
@@ -259,52 +262,70 @@ namespace LogistiCore.Tests
         public void ExistingPlayer_SkipsTheNameAndSendsNothing()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
-            ReplyRead(Company(true));
-            ReplyRead(Flag("starterFleetReady", true));
-            ReplyRead(Flag("facilityReady", true));
-            CollectionAssert.AreEqual(new[] { "ensurePlayerIdentity", "getMyCompanyState", "getMyFleetState", "getMyFacilityState" }, _calls);
+            ReplyRead(Start(Company(true), Flag("starterFleetReady", true), Flag("facilityReady", true)));
+            CollectionAssert.AreEqual(new[] { "getMyStart" }, _calls, "one read is the whole start");
             Assert.AreEqual(CompanySetupStep.Done, MapCompanySetup.Step);
             Assert.AreEqual(0, _keys.Count, "no command");
             Assert.AreEqual("Anka Lojistik", MapCompanySetup.CompanyName);
             Assert.IsFalse(MapCompanySetup.NeedsPlayer);
 
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            Assert.AreEqual(4, _calls.Count, "the same user again: nothing more");
+            Assert.AreEqual(1, _calls.Count, "the same user again: nothing more");
         }
 
         [Test]
         public void HalfSetUpCompany_ResumesWhereTheBackendSays()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
-            ReplyRead(Company(false));
-            Assert.AreEqual("initializeCompanyEconomy", _calls[2], "a company without an economy: no name screen");
+            ReplyRead(Start(Company(false)));
+            Assert.AreEqual("initializeCompanyEconomy", _calls[1], "a company without an economy: no name screen");
             ReplyCommand(CommandOk());
-            Assert.AreEqual("getMyFleetState", _calls[3], "an older company may have its fleet: read first");
+            Assert.AreEqual("getMyFleetState", _calls[2], "an older company may have its fleet: read first");
             ReplyRead(Flag("starterFleetReady", true));
-            Assert.AreEqual("getMyFacilityState", _calls[4]);
+            Assert.AreEqual("getMyFacilityState", _calls[3]);
             ReplyRead(Flag("facilityReady", false));
-            Assert.AreEqual("provisionCompanyStarterFacility", _calls[5]);
+            Assert.AreEqual("provisionCompanyStarterFacility", _calls[4]);
             ReplyCommand(CommandOk());
             Assert.IsTrue(MapCompanySetup.Done);
+        }
+
+        [Test]
+        public void AStartThatCannotBeRead_SaysNothing_AndAPartThatCannotIsReadByItself()
+        {
+            MapCompanySetup.HandleAuth("uid-1", Ready);
+            var noIdentity = Start(Company(true), Flag("starterFleetReady", true), Flag("facilityReady", true));
+            noIdentity["identity"] = null;
+            ReplyRead(noIdentity);
+            Assert.AreEqual(CompanySetupStep.ReadStart, MapCompanySetup.Step, "read again later, as any failed read");
+            Assert.IsTrue(MapCompanySetup.OutOfReach);
+            Assert.AreEqual("", MapCompanySetup.CompanyName);
+            Assert.IsTrue(MapCompanySetup.RetryRead());
+            ReplyRead(Start(null));
+            Assert.AreEqual(CompanySetupStep.ReadStart, MapCompanySetup.Step, "no company part is not the same as no company");
+            Assert.IsFalse(MapCompanySetup.NeedsPlayer, "never the name screen for a player who may have one");
+
+            Assert.IsTrue(MapCompanySetup.RetryRead());
+            ReplyRead(Start(Company(true), new Dictionary<string, object> { { "starterFleetReady", "yes" } }, Flag("facilityReady", true)));
+            Assert.AreEqual("getMyFleetState", _calls[3], "only what is missing");
+            ReplyRead(Flag("starterFleetReady", true));
+            Assert.AreEqual(CompanySetupStep.Done, MapCompanySetup.Step);
+            Assert.AreEqual(0, _keys.Count, "no command");
         }
 
         [Test]
         public void NameRejection_BackToTheNameScreenWithTheReason_AndANewKey()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
-            ReplyRead(NoCompany);
+            ReplyRead(Start(NoCompany));
             MapCompanySetup.SubmitName("Ab");
             ReplyCommand(Rejected("COMPANY_NAME_TOO_SHORT"));
             Assert.AreEqual(CompanySetupStep.NeedName, MapCompanySetup.Step);
             Assert.AreEqual("COMPANY_NAME_TOO_SHORT", MapCompanySetup.ErrorCode);
             Assert.IsFalse(MapCompanySetup.Failed, "not a failure: the player corrects the name");
-            Assert.AreEqual(3, _calls.Count, "never re-sent by itself");
+            Assert.AreEqual(2, _calls.Count, "never re-sent by itself");
 
             MapCompanySetup.SubmitName("Abc Lojistik");
-            Assert.AreEqual(4, _calls.Count);
+            Assert.AreEqual(3, _calls.Count);
             Assert.AreNotEqual(_keys[0], _keys[1], "a corrected name is a new intent");
             Assert.AreEqual("", MapCompanySetup.ErrorCode);
 
@@ -318,36 +339,34 @@ namespace LogistiCore.Tests
         public void CommandFailure_WaitsForTryAgain_ThenRereadsAndReusesTheKey()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
-            ReplyRead(Company(false));
+            ReplyRead(Start(Company(false)));
             ReplyCommand(new ClientCommandOutcome(ClientCallableFault.Timeout, default, "", 1));
             Assert.IsTrue(MapCompanySetup.Failed);
             Assert.IsTrue(MapCompanySetup.NeedsPlayer);
-            Assert.AreEqual(3, _calls.Count);
+            Assert.AreEqual(2, _calls.Count);
             _now += 1000d;
             MapCompanySetup.TryRefresh();
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            Assert.AreEqual(3, _calls.Count, "a command is never re-sent without the player");
+            Assert.AreEqual(2, _calls.Count, "a command is never re-sent without the player");
 
             Assert.IsTrue(MapCompanySetup.Retry());
-            Assert.AreEqual("getMyCompanyState", _calls[3], "try again reads the state first");
+            Assert.AreEqual("getMyCompanyState", _calls[2], "try again reads the state first");
             ReplyRead(Company(false));
-            Assert.AreEqual("initializeCompanyEconomy", _calls[4]);
+            Assert.AreEqual("initializeCompanyEconomy", _calls[3]);
             Assert.AreEqual(_keys[0], _keys[1], "the same intent keeps its key (a replay answers with the first result)");
             ReplyCommand(CommandOk());
-            Assert.AreEqual("getMyFleetState", _calls[5]);
+            Assert.AreEqual("getMyFleetState", _calls[4]);
         }
 
         [Test]
         public void TryAgain_AfterTheCommandWentThrough_SendsItNoMore()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
-            ReplyRead(Company(false));
+            ReplyRead(Start(Company(false)));
             ReplyCommand(new ClientCommandOutcome(ClientCallableFault.ServerUnavailable, default, "", 1));
             MapCompanySetup.Retry();
             ReplyRead(Company(true));
-            Assert.AreEqual("getMyFleetState", _calls[4], "the economy is ready now: no second initialize");
+            Assert.AreEqual("getMyFleetState", _calls[3], "the economy is ready now: no second initialize");
         }
 
         [Test]
@@ -362,7 +381,7 @@ namespace LogistiCore.Tests
             _now += MapCompanySetup.RetrySeconds;
             MapCompanySetup.TryRefresh();
             Assert.AreEqual(2, _calls.Count);
-            Assert.AreEqual("ensurePlayerIdentity", _calls[1]);
+            Assert.AreEqual("getMyStart", _calls[1]);
         }
 
         [Test]
@@ -381,7 +400,7 @@ namespace LogistiCore.Tests
             _reads.Dequeue()(new ClientSetupReadOutcome(ClientCallableFault.NetworkUnavailable, default));
             Assert.AreEqual(2, _calls.Count, "no loop: the next one waits again");
             Assert.IsTrue(MapCompanySetup.RetryRead());
-            ReplyRead(Identity);
+            ReplyRead(Start(Company(true)));
             Assert.IsFalse(MapCompanySetup.OutOfReach, "an answer came");
 
             _reads.Dequeue()(new ClientSetupReadOutcome(ClientCallableFault.NetworkUnavailable, default));
@@ -394,14 +413,14 @@ namespace LogistiCore.Tests
         public void MissingAuth_OrSignOut_StopsEverything()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
+            ReplyRead(Start(Company(true)));
             _reads.Dequeue()(new ClientSetupReadOutcome(ClientCallableFault.MissingAuth, default));
             Assert.AreEqual(CompanySetupStep.Idle, MapCompanySetup.Step);
 
             MapCompanySetup.HandleAuth("uid-1", Ready);
             var late = _reads.Dequeue();
             MapCompanySetup.HandleAuth("", Ready);
-            late(ReadOk(Identity));
+            late(ReadOk(Start(NoCompany)));
             Assert.AreEqual(CompanySetupStep.Idle, MapCompanySetup.Step, "a late answer for a signed-out user is dropped");
             Assert.IsFalse(MapCompanySetup.SubmitName("Ad Lojistik"));
             Assert.IsFalse(MapCompanySetup.Retry());
@@ -411,11 +430,10 @@ namespace LogistiCore.Tests
         public void AnotherUser_StartsOver()
         {
             MapCompanySetup.HandleAuth("uid-1", Ready);
-            ReplyRead(Identity);
-            ReplyRead(NoCompany);
+            ReplyRead(Start(NoCompany));
             MapCompanySetup.HandleAuth("uid-2", Ready);
-            Assert.AreEqual(CompanySetupStep.EnsureIdentity, MapCompanySetup.Step);
-            Assert.AreEqual("ensurePlayerIdentity", _calls[2]);
+            Assert.AreEqual(CompanySetupStep.ReadStart, MapCompanySetup.Step);
+            Assert.AreEqual("getMyStart", _calls[1]);
         }
     }
 }

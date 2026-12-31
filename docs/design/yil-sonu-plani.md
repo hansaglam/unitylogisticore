@@ -364,6 +364,7 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 ### 1 Ocak kararları
 
 - "İlk dakikalar" paketi oyuna kondu ("Evet, koy"). Merkez seçilene kadar üst göstergeler, alt menü ve yol olayları görünmez; "Demo" yazısı ve örnek bakiye sunucusu olan oyunda hiç çıkmaz. Merkez, 81 boyalı şehir resmiyle seçilir; şehrin yükleri ve ücretsiz açılacak iki şehir, şehre dokununca görünür. Seçimden sonra kutlama kartı gelir. İlk tır yola çıkınca İşler bir kez kendiliğinden kapanır, kamera önce tıra, sonra bütün yola bakar. Sunucu ve ekonomi değişmedi. Ayrıntı [oyuncu-gozuyle/ilk-dakikalar-plan.md](oyuncu-gozuyle/ilk-dakikalar-plan.md).
+- Tek işlevli sunucu canlıya yüklendi (sahip) ve oyunun bütün çağrıları `game`'e geçti. Eski 49 işlev, herkes yeni oyuna geçene kadar yerinde kalır (`docs/release/ic-test.md` bölüm 3).
 
 ## Sonraki güncellemeler ve çıkarılanlar
 
