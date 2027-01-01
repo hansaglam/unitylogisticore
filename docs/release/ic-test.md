@@ -68,8 +68,8 @@ npx firebase deploy --config firebase.production.json --project <PROJE> --only f
 
 **Sunucunun Avrupa'ya taşınması (1 Ocak 2027, sahip: "Evet, hazırla").** Canlı veritabanı `eur3`'te (Avrupa), sunucu Amerika'daydı. Sıra önemli:
 
-1. Sahip yukarıdaki `build:live` ve `deploy` komutlarını bir kez daha çalıştırır; silme sorusuna **N**. `game(europe-west1)` kurulur. Amerika'daki `game` ve eski 49 işlev yerinde kalır, oyunun bugünkü hâli çalışmaya devam eder. Şirketler ve kayıtlar veritabanında olduğu için yerinden oynamaz.
-2. Oyunun Avrupa'ya bağlanan hâli ana projeye alınır ve editörde denenir. Yeni hâl yüklenmemiş sunucuyla çalışmaz, o yüzden önce sunucu.
+1. **(Yapıldı, 1 Ocak 2027.)** Sahip yukarıdaki `build:live` ve `deploy` komutlarını bir kez daha çalıştırır; silme sorusuna **N**. `game(europe-west1)` kurulur. Amerika'daki `game` ve eski 49 işlev yerinde kalır, oyunun bugünkü hâli çalışmaya devam eder. Şirketler ve kayıtlar veritabanında olduğu için yerinden oynamaz.
+2. Oyunun Avrupa'ya bağlanan hâli ana projeye alınır (alındı, 1 Ocak) ve editörde denenir. Yeni hâl yüklenmemiş sunucuyla çalışmaz, o yüzden önce sunucu.
 3. İki bilgisayar da yeni hâle geçer, **sonra** ilk Android ve iPhone sürümü alınır: bölge oyunun içine yazılır.
 
 **49 işlevden tek işleve geçiş (31 Aralık, sahip: "Evet, çevir").** Sıra önemli; 1 Ocak'ta ilk adım bitti, oyunun yeni hâli kodda, sırada editörde deneme var:

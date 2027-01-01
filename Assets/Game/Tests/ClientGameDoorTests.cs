@@ -21,6 +21,24 @@ namespace LogistiCore.Tests
             Assert.AreEqual("wake", ClientGameDoor.Wake);
         }
 
+        /// <summary>Owner, 1 Jan 2027: the live server stands in Europe beside its database; the local one keeps its address.</summary>
+        [Test]
+        public void TheLiveDoor_IsInEurope_TheLocalOneStaysWhereItWas()
+        {
+            foreach (ClientConnectionDecision decision in System.Enum.GetValues(typeof(ClientConnectionDecision)))
+                Assert.AreEqual(decision == ClientConnectionDecision.ConnectToProduction ? "europe-west1" : "us-central1", ClientProtocol.RegionFor(decision), decision.ToString());
+        }
+
+        /// <summary>A region of its own on one side only, and the whole game finds no server.</summary>
+        [Test]
+        public void TheGameAndTheServer_NameTheSameRegions()
+        {
+            var source = File.ReadAllText(Path.Combine(Application.dataPath, "../backend/functions/src/callables.ts"));
+            StringAssert.Contains("const LIVE_REGION = \"" + ClientProtocol.LiveFunctionsRegion + "\";", source);
+            StringAssert.Contains("const LOCAL_OPTIONS: CallableOptions = { region: \"" + ClientProtocol.FunctionsRegion + "\",", source);
+            StringAssert.Contains("ClientProtocol.RegionFor(FirebaseClient.Current.Decision)", File.ReadAllText(Path.Combine(Application.dataPath, "Game/Backend/ClientGameDoor.cs")));
+        }
+
         [Test]
         public void NoCall_GoesAroundTheDoor()
         {

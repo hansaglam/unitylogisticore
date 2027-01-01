@@ -29,7 +29,7 @@ namespace LogistiCore.Backend
         /// <summary>Sends one call. Whether it may go out at all is the caller's question (ClientReadAuthorization, ClientCommandAuthorization).</summary>
         internal static Task<HttpsCallableResult> Call(FirebaseApp app, string call, object data)
         {
-            return FirebaseFunctions.GetInstance(app, ClientProtocol.FunctionsRegion)
+            return FirebaseFunctions.GetInstance(app, ClientProtocol.RegionFor(FirebaseClient.Current.Decision))
                 .GetHttpsCallable(Function)
                 .CallAsync(Request(call, data));
         }

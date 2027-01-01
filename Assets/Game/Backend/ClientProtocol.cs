@@ -343,7 +343,21 @@ namespace LogistiCore.Backend
     {
         public const int Version = 1;
         public const string DemoProjectId = "demo-logisticore-local";
+
+        /// <summary>The local emulator's region: part of its address, nothing more.</summary>
         public const string FunctionsRegion = "us-central1";
+
+        /// <summary>
+        /// The live server's region, beside its database in Europe (owner, 1 Jan 2027). The server names the same one
+        /// (callables.ts LIVE_REGION): a game with another region finds no server.
+        /// </summary>
+        public const string LiveFunctionsRegion = "europe-west1";
+
+        /// <summary>Pure: where the server of this connection stands.</summary>
+        public static string RegionFor(ClientConnectionDecision decision)
+        {
+            return decision == ClientConnectionDecision.ConnectToProduction ? LiveFunctionsRegion : FunctionsRegion;
+        }
 
         public static bool IsSupportedVersion(int version)
         {

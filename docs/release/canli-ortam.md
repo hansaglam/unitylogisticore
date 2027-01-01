@@ -27,7 +27,7 @@ Production'ın açılması için iki şart:
 | Production profili: iOS app id / API key | `GoogleService-Info.plist` içindeki `GOOGLE_APP_ID` / `API_KEY` | Boş |
 | Production profili: Android app id / API key | `google-services.json` içindeki `mobilesdk_app_id` / `api_key.current_key` | Boş |
 | `messagingSenderId` (isteğe bağlı, her ortamda) | Canlıda projenin GCM gönderen kimliği = proje numarası: `GoogleService-Info.plist` içindeki `GCM_SENDER_ID` (`google-services.json` içinde `project_info.project_number`, Firebase Console > Project settings > Cloud Messaging > Sender ID); yalnız yerel `LocalClientEnvironment.asset`'e girilir | Boş (repoya yazılmaz) |
-| Functions bölgesi | Koddaki sözleşme sabiti `ClientProtocol.FunctionsRegion` (`us-central1`) | Sabit; canlı bölge kararı (21 Aralık) `us-central1`, sabitle aynı, değişiklik gerekmedi |
+| Functions bölgesi | Koddaki sözleşme sabiti `ClientProtocol.LiveFunctionsRegion` (`europe-west1`) | Sabit (1 Ocak 2027, sahip); emülatör `ClientProtocol.FunctionsRegion` (`us-central1`) |
 | `ProductionApproved` | `ClientLaunchSwitches.cs` (commit'li sabit) | `true` (30 Aralık) |
 
 - `Assets/Game/Backend/Resources/LocalClientEnvironment.asset` gitignore'ludur ve varsa her zaman kazanır. Production profili yalnız sürüm build'ini alan makinede, bu dosyanın Inspector'ında doldurulur.
@@ -78,5 +78,5 @@ npx firebase crashlytics:symbols:upload --app=<ANDROID_APP_ID> <symbols.zip yolu
 
 ## Açık kararlar (canlıdan önce)
 
-- Canlı Functions bölgesi: `ClientProtocol.FunctionsRegion` şimdilik `us-central1`.
+- Canlı Functions bölgesi: `ClientProtocol.LiveFunctionsRegion`, `europe-west1` (1 Ocak 2027).
 - Profil değerlerinin build anında bir dosyadan/CI'dan gelmesi istenirse ayrı iş.

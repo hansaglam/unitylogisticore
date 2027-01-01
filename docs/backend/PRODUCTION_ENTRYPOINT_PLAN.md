@@ -20,7 +20,7 @@ Bu belge kod, yapılandırma veya deploy edebilen bir şey eklemez. CLAUDE.md BL
 | Firestore | `createLocalFirestore()`: emulator host, `ssl: false` | `functions/src/identity.ts` |
 | Callable seçenekleri | Emulator: tek `CALLABLE_OPTIONS = { region: "us-central1", maxInstances: 1, enforceAppCheck: false }`. Canlı bölge `LIVE_REGION = "europe-west1"` (1 Ocak 2027; Firestore `eur3`). Canlı değer `LIVE_MAX_INSTANCES = 10` (10 Aralık kararı) `liveCallables.ts`'te; emulator 1'de kalır, çünkü fazla örnek emulator'da yeni işçi açtırıyor ve soğuk başlangıç emulator testlerinin 20 sn sınırını aşıyordu | `index.ts`, `liveCallables.ts` (F-2) |
 | Kataloglar | `approval: "synthetic_emulator_only"`, `lc_dev_*` sürümleri | D-8 |
-| İstemci | `ClientConnectionPolicy` demo dışı projeyi reddeder; `ClientProtocol.FunctionsRegion = "us-central1"`; komutlar `LIVE_HOLD` | `Assets/Game/Backend/` |
+| İstemci | `ClientConnectionPolicy` demo dışı projeyi reddeder; `ClientProtocol.LiveFunctionsRegion = "europe-west1"`, emülatörde `FunctionsRegion = "us-central1"`; komutlar `LIVE_HOLD` | `Assets/Game/Backend/` |
 
 **İlke:** Yerel koruma kaldırılmaz ve gevşetilmez. Canlı için ayrı, küçük, gözden geçirilmiş bir giriş noktası eklenir; emulator yolu ve testleri olduğu gibi kalır. Tek bir kod tabanı iki ortamı, açık ve dar bir ortam seçicisiyle ayırır.
 
