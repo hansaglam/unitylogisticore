@@ -402,6 +402,15 @@ namespace LogistiCore.UI
             return panel;
         }
 
+        /// <summary>Closes the panel on the root canvas above <paramref name="anchor"/> when it is open.</summary>
+        public static void Close(Transform anchor)
+        {
+            var canvas = anchor != null ? anchor.GetComponentInParent<Canvas>() : null;
+            var panel = canvas != null ? canvas.rootCanvas.transform.Find(ObjectName) : null;
+            if (panel != null && panel.gameObject.activeSelf && panel.TryGetComponent<AppSettingsPanel>(out var settings))
+                settings.SetOpen(false);
+        }
+
         public static AppSettingsPanel FindOrCreate(Transform anchor)
         {
             if (anchor == null)

@@ -75,7 +75,7 @@ v2.1 kuralı: haftalık sıralama geçmişi şirket dışında bir koleksiyona k
 
 ### İstemci akışı
 
-Ayarlar → "Hesabı sil" → onay penceresi (oyuncu `SIL`/`DELETE`/`LÖSCHEN` yazar) → Apple ile girmişse Apple bağlantısı kesilir (aşağıda) → `deleteMyAccount` → başarıda yerel oturum kapatılır (`FirebaseAuth.SignOut`) ve okuma cache'leri temizlenir. Uygulamayı kurmadan silme isteği için web adresi Ayarlar'da gösterilir (Google Play şartı; adresi sahibi doldurur).
+Ayarlar → "Hesabı sil" → onay penceresi (oyuncu `SIL`/`DELETE`/`LÖSCHEN` yazar) → Apple ile girmişse Apple bağlantısı kesilir (aşağıda) → `deleteMyAccount` → başarıda yerel oturum kapatılır (`FirebaseAuth.SignOut`) ve okuma cache'leri temizlenir. Oyuncu "Hesabın silindi" satırını kapatınca karşılama ekranı yeniden gelir (1 Ocak 2027): karşılama, Firebase giriş yapmış kimse olmadığını söylediği sürece gösterilir, cihazda "görüldü" yazsa da; yeni şirketle rehber baştan başlar. Uygulamayı kurmadan silme isteği için web adresi Ayarlar'da gösterilir (Google Play şartı; adresi sahibi doldurur).
 
 ### Apple token iptali (27 Aralık 2026)
 

@@ -30,7 +30,10 @@ namespace LogistiCore.UI
             PlayerPrefs.Save();
         }
 
-        internal static void ResetForTests() => PlayerPrefs.DeleteKey(Key);
+        /// <summary>A new company on this device gets its own reminder.</summary>
+        public static void Forget() => PlayerPrefs.DeleteKey(Key);
+
+        internal static void ResetForTests() => Forget();
 
         /// <summary>The company's trucks as the backend lists them; none from a sample or the demo.</summary>
         internal static int OwnTrucks()

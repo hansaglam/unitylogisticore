@@ -9,7 +9,8 @@ namespace LogistiCore.UI
     /// <summary>
     /// G1 (owner, 21 Dec): the first-run welcome is shown once, before the headquarters screen, while sign-in is on,
     /// at least one provider can give a token on this device and the player is not linked yet. "Continue as guest",
-    /// a sign-in or a collision choice marks it seen (PlayerPrefs, this device).
+    /// a sign-in or a collision choice marks it seen (PlayerPrefs, this device). Seen counts only while somebody is signed
+    /// in: after a deleted account or a sign-out it is the only way back into the game (<see cref="Owed"/>).
     /// </summary>
     public static class AccountWelcome
     {
@@ -50,6 +51,18 @@ namespace LogistiCore.UI
                     _seen = PlayerPrefs.GetInt(SeenKey, 0) != 0 ? 1 : 0;
                 return _seen == 1;
             }
+        }
+
+        /// <summary>The welcome is still to be shown: unseen, or nobody is signed in on this device any more.</summary>
+        public static bool Owed => StillOwed(Seen, ClientJobsRuntime.SignedOut, AwaitingSession);
+
+        /// <summary>
+        /// Pure (owner, 1 Jan: after "Delete account" nothing opened any more). A session on its way
+        /// (<paramref name="awaitingSession"/>) is not "nobody".
+        /// </summary>
+        internal static bool StillOwed(bool seen, bool signedOut, bool awaitingSession)
+        {
+            return !seen || (signedOut && !awaitingSession);
         }
 
         public static void MarkSeen()

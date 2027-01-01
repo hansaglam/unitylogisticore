@@ -34,6 +34,7 @@ namespace LogistiCore.Tests
             LocalizationSettings.InitializationOperation.WaitForCompletion();
             LocaleService.TrySelect(LocaleCodes.English);
             LocalizationSettings.StringDatabase.GetTableAsync(ShellContent.Table).WaitForCompletion();
+            LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
             AccountFeatures.SignIn = false;
             AccountProviders.Clear();
             ClientAccountFunctionsInvoker.ResetForTests();
@@ -343,6 +344,7 @@ namespace LogistiCore.Tests
             panel.Use(invoker.Invoke, () => signOuts++);
             panel.SetOpen(true);
             Assert.AreEqual("Type DELETE to confirm", panel.PromptText);
+            Assert.AreEqual("Cancel", panel.CancelButton.GetComponentInChildren<Text>().text);
             Assert.IsFalse(panel.WebLineShown, "no web line until the owner sets the URL");
             Assert.IsFalse(panel.ConfirmButton.interactable);
 
@@ -360,6 +362,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, signOuts);
             Assert.AreEqual("Your account was deleted.", panel.StatusText);
             Assert.IsFalse(panel.ConfirmButton.gameObject.activeSelf);
+            Assert.AreEqual("Continue", panel.CancelButton.GetComponentInChildren<Text>().text, "nothing is left to cancel");
+            Assert.IsTrue(AccountDeletePanel.AnyOpen, "the welcome waits until the line is read");
+            panel.CancelButton.onClick.Invoke();
+            Assert.IsFalse(AccountDeletePanel.AnyOpen);
         }
 
         [Test]

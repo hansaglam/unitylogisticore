@@ -28,6 +28,11 @@ namespace LogistiCore.UI
         public const string WebName = "DeleteWeb";
         public const string GuestName = "DeleteGuest";
 
+        static AccountDeletePanel _shown;
+
+        /// <summary>True while the dialog is open, its "deleted" line included: the welcome waits until it is read.</summary>
+        public static bool AnyOpen => _shown != null && _shown.gameObject.activeSelf;
+
         AccountDeletionSession _session;
         ClientCommandAsyncInvoker _invoker;
         System.Action _signOut;
@@ -95,6 +100,7 @@ namespace LogistiCore.UI
                 if (_input != null)
                     _input.SetTextWithoutNotify(_typed);
                 Open();
+                _shown = this;
             }
             else
             {
@@ -168,18 +174,19 @@ namespace LogistiCore.UI
             _guest.text = Text(ShellContent.DeleteGuest);
             _prompt.text = OverlayWidgets.Format(Text(ShellContent.DeletePrompt), Word);
             Label(_confirm).text = Text(ShellContent.DeleteConfirm);
-            Label(_cancel).text = Text(ShellContent.DeleteCancel);
+            var state = _session.State;
+            var done = state == AccountDeletionState.Deleted;
+            // Nothing is left to cancel: the button leads on to the welcome.
+            Label(_cancel).text = done ? FacilityHud.Lookup(OpsContent.Table, OpsContent.SetupContinue) : Text(ShellContent.DeleteCancel);
             var web = !string.IsNullOrEmpty(_webUrl);
             if (_web.gameObject.activeSelf != web)
                 _web.gameObject.SetActive(web);
             _web.text = web ? OverlayWidgets.Format(Text(ShellContent.DeleteWeb), _webUrl) : string.Empty;
-            var state = _session.State;
             _status.text = state == AccountDeletionState.Busy ? Text(ShellContent.DeleteBusy)
                 : state == AccountDeletionState.Deleted ? Text(ShellContent.DeleteDone)
                 : state == AccountDeletionState.Failed ? Text(ShellContent.DeleteFailed)
                 : string.Empty;
             _status.color = state == AccountDeletionState.Failed ? MapHudPalette.Warn : MapHudPalette.Cyan;
-            var done = state == AccountDeletionState.Deleted;
             _input.interactable = state != AccountDeletionState.Busy && !done;
             Ready(_confirm, CanConfirm);
             Ready(_cancel, !_session.Sent);

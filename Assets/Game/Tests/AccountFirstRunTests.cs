@@ -25,6 +25,51 @@ namespace LogistiCore.Tests
             Assert.IsFalse(AccountWelcome.Due(true, false, true, true), "linked already");
         }
 
+        /// <summary>
+        /// Owner, 1 Jan: a player who deleted the account (or signed out) had the welcome "seen" on this device, so nothing
+        /// opened any more: an empty map without a company, after a restart too. Seen counts only while somebody is signed in.
+        /// </summary>
+        [Test]
+        public void Welcome_ComesBack_WhenNobodyIsSignedInAnyMore()
+        {
+            Assert.IsTrue(AccountWelcome.StillOwed(false, false, false), "a new device");
+            Assert.IsFalse(AccountWelcome.StillOwed(true, false, false), "a returning player, and while Firebase still reads the session");
+            Assert.IsTrue(AccountWelcome.StillOwed(true, true, false), "deleted, signed out, or a phone's backup without its session");
+            Assert.IsFalse(AccountWelcome.StillOwed(true, true, true), "the guest's new session is on its way");
+        }
+
+        [Test]
+        public void GuideStartsOver_OnlyForAPlayerWithoutACompany()
+        {
+            foreach (CompanySetupStep step in Enum.GetValues(typeof(CompanySetupStep)))
+                Assert.AreEqual(step == CompanySetupStep.NeedName, AppMoments.IsNewPlayer(step), step.ToString());
+        }
+
+        [Test]
+        public void SignedOut_OnlyOnceFirebaseItselfSaysSo()
+        {
+            ClientJobsRuntime.ResetForTests();
+            try
+            {
+                Assert.IsFalse(ClientJobsRuntime.SignedOut, "not known yet");
+                ClientJobsRuntime.NotifyAuth("");
+                Assert.IsFalse(ClientJobsRuntime.SignedOut, "the first look at the user comes before the stored session is read");
+                ClientJobsRuntime.AuthSaid("uid");
+                Assert.IsFalse(ClientJobsRuntime.SignedOut);
+                ClientJobsRuntime.AuthSaid("");
+                Assert.IsTrue(ClientJobsRuntime.SignedOut, "the account was deleted or signed out");
+                ClientJobsRuntime.AuthSaid("uid-2");
+                Assert.IsFalse(ClientJobsRuntime.SignedOut, "the next player");
+                ClientJobsRuntime.AuthSaid("");
+                ClientJobsRuntime.ResetForTests();
+                Assert.IsFalse(ClientJobsRuntime.SignedOut);
+            }
+            finally
+            {
+                ClientJobsRuntime.ResetForTests();
+            }
+        }
+
         [Test]
         public void Guest_PlaysOnEveryPhone_AndInTheEditorOnTheLiveServerOnly()
         {

@@ -36,6 +36,7 @@ namespace LogistiCore.UI
 
         AppTabBar _bar;
         bool _guideChecked;
+        bool _sentToMap;
         float _held;
         float _welcomeHeld;
         float _setupHeld;
@@ -170,16 +171,25 @@ namespace LogistiCore.UI
                 MapGestures.FirstRunHoldsTaps = false;
                 FirstRunCurtain.Lift();
                 ShowWait(false);
+                // The account was deleted or signed out on another tab: the welcome is on the map.
+                if (_bar != null && !_sentToMap && ClientJobsRuntime.SignedOut && !AccountDeletePanel.AnyOpen && WelcomeDue())
+                {
+                    _sentToMap = true;
+                    AppSettingsPanel.Close(ScreenRoot);
+                    _bar.Select(AppTab.WorldMap);
+                }
+
                 return;
             }
 
+            _sentToMap = false;
             var city = MapCityStore.Current;
             // The guide may also be opened from Settings: look for it with the button sweep (twice a second), not every frame.
             if (_tutorial == null && _sweep == 0f && ScreenRoot != null)
                 _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
             // AnyOpen, not only this screen's own reference: no screen opens the welcome over an open guide.
             var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen
-                || FounderWelcomeCard.AnyOpen || ConnectionCard.AnyOpen || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
+                || FounderWelcomeCard.AnyOpen || ConnectionCard.AnyOpen || AccountDeletePanel.AnyOpen || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
             var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
             var welcomeDue = !overlayOpen && WelcomeDue();
             if (MapCompanySetup.Step != CompanySetupStep.Idle)
@@ -223,6 +233,14 @@ namespace LogistiCore.UI
                     _welcomeHeld += Time.unscaledDeltaTime;
                     break;
                 case FirstRunStep.Company:
+                    if (IsNewPlayer(MapCompanySetup.Step))
+                    {
+                        AppTutorial.ResetSeen();
+                        AccountNudge.Forget();
+                        _guideChecked = false;
+                        _nudgeDone = false;
+                    }
+
                     CompanyNamePanel.Open(ScreenRoot);
                     break;
                 case FirstRunStep.WaitSetup:
@@ -235,6 +253,11 @@ namespace LogistiCore.UI
                     _signInHeld += Time.unscaledDeltaTime;
                     break;
                 case FirstRunStep.Welcome:
+                    // After a deleted account or a sign-out in this session: the waits start over with the next player.
+                    AppSettingsPanel.Close(ScreenRoot);
+                    _held = 0f;
+                    _setupHeld = 0f;
+                    _signInHeld = 0f;
                     if (AccountSignInPanel.OpenWelcome(ScreenRoot) == null)
                         AccountWelcome.MarkSeen();
                     break;
@@ -403,17 +426,23 @@ namespace LogistiCore.UI
             AccountSignInPanel.OpenReminder(ScreenRoot);
         }
 
+        /// <summary>
+        /// Pure: the player founds a company now, also on a device that had one before (a deleted account), so the guide and the
+        /// reminder start over. The name screen that only says "Try again" for a company that exists is no new player.
+        /// </summary>
+        internal static bool IsNewPlayer(CompanySetupStep step) => step == CompanySetupStep.NeedName;
+
         const float NudgeCalmSeconds = 3f;
         float _nudgeCalm;
         bool _nudgeDone;
 
         /// <summary>
-        /// G1: the welcome once, before the headquarters screen. The authenticator (Firebase's user and its providers)
-        /// is asked only while the welcome is unseen and a provider can give a token on this device.
+        /// G1: the welcome once, before the headquarters screen, and again when nobody is signed in any more. The authenticator
+        /// (Firebase's user and its providers) is asked only while it is owed and a provider can give a token on this device.
         /// </summary>
         bool WelcomeDue()
         {
-            if (!AccountFeatures.SignIn || AccountWelcome.Seen)
+            if (!AccountFeatures.SignIn || !AccountWelcome.Owed)
                 return false;
             if (!AnyWayIn)
                 return false;

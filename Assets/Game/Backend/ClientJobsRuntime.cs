@@ -25,6 +25,13 @@ namespace LogistiCore.Backend
 
         public static ClientEnvironmentSettings Settings => _settings;
         public static bool LiveAttached => _liveAttached;
+
+        /// <summary>
+        /// Firebase itself says that nobody is signed in on this device (a new player, a deleted account, a sign-out). False
+        /// until it knows: its state event comes only after the stored session is read, a null user before that says nothing.
+        /// </summary>
+        public static bool SignedOut { get; private set; }
+
         internal static bool AuthHooked => _authHooked;
         internal static int StatusEvents => _statusEvents;
         internal static int AuthSubscriptions => _authSubscriptions;
@@ -332,6 +339,7 @@ namespace LogistiCore.Backend
                 _auth.StateChanged -= OnAuthChanged;
             _auth = null;
             _authHooked = false;
+            SignedOut = false;
         }
 
         static void OnAuthChanged(object sender, EventArgs args)
@@ -341,15 +349,30 @@ namespace LogistiCore.Backend
 #endif
 
             var auth = sender as FirebaseAuth;
-            PushUser(auth != null ? auth.CurrentUser : null);
+            var user = auth != null ? auth.CurrentUser : null;
+#if UNITY_EDITOR
+            ClientReadLifecycleTrace.ObserveUser(user != null);
+#endif
+
+            AuthSaid(user != null ? user.UserId : "");
         }
 
+        /// <summary>Firebase's own word on who is signed in ("" for nobody); internal for tests.</summary>
+        internal static void AuthSaid(string uid)
+        {
+            SignedOut = string.IsNullOrEmpty(uid);
+            NotifyAuth(uid);
+        }
+
+        /// <summary>The first look at the user, when the runtime starts to listen: nobody may only mean not read yet.</summary>
         static void PushUser(FirebaseUser user)
         {
 #if UNITY_EDITOR
             ClientReadLifecycleTrace.ObserveUser(user != null);
 #endif
 
+            if (user != null)
+                SignedOut = false;
             NotifyAuth(user != null ? user.UserId : "");
         }
     }

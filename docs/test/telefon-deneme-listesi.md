@@ -33,6 +33,7 @@
 
 ## 4. Hesap
 - [ ] Misafirken Google / Apple ile giriş: aynı şirket duruyor.
+- [ ] Misafirken Ayarlar → "Hesabı sil": "Hesabın silindi" → Devam → karşılama ekranı → yeni şirket → rehber baştan. Oyunu kapatıp açınca da karşılama geliyor.
 - [ ] Oyunu silip kurun, aynı hesapla girin: şirket geri geliyor.
 - [ ] Apple ile girilmiş hesabı silin: Apple'ın sayfası bir kez açılıyor, sonra hesap siliniyor. iPhone Ayarlar → Apple Hesabı → "Apple ile Giriş" listesinde oyun kalmamalı.
 - [ ] Apple sayfasını kapatın: hiçbir şey silinmiyor.
