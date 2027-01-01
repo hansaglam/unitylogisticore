@@ -376,6 +376,7 @@ namespace LogistiCore.Backend
                         return;
                     }
 
+                    LogFailure(link ? "link" : "sign-in", t.Exception);
                     done(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
                     return;
                 }
@@ -403,6 +404,8 @@ namespace LogistiCore.Backend
             task.ContinueWithOnMainThread(t =>
             {
                 var ok = !t.IsCanceled && !t.IsFaulted && t.Result != null && t.Result.User != null;
+                if (!ok)
+                    LogFailure("switch", t.Exception);
                 done(new AccountSignInResult(ok ? AccountSignInOutcome.SignedIn : AccountSignInOutcome.Failed, ok ? t.Result.User.UserId : ""));
             });
         }
@@ -442,6 +445,8 @@ namespace LogistiCore.Backend
             task.ContinueWithOnMainThread(t =>
             {
                 var ok = !t.IsCanceled && !t.IsFaulted && t.Result != null && t.Result.User != null;
+                if (!ok)
+                    LogFailure("guest", t.Exception);
                 done(new AccountSignInResult(ok ? AccountSignInOutcome.SignedIn : AccountSignInOutcome.Failed, ok ? t.Result.User.UserId : ""));
             });
         }
@@ -490,6 +495,28 @@ namespace LogistiCore.Backend
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Pure: Firebase's own error number for a failed sign-in (<see cref="AuthError"/>), 0 when it gave none. The only
+        /// thing a failed sign-in writes to the log: no token, no e-mail, no user id, and not Firebase's message either.
+        /// </summary>
+        internal static int FirebaseCode(AggregateException exception)
+        {
+            if (exception == null)
+                return 0;
+            foreach (var inner in exception.Flatten().InnerExceptions)
+            {
+                if (inner is Firebase.FirebaseException firebase && firebase.ErrorCode != 0)
+                    return firebase.ErrorCode;
+            }
+
+            return 0;
+        }
+
+        static void LogFailure(string step, AggregateException exception)
+        {
+            GameLog.Error("Account", step + " failed, Firebase code " + FirebaseCode(exception).ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         static bool IsCollision(AggregateException exception)

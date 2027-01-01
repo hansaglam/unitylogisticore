@@ -8,6 +8,7 @@
 
 #import <AuthenticationServices/AuthenticationServices.h>
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
 
 extern "C" UIWindow* UnityGetMainWindow();
 
@@ -66,6 +67,42 @@ static void LCAppleRevoke(LCAppleSignInCallback callback, NSData* codeData)
     ((void (*)(id, SEL, NSString*, void (^)(NSError*)))[auth methodForSelector:revoke])(auth, revoke, code, completion);
 }
 
+// FirebaseAuth 12.19.0, OAuthProvider.swift: credentialWithProviderID:IDToken:rawNonce:accessToken: takes its access token
+// as a Swift "String", not "String?". Firebase's Unity library calls it with nil for Apple (Apple gives no access token),
+// the nil becomes "", the request carries an empty access_token and the server refuses the sign-in
+// (firebase-cpp-sdk #1954, firebase-ios-sdk #17097). Until the library is raised, that one call goes to
+// credentialWithProviderID:IDToken:rawNonce: when there is a nonce and no access token; every other call is the library's
+// own. Found by name, as above: a library without either method is left as it is, never a crash.
+static IMP _lcAppleCredentialOriginal = NULL;
+
+static id LCAppleCredentialWithoutEmptyToken(id self, SEL _cmd, NSString* providerID, NSString* idToken, NSString* rawNonce, NSString* accessToken)
+{
+    if (accessToken.length == 0 && rawNonce.length > 0)
+    {
+        SEL plain = NSSelectorFromString(@"credentialWithProviderID:IDToken:rawNonce:");
+        if ([self respondsToSelector:plain])
+            return ((id (*)(id, SEL, NSString*, NSString*, NSString*))[self methodForSelector:plain])(self, plain, providerID, idToken, rawNonce);
+    }
+
+    return ((id (*)(id, SEL, NSString*, NSString*, NSString*, NSString*))_lcAppleCredentialOriginal)(self, _cmd, providerID, idToken, rawNonce, accessToken);
+}
+
+extern "C" void LCAppleCredentialPatch()
+{
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Class provider = NSClassFromString(@"FIROAuthProvider");
+        if (provider == Nil)
+            return;
+        Method full = class_getClassMethod(provider, NSSelectorFromString(@"credentialWithProviderID:IDToken:rawNonce:accessToken:"));
+        Method plain = class_getClassMethod(provider, NSSelectorFromString(@"credentialWithProviderID:IDToken:rawNonce:"));
+        if (full == NULL || plain == NULL)
+            return;
+        _lcAppleCredentialOriginal = method_getImplementation(full);
+        method_setImplementation(full, (IMP)LCAppleCredentialWithoutEmptyToken);
+    });
+}
+
 @implementation LCAppleSignInDelegate
 
 - (void)authorizationController:(ASAuthorizationController*)controller didCompleteWithAuthorization:(ASAuthorization*)authorization
@@ -109,6 +146,8 @@ API_AVAILABLE(ios(13.0))
 
 static void LCAppleSignInBegin(const char* hashedNonce, BOOL revokes, LCAppleSignInCallback callback)
 {
+    // Every Apple credential starts here, so the library is put right before it is asked for one.
+    LCAppleCredentialPatch();
     if (@available(iOS 13.0, *))
     {
         if (_lcAppleSignInCurrent != nil || hashedNonce == NULL)

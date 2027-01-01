@@ -206,7 +206,7 @@ namespace LogistiCore.Tests
 
         /// <summary>
         /// The committed player settings carry the owner's numbers (21 Dec): version 2.0.0, Android versionCode 200
-        /// (live is 33), iOS build 1, iPhone only, the live ids and the owner's Apple Team ID. The check accepts all
+        /// (live is 33), iOS build 2 (1 Jan 2027: build 1 is used), iPhone only, the live ids and the owner's Apple Team ID. The check accepts all
         /// of them.
         /// </summary>
         [Test]
@@ -215,7 +215,7 @@ namespace LogistiCore.Tests
             var values = ReadPlayerSettings("ProjectSettings/ProjectSettings.asset");
             Assert.AreEqual("2.0.0", values["bundleVersion"]);
             Assert.AreEqual("200", values["AndroidBundleVersionCode"]);
-            Assert.AreEqual("1", values["buildNumber.iPhone"]);
+            Assert.AreEqual("2", values["buildNumber.iPhone"], "build 1 went to TestFlight on 1 Jan 2027");
             Assert.AreEqual("0", values["targetDevice"], "iOSTargetDevice.iPhoneOnly is 0");
             Assert.AreEqual(ReleaseSettingsCheck.ApplicationId, values["applicationIdentifier.Android"]);
             Assert.AreEqual(ReleaseSettingsCheck.ApplicationId, values["applicationIdentifier.iPhone"]);
