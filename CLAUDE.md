@@ -171,3 +171,14 @@ Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping p
 ## Açık HOLD'lar (değiştirmeden önce kullanıcıya sor)
 
 `CLIENT_CONTRACTS.md` ve `docs/backend/` kaynaklı: production/deploy/migration BLOCK; emulator dışı bağlantı HOLD; genel backend güvenlik denetimi ve worker güvenilirliği HOLD; `getMyDeliveries` `transportMode` filtresi yok. Legacy `money/cash` ve `level/companyLevel` eşlemesi UNKNOWN — eşleme yapma.
+
+## Devir dosyası (DEVIR.md)
+
+Sahibin kuralı (2 Ocak 2027); yönetici ve her ajan için geçerlidir.
+
+- Herkes kendi çalışma klasörünün kökünde `DEVIR.md` tutar. Repoya girmez: `.git/info/exclude` içindedir, `.gitignore`'a dokunulmaz.
+- Başlıklar: Hedef · Şu an neredeyiz (dal, son commit, test durumu) · İlgili dosyalar · Ne değişti · Ne denendi, neden olmadı (her birinin başında **BAŞARISIZ**, yanında kanıtı) · Sıradaki tek adım · Sahipten beklenen karar veya onay.
+- Ne zaman yazılır: aynı sorunda iki deneme başarısız olunca, iş bitince ve sahip "devir yaz" deyince. En fazla bir sayfa; eskiyen satırlar silinir.
+- Anahtar, şifre, token ve oyuncu bilgisi yazılmaz.
+- Sıfırlamadan sonra önce `CLAUDE.md` ve `DEVIR.md` okunur, sonra git durumuna ve dosyaların gerçek hâline bakılır. Dosya ile kod çelişirse kod doğrudur. BAŞARISIZ yazan yol yeni bir kanıt yoksa tekrar denenmez.
+- Yönetici, ajanları sıfırlamadan önce `DEVIR.md`'lerinin tam olduğunu kontrol eder. Yöneticinin sohbetini sahip sıfırlar.
