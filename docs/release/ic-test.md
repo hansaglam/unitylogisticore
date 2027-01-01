@@ -131,14 +131,14 @@ Uygulama simgesi, Apple ile giriş ve bildirim yetenekleri, en düşük iOS 15.0
 
 Reklam eklentisiyle ilk iPhone derlemesi budur; hata çıkarsa Xcode'un yazdığı **ilk** kırmızı satır yeter. Ayrıntı: [build-ve-yayin](build-ve-yayin.md) bölüm 7.
 
-Her yeni yüklemede build bir artar; **1 kullanıldı, sıradaki 2** (2 Ocak'ta projeye yazıldı; Player Settings → iOS → Build).
+Her yeni yüklemede build bir artar; **1 ve 2 kullanıldı, sıradaki 3** (Player Settings → iOS → Build; projede hâlâ 2 yazıyor, yeni yüklemeden önce 3 yapılır).
 
 **İlk sürüm (1 Ocak 2027):** sahip 2.0.0 (1)'i `6c944e3f`'ten Mac'te derledi ve TestFlight'a yükledi. Öğrenilenler:
 
 - Yüklemeden önce Apple'ın güncellenen sözleşmesi kabul edildi; kabul edilmeden yükleme yapılamaz.
 - "unity-plugin-library.framework dSYM eksik" uyarısı geldi, yüklemeyi engellemedi.
 - Yüklemeden sonra **Disconnect From Live Server** çalıştırıldı; Mac canlıya bağlı kalmaz. `Assets/Firebase/` dosyaları yerinde durur, commit edilmez.
-- **Apple ile giriş build 1'de çalışmadı:** Apple penceresi tamamlanıyor, sonra "Giriş yapılamadı". Sebep Firebase'in iPhone kitaplığında (FirebaseAuth 12.19.0): Apple erişim anahtarı vermez, kitaplık boş bir `access_token` gönderir, sunucu reddeder (firebase-cpp-sdk #1954, firebase-ios-sdk #17097). Build 2'de `LogistiCoreAppleSignIn.mm` o tek çağrıyı anahtarsız olana çevirir; paket yükseltilmedi. Emülatör bu hatayı göstermez, sonuç yalnız gerçek iPhone'da görülür. Giriş başarısız olursa Xcode kaydında `[Account] … failed, Firebase code N` satırı çıkar; yalnız hata numarası yazar.
+- **Apple ile giriş build 1'de çalışmadı:** Apple penceresi tamamlanıyor, sonra "Giriş yapılamadı". Sebep Firebase'in iPhone kitaplığında (FirebaseAuth 12.19.0): Apple erişim anahtarı vermez, kitaplık boş bir `access_token` gönderir, sunucu reddeder (firebase-cpp-sdk #1954, firebase-ios-sdk #17097). Build 2'de `LogistiCoreAppleSignIn.mm` o tek çağrıyı anahtarsız olana çevirir; paket yükseltilmedi. Emülatör bu hatayı göstermez, sonuç yalnız gerçek iPhone'da görülür. **Build 2 (`07b252c7`) 2 Ocak 2027'de TestFlight'a yüklendi ve Apple ile giriş gerçek iPhone'da çalıştı.** Giriş başarısız olursa Xcode kaydında `[Account] … failed, Firebase code N` satırı çıkar; yalnız hata numarası yazar.
 - Mağazaya göndermeden önce App Store Connect → Business'ta AB "trader" beyanı verilir ([kontrol listesi](canli-gecis-kontrol-listesi.md) 2.8).
 
 ## 7. Deneme
