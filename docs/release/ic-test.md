@@ -131,6 +131,15 @@ Uygulama simgesi, Apple ile giriş ve bildirim yetenekleri, en düşük iOS 15.0
 
 Reklam eklentisiyle ilk iPhone derlemesi budur; hata çıkarsa Xcode'un yazdığı **ilk** kırmızı satır yeter. Ayrıntı: [build-ve-yayin](build-ve-yayin.md) bölüm 7.
 
+Her yeni yüklemede build bir artar; **1 kullanıldı, sıradaki 2** (Player Settings → iOS → Build).
+
+**İlk sürüm (1 Ocak 2027):** sahip 2.0.0 (1)'i `6c944e3f`'ten Mac'te derledi ve TestFlight'a yükledi. Öğrenilenler:
+
+- Yüklemeden önce Apple'ın güncellenen sözleşmesi kabul edildi; kabul edilmeden yükleme yapılamaz.
+- "unity-plugin-library.framework dSYM eksik" uyarısı geldi, yüklemeyi engellemedi.
+- Yüklemeden sonra **Disconnect From Live Server** çalıştırıldı; Mac canlıya bağlı kalmaz. `Assets/Firebase/` dosyaları yerinde durur, commit edilmez.
+- Mağazaya göndermeden önce App Store Connect → Business'ta AB "trader" beyanı verilir ([kontrol listesi](canli-gecis-kontrol-listesi.md) 2.8).
+
 ## 7. Deneme
 
 Sırayla: misafir girişi → şirket adı → merkez → ilk iş → ödül → Tesis → bir yol anı → oyunu kapatıp açma → Google / Apple ile bağlama → misafir hesapla hesap silme. Tam liste: [telefon-deneme-listesi](../test/telefon-deneme-listesi.md) (5 ve 5a ikinci turda).

@@ -52,6 +52,7 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | 2.5 | Android yükleme anahtarı **bulundu** (30 Aralık, [ic-test.md](ic-test.md) bölüm 5); ilk sürüm onunla imzalandı, parmak izi doğru (`039f78`, 1 Ocak) | Sahip | Eski `logisticore-upload.keystore` ve şifreleri; repoya girmez |
 | 2.6 | Apple Developer üyeliği, App Store Connect'te mevcut uygulamada 2.0.0 sürümü | Sahip | — |
 | 2.7 | Gizlilik politikası URL'si, App Privacy, Data safety, yaş derecelendirmesi, IARC, ihracat uyumu | Sahip | v2.0'da toplanan veriler (sahibin listesi bölüm 5) |
+| 2.8 | **Mağazaya göndermeden önce:** App Store Connect → Business'ta AB "trader" (tacir) beyanı; iç testi engellemez (1 Ocak 2027) | Sahip | — |
 
 ## 3. Canlıya bağlanma (sahiple birlikte, aynı oturumda)
 
