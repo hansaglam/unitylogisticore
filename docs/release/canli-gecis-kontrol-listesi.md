@@ -53,6 +53,7 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | 2.6 | Apple Developer üyeliği, App Store Connect'te mevcut uygulamada 2.0.0 sürümü | Sahip | — |
 | 2.7 | Gizlilik politikası URL'si, App Privacy, Data safety, yaş derecelendirmesi, IARC, ihracat uyumu | Sahip | v2.0'da toplanan veriler (sahibin listesi bölüm 5) |
 | 2.8 | **Mağazaya göndermeden önce:** App Store Connect → Business'ta AB "trader" (tacir) beyanı; iç testi engellemez (1 Ocak 2027) | Sahip | — |
+| 2.9 | **Mağazaya göndermeden önce:** sürümü alan bilgisayarda EDM4U'nun editör kullanım istatistiği kapatılır (Assets → External Dependency Manager → ayarlar; `ProjectSettings/GvhProjectSettings.xml` içinde `…AnalyticsEnabled` `False`). 2 Ocak 2027'de Mac'te yerel olarak açık görüldü; commit'li değil, oyuncu verisiyle ilgisi yok | Sahip (Unity'de) | — |
 
 ## 3. Canlıya bağlanma (sahiple birlikte, aynı oturumda)
 
