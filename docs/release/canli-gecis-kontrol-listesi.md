@@ -25,7 +25,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 
 | # | Gereken | Kim | Neden / nerede kullanılır |
 |---|---|---|---|
-| 1.1 | Canlı Firebase proje kimliği ve bölge (eski oyunun projesi mi, yeni mi) | Sahip | **Karar verildi** (21 Aralık): proje `logisticore-53ab4`, bölge `us-central1`. Kimlik yapılandırmaya ve koda yazılmaz; deploy'da `--project logisticore-53ab4` ile sahip yazar ([firestore-ve-hosting.md](firestore-ve-hosting.md)). Yalnız yerel `LocalClientEnvironment.asset` canlı profiline girer (3.1) |
+| 1.1 | Canlı Firebase proje kimliği ve bölge (eski oyunun projesi mi, yeni mi) | Sahip | **Karar verildi** (21 Aralık): proje `logisticore-53ab4`; bölge 1 Ocak'ta `europe-west1` oldu (1.10). Kimlik yapılandırmaya ve koda yazılmaz; deploy'da `--project logisticore-53ab4` ile sahip yazar ([firestore-ve-hosting.md](firestore-ve-hosting.md)). Yalnız yerel `LocalClientEnvironment.asset` canlı profiline girer (3.1) |
 | 1.2 | Android versionCode ve iOS Build numarası | Sahip | **Karar verildi** (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son kod 33, yenisi `200`. `ProjectSettings.asset`'e yazıldı; kural [build-ve-yayin.md](build-ve-yayin.md) bölüm 5 |
 | 1.3 | Uygulama simgesi: L yol ve tır | Sahip | **Yapıldı** (30 Aralık, "Evet, koy"): iPhone ve Android alanlarının hepsi dolu; telefonda görülecek |
 | 1.4 | Target Device | Sahip | **Karar verildi** (21 Aralık): **iPhone Only** (`targetDevice: 0`), canlı uygulamayla aynı; [build-ve-yayin.md](build-ve-yayin.md) bölüm 2 |
@@ -34,7 +34,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 | 1.7 | Destek e-posta adresi (silme sayfası ve mağaza) | Sahip | **Karar verildi:** `ethemsincarbusiness@gmail.com`; silme sayfasına yazıldı. Mağaza destek alanlarına da girilir |
 | 1.8 | Analytics gönderimi açılsın mı (`AnalyticsUpload.Enabled`) | Sahip | CLAUDE.md "Paketler" |
 | 1.9 | Gönderim tarihi (22 Aralık ve 19 Aralık kod dondurma geçti) | Sahip | Plan |
-| 1.10 | Canlı Functions bölgesi (istemcide sabit `us-central1`) | Sahip | **Karar verildi** (21 Aralık): `us-central1`. İstemci sabiti `ClientProtocol.FunctionsRegion` ve backend `CALLABLE_OPTIONS.region` (`backend/functions/src/index.ts`) zaten `us-central1`; kod değişmedi |
+| 1.10 | Canlı Functions bölgesi | Sahip | **Değişti** (1 Ocak 2027, sahip): `europe-west1`. 21 Aralık'ta `us-central1` seçilmişti; canlı Firestore'un `eur3`'te (Avrupa) olduğu 1 Ocak'ta okundu. Backend `LIVE_REGION` (`callables.ts`), istemci `ClientProtocol.LiveFunctionsRegion`; emülatör `us-central1`'de kalır ([GAME_DOOR_CONTRACT](../api-contracts/GAME_DOOR_CONTRACT.md) §1) |
 | 1.11 | Silme sayfası adresi | Sahip | **Karar verildi (21 Aralık):** v2.0'da eski GitHub Pages adresi (`https://hansaglam.github.io/logisticore-legal/account-deletion/`) kalır, mağaza kaydı değişmez. Yeni Hosting sayfası (`/hesap-silme/`) hazır bekler, sonra geçilir. Eski sayfanın metni v2.0'a göre güncellenmeli (aşağıdaki "Bilinen engeller") |
 | 1.12 | Eski oyunun 5 bileşik indeksi deploy'da silinmesin (öneri) mi, eski oyun tamamen kalkınca mı silinsin | Sahip | [firestore-ve-hosting.md](firestore-ve-hosting.md) |
 | 1.13 | Canlı profilin değerleri nereden gelsin: yalnız yerel `LocalClientEnvironment.asset` (bugün) mi, build anında okunan dosya mı | Sahip | [canli-ortam.md](canli-ortam.md) |

@@ -366,6 +366,7 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 - "İlk dakikalar" paketi oyuna kondu ("Evet, koy"). Merkez seçilene kadar üst göstergeler, alt menü ve yol olayları görünmez; "Demo" yazısı ve örnek bakiye sunucusu olan oyunda hiç çıkmaz. Merkez, 81 boyalı şehir resmiyle seçilir; şehrin yükleri ve ücretsiz açılacak iki şehir, şehre dokununca görünür. Seçimden sonra kutlama kartı gelir. İlk tır yola çıkınca İşler bir kez kendiliğinden kapanır, kamera önce tıra, sonra bütün yola bakar. Sunucu ve ekonomi değişmedi. Ayrıntı [oyuncu-gozuyle/ilk-dakikalar-plan.md](oyuncu-gozuyle/ilk-dakikalar-plan.md).
 - Tek işlevli sunucu canlıya yüklendi (sahip) ve oyunun bütün çağrıları `game`'e geçti. Eski 49 işlev, herkes yeni oyuna geçene kadar yerinde kalır (`docs/release/ic-test.md` bölüm 3).
 - Sıfırdan başlama düzeltildi (sahibin denemesi). Hesabını silen ya da çıkış yapan oyuncuya karşılama ekranı yeniden gelir; önceden cihazda "görüldü" kaldığı için şirketsiz boş haritada kalıyordu. Firebase "giriş yapmış kimse yok" demeden karşılama geri gelmez, dönen oyuncu onu görmez. Yeni şirket kuran oyuncuya rehber de baştan gelir.
+- Canlı sunucu Avrupa'ya taşınıyor ("Evet, hazırla"): veritabanı `eur3`'te olduğu için sunucu `us-central1` yerine `europe-west1`'de (21 Aralık'taki bölge kararının yerini aldı). Emülatör aynı kalır. Bölge oyunun içine yazıldığı için ilk telefon sürümünden önce yapılır; adımlar `docs/release/ic-test.md` bölüm 3.
 
 ## Sonraki güncellemeler ve çıkarılanlar
 

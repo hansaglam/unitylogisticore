@@ -25,7 +25,7 @@
 | İşlem kayıtları 30 gün | `RECEIPT_RETENTION_MS` ve Firestore TTL ([firestore-ve-hosting](../firestore-ve-hosting.md)) |
 | Satın alma özeti kalır | [ACCOUNT_CONTRACT](../../api-contracts/ACCOUNT_CONTRACT.md) "Saklanan veri" |
 | Bildirimde ve girişte Google'ın topladıkları | [Android listesi](https://firebase.google.com/docs/android/play-data-disclosure), [iOS listesi](https://firebase.google.com/docs/ios/app-store-data-collection), 27 Aralık'ta okundu |
-| Sunucu ABD'de | Functions `us-central1`. **Firestore'un konumu canlı projede bakılıp yazılmalı** |
+| Oyun kayıtları Avrupa'da, giriş bilgileri ABD'de | Firestore `eur3` (Belçika ve Hollanda; canlı projede 1 Ocak 2027'de okundu), sunucu `europe-west1` (Belçika; yeniden yüklemeden sonra). Firebase Authentication yalnız ABD'de çalışır, bildirim ve çökme raporu Google'ın herhangi bir veri merkezinde işlenebilir ([Firebase gizlilik sayfası](https://firebase.google.com/support/privacy)) |
 
 ## Türkçe
 
@@ -62,7 +62,7 @@ Verini satmayız. Reklam için yalnız "Reklamlar" bölümünde yazanları AdMob
 Yasa gerektirirse yetkili kurumlarla da paylaşılabilir.
 
 5. Nerede tutuluyor
-Sunucularımız Google'ın Amerika Birleşik Devletleri'ndeki veri merkezlerindedir. Bilgilerin bu yüzden ülkenin dışında işlenir. Bağlantılar şifrelidir.
+Oyun kayıtların Google'ın Avrupa'daki veri merkezlerindedir. Giriş bilgilerini Google, Amerika Birleşik Devletleri'nde işler; bildirim ve çökme raporu için başka ülkelerdeki veri merkezlerini de kullanabilir. Bilgilerin bu yüzden ülkenin dışında da işlenir. Bağlantılar şifrelidir.
 
 6. Ne kadar saklanıyor
 • Hesap ve oyun verileri: hesabını silene kadar.
@@ -121,7 +121,7 @@ We do not sell your data. For ads, AdMob receives only what the "Ads" paragraph 
 We may also share data with authorities when the law requires it.
 
 5. Where it is kept
-Our servers are in Google data centres in the United States, so your information is processed outside your country. Connections are encrypted.
+Your game data is kept in Google data centres in Europe. Google processes your sign-in details in the United States and may use data centres in other countries for notifications and crash reports, so your information is also processed outside your country. Connections are encrypted.
 
 6. How long we keep it
 • Account and game data: until you delete your account.
@@ -180,7 +180,7 @@ Wir verkaufen deine Daten nicht. Für Werbung erhält AdMob nur, was im Absatz �
 Wenn das Gesetz es verlangt, geben wir Daten auch an Behörden weiter.
 
 5. Wo die Daten liegen
-Unsere Server stehen in Rechenzentren von Google in den USA. Deine Daten werden daher außerhalb deines Landes verarbeitet. Verbindungen sind verschlüsselt.
+Deine Spieldaten liegen in Rechenzentren von Google in Europa. Deine Anmeldedaten verarbeitet Google in den USA; für Mitteilungen und Absturzberichte kann Google auch Rechenzentren in anderen Ländern nutzen. Deine Daten werden daher auch außerhalb deines Landes verarbeitet. Verbindungen sind verschlüsselt.
 
 6. Wie lange wir sie speichern
 • Konto und Spieldaten: bis du dein Konto löschst.

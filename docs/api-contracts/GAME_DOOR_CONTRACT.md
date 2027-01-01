@@ -19,6 +19,8 @@ Canlıda oyunun **tek** callable'ı `game`'dir. Emülatör de `game`'i dışa ak
 - Canlıda kapıdan geçen adlar `liveCallables.ts` listesidir (`liveCalls`). Listede olmayan bir ad kapıdan geçmez.
 - Finansal komutların **otomatik yeniden denenmemesi** kuralı aynen geçerlidir.
 
+**Bölge (1 Ocak 2027, sahip: "Evet, hazırla").** Canlıda `game` ve `adRewardCallback` `europe-west1`'dedir (Belçika): canlı Firestore `eur3`'tedir (Avrupa) ve veritabanının yeri değişmez; sunucu Amerika'dayken her okuma ve yazma okyanusu geçiyordu. Emülatör `us-central1`'de kalır (adresinin parçası). Sunucu `callables.ts` `LIVE_REGION`, oyun `ClientProtocol.LiveFunctionsRegion` ile aynı adı söyler. Bölge oyunun içine yazılıdır: sonradan değiştirmek bütün oyuncuların oyunu güncellemesini ister.
+
 Kapının dışında tek adres reklam ağının `adRewardCallback`'idir (AD_REWARD_CONTRACT §7); çağıran oyuncu değildir ve yalnız reklam özelliği açık yüklemede vardır.
 
 ## 2. `wake`

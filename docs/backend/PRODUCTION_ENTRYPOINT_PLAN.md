@@ -18,7 +18,7 @@ Bu belge kod, yapılandırma veya deploy edebilen bir şey eklemez. CLAUDE.md BL
 | Ortam koruması | 26 dosyada 42 çağrı: her handler `assertLocalEnvironment(process.env, true)` çağırır (loopback uçlar, `FUNCTIONS_EMULATOR=true`, kimlik değişkenleri yasak) | `grep -c assertLocalEnvironment functions/src/*.ts` |
 | Kimlik bilgisi | Sahte erişim belirteci (`getAccessToken: "owner"`); ADC bilerek kullanılmaz | `functions/src/index.ts` |
 | Firestore | `createLocalFirestore()`: emulator host, `ssl: false` | `functions/src/identity.ts` |
-| Callable seçenekleri | Emulator: tek `CALLABLE_OPTIONS = { region: "us-central1", maxInstances: 1, enforceAppCheck: false }`. Canlı değer `LIVE_MAX_INSTANCES = 10` (10 Aralık kararı) `liveCallables.ts`'te; emulator 1'de kalır, çünkü fazla örnek emulator'da yeni işçi açtırıyor ve soğuk başlangıç emulator testlerinin 20 sn sınırını aşıyordu | `index.ts`, `liveCallables.ts` (F-2) |
+| Callable seçenekleri | Emulator: tek `CALLABLE_OPTIONS = { region: "us-central1", maxInstances: 1, enforceAppCheck: false }`. Canlı bölge `LIVE_REGION = "europe-west1"` (1 Ocak 2027; Firestore `eur3`). Canlı değer `LIVE_MAX_INSTANCES = 10` (10 Aralık kararı) `liveCallables.ts`'te; emulator 1'de kalır, çünkü fazla örnek emulator'da yeni işçi açtırıyor ve soğuk başlangıç emulator testlerinin 20 sn sınırını aşıyordu | `index.ts`, `liveCallables.ts` (F-2) |
 | Kataloglar | `approval: "synthetic_emulator_only"`, `lc_dev_*` sürümleri | D-8 |
 | İstemci | `ClientConnectionPolicy` demo dışı projeyi reddeder; `ClientProtocol.FunctionsRegion = "us-central1"`; komutlar `LIVE_HOLD` | `Assets/Game/Backend/` |
 
@@ -43,7 +43,7 @@ Bu belge kod, yapılandırma veya deploy edebilen bir şey eklemez. CLAUDE.md BL
 | # | Adım | Kim | Geri dönüş |
 |---|---|---|---|
 | 1 | D-1 lockfile yenilemesi (bölüm 8) onaylandı, `npm audit --omit=dev` = 0, `npm run validate` yeşil | Ajan hazırlar, sahip onaylar | Lockfile'ı geri al |
-| 2 | Canlı Firebase proje kimliği ve **Firestore konumu** konsoldan okunur. Functions bölgesi Firestore konumuna en yakın bölge seçilir (Firestore konumu sonradan değişmez). Türkiye oyuncuları için Firestore `eur3`/`europe-west*` ise Functions `europe-west1`; `nam5`/`us-*` ise `us-central1` kalır | Sahip | — |
+| 2 | Canlı Firebase proje kimliği ve **Firestore konumu** konsoldan okunur. Functions bölgesi Firestore konumuna en yakın bölge seçilir (Firestore konumu sonradan değişmez). Türkiye oyuncuları için Firestore `eur3`/`europe-west*` ise Functions `europe-west1`; `nam5`/`us-*` ise `us-central1` kalır. **Okundu (1 Ocak 2027): `eur3`; Functions `europe-west1`** | Sahip | — |
 | 3 | Bölüm 1 kod değişiklikleri ayrı dalda; `npm run validate` + yeni ortam seçici unit testleri; gözden geçirme | Ajan + sahip | Dal birleşmez |
 | 4 | İstemci: `ClientProtocol.FunctionsRegion` adım 2'deki bölgeye eşitlenir; `ClientConnectionPolicy` canlı projeyi **yalnız** release yapılandırmasında ve tek proje kimliğiyle kabul eder; `GoogleService-Info.plist` / `google-services.json` yerel kalır (commit yok) | UI/istemci ajanı + sahip | Eski build |
 | 5 | App Check istemci tarafı: iOS App Attest, Android Play Integrity (Firebase App Check paketi ekleme **sahip onayı**; EDM bağımlılıkları değişir). Debug provider yalnız Development build | Sahip onayı | Paket kaldırılır |

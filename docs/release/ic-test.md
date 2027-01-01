@@ -64,12 +64,19 @@ npx firebase deploy --config firebase.production.json --project <PROJE> --only f
 
 - `--only functions:game-v2` **her zaman** yazılır. Onsuz komut kuralları da yükler ve eski oyunu durdurur.
 - "Would you like to proceed with deletion?" diye sorarsa **N**. Yükleme devam eder.
+- "How many days do you want to keep container images…" diye sorarsa **Enter** (1 gün). Eski sunucu kopyalarının depoda birikip küçük bir ücret çıkarmasını önler.
+
+**Sunucunun Avrupa'ya taşınması (1 Ocak 2027, sahip: "Evet, hazırla").** Canlı veritabanı `eur3`'te (Avrupa), sunucu Amerika'daydı. Sıra önemli:
+
+1. Sahip yukarıdaki `build:live` ve `deploy` komutlarını bir kez daha çalıştırır; silme sorusuna **N**. `game(europe-west1)` kurulur. Amerika'daki `game` ve eski 49 işlev yerinde kalır, oyunun bugünkü hâli çalışmaya devam eder. Şirketler ve kayıtlar veritabanında olduğu için yerinden oynamaz.
+2. Oyunun Avrupa'ya bağlanan hâli ana projeye alınır ve editörde denenir. Yeni hâl yüklenmemiş sunucuyla çalışmaz, o yüzden önce sunucu.
+3. İki bilgisayar da yeni hâle geçer, **sonra** ilk Android ve iPhone sürümü alınır: bölge oyunun içine yazılır.
 
 **49 işlevden tek işleve geçiş (31 Aralık, sahip: "Evet, çevir").** Sıra önemli; 1 Ocak'ta ilk adım bitti, oyunun yeni hâli kodda, sırada editörde deneme var:
 
 1. **(Yapıldı, 1 Ocak.)** Sunucu yukarıdaki komutlarla yüklenir, silme sorusuna **N** denir. Eski 49 işlev yerinde kalır, oyunun bugünkü hâli çalışmaya devam eder.
 2. Oyunun yeni hâli (bütün çağrılar `game`'e; 1 Ocak'ta koda alındı) çekilir ve editörde denenir. Yeni oyun yüklenmemiş sunucuyla çalışmaz, o yüzden önce sunucu.
-3. Herkes (iki bilgisayar, telefonlar) yeni hâle geçince aynı yükleme komutu bir kez daha çalıştırılır; silinecekler listesinde yalnız bizim 49 adımız olduğuna bakılıp bu kez **y** denir. Dursalar da ücretleri yoktur.
+3. Herkes (iki bilgisayar, telefonlar) yeni hâle geçince aynı yükleme komutu bir kez daha çalıştırılır; silinecekler listesinde yalnız bizim 49 adımız ve Amerika'daki `game(us-central1)` olduğuna bakılıp bu kez **y** denir. Dursalar da ücretleri yoktur.
 
 ## 4. Oyunun canlı ayarı (sürümü alan bilgisayarda)
 

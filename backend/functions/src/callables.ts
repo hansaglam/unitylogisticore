@@ -46,10 +46,13 @@ type Handler = (db: Firestore, auth: Auth, data: unknown) => unknown;
 // maxInstances stays 1 on the emulator: more instances make it start extra workers, and their cold start exceeded the
 // emulator tests' 20 s request timeout. The live value (10, 10 Dec decision) is LIVE_MAX_INSTANCES in liveCallables.ts.
 const LOCAL_OPTIONS: CallableOptions = { region: "us-central1", maxInstances: 1, enforceAppCheck: false };
+/** The live server stands beside its database (Firestore eur3; owner, 1 Jan 2027): every read and write would cross the ocean
+ * otherwise. The game names the same region (ClientProtocol.LiveFunctionsRegion); changing it needs a new version of the game. */
+const LIVE_REGION = "europe-west1";
 /** One place for every callable's options (SECURITY_AUDIT_V2). App Check arrives with v2.1 (10 Dec decision): it is turned on
  * here, for every callable at once, after the client sends App Check tokens. */
 const CALLABLE_OPTIONS: CallableOptions = !isLive() ? LOCAL_OPTIONS :
-  { region: "us-central1", maxInstances: LIVE_MAX_INSTANCES, concurrency: 80, cpu: 1, memory: "512MiB", timeoutSeconds: 60, enforceAppCheck: false, secrets: liveSecrets(), ...(staysAwake() ? { minInstances: 1 } : {}) };
+  { region: LIVE_REGION, maxInstances: LIVE_MAX_INSTANCES, concurrency: 80, cpu: 1, memory: "512MiB", timeoutSeconds: 60, enforceAppCheck: false, secrets: liveSecrets(), ...(staysAwake() ? { minInstances: 1 } : {}) };
 
 /** Read callable: no idempotency key, no Firestore rate counter. Order: body size (D-7), the in-memory per-UID read limit (D-3),
  * then the handler. An unexpected non-HttpsError is logged with redacted fields (D-6) and returned as INTERNAL.
@@ -116,7 +119,7 @@ export const claimAdReward = command((db, auth, data) => claimAdRewardCommand(db
 /** The only address anybody may call: the ad network's, not the player's (AD_REWARD_CONTRACT §7). It answers with a status and no
  * words, reads the query as it was sent (the signature is over it), and few instances are enough for it. */
 const AD_MESSAGE_OPTIONS: HttpsOptions = !isLive() ? { region: "us-central1", maxInstances: 1 } :
-  { region: "us-central1", maxInstances: 2, concurrency: 80, cpu: 1, memory: "256MiB", timeoutSeconds: 30, invoker: "public" };
+  { region: LIVE_REGION, maxInstances: 2, concurrency: 80, cpu: 1, memory: "256MiB", timeoutSeconds: 30, invoker: "public" };
 export const adRewardCallback = onRequest(AD_MESSAGE_OPTIONS, async (request, response) => {
   const at = request.originalUrl.indexOf("?");
   response.status(await receiveAdMessage(database, request.method, at < 0 ? "" : request.originalUrl.slice(at + 1))).end();

@@ -12,7 +12,7 @@
 
 `.firebaserc` repoya girmez (`.gitignore`). Proje her komutta `--project <PROJECT_ID>` ile açıkça seçilir.
 
-**Canlı proje (sahibin 21 Aralık kararı):** `<PROJECT_ID>` = `logisticore-53ab4`, bölge `us-central1`. Bu değer yalnız bu belgelerde karar olarak durur; `firebase.production.json`, `.firebaserc`, `ClientEnvironment.asset` ve C# kodu proje kimliği içermez (backend testleri `firebase.production.json` için bunu denetler). Sahip deploy anında komuta kendisi yazar.
+**Canlı proje (sahibin 21 Aralık kararı):** `<PROJECT_ID>` = `logisticore-53ab4`. Firestore `eur3`'te (Avrupa; yeri değişmez), sunucu `europe-west1`'de (1 Ocak 2027). Proje kimliği yalnız bu belgelerde karar olarak durur; `firebase.production.json`, `.firebaserc`, `ClientEnvironment.asset` ve C# kodu proje kimliği içermez (backend testleri `firebase.production.json` için bunu denetler). Sahip deploy anında komuta kendisi yazar.
 
 ### Fonksiyonların çalıştırdığı sorgular
 
