@@ -120,14 +120,14 @@ Sahibin kararı (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son sürü
 
 | Platform | Sürüm | Numara | Durum |
 | --- | --- | --- | --- |
-| Android | 2.0.0 | versionCode 200 | Ayarda, henüz yüklenmedi |
+| Android | 2.0.0 | versionCode 200 | **Kullanıldı**: Play iç testi, 1 Ocak 2027. Sıradaki 201 |
 | iOS | 2.0.0 | build 1 | Ayarda, henüz yüklenmedi |
 
 - Her yüklemeden sonra kullanılan numara commit mesajına veya `docs/test/unity-test-listesi.md` notuna yazılır.
 
 ## 6. Android build adımları
 
-Ön koşul: Unity Hub > Installs > 6000.3.23f1 > Add modules > **Android Build Support** (OpenJDK ve Android SDK & NDK Tools ile). Bugün bu editörde kurulu değil.
+Ön koşul: Unity Hub > Installs > 6000.3.23f1 > Add modules > **Android Build Support** (OpenJDK ve Android SDK & NDK Tools ile). Sahibin bilgisayarında kurulu; ilk sürüm 1 Ocak 2027'de alındı ([ic-test](ic-test.md) bölüm 5).
 
 **Yükleme anahtarı (önemli):** Canlı uygulama zaten Play'de yayında ve eski projede bir yükleme anahtarı kullanılmış: `logisticoreyeni/android/FIREBASE_SHA_CHECKLIST.md` "Upload / release (`android/app/logisticore-upload.keystore`)" diyor, `build.gradle:140-148` şifreleri git dışı `keystore.properties`'ten okuyor. Bu dosya eski repo klasöründe şu an yok, sahibinin elindeki yedekte olmalı.
 - Play App Signing açıksa uygulamayı Google'ın uygulama imzalama anahtarı imzalar. Bizim AAB'yi kayıtlı **yükleme anahtarı** ile imzalamamız gerekir: "you need to sign your app bundle with an upload key before uploading it to the Play Console, and Play App Signing takes care of the rest." — https://developer.android.com/studio/publish/app-signing

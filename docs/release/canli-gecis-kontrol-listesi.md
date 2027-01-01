@@ -49,7 +49,7 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | 2.2 | Apple ile giriş: App ID yeteneği, `.p8` anahtar, Services ID, Firebase'de Apple sağlayıcısı | Sahip | Apple Team ID `BJ24XW4P9M` (21 Aralık; `ProjectSettings.asset` `appleDeveloperTeamID`'ye yazıldı), Key ID, `.p8` (repo dışında) |
 | 2.3 | Google ile giriş: OAuth istemcileri, dört SHA parmak izi, Firebase'de Google sağlayıcısı, OAuth onay ekranı | Sahip | Yükleme ve Play imzalama anahtarlarının SHA-1/SHA-256'sı |
 | 2.4 | `google-services.json` ve `GoogleService-Info.plist`: 21 Aralık'ta indirildi (proje `logisticore-53ab4`, paket/bundle `com.ethemsincar.logisticore`). Canlı build günü ana klasörde `Assets/Firebase/`'e konur; o güne kadar repo dışında (`~/Keys/LogistiCore-firebase/`). Giriş sağlayıcıları ve SHA parmak izleri eklenince yeniden indirilir | Sahip | `.gitignore` doğrulandı (iki dosya, `.meta`'ları, `FirebaseApp.androidlib`, `google-services-desktop.json`) |
-| 2.5 | Android yükleme anahtarı **bulundu** (30 Aralık, [ic-test.md](ic-test.md) bölüm 5); şifresiyle açılıp parmak izine bakılacak | Sahip | Eski `logisticore-upload.keystore` ve şifreleri; repoya girmez |
+| 2.5 | Android yükleme anahtarı **bulundu** (30 Aralık, [ic-test.md](ic-test.md) bölüm 5); ilk sürüm onunla imzalandı, parmak izi doğru (`039f78`, 1 Ocak) | Sahip | Eski `logisticore-upload.keystore` ve şifreleri; repoya girmez |
 | 2.6 | Apple Developer üyeliği, App Store Connect'te mevcut uygulamada 2.0.0 sürümü | Sahip | — |
 | 2.7 | Gizlilik politikası URL'si, App Privacy, Data safety, yaş derecelendirmesi, IARC, ihracat uyumu | Sahip | v2.0'da toplanan veriler (sahibin listesi bölüm 5) |
 
@@ -85,6 +85,7 @@ Ayrıntı: [build-ve-yayin.md](build-ve-yayin.md) bölüm 6–8.
 | 4.5 | İç test (Play Internal testing, TestFlight); eski oyunun kurallarına dokunmadan, adımlar [ic-test.md](ic-test.md) | Sahip | — |
 | 4.6 | Canlıda cihazda bir an çöz ve bir kez rota değiştir: Tesiste bir işarete dokun (para ve XP bir kez artar, işaret kalkar), yoldaki bir olayda "Rotayı değiştir"e bas (tek komut gider, varış ve gider sunucudan gelir). İstemciden bu iki komut yerel emülatörde de kapalı olduğu için ilk gerçek deneme budur | Sahip | Test hesabı, etkin bir yol olayı |
 | 4.7 | Gerçek çentikli telefonda bak (editör görüntüsünde çentik yok): İşler'de "Yola çık" ile alt menü üst üste binmiyor; karar şeridi çentiğin dışında, iki düğmesi ve altlarındaki bilgi tam okunuyor; Tesiste kapıdaki tır ve işareti ekranın içinde, işarete rahat dokunuluyor | Sahip + Arkadaş | — |
+| 4.8 | **Yayından önce karar:** Play, v2.0'ın eski oyunun desteklediği 5.919 cihaz modelini desteklemediğini yazıyor (telefonların %30'u: 3.874 model; model sayısıdır, oyuncu sayısı değil). Olası nedenler: yalnız 64 bit (ARM64) ve en düşük Android 7.1; doğrulanmadı. O telefonlardaki oyuncular güncellemeyi almaz. Play Console'da kaç etkin oyuncuyu etkilediğine bakılır | Sahip | Play Console → Reach and devices |
 
 ## 5. Gönderim
 

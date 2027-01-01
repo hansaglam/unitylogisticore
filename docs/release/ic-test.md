@@ -101,18 +101,35 @@ Bu ayar açıkken editörde Play'e basmak da canlı sunucuya bağlanır ve gerç
 1. File → Build Profiles → Android → **Switch Platform**.
 2. Assets → External Dependency Manager → Android Resolver → **Force Resolve**.
 3. Player Settings → Publishing Settings → **Custom Keystore**: dosya, alias `logisticore-upload`, iki şifre. Şifreyi yalnız Unity'ye yazın.
-4. **Build App Bundle** açık, **Development Build** kapalı → `Builds/Android/LogistiCore-2.0.0-200.aab`.
+4. **Build App Bundle** açık, **Development Build** kapalı, **Debug Symbols = Public** → `Builds/Android/LogistiCore-2.0.0-<kod>.aab`.
 5. Play Console → Test and release → Testing → **Internal testing** → yeni sürüm → AAB'yi yükleyin → test kullanıcılarının e-postaları → bağlantıyı telefonda açın.
 6. Play Console → App integrity → **App signing key** SHA-1'inin sonu `64a51f`, `f4e9bf` ya da `d313d4` olmalı. Değilse Google girişi Play'den kurulan oyunda çalışmaz.
 
-Mağazadaki eski oyunu kullanan telefonda yeni sürüm **güncelleme** olarak gelir. Her yeni yüklemede sürüm kodu bir artar (201, 202…).
+Mağazadaki eski oyunu kullanan telefonda yeni sürüm **güncelleme** olarak gelir. Her yeni yüklemede sürüm kodu bir artar; **200 kullanıldı, sıradaki 201**.
+
+**İlk sürüm (1 Ocak 2027):** sahip derledi (Android'e geçişten sonra 20 dk 38 sn, 106 MB) ve Play iç testinden telefonda oynuyor. Dosyada bakılanlar: imza `039f78`, hedef Android 16, 64 bit, 16 KB uyumlu, reklam kimliği izni yok, ölçüm ve çökme raporu kapalı. Öğrenilenler:
+
+- Derlemeden önce öteki Unity projeleri kapatılır; 16 GB bellekte yer kalmıyor.
+- "Advertising ID declaration" hatası: **Release without permission** seçilir. "Update declaration" iç testte değiştirilmez: beyan bütün uygulama içindir ve mağazadaki eski oyun reklam kimliği kullanıyor. Yeni oyun herkese açılırken "kullanmıyor" yapılır.
+- "No longer supports … devices" uyarısı iç testi engellemez, yayından önce bakılacak ([kontrol listesi](canli-gecis-kontrol-listesi.md) 4.8).
+- "Deobfuscation file" uyarısı bizi ilgilendirmez (kod karıştırma kapalı).
+- Custom Keystore seçilince dosyanın yolu `ProjectSettings.asset`'e yazılır; bu dosya commit edilmez.
 
 ## 6. iPhone (Mac'te)
 
-1. Bölüm 4 Mac'te de yapılır.
-2. **Uygulama simgesi oyunda** (30 Aralık). Simgesiz sürümü Apple yüklemede geri çevirir; bütün alanlar dolu.
-3. [build-ve-yayin](build-ve-yayin.md) bölüm 7. Reklam eklentisi yeni olduğu için ilk iPhone derlemesi budur; hata çıkarsa Xcode'un yazdığı ilk kırmızı satır yeter.
-4. App Store Connect → TestFlight → **iç test grubu**. Herkese açık bağlantı açılmaz.
+Uygulama simgesi, Apple ile giriş ve bildirim yetenekleri, en düşük iOS 15.0 ve sürüm (2.0.0, build 1) projede hazır. Simgesiz sürümü Apple geri çevirir; bütün alanlar dolu (30 Aralık).
+
+1. `feature/ui-gorsel-cila` dalının son hâli çekilir. **Avrupa'daki sunucuya bağlanan hâl (`66d9f42`) ya da sonrası olmalı**; daha eskisi Amerika'daki sunucuya bağlanır ve bölge oyunun içine yazılır.
+2. Bölüm 4 Mac'te de yapılır: iki Firebase dosyası `Assets/Firebase/`'e, sonra **Connect To Live Server**. Editörde bir kez Play'e basıp şirketin geldiğine bakılır.
+3. File → Build Profiles → iOS → **Switch Platform** (ilk geçiş uzun sürer; Windows'ta Android'e geçiş ve ilk derleme böyleydi). Assets → External Dependency Manager → iOS Resolver → Settings: Podfile Generation açık, **Cocoapods Integration = Xcode Workspace**.
+4. LogistiCore → Release → **Check Release Settings**: Mac'te yalnız Android keystore satırı MISSING olabilir.
+5. App Store Connect → TestFlight: 2.0.0 için daha önce yüklenmiş build varsa Player Settings → iOS → **Build** ondan büyük yapılır. Yoksa 1 kalır.
+6. **Development Build** kapalı, **Build** → yeni ve boş bir klasör: `Builds/iOS/LogistiCore-2.0.0-1`. Sonunda klasörde `Unity-iPhone.xcworkspace` olmalı; yoksa o klasörde `pod install`.
+7. Xcode'da **`Unity-iPhone.xcworkspace`** (`.xcodeproj` değil) → Signing & Capabilities → Team `BJ24XW4P9M`, "Automatically manage signing" açık. "Sign in with Apple" ve "Push Notifications" listede görünmeli.
+8. Hedef "Any iOS Device (arm64)" → Product → **Archive** → Distribute App → App Store Connect → Upload.
+9. App Store Connect → TestFlight: "Processing" bitince şifreleme sorusu cevaplanır, build **iç test grubuna** eklenir. Herkese açık bağlantı açılmaz.
+
+Reklam eklentisiyle ilk iPhone derlemesi budur; hata çıkarsa Xcode'un yazdığı **ilk** kırmızı satır yeter. Ayrıntı: [build-ve-yayin](build-ve-yayin.md) bölüm 7.
 
 ## 7. Deneme
 
