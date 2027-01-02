@@ -72,7 +72,7 @@ Oyunun içinde yaşayan bir ekosistem kurup bütün dünyaya açmak; herkesin ze
 
 | Fikir | Durum | Hedef | Not |
 | --- | --- | --- | --- |
-| Tır özelleştirme ve skin'ler | Karar | Yayından sonra | Dorse, logo, üniforma. Yalnız görünüm, güç vermez |
+| Tır özelleştirme ve skin'ler | Karar | Yayından sonra | Dorse, logo, üniforma. Yalnız görünüm, güç vermez. 2 Ocak 2027, sahip: "tır modifiye, ETS'deki gibi". Tesis'teki tır buna hazır kuruldu: renk, şerit, jant ve takılan parça (tepe lambası, güneşlik, ön koruma, yan boru, plaka) ayrı ayrı değişir (`FacilityTruckLook`). Açık kalanlar: atölye ekranı, parçaların resmi, neyle alınacağı (LGC mi, başarım mı; Altın bugün yalnız şehir açıyor), sunucudaki kaydı, haritadaki tırın da değişip değişmeyeceği |
 | Kurucu giydirmesi | Fikir | Skin'lerle | Yalnız eski oyunculara |
 | Tır ve depo ekipmanı | Fikir | v2.1 | Daha az yakıt, daha hızlı yükleme; forklift, raf, transpalet |
 | Gerçekçi tır yükleri | Karar | v2.1 | 6–24 ton; daha büyük tır tanımı ister |

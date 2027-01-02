@@ -1,6 +1,6 @@
 # Telefon notları: düzeltme ve geliştirme planı
 
-2 Ocak 2027. **Sahip onayladı (2 Ocak).** **Oyunda (2 Ocak gecesi):** Paket 1'in tamamı, 2.2 (rampa ve forklift), 2.3 (yeni şehir XP'si) ve 2.4 (ikinci tır hediye). Sunucu yüklemesi ve yeni sürüm bekliyor. Sırada 2.1, 2.5 ve 2.6. Yöneticinin kendi gördükleri değiştirilmez, [ayrı listeye](gorduklerim.md) yazılır ve plan bitince birlikte bakılır. İki sahibin iç testte (Android 200, iPhone 2) bulduğu 12 madde ve Ethem'in plaka tasarımı tek sırada. Sebepler kodda arandı, telefonda denenmedi.
+2 Ocak 2027. **Sahip onayladı (2 Ocak).** **Oyunda (2 Ocak gecesi):** Paket 1'in tamamı, 2.2 (rampa ve forklift), 2.3 (yeni şehir XP'si) ve 2.4 (ikinci tır hediye). 2.6 (Tesis'in boyası) 2 Ocak akşamı girdi. Sunucu yüklemesi ve yeni sürüm bekliyor. Sırada 2.1 ve 2.5. Yöneticinin kendi gördükleri değiştirilmez, [ayrı listeye](gorduklerim.md) yazılır ve plan bitince birlikte bakılır. İki sahibin iç testte (Android 200, iPhone 2) bulduğu 12 madde ve Ethem'in plaka tasarımı tek sırada. Sebepler kodda arandı, telefonda denenmedi.
 
 **İlke (sahip, 2 Ocak):** oyuncuya her zaman bir duygu yaşatmalıyız. Her işin başında oyuncunun ne hissedeceği yazar.
 
@@ -125,7 +125,7 @@ Bu tür oyunların ortak zayıflığı da çağrıların tekrar etmesi; çeşit 
 
 **Sonraya:** "Acil çağrı". Haritada bir şehir yanıp söner, en yakın boş tırı yollarsın. Tırların yerinde kalması (Paket 3) gerekir.
 
-### 2.6 Tesis'in yüzeyleri (plana alındı, sahip, 2 Ocak)
+### 2.6 Tesis'in yüzeyleri (**oyunda, 2 Ocak akşamı**; [ne yapıldı](tesis-boya.md))
 
 - **Duygu:** "Burası resimlerdeki depom." Oyuncu Mağaza'da gördüğü tırı avluda da görür.
 - **Durum:** 25 Aralık'ta yalnız ağaçlar, çalılar, çiçekler ve çim boyandı (`f5475ae`). O gün sahip Tesis'in geri kalanını beğendiği için depo, tır, forklift, palet ve beton 12 Aralık'taki düz renkli hâliyle kaldı. Sonra oyundaki öteki resimler de boyandı ve fark büyüdü ([karşılaştırma](tesis-doku-karsilastirma.jpg)).
@@ -250,4 +250,4 @@ Plan onaylanırsa şu kararlar değişir ve `CLAUDE.md` ile sözleşmelere yazı
 | 6 | Teslimat hızlandırma reklamı | Yayından sonra |
 | 7 | Plaka: standart olan şimdi, özel olanlar v2.1'de sıralamayla | Evet, Ethem'in kararı gibi |
 | 8 | Yoldayken: telsiz, elini sür, yol defteri | **Plana alındı (2 Ocak).** Önce oynanabilir deneme, ödül sayıları ayrıca onaya gelir |
-| 9 | Tesis'te depo, tır ve forklift de boyansın mı? | **Plana alındı (2 Ocak).** Mini oyunlardan önce; ilk adım tek tır ve rampa duvarı, oyun ekranında gösterilir |
+| 9 | Tesis'te depo, tır ve forklift de boyansın mı? | **Yapıldı (2 Ocak).** Önce tek tır ve rampa duvarı gösterildi, sonra tamamı boyandı |

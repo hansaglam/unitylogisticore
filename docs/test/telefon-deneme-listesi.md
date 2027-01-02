@@ -9,6 +9,8 @@
 - [ ] Yeni bir şehre ilk teslimat: o şehrin resmiyle "Şehri tanıdın" ve +15 XP.
 - [ ] 2. seviyede (ya da şirket zaten 2. seviyeyi geçtiyse açılışta) hediye tır kartı geliyor; "Ekibe al" bir kez veriyor, tır Filo'da görünüyor.
 - [ ] Tesis: boştaki tır rampada duruyor; "Yola çık" deyince rampadan ayrılıyor. Tır yoksa o rampada forklift çıkmıyor.
+- [ ] Tesis'in boyası: depo, yer ve tırlar yakınlaştırınca da net, resim kayık ya da bulanık değil. Ekranı kaydırırken takılma var mı, telefon ısınıyor mu?
+- [ ] Yüklenen tır: forklift içeri giriyor, kepenk iniyor, farlar yanıyor, sonra tır çıkıyor.
 - [ ] Şirket adına dokunun: ilk değişiklik ücretsiz. Karttaki yazı, klavye açıkken de okunuyor mu?
 - [ ] Yeni misafir: ad kutusu boş geliyor; klavye açıkken kutu ve altındaki üç öneri görünüyor mu?
 - [ ] İlk tır varınca halka "Ödülü al" düğmesinde. Sonra Şirket sekmesi, "Günlük ödüller" kartı ve ödülün düğmesi gösteriliyor; ödül alınınca görevler için son söz geliyor. "Geç" kapatıyor ve bir daha çıkmıyor.
