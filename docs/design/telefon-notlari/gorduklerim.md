@@ -9,3 +9,5 @@ Sahibin kuralı (2 Ocak 2027): planda olmayan hiçbir şey sorulmadan değişmez
 | 3 | Bekleyen tır sayısı rampadan fazlaysa (ör. 3 tır, 2 rampa) fazlası Tesis'te görünmüyor | "Üçüncü tırım nerede?" | Fazla tırlar avludaki park yerinde dursun | |
 | 4 | Almancada Filo'daki varış satırı tırın resminin üstüne taşıyor | Yazı zor okunur | Satır kısaltılsın ya da resim biraz küçülsün | |
 | 5 | Boş rampanın zemin ışığı da yanıyor; planda "kapak kapanır, farlar yanar" vardı ama bu hareketler oyunda yok | Rampa boşken de çalışıyor gibi durabilir | Boş rampanın ışığı sönsün; far ve kapak hareketi Tesis boyanırken eklensin | |
+| 6 | Hediye kartı "06 LC 02 · Zeynep S." diyor, Filo'da aynı tırın altında "Atanmış şoför yok" yazıyor; İşler de yeni şoförü ilk tıra önerebiliyor | "Şoförüm nerede?" Hediye yarım gibi durur | Boştaki tırda bu satır yerine "Boşta: 2 şoför" yazsın ya da her tırın kendi şoförü olsun | |
+| 7 | 2. seviyeye çıkılan teslimatta arka arkaya dört pencere geliyor: seviye, teslimat, şehir, hediye | Dördüncüde oyuncu okumadan dokunur, hediyenin tadı kaçar | Seviye ve hediye tek kart olsun | |
