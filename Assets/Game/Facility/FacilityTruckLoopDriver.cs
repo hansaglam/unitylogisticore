@@ -439,7 +439,8 @@ namespace LogistiCore.Facility
                 Seconds(dropSeconds),
                 Seconds(arrivalGapSeconds),
                 Speed(forwardSpeed),
-                Speed(reverseSpeed));
+                Speed(reverseSpeed),
+                readySeconds: ReadySecondsFor(Seconds(carrySeconds)));
             var size = float.IsNaN(cellSize) || float.IsInfinity(cellSize) || cellSize <= 0f ? FacilityPlotLayout.DefaultCellSize : cellSize;
             var layout = new FacilityPlotLayout(plotOrigin, size);
             _routes = layout.Origin == FacilityPlotLayout.DefaultOrigin && layout.CellSize == FacilityPlotLayout.DefaultCellSize
@@ -454,6 +455,9 @@ namespace LogistiCore.Facility
             _refresh = new FacilityContractRefresh(interval, FacilityContractRefresh.DefaultMinGapSeconds, RefreshContractReads);
 
         }
+
+        /// <summary>A loaded truck waits for the forklift to drive back in and the door to come down behind it.</summary>
+        internal static float ReadySecondsFor(float carrySeconds) => carrySeconds + FacilityDockDoor.RollSeconds + 0.3f;
 
         /// <summary>Clones the scene's truck and forklift into the pools, once, the first time both are known.</summary>
         void EnsureViews()
@@ -531,6 +535,7 @@ namespace LogistiCore.Facility
                     {
                         _yard.TruckPose(i, out var position, out var heading, out var cabHeading);
                         _trucks[i].Drive(position, FacilityTruckRoute.TruckRotation(heading), FacilityTruckView.ArticulationDegrees(heading, cabHeading), deltaSeconds, appeared);
+                        _trucks[i].ShowHeadlights(_yard.TruckLightsOn(i), deltaSeconds, appeared);
                     }
                 }
             }
@@ -564,13 +569,16 @@ namespace LogistiCore.Facility
             }
         }
 
-        /// <summary>The player's trucks wear their own paint; a visitor another one, so it is not taken for a delivery.</summary>
+        /// <summary>The player's trucks wear their own paint and rims; a visitor others, so it is not taken for a delivery.</summary>
         void Paint(int index)
         {
-            if (_yard.IsVisitor(index))
-                _trucks[index].SetCabPaint((_yard.TruckSlot(index) & 1) == 0 ? FacilityYardDecor.PaintGreen : FacilityYardDecor.PaintBlue);
+            var visitor = _yard.IsVisitor(index);
+            var odd = _yard.TruckSlot(index) & 1;
+            if (visitor)
+                _trucks[index].SetCabPaint(odd == 0 ? FacilityYardDecor.PaintGreen : FacilityYardDecor.PaintBlue);
             else
                 _trucks[index].ClearCabPaint();
+            _trucks[index].SetRims(visitor ? 1 + odd : 0);
         }
 
         /// <summary>Where yard truck <paramref name="index"/> stands now and where its cab points.</summary>

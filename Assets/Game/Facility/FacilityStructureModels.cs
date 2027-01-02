@@ -55,6 +55,13 @@ namespace LogistiCore.Facility
         public Mesh Roller;
         public Mesh SeenRound;
 
+        /// <summary>The painted sheet, and the dock's block with its faces on it: the yard side with the loading bridge, the floor with its tyre marks. The flat concrete stands in when missing.</summary>
+        public Material Paint;
+        public Mesh PaintedDock;
+
+        /// <summary>A flat roof's block with the roof's sheet on it: the ramps' canopies, the cold room's roof.</summary>
+        public Mesh PaintedCanopy;
+
         /// <summary>The ramp lamp's light on the wall round the door with the doorway left out, and the part that falls on the leaf (<see cref="FacilityStructureModels.LampRingMesh"/>).</summary>
         public Mesh LampRing;
         public Mesh LampLeaf;
@@ -190,7 +197,10 @@ namespace LogistiCore.Facility
             var lz = h * cellSize;
             var south = -lz * 0.5f;
             var north = lz * 0.5f;
-            Block(m, "Platform", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(lx - 0.1f, DockHeight, lz), m.Concrete, true);
+            var painted = m.Paint != null && m.PaintedDock != null;
+            var platform = Block(m, "Platform", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(lx - 0.1f, DockHeight, lz), painted ? m.Paint : m.Concrete, true);
+            if (painted)
+                platform.GetComponent<MeshFilter>().sharedMesh = m.PaintedDock;
             Block(m, "Leveler", parent, new Vector3(0f, DockHeight + 0.02f, south + 0.35f), new Vector3(lx * 0.65f, 0.05f, 0.7f), m.Safety, false);
             Block(m, "EdgeStripe", parent, new Vector3(0f, DockHeight - 0.12f, south - 0.01f), new Vector3(lx - 0.1f, 0.24f, 0.04f), m.Safety, false);
             Block(m, "BumperLeft", parent, new Vector3(-lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
@@ -241,7 +251,7 @@ namespace LogistiCore.Facility
 
             Block(m, "DoorHeader", parent, new Vector3(0f, DoorHeight + 0.15f, north - 0.1f), new Vector3(doorWidth + 0.5f, 0.3f, 0.14f), m.Safety, false);
             Block(m, "Drum", parent, new Vector3(0f, DoorHeight + 0.55f, north - 0.25f), new Vector3(doorWidth + 0.2f, 0.4f, 0.4f), m.Machine != null ? m.Machine : m.Door, false);
-            Block(m, "Canopy", parent, new Vector3(0f, CanopyHeight, north - CanopyDepth * 0.5f), new Vector3(lx - 0.2f, 0.12f, CanopyDepth), m.Roof, true);
+            PaintedRoof(m, Block(m, "Canopy", parent, new Vector3(0f, CanopyHeight, north - CanopyDepth * 0.5f), new Vector3(lx - 0.2f, 0.12f, CanopyDepth), m.Roof, true));
 
             // The dock light: a dark housing on an arm east of the door, its lens facing the bay.
             var lightX = doorWidth * 0.5f + 0.35f;
@@ -275,6 +285,14 @@ namespace LogistiCore.Facility
                 BuildConveyorPrimitives(conveyor, m);
             var belt = conveyor.gameObject.AddComponent<FacilityConveyor>();
             belt.Configure(dockDoor);
+        }
+
+        static void PaintedRoof(FacilityBuildMaterials m, GameObject roof)
+        {
+            if (m.Paint == null || m.PaintedCanopy == null)
+                return;
+            roof.GetComponent<MeshFilter>().sharedMesh = m.PaintedCanopy;
+            roof.GetComponent<MeshRenderer>().sharedMaterial = m.Paint;
         }
 
         /// <summary>One soft patch of lamp light, standing before a wall (facing the yard, −Z) or lying on the ground.</summary>
@@ -566,7 +584,7 @@ namespace LogistiCore.Facility
             var bodyHeight = ColdRoomHeight - 0.5f;
             Block(m, "Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(lx - 0.1f, 0.5f, lz - 0.1f), m.Concrete, true);
             Block(m, "Walls", parent, new Vector3(0f, 0.5f + bodyHeight * 0.5f, 0f), new Vector3(lx - 0.3f, bodyHeight, lz - 0.3f), panel, true);
-            Block(m, "Roof", parent, new Vector3(0f, ColdRoomHeight + 0.1f, 0f), new Vector3(lx - 0.1f, 0.2f, lz - 0.1f), m.Roof, true);
+            PaintedRoof(m, Block(m, "Roof", parent, new Vector3(0f, ColdRoomHeight + 0.1f, 0f), new Vector3(lx - 0.1f, 0.2f, lz - 0.1f), m.Roof, true));
             Block(m, "Door", parent, new Vector3(0f, 2f, -lz * 0.5f + 0.1f), new Vector3(lx * 0.35f, 3f, 0.12f), m.Door, true);
             Block(m, "DoorStrip", parent, new Vector3(0f, 3.65f, -lz * 0.5f + 0.08f), new Vector3(lx * 0.4f, 0.2f, 0.12f), m.Safety, false);
 

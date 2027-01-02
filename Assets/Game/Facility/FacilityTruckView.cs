@@ -23,6 +23,7 @@ namespace LogistiCore.Facility
     public sealed class FacilityTruckView : MonoBehaviour, IFacilityModelSlotListener
     {
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         /// <summary>Wheel radius used to turn distance into wheel spin, metres.</summary>
@@ -57,9 +58,18 @@ namespace LogistiCore.Facility
         [SerializeField] Transform trailer;
         [SerializeField] Renderer[] liveryRenderers;
 
+        /// <summary>The headlights' light on the ground before the truck; none without it.</summary>
+        [SerializeField] Renderer headlightPool;
+
         MaterialPropertyBlock _block;
         Renderer[] _paintRenderers;
         int[] _paintSlots;
+        Renderer[] _lensRenderers;
+        int[] _lensSlots;
+        Color _lensColor;
+        Color _poolColor;
+        Vector3 _poolBase;
+        float _headlights = -1f;
 
         bool _partsBound;
         bool _cabBound;
@@ -145,6 +155,8 @@ namespace LogistiCore.Facility
 
                 slot.GetPropertyBlock(_block);
                 _block.SetTexture(BaseMapId, texture);
+                // The shared material shows one cell of the painted sheet; a picture of its own is shown whole.
+                _block.SetVector(BaseMapStId, new Vector4(1f, 1f, 0f, 0f));
                 _block.SetColor(BaseColorId, tint);
                 slot.SetPropertyBlock(_block);
             }
@@ -165,11 +177,15 @@ namespace LogistiCore.Facility
         /// <summary>The material of the cab's painted panels, in whatever cab model the slot holds.</summary>
         public const string CabPaintMaterial = "FacilityTruckCab";
 
+        /// <summary>The same panels on the painted sheet.</summary>
+        public const string PaintedCabMaterial = "FacilityPaintedCab";
+
         /// <summary>
-        /// Paints the cab for a truck that is not the player's (a visitor of a quiet yard), without a material instance.
-        /// Allocates the first time only.
+        /// Paints the cab without a material instance: for a truck that is not the player's (a visitor of a quiet yard), whose
+        /// trailer is then plain, or the player's own in another colour (<paramref name="ownStripes"/>). Allocates the first
+        /// time only.
         /// </summary>
-        public void SetCabPaint(Color paint)
+        public void SetCabPaint(Color paint, bool ownStripes = false)
         {
             EnsurePaint();
             if (_block == null)
@@ -182,6 +198,7 @@ namespace LogistiCore.Facility
             }
 
             CabPainted = _paintRenderers.Length > 0;
+            ShowLivery(ownStripes || !CabPainted);
         }
 
         /// <summary>Gives the cab the player's own paint back.</summary>
@@ -196,6 +213,19 @@ namespace LogistiCore.Facility
             }
 
             CabPainted = false;
+            ShowLivery(true);
+        }
+
+        /// <summary>The stripes on the trailer are the player's own: another company's trailer is plain.</summary>
+        void ShowLivery(bool shown)
+        {
+            if (liveryRenderers == null)
+                return;
+            for (var i = 0; i < liveryRenderers.Length; i++)
+            {
+                if (liveryRenderers[i] != null)
+                    liveryRenderers[i].enabled = shown;
+            }
         }
 
         /// <summary>Whether the cab wears another paint than the player's.</summary>
@@ -203,10 +233,15 @@ namespace LogistiCore.Facility
 
         void EnsurePaint()
         {
-            if (_paintRenderers != null)
-                return;
-            var renderers = new List<Renderer>();
-            var slots = new List<int>();
+            if (_paintRenderers == null)
+                FindOnCab(CabPaintMaterial, PaintedCabMaterial, out _paintRenderers, out _paintSlots);
+        }
+
+        /// <summary>Every place on the cab that wears one of two materials, in whatever model the slot holds.</summary>
+        void FindOnCab(string material, string orMaterial, out Renderer[] renderers, out int[] slots)
+        {
+            var found = new List<Renderer>();
+            var places = new List<int>();
             if (cab != null)
             {
                 foreach (var part in cab.GetComponentsInChildren<Renderer>(true))
@@ -214,16 +249,101 @@ namespace LogistiCore.Facility
                     var materials = part.sharedMaterials;
                     for (var m = 0; m < materials.Length; m++)
                     {
-                        if (materials[m] == null || !string.Equals(materials[m].name, CabPaintMaterial, StringComparison.Ordinal))
+                        var name = materials[m] == null ? null : materials[m].name;
+                        if (!string.Equals(name, material, StringComparison.Ordinal) && !string.Equals(name, orMaterial, StringComparison.Ordinal))
                             continue;
-                        renderers.Add(part);
-                        slots.Add(m);
+                        found.Add(part);
+                        places.Add(m);
                     }
                 }
             }
 
-            _paintRenderers = renderers.ToArray();
-            _paintSlots = slots.ToArray();
+            renderers = found.ToArray();
+            slots = places.ToArray();
+        }
+
+        /// <summary>The rims the truck wears (<see cref="FacilityTruckLook"/>); 0 is its own.</summary>
+        public int Rims { get; private set; }
+
+        /// <summary>Gives every wheel of the truck other rims: the painted sheet is moved under them, no model and no material changes.</summary>
+        public void SetRims(int rims)
+        {
+            rims = Mathf.Clamp(rims, 0, FacilityTruckLook.RimCount - 1);
+            if (rims == Rims)
+                return;
+            Rims = rims;
+            EnsureParts();
+            var offset = FacilityTruckLook.RimOffset(rims);
+            if (_block == null)
+                _block = new MaterialPropertyBlock();
+            _block.Clear();
+            _block.SetVector(BaseMapStId, new Vector4(1f, 1f, offset.x, offset.y));
+            for (var i = 0; i < _wheels.Length; i++)
+            {
+                var wheel = _wheels[i] != null ? _wheels[i].GetComponent<Renderer>() : null;
+                if (wheel != null)
+                    wheel.SetPropertyBlock(rims == 0 ? null : _block);
+            }
+        }
+
+        /// <summary>
+        /// The place on the cab where a part hangs, made when first asked for: whatever is put under it moves with the cab.
+        /// Null without a cab.
+        /// </summary>
+        public Transform Spot(FacilityTruckSpot spot)
+        {
+            if (cab == null)
+                return null;
+            var name = "Spot" + spot;
+            var place = cab.Find(name);
+            if (place != null)
+                return place;
+            place = new GameObject(name).transform;
+            place.SetParent(cab, false);
+            place.localPosition = FacilityTruckLook.Spot(spot);
+            return place;
+        }
+
+        /// <summary>The material of the headlights' glass, in whatever cab model the slot holds.</summary>
+        public const string HeadlightMaterial = "FacilityDockLight";
+
+        /// <summary>Seconds the headlights take to come on or go out.</summary>
+        public const float HeadlightSeconds = 0.35f;
+
+        /// <summary>The glass of headlights that are off.</summary>
+        static readonly Color HeadlightOff = new Color(0.34f, 0.37f, 0.42f);
+
+        /// <summary>0 off .. 1 on.</summary>
+        public float Headlights => Mathf.Max(0f, _headlights);
+
+        /// <summary>Turns the headlights towards on or off by <paramref name="deltaSeconds"/>, at once with <paramref name="snap"/>. Allocates the first time only.</summary>
+        public void ShowHeadlights(bool on, float deltaSeconds, bool snap)
+        {
+            var target = on ? 1f : 0f;
+            var next = snap || _headlights < 0f ? target : Mathf.MoveTowards(_headlights, target, deltaSeconds > 0f ? deltaSeconds / HeadlightSeconds : 0f);
+            if (next == _headlights)
+                return;
+            _headlights = next;
+            if (_lensRenderers == null)
+            {
+                FindOnCab(HeadlightMaterial, HeadlightMaterial, out _lensRenderers, out _lensSlots);
+                _lensColor = _lensRenderers.Length > 0 ? _lensRenderers[0].sharedMaterials[_lensSlots[0]].GetColor(BaseColorId) : Color.white;
+                if (headlightPool != null)
+                    _poolColor = headlightPool.sharedMaterial.GetColor(BaseColorId);
+            }
+
+            if (_block == null)
+                _block = new MaterialPropertyBlock();
+            _block.Clear();
+            _block.SetColor(BaseColorId, Color.Lerp(HeadlightOff, _lensColor, next));
+            for (var i = 0; i < _lensRenderers.Length; i++)
+                _lensRenderers[i].SetPropertyBlock(next >= 1f ? null : _block, _lensSlots[i]);
+            if (headlightPool == null)
+                return;
+            headlightPool.enabled = next > 0f;
+            _block.Clear();
+            _block.SetColor(BaseColorId, new Color(_poolColor.r, _poolColor.g, _poolColor.b, _poolColor.a * next));
+            headlightPool.SetPropertyBlock(_block);
         }
 
         public void OnModelSlotRebuilt(FacilityModelSlot slot)
@@ -231,6 +351,9 @@ namespace LogistiCore.Facility
             _partsBound = false;
             _paintRenderers = null;
             CabPainted = false;
+            _lensRenderers = null;
+            _headlights = -1f;
+            Rims = 0;
         }
 
         /// <summary>
@@ -346,6 +469,8 @@ namespace LogistiCore.Facility
             return Mathf.Clamp(-lateral * RollPerLateral, -MaxRollDegrees, MaxRollDegrees);
         }
 
+        static readonly Quaternion LyingFlat = Quaternion.Euler(90f, 0f, 0f);
+
         void ApplyParts()
         {
             if (cab != null)
@@ -354,6 +479,12 @@ namespace LogistiCore.Facility
                 var turn = Quaternion.Euler(0f, _articulation, 0f);
                 cab.localPosition = KingpinLocal + turn * (_cabBasePosition - KingpinLocal);
                 cab.localRotation = turn * _cabBase * Quaternion.Euler(_pitch, 0f, _roll);
+                // The light on the ground turns with the cab, but does not dip with it.
+                if (headlightPool != null)
+                {
+                    headlightPool.transform.localPosition = KingpinLocal + turn * (_poolBase - KingpinLocal);
+                    headlightPool.transform.localRotation = turn * LyingFlat;
+                }
             }
 
             if (trailer != null)
@@ -390,6 +521,8 @@ namespace LogistiCore.Facility
                 _cabBound = true;
                 _cabBase = cab.localRotation;
                 _cabBasePosition = cab.localPosition;
+                if (headlightPool != null)
+                    _poolBase = headlightPool.transform.localPosition;
             }
 
             var wheels = new List<Transform>();

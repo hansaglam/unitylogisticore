@@ -136,7 +136,7 @@ namespace LogistiCore.EditorTools
             {
                 foreach (var group in blueprint.Groups)
                 {
-                    var mesh = BuildGroup(group, materials);
+                    var mesh = BuildGroup(blueprint.Slot, group, materials);
                     if (mesh == null)
                         continue;
                     mesh.gameObject.name = group.Name;
@@ -160,13 +160,13 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>One group's parts as ProBuilder shapes in group space (model space minus the pivot), merged into one mesh.</summary>
-        static ProBuilderMesh BuildGroup(FacilityModelGroup group, IReadOnlyDictionary<string, Material> materials)
+        static ProBuilderMesh BuildGroup(string slot, FacilityModelGroup group, IReadOnlyDictionary<string, Material> materials)
         {
             var meshes = new List<ProBuilderMesh>(group.Parts.Count);
             try
             {
                 foreach (var part in group.Parts)
-                    meshes.Add(BuildPart(part, group.Pivot, materials));
+                    meshes.Add(BuildPart(slot, part, group.Pivot, materials));
                 if (meshes.Count == 0)
                     return null;
                 if (meshes.Count == 1)
@@ -191,9 +191,10 @@ namespace LogistiCore.EditorTools
 
         /// <summary>
         /// One part: the ProBuilder shape for it, its vertices fitted into the part's box (turned by its yaw) and moved into
-        /// group space, a wedge's top edge pushed back, one material on every face.
+        /// group space, a wedge's top edge pushed back, one material on every face: the painted sheet's where the part has a
+        /// place on it (<see cref="FacilityPaint"/>), else its flat one.
         /// </summary>
-        static ProBuilderMesh BuildPart(FacilityModelPart part, Vector3 pivot, IReadOnlyDictionary<string, Material> materials)
+        static ProBuilderMesh BuildPart(string slot, FacilityModelPart part, Vector3 pivot, IReadOnlyDictionary<string, Material> materials)
         {
             ProBuilderMesh mesh;
             var turn = Quaternion.Euler(0f, part.Yaw, 0f);
@@ -272,11 +273,33 @@ namespace LogistiCore.EditorTools
             }
 
             mesh.positions = positions;
-            if (materials != null && materials.TryGetValue(part.Material, out var material) && material != null)
+            var painted = FacilityPaint.MaterialOf(slot, part);
+            if (painted != null && (materials == null || !materials.ContainsKey(painted)))
+                painted = null;
+            if (materials != null && materials.TryGetValue(painted ?? part.Material, out var material) && material != null)
                 mesh.GetComponent<MeshRenderer>().sharedMaterial = material;
+            if (painted != null)
+                Paint(mesh, slot, part, pivot);
             mesh.ToMesh();
             mesh.Refresh();
             return mesh;
+        }
+
+        /// <summary>Lays every face of a painted part on its picture.</summary>
+        static void Paint(ProBuilderMesh mesh, string slot, in FacilityModelPart part, Vector3 pivot)
+        {
+            var positions = mesh.positions;
+            var uv = new Vector2[positions.Count];
+            foreach (var face in mesh.faces)
+            {
+                face.manualUV = true;
+                var indexes = face.indexes;
+                var normal = Vector3.Cross(positions[indexes[1]] - positions[indexes[0]], positions[indexes[2]] - positions[indexes[0]]).normalized;
+                foreach (var index in face.distinctIndexes)
+                    uv[index] = FacilityPaint.UvOf(slot, part, positions[index] + pivot, normal);
+            }
+
+            mesh.textures = uv;
         }
 
         /// <summary>From where a model that never turns is seen; empty for the others (vehicles, trees, pallets).</summary>
@@ -360,7 +383,9 @@ namespace LogistiCore.EditorTools
         {
             FacilitySceneSetup.EnsureGeneratedMaterials();
             var materials = new Dictionary<string, Material>(StringComparer.Ordinal);
-            foreach (var name in FacilityModelBlueprints.Materials)
+            var names = new List<string>(FacilityModelBlueprints.Materials);
+            names.AddRange(FacilityPaint.ModelMaterials);
+            foreach (var name in names)
             {
                 var path = FacilitySceneSetup.GeneratedFolder + "/Facility" + name + ".mat";
                 var material = AssetDatabase.LoadAssetAtPath<Material>(path);

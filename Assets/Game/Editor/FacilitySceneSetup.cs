@@ -143,6 +143,31 @@ namespace LogistiCore.EditorTools
             public Material Cab;
             public Material Trailer;
             public Material Livery;
+
+            /// <summary>The painted sheet (<see cref="FacilityPaint"/>) as it is, and under the colours a painted part can take.</summary>
+            public Material Paint;
+            public Material PaintedCab;
+            public Material PaintedTrailer;
+            public Material PaintedRollDoor;
+            public Material PaintedBlue;
+            public Material PaintedGreen;
+            public Material PaintedGrey;
+            public Material PaintedYellow;
+            public Material PaintedDepotWall;
+            public Material PaintedDepotRoof;
+
+            /// <summary>The painted material in the same colour as the flat <paramref name="flat"/>, or null.</summary>
+            public Material Painted(Material flat)
+            {
+                return flat == Cab ? PaintedCab : flat == Trailer ? PaintedTrailer : flat == RollDoor ? PaintedRollDoor
+                    : flat == DecorBlue ? PaintedBlue : flat == DecorGreen ? PaintedGreen : flat == DecorGrey ? PaintedGrey
+                    : flat == Safety ? PaintedYellow : flat == DepotWall ? PaintedDepotWall : flat == DepotRoof ? PaintedDepotRoof : null;
+            }
+
+            /// <summary>The marks tyres leave on the yard, a soft dark veil over the concrete.</summary>
+            public Material TyreMark;
+            public Material EaveLight;
+
             public Material Glass;
             public Material Wood;
             public Material Cargo;
@@ -173,6 +198,7 @@ namespace LogistiCore.EditorTools
             public Material DockLight;
             public Material LampLight;
             public Material StreetLight;
+            public Material Headlight;
             public Material DepotWall;
             public Material DepotRoof;
             public Material DepotWindow;
@@ -377,6 +403,7 @@ namespace LogistiCore.EditorTools
             var unlit = Shader.Find(UnlitShaderName);
             if (lit == null || unlit == null)
                 throw new InvalidOperationException("URP Simple Lit or Unlit shader is missing.");
+            FacilityPaint.EnsureImport();
 
             return new Palette
             {
@@ -392,30 +419,42 @@ namespace LogistiCore.EditorTools
                 Pad = WriteMaterial("WaitingPad", lit, new Color(0.45f, 0.47f, 0.50f)),
                 Cab = WriteMaterial("TruckCab", lit, new Color(0.96f, 0.20f, 0.14f)),
                 Trailer = WriteMaterial("TruckTrailer", lit, new Color(0.88f, 0.89f, 0.90f)),
-                Livery = WriteMaterial("TruckLivery", lit, Color.white),
+                Livery = WriteLiveryMaterial(lit),
+                Paint = WritePaint(FacilityPaint.Plain, lit, Color.white),
+                PaintedCab = WritePaint(FacilityPaint.CabTint, lit, new Color(0.96f, 0.20f, 0.14f)),
+                PaintedTrailer = WritePaint(FacilityPaint.TrailerTint, lit, Color.white),
+                PaintedRollDoor = WritePaint(FacilityPaint.DoorTint, lit, new Color(0.22f, 0.46f, 0.72f)),
+                PaintedBlue = WritePaint("PaintedBlue", lit, FacilityYardDecor.PaintBlue),
+                PaintedGreen = WritePaint("PaintedGreen", lit, FacilityYardDecor.PaintGreen),
+                PaintedGrey = WritePaint("PaintedGrey", lit, new Color(0.60f, 0.62f, 0.64f)),
+                PaintedYellow = WritePaint("PaintedYellow", lit, new Color(0.95f, 0.75f, 0.15f)),
+                PaintedDepotWall = WritePaint(FacilityPaint.DepotWallTint, lit, new Color(0.29f, 0.35f, 0.44f)),
+                PaintedDepotRoof = WritePaint(FacilityPaint.DepotRoofTint, lit, new Color(0.53f, 0.55f, 0.61f)),
+                TyreMark = WriteTyreMark(lit),
+                EaveLight = WriteMaterial("EaveLight", unlit, new Color(0.33f, 0.80f, 0.90f)),
                 Glass = WriteMaterial("TruckGlass", lit, new Color(0.12f, 0.18f, 0.24f)),
                 Wood = WriteMaterial("PalletWood", lit, new Color(0.55f, 0.38f, 0.22f)),
-                Cargo = WriteMaterial("Cargo", lit, new Color(0.74f, 0.58f, 0.38f)),
+                Cargo = WriteCell("Cargo", lit, FacilityPaint.Carton),
                 BuildGhost = WriteTransparentMaterial("BuildGhost", unlit, new Color(0.25f, 0.85f, 0.35f, 0.55f)),
                 BuildZone = WriteTransparentMaterial("BuildZone", unlit, new Color(0.30f, 0.62f, 0.95f, 0.28f)),
                 BuildGridLine = WriteMaterial("BuildGridLine", unlit, new Color(0.93f, 0.95f, 0.97f)),
                 BuildClosed = WriteTransparentMaterial("BuildClosed", unlit, new Color(0.92f, 0.22f, 0.20f, 0.30f)),
-                ColdPanel = WriteMaterial("ColdPanel", lit, new Color(0.90f, 0.93f, 0.96f)),
+                ColdPanel = WriteCell("ColdPanel", lit, FacilityPaint.ColdPanel),
                 Machine = WriteMaterial("Machine", lit, new Color(0.40f, 0.44f, 0.48f)),
                 // The grounds tell themselves apart by brightness (24 December): the main road darkest, then the dock apron
                 // and the waiting yard, the lanes inside the fence (yard ground, not a second public road), the ramps'
                 // concrete, and the parking and walking areas lightest.
-                Road = WriteMaterial("MainRoad", lit, new Color(0.17f, 0.19f, 0.22f)),
-                Apron = WriteMaterial("Apron", lit, new Color(0.34f, 0.36f, 0.39f)),
-                Lane = WriteMaterial("TruckLane", lit, new Color(0.47f, 0.49f, 0.51f)),
-                Slab = WriteMaterial("DockSlab", lit, new Color(0.56f, 0.56f, 0.56f)),
+                Road = WriteGround("MainRoad", lit, new Color(0.17f, 0.19f, 0.22f), FacilityPaint.AsphaltPath, FacilityPaint.AsphaltMean),
+                Apron = WriteGround("Apron", lit, new Color(0.34f, 0.36f, 0.39f), FacilityPaint.ConcretePath, FacilityPaint.ConcreteMean),
+                Lane = WriteGround("TruckLane", lit, new Color(0.47f, 0.49f, 0.51f), FacilityPaint.ConcretePath, FacilityPaint.ConcreteMean),
+                Slab = WriteGround("DockSlab", lit, new Color(0.56f, 0.56f, 0.56f), FacilityPaint.ConcretePath, FacilityPaint.ConcreteMean),
                 Fence = WriteMaterial("Fence", lit, new Color(0.49f, 0.54f, 0.59f)),
                 FenceWire = WriteWireMaterial(lit),
                 Barrier = WriteMaterial("Barrier", lit, new Color(0.85f, 0.18f, 0.15f)),
                 Tape = WriteMaterial("ConstructionTape", unlit, new Color(0.98f, 0.80f, 0.10f)),
                 Foliage = WriteMaterial("Foliage", lit, new Color(0.31f, 0.50f, 0.36f)),
                 FoliageDark = WriteMaterial("FoliageDark", lit, new Color(0.21f, 0.38f, 0.30f)),
-                Paving = WriteMaterial("Paving", lit, new Color(0.67f, 0.65f, 0.62f)),
+                Paving = WriteGround("Paving", lit, new Color(0.67f, 0.65f, 0.62f), FacilityPaint.ConcretePath, FacilityPaint.ConcreteMean),
                 GrassVerge = WriteMaterial("GrassVerge", lit, new Color(0.29f, 0.46f, 0.31f)),
                 Plants = FacilityPlants.EnsureMaterial(),
                 // The sign's own cyan, with its dark blue as the band: the company's flag, no country's.
@@ -426,11 +465,12 @@ namespace LogistiCore.EditorTools
                 DockLight = WriteMaterial("DockLight", unlit, new Color(1f, 0.76f, 0.40f)),
                 LampLight = FacilityEffectsSetup.EnsureLampMaterial(),
                 StreetLight = FacilityEffectsSetup.EnsureStreetLightMaterial(),
+                Headlight = FacilityEffectsSetup.EnsureHeadlightMaterial(),
                 // The neighbours stay dark: silhouettes behind the yard's lights.
                 DepotWall = WriteMaterial("DepotWall", lit, new Color(0.25f, 0.30f, 0.38f)),
                 DepotRoof = WriteMaterial("DepotRoof", lit, new Color(0.17f, 0.22f, 0.30f)),
                 DepotWindow = WriteMaterial("DepotWindow", unlit, new Color(0.52f, 0.47f, 0.40f)),
-                Footway = WriteMaterial("Footway", lit, new Color(0.30f, 0.32f, 0.35f)),
+                Footway = WriteGround("Footway", lit, new Color(0.30f, 0.32f, 0.35f), FacilityPaint.ConcretePath, FacilityPaint.ConcreteMean),
                 Deck = WriteMaterial("TrailerDeck", lit, new Color(0.36f, 0.32f, 0.29f)),
                 Window = WriteMaterial("WindowLit", unlit, new Color(1f, 0.82f, 0.54f)),
                 PlaceLine = WriteMaterial("PlaceLine", lit, new Color(0.69f, 0.70f, 0.71f)),
@@ -439,7 +479,8 @@ namespace LogistiCore.EditorTools
                 DecorBlue = WriteMaterial("DecorBlue", lit, FacilityYardDecor.PaintBlue),
                 DecorGreen = WriteMaterial("DecorGreen", lit, FacilityYardDecor.PaintGreen),
                 DecorGrey = WriteMaterial("DecorGrey", lit, new Color(0.60f, 0.62f, 0.64f)),
-                Vest = WriteMaterial("WorkerVest", lit, new Color(1f, 0.45f, 0.08f)),
+                // The staff as on their own pictures: a turquoise vest and a red cap.
+                Vest = WriteCell("WorkerVest", lit, FacilityPaint.Vest),
                 Workwear = WriteMaterial("WorkerWorkwear", lit, new Color(0.16f, 0.20f, 0.30f)),
                 Skin = WriteMaterial("WorkerSkin", lit, new Color(0.80f, 0.62f, 0.48f)),
                 Belt = WriteBeltMaterial(lit)
@@ -462,6 +503,69 @@ namespace LogistiCore.EditorTools
         /// <summary>The numbers painted on the places of ramps 3, 4 and 5: white Barlow SemiBold in the first three of four square cells.</summary>
         public const string NumbersTexturePath = "Assets/Game/Facility/Models/FacilityRampNumbers.png";
         const float NumberCells = 4f;
+
+        /// <summary>A material that shows the painted sheet under <paramref name="tint"/>.</summary>
+        static Material WritePaint(string name, Shader lit, Color tint)
+        {
+            return WritePictureMaterial(WriteMaterial(name, lit, tint), FacilityPaint.SheetPath);
+        }
+
+        /// <summary>The player's own trailer side: one cell of the painted sheet on a whole quad.</summary>
+        static Material WriteLiveryMaterial(Shader lit) => WriteCell("TruckLivery", lit, FacilityPaint.Livery);
+
+        /// <summary>One picture of the painted sheet on every whole face (0..1) of a box or a quad.</summary>
+        static Material WriteCell(string name, Shader lit, in FacilityPaint.Cell cell)
+        {
+            var material = WritePaint(name, lit, Color.white);
+            var uv = cell.Uv;
+            material.SetTextureScale("_BaseMap", uv.size);
+            material.SetTextureOffset("_BaseMap", uv.position);
+            return material;
+        }
+
+        /// <summary>A ground that looks like <paramref name="color"/> from afar: its tiling picture is <paramref name="mean"/> bright on average, so the colour is raised by as much.</summary>
+        static Material WriteGround(string name, Shader lit, Color color, string picture, float mean)
+        {
+            return WritePictureMaterial(WriteMaterial(name, lit, new Color(color.r / mean, color.g / mean, color.b / mean)), picture);
+        }
+
+        static Material WriteTyreMark(Shader lit)
+        {
+            var material = WritePictureMaterial(WriteTransparentMaterial("TyreMark", lit, Color.white), FacilityPaint.TyreMarkPath);
+            // See WriteWireMaterial: without this Unity rewrites the blend on its own.
+            material.SetFloat("_BlendModePreserveSpecular", 0f);
+            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            return material;
+        }
+
+        /// <summary>One tile of the yard's concrete and of the road's asphalt, metres.</summary>
+        const float GroundTileMeters = 12f;
+
+        /// <summary>
+        /// Lays the ground's picture on a flat piece in world metres, so it runs on from one piece to the next: only the top
+        /// face stays (the sides are thinner than a pixel).
+        /// </summary>
+        static GameObject Textured(GameObject piece)
+        {
+            var bounds = piece.GetComponent<MeshRenderer>().bounds;
+            var corners = new[]
+            {
+                new Vector3(bounds.min.x, bounds.max.y, bounds.min.z), new Vector3(bounds.min.x, bounds.max.y, bounds.max.z),
+                new Vector3(bounds.max.x, bounds.max.y, bounds.max.z), new Vector3(bounds.max.x, bounds.max.y, bounds.min.z)
+            };
+            var uv = new Vector2[4];
+            for (var i = 0; i < 4; i++)
+            {
+                uv[i] = new Vector2(corners[i].x, corners[i].z) / GroundTileMeters;
+                corners[i] = piece.transform.InverseTransformPoint(corners[i]);
+            }
+
+            var mesh = new Mesh { name = piece.name + "Top", vertices = corners, uv = uv, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            piece.GetComponent<MeshFilter>().sharedMesh = mesh;
+            return piece;
+        }
 
         static Material WritePictureMaterial(Material material, string path)
         {
@@ -971,6 +1075,7 @@ namespace LogistiCore.EditorTools
 
             var routes = Routes;
             var paving = Pad("PlotPaving", site, routes, 0f, 0f, routes.PlotWidth, routes.PlotHeight, 0.012f, palette.Paving);
+            Textured(paving);
             MarkStatic(paving);
             var verges = new GameObject("GrassVerges").transform;
             verges.SetParent(site, false);
@@ -1244,10 +1349,10 @@ namespace LogistiCore.EditorTools
             var root = new GameObject(YardName).transform;
             var routes = Routes;
             var c = routes.Layout.CellSize;
-            Pad("EntryLane", root, routes, FacilityV3Layout.EntryLane, 0.03f, palette.Lane);
-            Pad("ExitLane", root, routes, FacilityV3Layout.ExitLane, 0.03f, palette.Lane);
-            Pad("DockApron", root, routes, FacilityV3Layout.DockApron, 0.025f, palette.Apron);
-            Pad("WaitingYard", root, routes, FacilityV3Layout.WaitingYard, 0.025f, palette.Apron);
+            Textured(Pad("EntryLane", root, routes, FacilityV3Layout.EntryLane, 0.03f, palette.Lane));
+            Textured(Pad("ExitLane", root, routes, FacilityV3Layout.ExitLane, 0.03f, palette.Lane));
+            Textured(Pad("DockApron", root, routes, FacilityV3Layout.DockApron, 0.025f, palette.Apron));
+            Textured(Pad("WaitingYard", root, routes, FacilityV3Layout.WaitingYard, 0.025f, palette.Apron));
             RampSlabs(root, routes, palette.Slab);
 
             var edges = new GameObject("LaneEdges").transform;
@@ -1264,6 +1369,7 @@ namespace LogistiCore.EditorTools
             }
 
             MergeStatic(arrows, root);
+            LaneTyreMarks(root, routes, palette.TyreMark);
             nearTurn = TurningArea("TurningAreaNear", root, routes, FacilityYardRoutes.NearTurnX, FacilityYardRoutes.NearTurnX, palette);
             farTurn = TurningArea("TurningAreaFar", root, routes, FacilityYardRoutes.FarTurnX, FacilityYardRoutes.NearTurnX, palette);
 
@@ -1279,6 +1385,7 @@ namespace LogistiCore.EditorTools
                 group.SetParent(groups, false);
                 WaitingPlaceLines(group, routes, FacilityV3Layout.Waiting(slot), palette.Safety);
                 BayMarkings(group, routes, FacilityV3Layout.Bay(slot), palette);
+                TyreMarks(group, routes, slot - 1, palette.TyreMark);
                 foreach (var child in group.GetComponentsInChildren<Transform>(true))
                     MarkStatic(child.gameObject);
                 slots[slot - 1] = group.gameObject;
@@ -1315,9 +1422,9 @@ namespace LogistiCore.EditorTools
             for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
             {
                 BayEdges(slot, c, out var west, out var east, out var top, out var bottom);
-                Sheet("BaySlab", slabs, routes, new Vector2((west + east) * 0.5f, (top + bottom) * 0.5f), new Vector2(east - west, bottom - top), 0f, 0.032f, material);
+                Textured(Sheet("BaySlab", slabs, routes, new Vector2((west + east) * 0.5f, (top + bottom) * 0.5f), new Vector2(east - west, bottom - top), 0f, 0.032f, material));
                 if (FacilityV3Layout.TryGetWing(slot, out var wing))
-                    Sheet("WingSlab", slabs, routes, new Vector2((wing.X + wing.W * 0.5f) * c, (wing.Y * c + top - SlabJoint) * 0.5f), new Vector2(wing.W * c - SlabJoint, top - SlabJoint - wing.Y * c), 0f, 0.03f, material);
+                    Textured(Sheet("WingSlab", slabs, routes, new Vector2((wing.X + wing.W * 0.5f) * c, (wing.Y * c + top - SlabJoint) * 0.5f), new Vector2(wing.W * c - SlabJoint, top - SlabJoint - wing.Y * c), 0f, 0.03f, material));
             }
 
             MergeInto(slabs, root);
@@ -1511,6 +1618,101 @@ namespace LogistiCore.EditorTools
             Pad("WaitLineBack", parent, routes, west - 0.08f, top - 0.16f, east + 0.08f, top, 0.045f, material);
         }
 
+        /// <summary>The name of a ramp's tyre marks in its slot's group, and the lanes' own.</summary>
+        public const string TyreMarksName = "TyreMarks";
+
+        const float TyreMarkWidth = 2.5f;
+        const float TyreMarkHeight = 0.054f;
+        const float TyreMarkTile = 5f;
+        const float TyreMarksEast = 12f;
+
+        /// <summary>
+        /// The marks trucks leave where they back onto a ramp and pull out of it: two strips along the very ways the trailer's
+        /// wheels take (<see cref="FacilityYardRoutes"/>), from the lane to the dock. They belong to the ramp's own markings,
+        /// so a ramp that is not built yet has none.
+        /// </summary>
+        static void TyreMarks(Transform parent, FacilityYardRoutes routes, int ramp, Material material)
+        {
+            var pieces = new List<CombineInstance>();
+            foreach (var move in new[] { routes.GateToBay(ramp), routes.Departure(ramp) })
+            {
+                var way = new List<Vector2>();
+                var steps = Mathf.CeilToInt(move.Duration / 0.1f);
+                for (var i = 0; i <= steps; i++)
+                {
+                    move.Path.SampleSeconds(move.Duration * i / steps, out var root, out var heading);
+                    var axle = root - heading * FacilityManoeuvre.AxleBehind;
+                    // Not the drive in from the main road: every ramp shares that.
+                    if (axle.x > TyreMarksEast && axle.y < routes.EntryLaneY - 0.6f && (way.Count == 0 || Vector2.Distance(way[way.Count - 1], axle) > 0.7f))
+                        way.Add(axle);
+                }
+
+                if (way.Count > 1)
+                    pieces.Add(new CombineInstance { mesh = TyreStrip(routes, way), transform = Matrix4x4.identity });
+            }
+
+            TyreMarkSheet(parent, pieces, material);
+        }
+
+        /// <summary>The darker tracks along the middle of both lanes, from the gate to the near turn, where every truck drives.</summary>
+        static void LaneTyreMarks(Transform parent, FacilityYardRoutes routes, Material material)
+        {
+            var pieces = new List<CombineInstance>();
+            foreach (var y in new[] { routes.EntryLaneY, routes.ExitLaneY })
+                pieces.Add(new CombineInstance { mesh = TyreStrip(routes, new List<Vector2> { new Vector2(-2f, y), new Vector2(FacilityYardRoutes.NearTurnX, y) }), transform = Matrix4x4.identity });
+            TyreMarkSheet(parent, pieces, material);
+        }
+
+        static void TyreMarkSheet(Transform parent, List<CombineInstance> pieces, Material material)
+        {
+            var marks = new GameObject(TyreMarksName, typeof(MeshFilter), typeof(MeshRenderer));
+            marks.transform.SetParent(parent, false);
+            var mesh = new Mesh { name = TyreMarksName };
+            mesh.CombineMeshes(pieces.ToArray(), mergeSubMeshes: true, useMatrices: true);
+            mesh.RecalculateBounds();
+            foreach (var piece in pieces)
+                UnityEngine.Object.DestroyImmediate(piece.mesh);
+            marks.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = marks.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        /// <summary>A flat strip along yard points, the picture across it and repeated along it.</summary>
+        static Mesh TyreStrip(FacilityYardRoutes routes, List<Vector2> way)
+        {
+            var vertices = new Vector3[way.Count * 2];
+            var uv = new Vector2[vertices.Length];
+            var normals = new Vector3[vertices.Length];
+            var triangles = new int[(way.Count - 1) * 6];
+            var along = 0f;
+            for (var i = 0; i < way.Count; i++)
+            {
+                if (i > 0)
+                    along += Vector2.Distance(way[i - 1], way[i]);
+                var ahead = (way[Mathf.Min(i + 1, way.Count - 1)] - way[Mathf.Max(i - 1, 0)]).normalized;
+                var side = new Vector2(-ahead.y, ahead.x) * (TyreMarkWidth * 0.5f);
+                vertices[i * 2] = routes.ToWorld(way[i] - side, TyreMarkHeight);
+                vertices[i * 2 + 1] = routes.ToWorld(way[i] + side, TyreMarkHeight);
+                uv[i * 2] = new Vector2(0f, along / TyreMarkTile);
+                uv[i * 2 + 1] = new Vector2(1f, along / TyreMarkTile);
+                normals[i * 2] = normals[i * 2 + 1] = Vector3.up;
+                if (i == 0)
+                    continue;
+                var t = (i - 1) * 6;
+                int a = i * 2 - 2, b = i * 2 - 1, c = i * 2, d = i * 2 + 1;
+                var up = Vector3.Cross(vertices[c] - vertices[a], vertices[b] - vertices[a]).y > 0f;
+                triangles[t] = a;
+                triangles[t + 1] = up ? c : b;
+                triangles[t + 2] = up ? b : c;
+                triangles[t + 3] = b;
+                triangles[t + 4] = up ? c : d;
+                triangles[t + 5] = up ? d : c;
+            }
+
+            return new Mesh { vertices = vertices, uv = uv, normals = normals, triangles = triangles };
+        }
+
         /// <summary>A bay's markings: white side lines, a yellow stop line where the trailer's rear stops, and three yellow chevrons pointing at the door.</summary>
         static void BayMarkings(Transform parent, FacilityYardRoutes routes, ClientFacilityRect bay, Palette palette)
         {
@@ -1573,10 +1775,10 @@ namespace LogistiCore.EditorTools
             var east = routes.RoadX + FacilityYardRoutes.RoadHalfWidth;
             var north = -FacilityYardRoutes.SpawnNorth - GroundMargin;
             var south = routes.PlotHeight + FacilityYardRoutes.DespawnSouth + GroundMargin;
-            Pad("Road", root, routes, west, north, east, south, 0.03f, palette.Road);
+            Textured(Pad("Road", root, routes, west, north, east, south, 0.03f, palette.Road));
             var gateTop = FacilityV3Layout.Gate.Y * c;
             var gateBottom = FacilityV3Layout.Gate.YMax * c;
-            Pad("GateConnector", root, routes, east, gateTop - 4f, routes.GateX, gateBottom + 4f, 0.03f, palette.Lane);
+            Textured(Pad("GateConnector", root, routes, east, gateTop - 4f, routes.GateX, gateBottom + 4f, 0.03f, palette.Lane));
 
             var marks = new GameObject("RoadMarks").transform;
             marks.SetParent(root, false);
@@ -1612,14 +1814,14 @@ namespace LogistiCore.EditorTools
             var north = FacilitySurroundings.StreetNorth;
             var south = FacilitySurroundings.StreetSouth;
             var foot = FacilitySurroundings.FootwayWidth;
-            void Strip(string name, float x0, float y0, float x1, float y1, float height, Material material)
+            GameObject Strip(string name, float x0, float y0, float x1, float y1, float height, Material material)
             {
-                Sheet(name, parent, routes, new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f), new Vector2(x1 - x0, y1 - y0), 0f, height, material);
+                return Sheet(name, parent, routes, new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f), new Vector2(x1 - x0, y1 - y0), 0f, height, material);
             }
 
-            Strip("SideStreet", from, north, to, south, 0.03f, palette.Road);
-            Strip("FootwayNorth", from, north - foot, to, north, 0.034f, palette.Footway);
-            Strip("FootwaySouth", from, south, to, south + foot, 0.034f, palette.Footway);
+            Textured(Strip("SideStreet", from, north, to, south, 0.03f, palette.Road));
+            Textured(Strip("FootwayNorth", from, north - foot, to, north, 0.034f, palette.Footway));
+            Textured(Strip("FootwaySouth", from, south, to, south + foot, 0.034f, palette.Footway));
             for (var x = from + 4f; x < to - 3f; x += 7f)
                 Strip("StreetDash", x, (north + south) * 0.5f - 0.1f, x + 2.6f, (north + south) * 0.5f + 0.1f, 0.04f, palette.PlaceLine);
         }
@@ -1946,6 +2148,7 @@ namespace LogistiCore.EditorTools
                 Scenery("Container", containers, FacilityModelBlueprints.Container(), routes.ToWorld(data.Center, data.Level * FacilityYardDecor.ContainerHeight), Quaternion.identity, new Dictionary<string, Material>
                 {
                     { FacilityModelBlueprints.Cab, ContainerPaint(data.Livery, palette) },
+                    { FacilityPaint.BoxTint, palette.Painted(ContainerPaint(data.Livery, palette)) },
                     { FacilityModelBlueprints.Machine, palette.Machine },
                     { FacilityModelBlueprints.Marking, palette.DecorGrey }
                 });
@@ -1959,7 +2162,9 @@ namespace LogistiCore.EditorTools
                     { FacilityModelBlueprints.Machine, palette.Machine },
                     { FacilityModelBlueprints.Wood, palette.Deck },
                     { FacilityModelBlueprints.Rubber, palette.Rubber },
-                    { FacilityModelBlueprints.TailLamp, palette.Barrier }
+                    { FacilityModelBlueprints.TailLamp, palette.Barrier },
+                    { FacilityPaint.Plain, palette.Paint },
+                    { FacilityPaint.BoxTint, palette.PaintedGrey }
                 });
             }
 
@@ -2024,7 +2229,7 @@ namespace LogistiCore.EditorTools
             {
                 var yard = FacilitySurroundings.Yard(i);
                 var ground = Group("Yard", quarter);
-                Sheet("Asphalt", ground, routes, new Vector2((yard.x + yard.z) * 0.5f, (yard.y + yard.w) * 0.5f), new Vector2(yard.z - yard.x, yard.w - yard.y), 0f, 0.02f, palette.Footway);
+                Textured(Sheet("Asphalt", ground, routes, new Vector2((yard.x + yard.z) * 0.5f, (yard.y + yard.w) * 0.5f), new Vector2(yard.z - yard.x, yard.w - yard.y), 0f, 0.02f, palette.Footway));
             }
 
             for (var i = 0; i < FacilitySurroundings.DepotCount; i++)
@@ -2035,7 +2240,9 @@ namespace LogistiCore.EditorTools
                     { FacilityModelBlueprints.Wall, palette.DepotWall },
                     { FacilityModelBlueprints.Roof, palette.DepotRoof },
                     { FacilityModelBlueprints.Dark, palette.Glass },
-                    { FacilityModelBlueprints.Window, palette.DepotWindow }
+                    { FacilityModelBlueprints.Window, palette.DepotWindow },
+                    { FacilityPaint.DepotWallTint, palette.PaintedDepotWall },
+                    { FacilityPaint.DepotRoofTint, palette.PaintedDepotRoof }
                 });
             }
 
@@ -2368,7 +2575,7 @@ namespace LogistiCore.EditorTools
             if (model == null)
                 TreeBlocks(tree, data.Kind, data.Dark ? palette.FoliageDark : palette.Foliage, palette, isStatic: true);
             else if (data.Dark)
-                Repaint(model, palette.Kit.Get(slot), palette.Foliage, palette.FoliageDark);
+                Repaint(model, palette.Kit.Get(slot), palette.Foliage, palette.FoliageDark, palette);
         }
 
         /// <summary>A tree's primitives standing on <paramref name="tree"/>: a trunk and a round crown, a two-tier conifer or a tall poplar.</summary>
@@ -2436,7 +2643,7 @@ namespace LogistiCore.EditorTools
                 if (vanModel == null)
                     VanBlocks(van, cabMaterial, palette, isStatic: true);
                 else
-                    Repaint(vanModel, palette.Kit.Get(FacilityModelKit.Van), palette.Cab, cabMaterial);
+                    RepaintParked(vanModel, palette.Kit.Get(FacilityModelKit.Van), cabMaterial, palette);
                 return;
             }
 
@@ -2451,7 +2658,7 @@ namespace LogistiCore.EditorTools
             }
             else
             {
-                Repaint(trailerModel, palette.Kit.Get(trailerSlot), palette.Trailer, trailerMaterial);
+                Repaint(trailerModel, palette.Kit.Get(trailerSlot), palette.Trailer, trailerMaterial, palette);
             }
 
             if (data.HasCab)
@@ -2467,7 +2674,7 @@ namespace LogistiCore.EditorTools
                 }
                 else
                 {
-                    Repaint(cabModel, palette.Kit.Get(FacilityModelKit.TruckCab), palette.Cab, cabMaterial);
+                    RepaintParked(cabModel, palette.Kit.Get(FacilityModelKit.TruckCab), cabMaterial, palette);
                 }
             }
             else
@@ -2495,13 +2702,22 @@ namespace LogistiCore.EditorTools
             return model;
         }
 
+        /// <summary>A parked truck or van of another company: its own paint, and its headlights off.</summary>
+        static void RepaintParked(Transform model, GameObject prefab, Material paint, Palette palette)
+        {
+            Repaint(model, prefab, palette.Cab, paint, palette);
+            Repaint(model, prefab, palette.DockLight, palette.Glass, palette);
+        }
+
         /// <summary>
         /// Gives a parked vehicle of another company its own colours: on a generated default model or one of our own
         /// low-poly models (<see cref="FacilityModelBuilder"/>, several materials per renderer), every material slot in the
         /// player's paint (<paramref name="from"/>) takes <paramref name="to"/>. A model from elsewhere keeps its own look.
         /// </summary>
-        static void Repaint(Transform model, GameObject prefab, Material from, Material to)
+        static void Repaint(Transform model, GameObject prefab, Material from, Material to, Palette palette)
         {
+            var painted = palette.Painted(from);
+            var paintedTo = palette.Painted(to) ?? to;
             if (model == null || from == to || !(FacilityModelKitSetup.IsGenerated(prefab) || FacilityModelBuilder.IsBuilt(prefab)))
                 return;
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
@@ -2510,9 +2726,10 @@ namespace LogistiCore.EditorTools
                 var changed = false;
                 for (var i = 0; i < materials.Length; i++)
                 {
-                    if (materials[i] == from)
+                    var paint = materials[i] == from ? to : materials[i] != null && materials[i] == painted ? paintedTo : null;
+                    if (paint != null)
                     {
-                        materials[i] = to;
+                        materials[i] = paint;
                         changed = true;
                     }
                 }
@@ -2626,11 +2843,10 @@ namespace LogistiCore.EditorTools
             Block("LegLeft", PrimitiveType.Cube, body, new Vector3(-0.09f, 0.45f, 0f), new Vector3(0.15f, 0.9f, 0.2f), palette.Workwear, isStatic: false, castShadows: false);
             Block("LegRight", PrimitiveType.Cube, body, new Vector3(0.09f, 0.45f, 0f), new Vector3(0.15f, 0.9f, 0.2f), palette.Workwear, isStatic: false, castShadows: false);
             Block("Vest", PrimitiveType.Cube, body, new Vector3(0f, 1.2f, 0f), new Vector3(0.46f, 0.62f, 0.28f), palette.Vest, isStatic: false, castShadows: true);
-            Block("VestStripe", PrimitiveType.Cube, body, new Vector3(0f, 1.12f, 0f), new Vector3(0.47f, 0.06f, 0.29f), palette.Marking, isStatic: false, castShadows: false);
             Block("ArmLeft", PrimitiveType.Cube, body, new Vector3(-0.29f, 1.18f, 0f), new Vector3(0.11f, 0.56f, 0.14f), palette.Workwear, isStatic: false, castShadows: false);
             Block("ArmRight", PrimitiveType.Cube, body, new Vector3(0.29f, 1.18f, 0f), new Vector3(0.11f, 0.56f, 0.14f), palette.Workwear, isStatic: false, castShadows: false);
             Block("Head", PrimitiveType.Cube, body, new Vector3(0f, 1.63f, 0f), new Vector3(0.24f, 0.24f, 0.24f), palette.Skin, isStatic: false, castShadows: false);
-            Block("HardHat", PrimitiveType.Cube, body, new Vector3(0f, 1.79f, 0f), new Vector3(0.3f, 0.1f, 0.3f), palette.Safety, isStatic: false, castShadows: false);
+            Block("HardHat", PrimitiveType.Cube, body, new Vector3(0f, 1.79f, 0f), new Vector3(0.3f, 0.1f, 0.3f), palette.Barrier, isStatic: false, castShadows: false);
             WithoutUndersides(body);
         }
 
@@ -2678,6 +2894,9 @@ namespace LogistiCore.EditorTools
                 Cargo = palette.Cargo,
                 SeenBox = EnsureMesh("SeenBox", () => FacilityUnseenFaces.Box(casts: false)),
                 ShadowBox = EnsureMesh("ShadowBox", () => FacilityUnseenFaces.Box(casts: true)),
+                Paint = palette.Paint,
+                PaintedDock = EnsureMesh("PaintedDock", () => FacilityPaint.Dock(FacilityUnseenFaces.Box(casts: true))),
+                PaintedCanopy = EnsureMesh("PaintedCanopy", () => FacilityPaint.CanopyBox(FacilityUnseenFaces.Box(casts: true))),
                 Roller = EnsureMesh("Roller", FacilityUnseenFaces.Roller),
                 SeenRound = EnsureMesh("SeenRound", FacilityUnseenFaces.SeenRound),
                 LampRing = EnsureMesh("LampRing", () => FacilityStructureModels.LampRingMesh(RampModule, FacilityUnseenFaces.ToCamera)),
@@ -2741,6 +2960,10 @@ namespace LogistiCore.EditorTools
             Block("UnderrideBar", PrimitiveType.Cube, trailer, new Vector3(0f, 0.6f, 5.85f), new Vector3(2.3f, 0.15f, 0.15f), palette.Rubber, isStatic: isStatic, castShadows: false);
         }
 
+        /// <summary>The truck's child that lies on the ground before it, and its width and length, metres.</summary>
+        public const string HeadlightPoolName = "HeadlightPool";
+        static readonly Vector2 HeadlightPoolSize = new Vector2(5.6f, 10f);
+
         static FacilityTruckView CreateTruck(Palette palette)
         {
             var truck = new GameObject("Truck");
@@ -2769,14 +2992,22 @@ namespace LogistiCore.EditorTools
                 Wheel("WheelLastRight", trailer, new Vector3(1.1f, 0.5f, 4.4f), palette.Rubber);
             }
 
-            // Quads carry 0..1 UVs on one face, so a livery texture maps onto each trailer side once.
-            var liveryLeft = Block("LiveryLeft", PrimitiveType.Quad, trailer, new Vector3(-1.26f, 2.6f, 0f), new Vector3(11.6f, 2.6f, 1f), palette.Livery, isStatic: false, castShadows: false);
+            // A quad carries 0..1 UVs on one face, so the livery's cell maps onto each trailer side once. The picture starts
+            // at the truck's front, so the left side's quad is mirrored.
+            var liverySize = new Vector3(2f * FacilityPaint.TrailerHalfLength - 0.06f, FacilityPaint.TrailerTop - FacilityPaint.TrailerBottom, 1f);
+            var liveryAt = new Vector3(1.256f, (FacilityPaint.TrailerTop + FacilityPaint.TrailerBottom) * 0.5f, -0.03f);
+            var liveryLeft = Block("LiveryLeft", PrimitiveType.Quad, trailer, new Vector3(-liveryAt.x, liveryAt.y, liveryAt.z), new Vector3(-liverySize.x, liverySize.y, 1f), palette.Livery, isStatic: false, castShadows: false);
             liveryLeft.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            var liveryRight = Block("LiveryRight", PrimitiveType.Quad, trailer, new Vector3(1.26f, 2.6f, 0f), new Vector3(11.6f, 2.6f, 1f), palette.Livery, isStatic: false, castShadows: false);
+            var liveryRight = Block("LiveryRight", PrimitiveType.Quad, trailer, liveryAt, liverySize, palette.Livery, isStatic: false, castShadows: false);
             liveryRight.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+
+            // The headlights' light on the ground: a soft surface, no light. The view shows it while they are on.
+            var pool = Block(HeadlightPoolName, PrimitiveType.Quad, truck.transform, FacilityModelKit.CabOffset + new Vector3(0f, 0.065f, -1.2f - HeadlightPoolSize.y * 0.38f), new Vector3(HeadlightPoolSize.x, HeadlightPoolSize.y, 1f), palette.Headlight, isStatic: false, castShadows: false);
+            pool.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
 
             var view = truck.AddComponent<FacilityTruckView>();
             var serialized = new SerializedObject(view);
+            serialized.FindProperty("headlightPool").objectReferenceValue = pool.GetComponent<MeshRenderer>();
             serialized.FindProperty("cab").objectReferenceValue = cab;
             serialized.FindProperty("trailer").objectReferenceValue = trailer;
             var slots = serialized.FindProperty("liveryRenderers");
@@ -2920,6 +3151,9 @@ namespace LogistiCore.EditorTools
             var meshes = BuildMaterials(palette);
             materials.FindPropertyRelative("SeenBox").objectReferenceValue = meshes.SeenBox;
             materials.FindPropertyRelative("ShadowBox").objectReferenceValue = meshes.ShadowBox;
+            materials.FindPropertyRelative("Paint").objectReferenceValue = meshes.Paint;
+            materials.FindPropertyRelative("PaintedDock").objectReferenceValue = meshes.PaintedDock;
+            materials.FindPropertyRelative("PaintedCanopy").objectReferenceValue = meshes.PaintedCanopy;
             materials.FindPropertyRelative("Roller").objectReferenceValue = meshes.Roller;
             materials.FindPropertyRelative("SeenRound").objectReferenceValue = meshes.SeenRound;
             materials.FindPropertyRelative("LampRing").objectReferenceValue = meshes.LampRing;

@@ -59,7 +59,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: fb52042c9d33d4988bd18b238d8145fa, type: 2}
+  - {fileID: 2100000, guid: 7b8ec03dc6b15c54c92cd2310f29e159, type: 2}
   - {fileID: 2100000, guid: 139352135186041aab955044f4dedd00, type: 2}
   - {fileID: 2100000, guid: f1a502643b93f4a599284791b2b1b151, type: 2}
   - {fileID: 2100000, guid: 25b8ef179b5c54b0582386897de89853, type: 2}
@@ -114,7 +114,7 @@ MonoBehaviour:
       m_Anchor: 9
     m_Material: {fileID: 0}
     m_SubmeshIndex: 0
-    m_ManualUV: 0
+    m_ManualUV: 1
     elementGroup: -1
     m_TextureGroup: -1
   - m_Indexes: 040000000500000006000000050000000700000006000000
@@ -131,7 +131,7 @@ MonoBehaviour:
       m_Anchor: 9
     m_Material: {fileID: 0}
     m_SubmeshIndex: 0
-    m_ManualUV: 0
+    m_ManualUV: 1
     elementGroup: -1
     m_TextureGroup: -1
   - m_Indexes: 08000000090000000a000000090000000b0000000a000000
@@ -148,7 +148,7 @@ MonoBehaviour:
       m_Anchor: 9
     m_Material: {fileID: 0}
     m_SubmeshIndex: 0
-    m_ManualUV: 0
+    m_ManualUV: 1
     elementGroup: -1
     m_TextureGroup: -1
   - m_Indexes: 0c0000000d0000000e0000000d0000000f0000000e000000
@@ -856,18 +856,18 @@ MonoBehaviour:
   - {x: -0.5, y: -0.45, z: -0.95000005}
   - {x: 0.5, y: -0.45, z: -0.95000005}
   m_Textures0:
-  - {x: 1, y: 0}
-  - {x: 0, y: 0}
-  - {x: 1, y: 1}
-  - {x: 0, y: 1}
-  - {x: 1, y: 0}
-  - {x: 0, y: 0}
-  - {x: 1, y: 1}
-  - {x: 0, y: 1}
-  - {x: 0, y: 1}
-  - {x: 1, y: 1}
-  - {x: 0, y: 0}
-  - {x: 1, y: 0}
+  - {x: 0.64624023, y: 0.18579102}
+  - {x: 0.5217285, y: 0.18579102}
+  - {x: 0.64624023, y: 0.31030273}
+  - {x: 0.5217285, y: 0.31030273}
+  - {x: 0.5217285, y: 0.18579102}
+  - {x: 0.5217285, y: 0.18579102}
+  - {x: 0.5217285, y: 0.31030273}
+  - {x: 0.5217285, y: 0.31030273}
+  - {x: 0.5217285, y: 0.31030273}
+  - {x: 0.64624023, y: 0.31030273}
+  - {x: 0.5217285, y: 0.31030273}
+  - {x: 0.64624023, y: 0.31030273}
   - {x: 0.98, y: 0.13085714}
   - {x: 0.019999951, y: 0.13085714}
   - {x: 0.98, y: 0.15485713}
@@ -991,14 +991,14 @@ MonoBehaviour:
   - {x: 1, y: 0, z: 0, w: -1}
   - {x: 1, y: 0, z: 0, w: -1}
   - {x: 1, y: 0, z: 0, w: -1}
-  - {x: 0, y: 0, z: -1, w: -1}
-  - {x: 0, y: 0, z: -1, w: -1}
-  - {x: 0, y: 0, z: -1, w: -1}
-  - {x: 0, y: 0, z: -1, w: -1}
-  - {x: 1, y: 0, z: 0, w: -1}
-  - {x: 1, y: 0, z: 0, w: -1}
-  - {x: 1, y: 0, z: 0, w: -1}
-  - {x: 1, y: 0, z: 0, w: -1}
+  - {x: -0, y: -1, z: 0, w: 1}
+  - {x: -0, y: -1, z: 0, w: 1}
+  - {x: -0, y: -1, z: 0, w: 1}
+  - {x: -0, y: -1, z: 0, w: 1}
+  - {x: -1, y: 0, z: 0, w: 1}
+  - {x: -1, y: 0, z: 0, w: 1}
+  - {x: -1, y: 0, z: 0, w: 1}
+  - {x: -1, y: 0, z: 0, w: 1}
   - {x: 1, y: 0, z: 0, w: -1}
   - {x: 1, y: 0, z: 0, w: -1}
   - {x: 1, y: 0, z: 0, w: -1}

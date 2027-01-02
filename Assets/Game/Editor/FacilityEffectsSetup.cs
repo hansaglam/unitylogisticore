@@ -203,6 +203,21 @@ namespace LogistiCore.EditorTools
             return material;
         }
 
+        public const string HeadlightMaterialPath = GeneratedFolder + "/FacilityHeadlight.mat";
+
+        /// <summary>A truck's headlights on the ground before it: nearly white and weaker than the ramps' lamps.</summary>
+        public static readonly Color HeadlightColor = new Color(1.1f, 1f, 0.78f, 0.34f);
+
+        /// <summary>The headlights' light: the soft dot, alpha blended like the ramp lamps'.</summary>
+        internal static Material EnsureHeadlightMaterial()
+        {
+            EnsureFolder(GeneratedFolder);
+            var material = EnsureParticleMaterial(HeadlightMaterialPath, EnsureSoftDot(), additive: false);
+            material.SetColor("_BaseColor", HeadlightColor);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         public const string StreetLightMaterialPath = GeneratedFolder + "/FacilityStreetLight.mat";
 
         /// <summary>A street lamp's light on the ground: cool and weak, so the warm ramps stay the brightest place.</summary>

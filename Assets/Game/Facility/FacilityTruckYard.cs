@@ -102,6 +102,9 @@ namespace LogistiCore.Facility
             public bool Loaded;
             public long LoadedOrder;
 
+            /// <summary>Seconds a loaded truck still stands before it may pull out.</summary>
+            public float Ready;
+
             /// <summary>Scenery: it carries no shipment and never docks.</summary>
             public bool Visitor;
 
@@ -673,6 +676,25 @@ namespace LogistiCore.Facility
             return ValidTruck(truck) && _trucks[truck].Loaded;
         }
 
+        /// <summary>
+        /// Whether a loaded truck at its ramp has no more use for the door: the yard gives it time to get ready
+        /// (<see cref="FacilityLoopTimings.ReadySeconds"/>), so the door comes down before it pulls out, and stays down when its
+        /// way is not clear yet.
+        /// </summary>
+        public bool IsShutIn(int truck)
+        {
+            return _timings.ReadySeconds > 0f && ValidTruck(truck) && _trucks[truck].State == FacilityYardTruckState.Docked && _trucks[truck].Loaded;
+        }
+
+        /// <summary>Whether a truck drives with its headlights on: while it moves, and just before a loaded one pulls out. Parked and waiting trucks are dark.</summary>
+        public bool TruckLightsOn(int truck)
+        {
+            if (!ValidTruck(truck))
+                return false;
+            var t = _trucks[truck];
+            return IsMoving(t.State) || (t.State == FacilityYardTruckState.Docked && t.Loaded && t.Ready <= FacilityLoopTimings.LightsBeforeLeaving);
+        }
+
         /// <summary>Length of a truck's current state; Docked reports the planned load time, the forklift decides when it ends.</summary>
         public float TruckStateDuration(int truck)
         {
@@ -890,6 +912,8 @@ namespace LogistiCore.Facility
 
                 for (var i = 0; i < MaxTrucks; i++)
                 {
+                    if (_trucks[i].Ready > 0f && _trucks[i].Ready < step)
+                        step = _trucks[i].Ready;
                     if (!_trucks[i].Visitor || _trucks[i].State != FacilityYardTruckState.Queued)
                         continue;
                     var stay = FacilityLoopTimings.VisitorStaySeconds - _trucks[i].Elapsed;
@@ -945,6 +969,8 @@ namespace LogistiCore.Facility
                 var truck = _trucks[i];
                 if (truck.State != FacilityYardTruckState.Inactive)
                     truck.Elapsed += step;
+                if (truck.Ready > 0f)
+                    truck.Ready = Mathf.Max(0f, truck.Ready - step);
             }
 
             for (var r = 0; r < MaxRamps; r++)
@@ -986,6 +1012,7 @@ namespace LogistiCore.Facility
                     {
                         truck.Loaded = true;
                         truck.LoadedOrder = ++_loadedCounter;
+                        truck.Ready = _timings.ReadySeconds;
                         RaiseRamp(r);
                         if (truck.Shipment != null)
                             LoadCompleted?.Invoke(truck.Shipment);
@@ -1073,6 +1100,7 @@ namespace LogistiCore.Facility
             truck.Slot = -1;
             truck.FromSlot = -1;
             truck.Loaded = false;
+            truck.Ready = 0f;
             truck.Visitor = false;
             truck.Home = false;
             truck.Called = false;
@@ -1195,7 +1223,10 @@ namespace LogistiCore.Facility
             return -1;
         }
 
-        /// <summary>Loaded trucks leave in the order they finished; returns true while one still waits for its way out.</summary>
+        /// <summary>
+        /// Loaded trucks leave in the order they finished; returns true while one still waits for its way out or gets ready
+        /// (nothing else sets off into its way in those seconds).
+        /// </summary>
         bool DispatchDepartures()
         {
             var pending = false;
@@ -1205,7 +1236,8 @@ namespace LogistiCore.Facility
                 for (var i = 0; i < MaxTrucks; i++)
                 {
                     var t = _trucks[i];
-                    if (t.State == FacilityYardTruckState.Docked && t.Loaded && (next < 0 || t.LoadedOrder < _trucks[next].LoadedOrder))
+                    pending |= t.Ready > 0f;
+                    if (t.State == FacilityYardTruckState.Docked && t.Loaded && !(t.Ready > 0f) && (next < 0 || t.LoadedOrder < _trucks[next].LoadedOrder))
                         next = i;
                 }
 

@@ -253,11 +253,15 @@ namespace LogistiCore.EditorTools
         public const string Cargo = "Cargo";
         public const string Foliage = "Foliage";
         public const string Window = "WindowLit";
+        public const string Vest = "WorkerVest";
+        public const string Workwear = "WorkerWorkwear";
+        public const string Skin = "WorkerSkin";
+        public const string EaveLight = "EaveLight";
 
         public static readonly string[] Materials =
         {
             Cab, TrailerPaint, Glass, Machine, Rubber, Lamp, TailLamp, Safety, Dark, Wall, Roof, Concrete, RollDoor, Marking,
-            Wood, Cargo, Foliage, Window
+            Wood, Cargo, Foliage, Window, Vest, Workwear, Skin, EaveLight
         };
 
         /// <summary>The blueprint of a built slot, or null for a slot not built (yet).</summary>
@@ -305,19 +309,20 @@ namespace LogistiCore.EditorTools
             var body = b.Group("Body");
             body.Box(new Vector3(-1.25f, 0.9f, -1.12f), new Vector3(1.25f, 2.2f, 1.1f), Cab);
             body.Wedge(new Vector3(-1.22f, 2.2f, -1.08f), new Vector3(1.22f, 3.3f, 1.1f), 0.42f, Cab);
-            // The windshield follows the greenhouse's rake, 2 cm proud of it (its back is hidden inside the cab).
-            body.Wedge(new Vector3(-1.05f, 2.35f, -1.043f), new Vector3(1.05f, 3.15f, -0.6f), 0.306f, Glass);
-            body.Box(new Vector3(-1.26f, 2.4f, -0.75f), new Vector3(-1.22f, 3.05f, 0.5f), Glass);
-            body.Box(new Vector3(1.22f, 2.4f, -0.75f), new Vector3(1.26f, 3.05f, 0.5f), Glass);
+            // The windshield with its frame and sun visor follows the greenhouse's rake, 2 cm proud of it (its back is hidden
+            // inside the cab); the door windows' front edge leans with it.
+            body.Wedge(new Vector3(-1.12f, 2.3f, -1.062f), new Vector3(1.12f, 3.28f, -0.55f), 0.374f, Glass);
+            body.Wedge(new Vector3(-1.24f, 2.4f, -0.98f), new Vector3(-1.22f, 3.05f, -0.04f), 0.25f, Glass);
+            body.Wedge(new Vector3(1.22f, 2.4f, -0.98f), new Vector3(1.24f, 3.05f, -0.04f), 0.25f, Glass);
             body.Wedge(new Vector3(-1.1f, 3.3f, -0.55f), new Vector3(1.1f, 3.7f, 1.05f), 0.75f, Cab);
             body.Box(new Vector3(-0.78f, 1.0f, -1.18f), new Vector3(0.78f, 1.95f, -1.1f), Machine);
-            body.Box(new Vector3(-1.25f, 0.45f, -1.2f), new Vector3(1.25f, 0.78f, -1.04f), Rubber);
+            body.Box(new Vector3(-1.25f, 0.45f, -1.2f), new Vector3(1.25f, 0.9f, -1.04f), Rubber);
             body.Box(new Vector3(-1.15f, 0.95f, -1.19f), new Vector3(-0.82f, 1.15f, -1.12f), Lamp);
             body.Box(new Vector3(0.82f, 0.95f, -1.19f), new Vector3(1.15f, 1.15f, -1.12f), Lamp);
             body.Box(new Vector3(-1.3f, 2.25f, -1.0f), new Vector3(-1.25f, 2.75f, -0.86f), Rubber);
             body.Box(new Vector3(1.25f, 2.25f, -1.0f), new Vector3(1.3f, 2.75f, -0.86f), Rubber);
-            body.Box(new Vector3(-1.22f, 0.42f, -0.2f), new Vector3(-0.9f, 0.55f, 0.7f), Machine);
-            body.Box(new Vector3(0.9f, 0.42f, -0.2f), new Vector3(1.22f, 0.55f, 0.7f), Machine);
+            body.Box(new Vector3(-1.24f, 0.42f, 0.14f), new Vector3(-0.9f, 0.9f, 1.1f), Machine);
+            body.Box(new Vector3(0.9f, 0.42f, 0.14f), new Vector3(1.24f, 0.9f, 1.1f), Machine);
             body.Box(new Vector3(-0.78f, 0.55f, -0.9f), new Vector3(0.78f, 0.85f, 3.8f), Rubber);
             body.Box(new Vector3(-0.62f, 0.95f, 2.15f), new Vector3(0.62f, 1.05f, 3.05f), Machine);
             body.Box(new Vector3(-1.2f, 0.5f, 1.2f), new Vector3(-0.8f, 1.0f, 2.0f), Machine);
@@ -325,10 +330,10 @@ namespace LogistiCore.EditorTools
             body.Box(new Vector3(-1.3f, 1.05f, 2.0f), new Vector3(-0.85f, 1.15f, 3.2f), Rubber);
             body.Box(new Vector3(0.85f, 1.05f, 2.0f), new Vector3(1.3f, 1.15f, 3.2f), Rubber);
 
-            Wheel(b, "WheelFrontLeft", new Vector3(-1.05f, TruckWheelRadius, -0.4f), TruckWheelRadius, TruckWheelWidth, -1);
-            Wheel(b, "WheelFrontRight", new Vector3(1.05f, TruckWheelRadius, -0.4f), TruckWheelRadius, TruckWheelWidth, 1);
-            Wheel(b, "WheelDriveLeft", new Vector3(-1.05f, TruckWheelRadius, 2.6f), TruckWheelRadius, TruckWheelWidth, -1);
-            Wheel(b, "WheelDriveRight", new Vector3(1.05f, TruckWheelRadius, 2.6f), TruckWheelRadius, TruckWheelWidth, 1);
+            Wheel(b, "WheelFrontLeft", new Vector3(-1.05f, TruckWheelRadius, -0.4f), TruckWheelRadius, TruckWheelWidth);
+            Wheel(b, "WheelFrontRight", new Vector3(1.05f, TruckWheelRadius, -0.4f), TruckWheelRadius, TruckWheelWidth);
+            Wheel(b, "WheelDriveLeft", new Vector3(-1.05f, TruckWheelRadius, 2.6f), TruckWheelRadius, TruckWheelWidth);
+            Wheel(b, "WheelDriveRight", new Vector3(1.05f, TruckWheelRadius, 2.6f), TruckWheelRadius, TruckWheelWidth);
             return b;
         }
 
@@ -363,21 +368,23 @@ namespace LogistiCore.EditorTools
             body.Box(new Vector3(-1.2f, 0.3f, 5.0f), new Vector3(-0.85f, 0.95f, 5.05f), Rubber);
             body.Box(new Vector3(0.85f, 0.3f, 5.0f), new Vector3(1.2f, 0.95f, 5.05f), Rubber);
 
-            Wheel(b, "WheelRearLeft", new Vector3(-1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, -1);
-            Wheel(b, "WheelRearRight", new Vector3(1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, 1);
-            Wheel(b, "WheelLastLeft", new Vector3(-1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, -1);
-            Wheel(b, "WheelLastRight", new Vector3(1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, 1);
+            Wheel(b, "WheelRearLeft", new Vector3(-1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f);
+            Wheel(b, "WheelRearRight", new Vector3(1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f);
+            Wheel(b, "WheelLastLeft", new Vector3(-1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f);
+            Wheel(b, "WheelLastRight", new Vector3(1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f);
             return b;
         }
 
-        /// <summary>A wheel group: a faceted tyre with its axis along X and a hub on the outer side (<paramref name="side"/> −1 left, +1 right).</summary>
-        static void Wheel(FacilityModelBlueprint b, string name, Vector3 center, float radius, float width, int side)
+        /// <summary>Sides of a tyre: round enough close up, and still fewer triangles than the ten-sided tyre with its own hub was.</summary>
+        public const int WheelSides = 16;
+
+        /// <summary>
+        /// A wheel group: one faceted tyre with its axis along X. The rim is a picture on its face
+        /// (<see cref="FacilityPaint"/>), so a truck takes other rims without another model.
+        /// </summary>
+        static void Wheel(FacilityModelBlueprint b, string name, Vector3 center, float radius, float width)
         {
-            var wheel = b.Group(name, center);
-            wheel.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center, new Vector3(width, radius * 2f, radius * 2f), Rubber, sides: 10));
-            wheel.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center + new Vector3(side * (width * 0.5f + 0.01f), 0f, 0f), new Vector3(0.04f, radius * 1.1f, radius * 1.1f), Machine, sides: 6));
-            // A lug off-centre, so the spin reads from the camera.
-            wheel.Add(new FacilityModelPart(FacilityModelShape.Plate, center + new Vector3(side * (width * 0.5f + 0.01f), radius * 0.35f, 0f), new Vector3(0.06f, radius * 0.2f, 0.12f), Rubber, yaw: side < 0 ? 180f : 0f));
+            b.Group(name, center).Add(new FacilityModelPart(FacilityModelShape.Cylinder, center, new Vector3(width, radius * 2f, radius * 2f), Rubber, sides: WheelSides));
         }
 
         // ----- Forklift -----
@@ -413,6 +420,14 @@ namespace LogistiCore.EditorTools
             body.Box(new Vector3(0.36f, 1.78f, -0.27f), new Vector3(0.5f, 1.9f, -0.24f), Lamp);
             body.Box(new Vector3(-0.5f, 0.25f, -0.3f), new Vector3(0.5f, 0.32f, -0.2f), Machine);
 
+            // The driver, as on the forklift's picture: turquoise vest, dark blue clothes and a red cap. Arms to the wheel.
+            body.Box(new Vector3(-0.22f, 1.26f, 0.44f), new Vector3(0.22f, 1.64f, 0.7f), Vest);
+            body.Box(new Vector3(-0.12f, 1.64f, 0.46f), new Vector3(0.12f, 1.84f, 0.68f), Skin);
+            body.Box(new Vector3(-0.14f, 1.82f, 0.34f), new Vector3(0.14f, 1.93f, 0.7f), TailLamp);
+            body.Box(new Vector3(-0.2f, 1.2f, 0.06f), new Vector3(0.2f, 1.32f, 0.5f), Workwear);
+            body.Box(new Vector3(-0.3f, 1.42f, 0.14f), new Vector3(-0.2f, 1.54f, 0.62f), Workwear);
+            body.Box(new Vector3(0.2f, 1.42f, 0.14f), new Vector3(0.3f, 1.54f, 0.62f), Workwear);
+
             var mast = b.Group("Mast", MastPivot);
             mast.Box(MastPivot + new Vector3(-0.43f, 0f, -0.06f), MastPivot + new Vector3(-0.34f, 1.95f, 0.06f), Rubber);
             mast.Box(MastPivot + new Vector3(0.34f, 0f, -0.06f), MastPivot + new Vector3(0.43f, 1.95f, 0.06f), Rubber);
@@ -424,10 +439,10 @@ namespace LogistiCore.EditorTools
             var beacon = b.Group("Beacon", new Vector3(0f, 2.135f, 0.85f));
             beacon.Box(new Vector3(-0.08f, 2.07f, 0.77f), new Vector3(0.08f, 2.2f, 0.93f), Lamp);
 
-            Wheel(b, "WheelFrontLeft", new Vector3(-0.52f, ForkliftFrontWheelRadius, -0.12f), ForkliftFrontWheelRadius, 0.2f, -1);
-            Wheel(b, "WheelFrontRight", new Vector3(0.52f, ForkliftFrontWheelRadius, -0.12f), ForkliftFrontWheelRadius, 0.2f, 1);
-            Wheel(b, "WheelRearLeft", new Vector3(-0.52f, ForkliftRearWheelRadius, 0.95f), ForkliftRearWheelRadius, 0.18f, -1);
-            Wheel(b, "WheelRearRight", new Vector3(0.52f, ForkliftRearWheelRadius, 0.95f), ForkliftRearWheelRadius, 0.18f, 1);
+            Wheel(b, "WheelFrontLeft", new Vector3(-0.52f, ForkliftFrontWheelRadius, -0.12f), ForkliftFrontWheelRadius, 0.2f);
+            Wheel(b, "WheelFrontRight", new Vector3(0.52f, ForkliftFrontWheelRadius, -0.12f), ForkliftFrontWheelRadius, 0.2f);
+            Wheel(b, "WheelRearLeft", new Vector3(-0.52f, ForkliftRearWheelRadius, 0.95f), ForkliftRearWheelRadius, 0.18f);
+            Wheel(b, "WheelRearRight", new Vector3(0.52f, ForkliftRearWheelRadius, 0.95f), ForkliftRearWheelRadius, 0.18f);
             return b;
         }
 
@@ -563,6 +578,12 @@ namespace LogistiCore.EditorTools
             Windows(g, -hx, hx, hz, true, eaves);
             Windows(g, -hz, hz, -hx, false, eaves);
             Windows(g, -hz, hz, hx, false, eaves);
+
+            // A thin line of light under the eaves on the two faces the camera sees, as on the depot's own pictures.
+            var lineOut = Mathf.Min(0.14f, bz - hz);
+            g.Box(new Vector3(-hx, eaves - 0.41f, -hz - lineOut), new Vector3(hx, eaves - 0.33f, -hz), EaveLight);
+            if (sign)
+                g.Box(new Vector3(-hx - lineOut, eaves - 0.41f, -hz - lineOut), new Vector3(-hx, eaves - 0.33f, hz), EaveLight);
 
             // Downpipes at the corners.
             for (var i = 0; i < 4; i++)
@@ -768,7 +789,7 @@ namespace LogistiCore.EditorTools
         /// <summary>
         /// One loaded pallet filling its box (1.2 m square, 0.98 m high), stretched from that box (so the placement never
         /// depends on the mesh's bounds) to the stacks' box at scale 1 and to the slightly smaller box on the forks: three
-        /// runners and a deck in pallet wood, two carton blocks of different heights and a strap. 84 triangles, one renderer.
+        /// runners and a deck in pallet wood and two carton blocks of different heights. Cartons, tape and strap are painted.
         /// </summary>
         static FacilityModelBlueprint Pallet()
         {
@@ -783,9 +804,8 @@ namespace LogistiCore.EditorTools
             }
 
             g.Box(new Vector3(-h, 0.1f, -h), new Vector3(h, 0.14f, h), Wood);
-            g.Box(new Vector3(-h + 0.03f, 0.14f, -h + 0.05f), new Vector3(0f, top - 0.02f, h - 0.05f), Cargo);
+            g.Box(new Vector3(-h + 0.03f, 0.14f, -h + 0.05f), new Vector3(0f, top, h - 0.05f), Cargo);
             g.Box(new Vector3(0.02f, 0.14f, -h + 0.05f), new Vector3(h - 0.03f, top - 0.18f, h - 0.05f), Cargo);
-            g.Box(new Vector3(-0.34f, 0.14f, -h + 0.04f), new Vector3(-0.26f, top, h - 0.04f), Machine);
             return b;
         }
 
@@ -793,8 +813,8 @@ namespace LogistiCore.EditorTools
 
         /// <summary>
         /// A curtain-sided trailer, trailer-local (rear +Z at 6 m), for the parked scenery: the curtain body in the trailer
-        /// paint (the scene repaints it per company), roof and floor rails, a front bulkhead, vertical curtain straps along
-        /// both sides, the rear door frame and tail lamps, the chassis and landing legs; two axles.
+        /// paint (the scene repaints it per company), roof and floor rails, a front bulkhead (the
+        /// curtain's folds and straps are painted), the rear door frame and tail lamps, the chassis and landing legs; two axles.
         /// </summary>
         static FacilityModelBlueprint CurtainTrailer()
         {
@@ -805,12 +825,6 @@ namespace LogistiCore.EditorTools
             body.Box(new Vector3(-1.25f, 1.12f, -6f), new Vector3(1.25f, 1.27f, 6f), Machine);
             body.Box(new Vector3(-1.25f, 1.27f, -6f), new Vector3(1.25f, 3.86f, -5.9f), Machine);
             body.Box(new Vector3(-1.25f, 1.27f, 5.9f), new Vector3(1.25f, 3.86f, 6f), Machine);
-            for (var i = 0; i < CurtainStraps; i++)
-            {
-                var z = -5f + i * (10f / (CurtainStraps - 1));
-                body.Box(new Vector3(-1.25f, 1.3f, z - 0.04f), new Vector3(1.25f, 3.84f, z + 0.04f), Rubber);
-            }
-
             body.Box(new Vector3(-1.1f, 0.9f, 5.9f), new Vector3(-0.78f, 1.08f, 6f), TailLamp);
             body.Box(new Vector3(0.78f, 0.9f, 5.9f), new Vector3(1.1f, 1.08f, 6f), TailLamp);
             body.Box(new Vector3(-1.15f, 0.5f, 5.75f), new Vector3(1.15f, 0.68f, 5.92f), Rubber);
@@ -818,15 +832,12 @@ namespace LogistiCore.EditorTools
             body.Box(new Vector3(-0.98f, 0.3f, -3.5f), new Vector3(-0.84f, 1.0f, -3.36f), Machine);
             body.Box(new Vector3(0.84f, 0.3f, -3.5f), new Vector3(0.98f, 1.0f, -3.36f), Machine);
 
-            Wheel(b, "WheelRearLeft", new Vector3(-1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, -1);
-            Wheel(b, "WheelRearRight", new Vector3(1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, 1);
-            Wheel(b, "WheelLastLeft", new Vector3(-1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, -1);
-            Wheel(b, "WheelLastRight", new Vector3(1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, 1);
+            Wheel(b, "WheelRearLeft", new Vector3(-1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f);
+            Wheel(b, "WheelRearRight", new Vector3(1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f);
+            Wheel(b, "WheelLastLeft", new Vector3(-1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f);
+            Wheel(b, "WheelLastRight", new Vector3(1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f);
             return b;
         }
-
-        /// <summary>Vertical straps along each side of the curtain trailer (they run across the roof, so one box each).</summary>
-        public const int CurtainStraps = 6;
 
         /// <summary>Radius and width of a van wheel.</summary>
         public const float VanWheelRadius = 0.38f;
@@ -834,8 +845,8 @@ namespace LogistiCore.EditorTools
 
         /// <summary>
         /// A delivery van, van-local (front −Z at −2.8 m, rear +2.8 m, standing on the ground): the cargo box and the nose in
-        /// the cab paint (the scene repaints it per company), a raked windshield, side windows, a livery band, bumpers,
-        /// head and tail lamps, the rear door seam; four wheels.
+        /// the cab paint (the scene repaints it per company), a raked windshield, bumpers, head and tail lamps, the
+        /// rear door seam; side windows, doors and wheel arches are painted; four wheels.
         /// </summary>
         static FacilityModelBlueprint Van()
         {
@@ -844,8 +855,6 @@ namespace LogistiCore.EditorTools
             body.Box(new Vector3(-1.05f, 0.45f, -1.6f), new Vector3(1.05f, 2.5f, 2.8f), Cab);
             body.Box(new Vector3(-1.0f, 0.45f, -2.72f), new Vector3(1.0f, 1.35f, -1.6f), Cab);
             body.Wedge(new Vector3(-0.98f, 1.35f, -2.2f), new Vector3(0.98f, 2.4f, -1.6f), 0.45f, Glass);
-            body.Box(new Vector3(-1.07f, 1.55f, -1.55f), new Vector3(1.07f, 2.1f, -0.9f), Glass);
-            body.Box(new Vector3(-1.07f, 1.0f, -0.8f), new Vector3(1.07f, 1.16f, 2.7f), Marking);
             body.Box(new Vector3(-1.05f, 0.32f, -2.8f), new Vector3(1.05f, 0.58f, -2.66f), Rubber);
             body.Box(new Vector3(-1.05f, 0.32f, 2.74f), new Vector3(1.05f, 0.55f, 2.86f), Rubber);
             body.Box(new Vector3(-0.95f, 0.95f, -2.76f), new Vector3(-0.62f, 1.15f, -2.7f), Lamp);
@@ -854,10 +863,10 @@ namespace LogistiCore.EditorTools
             body.Box(new Vector3(0.86f, 1.2f, 2.8f), new Vector3(1.02f, 1.6f, 2.84f), TailLamp);
             body.Box(new Vector3(-0.02f, 0.5f, 2.8f), new Vector3(0.02f, 2.45f, 2.83f), Machine);
 
-            Wheel(b, "WheelFrontLeft", new Vector3(-0.92f, VanWheelRadius, -1.85f), VanWheelRadius, VanWheelWidth, -1);
-            Wheel(b, "WheelFrontRight", new Vector3(0.92f, VanWheelRadius, -1.85f), VanWheelRadius, VanWheelWidth, 1);
-            Wheel(b, "WheelRearLeft", new Vector3(-0.92f, VanWheelRadius, 1.9f), VanWheelRadius, VanWheelWidth, -1);
-            Wheel(b, "WheelRearRight", new Vector3(0.92f, VanWheelRadius, 1.9f), VanWheelRadius, VanWheelWidth, 1);
+            Wheel(b, "WheelFrontLeft", new Vector3(-0.92f, VanWheelRadius, -1.85f), VanWheelRadius, VanWheelWidth);
+            Wheel(b, "WheelFrontRight", new Vector3(0.92f, VanWheelRadius, -1.85f), VanWheelRadius, VanWheelWidth);
+            Wheel(b, "WheelRearLeft", new Vector3(-0.92f, VanWheelRadius, 1.9f), VanWheelRadius, VanWheelWidth);
+            Wheel(b, "WheelRearRight", new Vector3(0.92f, VanWheelRadius, 1.9f), VanWheelRadius, VanWheelWidth);
             return b;
         }
 
@@ -894,7 +903,7 @@ namespace LogistiCore.EditorTools
 
         /// <summary>
         /// A 20-foot container, standing on the ground, its long side along X and its doors at −X: the box in the paint the
-        /// scene gives it, dark ribs round it, a dark base and the doors' bars. Not a model slot: the scene merges it.
+        /// scene gives it, its ribs painted on, a dark base and the doors' bars. Not a model slot: the scene merges it.
         /// </summary>
         public static FacilityModelBlueprint Container()
         {
@@ -902,21 +911,12 @@ namespace LogistiCore.EditorTools
             var h = size * 0.5f;
             var b = new FacilityModelBlueprint("Container", FacilityModelFit.AsAuthored, new Vector3(0f, h.y, 0f), size);
             var g = b.Group("Body");
-            g.Box(new Vector3(-h.x + 0.02f, 0.14f, -h.z + 0.02f), new Vector3(h.x - 0.02f, size.y - 0.02f, h.z - 0.02f), Cab);
+            g.Box(new Vector3(-h.x + 0.02f, 0.14f, -h.z), new Vector3(h.x, size.y, h.z), Cab);
             g.Box(new Vector3(-h.x, 0f, -h.z), new Vector3(h.x, 0.14f, h.z), Machine);
-            for (var i = 0; i < ContainerRibs; i++)
-            {
-                var x = Mathf.Lerp(-h.x + 0.05f, h.x - 0.05f, i / (ContainerRibs - 1f));
-                g.Box(new Vector3(x - 0.05f, 0.14f, -h.z), new Vector3(x + 0.05f, size.y, h.z), Machine);
-            }
-
             for (var side = -1; side <= 1; side += 2)
                 g.Box(new Vector3(-h.x, 0.3f, side * 0.35f - 0.04f), new Vector3(-h.x + 0.02f, size.y - 0.2f, side * 0.35f + 0.04f), Marking);
             return b;
         }
-
-        /// <summary>Dark ribs round a container.</summary>
-        public const int ContainerRibs = 5;
 
         /// <summary>
         /// An empty flatbed trailer in the trailers' space (front −Z, 12 × 2.5 m, standing on its legs): a wooden deck on a

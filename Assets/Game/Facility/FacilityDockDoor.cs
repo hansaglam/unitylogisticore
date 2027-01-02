@@ -5,8 +5,8 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// A ramp's roll-up dock door (<see cref="FacilityStructureModels.BuildRamp"/> adds it to every ramp, the starter
-    /// ramps and the built ones). It rolls up while its ramp's truck backs on, stays up while the truck is at the ramp
-    /// and while the ramp's forklift is still out, and rolls down after (<see cref="WantsOpen"/>), timed by the yard's
+    /// ramps and the built ones). It rolls up while its ramp's truck backs on, stays up while the truck is loaded
+    /// and while the ramp's forklift is still out, and rolls down after, before the loaded truck pulls out (<see cref="WantsOpen"/>), timed by the yard's
     /// ramp state (<see cref="OpenLeadSeconds"/> before the truck stands there, down <see cref="CloseDelaySeconds"/> after
     /// it leaves, easing at the stops), and for a forklift's errand in a quiet yard (<see cref="FacilityPalletErrands"/>).
     /// The door's top edge never moves, so the ramp gauge anchored there stays put. The ramp's lamp is on while the door is up
@@ -135,6 +135,9 @@ namespace LogistiCore.Facility
             var toDock = state == FacilityDockState.Arriving && truck >= 0
                 ? Mathf.Max(0f, yard.TruckStateDuration(truck) - yard.TruckElapsed(truck))
                 : 0f;
+            // A loaded truck is done with the door: it comes down behind the last trip, before the truck pulls out.
+            if (yard.IsShutIn(truck))
+                state = FacilityDockState.Departing;
             var forklift = yard.RampForklift(ramp);
             return WantsOpen(state, toDock, forklift != null ? forklift.State : FacilityForkliftState.Idle);
         }
@@ -179,6 +182,9 @@ namespace LogistiCore.Facility
                 FindRamp(deltaSeconds);
 
             var wanted = _driver != null && (WantsOpen(_driver.Yard, _ramp) || _driver.Errands.IsOut(_ramp));
+            // The wait is for a trailer that is leaving; one that still stands at the ramp is shut in at once.
+            if (!wanted && _driver != null && _driver.Yard.IsShutIn(_driver.Yard.RampTruck(_ramp)))
+                _closeHold = 0f;
             var open = HoldOpen(wanted, ref _closeHold, deltaSeconds);
 
             var before = _openness;

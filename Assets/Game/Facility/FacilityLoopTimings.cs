@@ -63,7 +63,8 @@ namespace LogistiCore.Facility
             float arrivalGapSeconds = DefaultArrivalGapSeconds,
             float forwardSpeed = DefaultForwardSpeed,
             float reverseSpeed = DefaultReverseSpeed,
-            int palletsPerExtraRamp = DefaultPalletsPerExtraRamp)
+            int palletsPerExtraRamp = DefaultPalletsPerExtraRamp,
+            float readySeconds = 0f)
         {
             if (palletsPerTruck < 1)
                 throw new ArgumentOutOfRangeException(nameof(palletsPerTruck));
@@ -79,6 +80,9 @@ namespace LogistiCore.Facility
             ArrivalGapSeconds = Seconds(arrivalGapSeconds, nameof(arrivalGapSeconds));
             ForwardSpeed = Speed(forwardSpeed, nameof(forwardSpeed));
             ReverseSpeed = Speed(reverseSpeed, nameof(reverseSpeed));
+            if (!(readySeconds >= 0f) || float.IsInfinity(readySeconds))
+                throw new ArgumentOutOfRangeException(nameof(readySeconds));
+            ReadySeconds = readySeconds;
         }
 
         /// <summary>How long the ramp stays free between two trucks.</summary>
@@ -105,6 +109,15 @@ namespace LogistiCore.Facility
 
         /// <summary>Cruise speed reversing, metres per second.</summary>
         public float ReverseSpeed { get; }
+
+        /// <summary>
+        /// How long a loaded truck stands at its ramp before it pulls out: the forklift drives back in, the door comes down
+        /// behind it and the truck's headlights come on (2 January 2027). None unless the scene asks for it.
+        /// </summary>
+        public float ReadySeconds { get; }
+
+        /// <summary>The headlights come on this long before a loaded truck pulls out, seconds.</summary>
+        public const float LightsBeforeLeaving = 0.9f;
 
         /// <summary>
         /// Time at the ramp when the forklift waits at the pickup point as the truck docks: every pallet is
