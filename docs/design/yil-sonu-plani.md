@@ -377,6 +377,7 @@ Plan [telefon-notlari/plan.md](telefon-notlari/plan.md), iki sahip onayladı. Oy
 - **Yeni şehir:** her şehre ilk teslimat +15 XP verir ve "Şehri tanıdın" kartı çıkar.
 - **İkinci tır ve şoförü** 2. seviyede hediye gelir; mevcut şirketler de bir kez alır. Sıradaki tır üçüncü tırın fiyatıdır (12 Aralık'taki 80.000 LGC'lik ikinci tırın yerini aldı).
 - **Tesis:** bekleyen tır rampada durur, tırı olmayan rampada forklift çalışmaz. Görüntüdür, süre ve kazanç değişmez.
+- **İlk kullanım turu** (sahip, 2 Ocak öğleden sonra; ayrıntı [telefon-notlari/gorduklerim.md](telefon-notlari/gorduklerim.md) ve [telefon-notlari/odul-rehberi.md](telefon-notlari/odul-rehberi.md)): "Ödülünü al" rehberi ilk kazancı, günlük ödülü ve ilk görevi birer kez gösterir; bekleyen ödül sayısı Şirket sekmesinde, ilk sırada "Sonraki hedef" kartında durur. Her tırın kendi şoförü vardır (`ownDriverId`, yalnız gösterim ve öneri). Hediye getiren seviye tek kartta kutlanır. Rampadan fazla tır avluda bekler; rampanın ışığı kapıyla açılıp kapanır.
 - **Yayından önce sırada:** mini oyunlar (günde en çok 40 XP), yolculukta telsiz, elini sür ve yol defteri, Tesis yüzeylerinin boyanması, tırın teslim ettiği şehirde kalması.
 - **Arma** başarım ve LGC ile açılır, Altınla satılmaz. Teslimat hızlandırma reklamı yayından sonra.
 - **Özel plakalar** v2.1'de haftalık sıralamayla gelir (Ethem): kendi yazısı 5 Altın, özel tasarım 10 Altın, yazıyı değiştirmek 5 Altın; yalnız görünümdür.

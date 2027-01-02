@@ -8,6 +8,45 @@ Görsellerin klasörü: `D:\Projects\unitylogisticore-v2-day9\docs\design\aksam-
 
 Bitenleri aynı klasöre, metnin altında yazan adla koy. Bir resim tutmazsa bana gönder, düzeltme metnini yazarım.
 
+## Gelenler (2 Ocak, öğleden sonra)
+
+Sahip 11 resmin hepsini üretti; aynı klasördeler, hepsi `.jpg` (metinlerde `.png` yazanlar da). Yükler rafa, kargo dorseye konup telefon boyunda bakıldı.
+
+| Resim | Sonuç |
+| --- | --- |
+| 1–6 (raflar, sekiz yük, forklift, dorse açık ve kapalı, dorsenin yükleri) | Revize gerekmez. Açık ve kapalı dorse aynı noktada duruyor; kargolar 1×1, 2×1, 3×1, 2×2, 1×2 ve L ölçüsünü tutuyor; dorseye 11×3 birim sığıyor |
+| 8 Kayış, 9 Lastik | Revize gerekmez |
+| 10 Koyunlar | **Revize:** iki koyun aynı adımı atıyor, yürüyüş canlandırılamaz |
+| 7 Kabin ve telsiz | **Küçük revize:** tır yolda ama direksiyonda kimse yok; göstergelerde anlamsız sayılar var |
+
+### Revize: koyunlar
+
+Yeni sohbet, görsel: `el-suru-1.jpg`
+
+```text
+Keep the whole image exactly the same: same four animals, same size, same places, same painting style, light and flat dark navy background. Change only two things.
+1. The sheep at the top right must show the next step of the walk. Its body and head stay exactly as they are, only its four legs change places: the front leg nearest to the viewer now points backward, the far front leg now reaches forward, the hind leg nearest to the viewer now reaches forward under the belly, and the far hind leg now points backward. Compared with the sheep at the top left, every leg is in the opposite position.
+2. The dog's belly is smooth and covered only with fur.
+No text, no letters, no numbers, no logos, no people.
+```
+
+Dosya: `el-suru-2.jpg`
+
+### Küçük revize: kabin ve telsiz
+
+Yeni sohbet, görsel: `telsiz-kabin-1.jpg`
+
+```text
+Keep the whole image exactly the same: same cab, same light, same road, same hand with the radio microphone. Change only two things.
+1. Someone is driving: two hands of the driver hold the steering wheel, in the same dark navy work jacket sleeves with a turquoise cuff, coming from the lower left edge of the picture. No face and no head is visible.
+2. The round instruments have only thin glowing lines and needles: no numbers, no letters and no symbols on any of them.
+No text, no letters, no numbers, no logos, no phone, no map.
+```
+
+Dosya: `telsiz-kabin-2.jpg`
+
+---
+
 | Sıra | Resim | Oyunda ne yapar |
 | --- | --- | --- |
 | 1 | Boş raflar | "Rafları topla"nın sahnesi |

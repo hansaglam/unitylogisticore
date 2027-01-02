@@ -10,7 +10,11 @@
 - [ ] 2. seviyede (ya da şirket zaten 2. seviyeyi geçtiyse açılışta) hediye tır kartı geliyor; "Ekibe al" bir kez veriyor, tır Filo'da görünüyor.
 - [ ] Tesis: boştaki tır rampada duruyor; "Yola çık" deyince rampadan ayrılıyor. Tır yoksa o rampada forklift çıkmıyor.
 - [ ] Şirket adına dokunun: ilk değişiklik ücretsiz. Karttaki yazı, klavye açıkken de okunuyor mu?
-- [ ] Yeni misafir: ad kutusu boş geliyor, klavye açılınca altındaki üç öneri görünüyor mu?
+- [ ] Yeni misafir: ad kutusu boş geliyor; klavye açıkken kutu ve altındaki üç öneri görünüyor mu?
+- [ ] İlk tır varınca halka "Ödülü al" düğmesinde. Sonra Şirket sekmesi, "Günlük ödüller" kartı ve ödülün düğmesi gösteriliyor; ödül alınınca görevler için son söz geliyor. "Geç" kapatıyor ve bir daha çıkmıyor.
+- [ ] Bekleyen günlük ödül varken Şirket sekmesinde sayı, haritada "Günlük ödülün hazır" kartı duruyor; karta dokununca günlük ekran açılıyor.
+- [ ] 2. seviye ve hediye tır tek kartta geliyor, sesi duyuluyor.
+- [ ] Filo'da her tırın altında kendi şoförü yazıyor.
 - [ ] Plakalar beyaz ve mavi bantlı: `06 LC 01` gibi.
 - [ ] Karşılamada "Eski oyuncu musun?" satırı çıkıyor.
 
