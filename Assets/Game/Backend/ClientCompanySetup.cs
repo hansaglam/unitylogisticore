@@ -29,6 +29,9 @@ namespace LogistiCore.Backend
         /// <summary>COMPANY_CONTRACT "renameCompany" (2 Jan 2027): once free, then for LGC. Not a setup step; same payload as createCompany.</summary>
         public const string RenameCompany = "renameCompany";
 
+        /// <summary>FLEET_CONTRACT "İkinci tır hediyesi" (2 Jan 2027): the second truck with its driver, once, from the server's level. Empty payload.</summary>
+        public const string ClaimTeamGift = "claimTeamGift";
+
         public static bool IsRead(string name)
         {
             return name == GetMyStart
@@ -43,7 +46,8 @@ namespace LogistiCore.Backend
                 || name == InitializeCompanyEconomy
                 || name == ProvisionCompanyStarterFleet
                 || name == ProvisionCompanyStarterFacility
-                || name == RenameCompany;
+                || name == RenameCompany
+                || name == ClaimTeamGift;
         }
 
         /// <summary>The two commands that carry a name.</summary>

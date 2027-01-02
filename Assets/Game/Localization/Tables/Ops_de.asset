@@ -3764,6 +3764,43 @@ MonoBehaviour:
     m_Localized: Diese Stadt kennst du jetzt
     m_Metadata:
       m_Items: []
+  - m_Id: 21058620310327296
+    m_Localized: "R{0} \xB7 Bereit"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658944
+    m_Localized: '{0} bereit'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658945
+    m_Localized: Dein Lkw wartet auf dich
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658946
+    m_Localized: Gib ihm einen Auftrag.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057423249408
+    m_Localized: "Dein Team w\xE4chst"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609536
+    m_Localized: Du hast Stufe {0} erreicht. Dieser Lkw und sein Fahrer sind dein
+      Geschenk.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609537
+    m_Localized: Ins Team holen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609538
+    m_Localized: Keine Antwort. Tippe noch einmal.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21063334380867584
+    m_Localized: 'Stufe {0}: Gratis-Lkw'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

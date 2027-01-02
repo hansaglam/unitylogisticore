@@ -10,8 +10,9 @@ namespace LogistiCore.Facility
     /// </summary>
     public readonly struct FacilityRampInfo
     {
-        public FacilityRampInfo(int number, Vector3 doorWorldPosition, bool hasTruck, float loadProgress, bool docking)
+        public FacilityRampInfo(int number, Vector3 doorWorldPosition, bool hasTruck, float loadProgress, bool docking, bool waiting = false)
         {
+            Waiting = waiting;
             Number = number;
             DoorWorldPosition = doorWorldPosition;
             HasTruck = hasTruck;
@@ -33,5 +34,8 @@ namespace LogistiCore.Facility
 
         /// <summary>A truck is performing the docking manoeuvre onto this ramp.</summary>
         public bool Docking { get; }
+
+        /// <summary>The player's own truck stands there and waits for work.</summary>
+        public bool Waiting { get; }
     }
 }

@@ -14,6 +14,7 @@ const { repinCompanyLogisticsCatalogCommand } = await import('../functions/lib/r
 const { acquisitionCommand, readMyAcquisitionOffers } = await import('../functions/lib/commerce.js');
 const { refreshMyAcquisitionOffersCommand, ACQUISITION_OFFER_TTL_MS } = await import('../functions/lib/acquisitionOffers.js');
 const { readMyFleetState } = await import('../functions/lib/logisticsReads.js');
+const { claimTeamGiftCommand } = await import('../functions/lib/teamGift.js');
 const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
 const { canonicalJson } = await import('../functions/lib/commands.js');
 
@@ -70,41 +71,47 @@ test('shop: truck + driver purchase is one atomic payment; the publisher keeps o
       await unchanged(() => buy('wrong_kind', second.offerId, 'buyVehicle'));
     });
     await grant('rich', 40000000, 0);
+    let next;
+    await t.test('the second truck is a gift: the shop waits for it, then sells the third', async () => {
+      clock.now += ACQUISITION_OFFER_TTL_MS;
+      assert.deepEqual((await refresh()).offers.map(o => o.kind), ['hireDriver']);
+      await claimTeamGiftCommand(db, auth, req('gift'));
+      [next] = (await refresh()).offers;
+      assert.equal(next.itemId, 'lc_dev_truck_driver_3');
+    });
     await t.test('a failed transaction leaves no half purchase', async () => {
       const broken = new Proxy(db, { get(target, key) {
         if (key === 'runTransaction') return cb => target.runTransaction(async tx => { await cb(tx); throw Error('synthetic rollback'); });
         const value = target[key]; return typeof value === 'function' ? value.bind(target) : value; } });
-      await unchanged(() => buy('rollback', second.offerId, 'buyTruckWithDriver', broken));
+      await unchanged(() => buy('rollback', next.offerId, 'buyTruckWithDriver', broken));
     });
     await t.test('two concurrent purchases: one truck, one driver, one payment, one ledger row', async () => {
       const before = await balance(), ledger = (await root.collection('ledger').get()).size;
-      const results = await Promise.allSettled([buy('race_a', second.offerId), buy('race_b', second.offerId)]);
+      const results = await Promise.allSettled([buy('race_a', next.offerId), buy('race_b', next.offerId)]);
       const won = results.filter(r => r.status === 'fulfilled'), lost = results.filter(r => r.status === 'rejected');
       assert.equal(won.length, 1); assert.ok(code('OFFER_CONSUMED')(lost[0].reason) || code('RETRY_LATER')(lost[0].reason));
       const bought = won[0].value, trucks = await fleet('truck'), drivers = await fleet('driver');
-      assert.equal(await balance(), before - 8000000); assert.equal(bought.balance, String(before - 8000000));
+      assert.equal(await balance(), before - 12000000); assert.equal(bought.balance, String(before - 12000000));
       assert.equal((await root.collection('ledger').get()).size, ledger + 1);
-      assert.equal(trucks.length, 2); assert.equal(drivers.length, 2);
+      assert.equal(trucks.length, 3); assert.equal(drivers.length, 3);
       const truck = trucks.find(a => a.assetId === bought.truckId), driver = drivers.find(a => a.assetId === bought.driverId);
-      assert.equal(truck.plate, '06 LX 002'); assert.ok(truck.available && driver.available && driver.driverName.length > 0);
+      assert.equal(truck.plate, '06 LX 003'); assert.ok(truck.available && driver.available && driver.driverName.length > 0);
       assert.equal(bought.targetId, bought.truckId);
       // COMPANY_SCORE_CONTRACT §1.3: only the truck's share counts.
       const score = (await root.collection('state').doc('companyScore').get()).data();
-      assert.equal(score.inputs.fleetValue, 7500000); assert.equal(bought.companyScore.total, score.total);
+      assert.equal(score.inputs.fleetValue, 11500000); assert.equal(bought.companyScore.total, score.total);
       // The same key replays, another key is refused; neither pays again.
       const key = results[0].status === 'fulfilled' ? 'race_a' : 'race_b';
-      assert.deepEqual(await buy(key, second.offerId), bought);
-      await unchanged(() => buy('later', second.offerId), code('OFFER_CONSUMED'));
+      assert.deepEqual(await buy(key, next.offerId), bought);
+      await unchanged(() => buy('later', next.offerId), code('OFFER_CONSUMED'));
     });
     await t.test('the next truck costs the next price; a stale offer cannot be used; none after the 4th truck', async () => {
-      const [third] = (await refresh()).offers;
-      assert.equal(third.itemId, 'lc_dev_truck_driver_3');
+      const [stale] = (await refresh()).offers;
+      assert.equal(stale.itemId, 'lc_dev_truck_driver_4');
       clock.now += ACQUISITION_OFFER_TTL_MS;
-      await unchanged(() => buy('expired', third.offerId), code('OFFER_EXPIRED'));
-      const fresh = await refresh(); assert.equal(fresh.created, 2); assert.notEqual(fresh.offers[0].offerId, third.offerId);
-      const before = await balance();
-      await buy('third', fresh.offers[0].offerId); assert.equal(await balance(), before - 12000000);
-      const [fourth, spare] = (await refresh()).offers; assert.equal(fourth.itemId, 'lc_dev_truck_driver_4');
+      await unchanged(() => buy('expired', stale.offerId), code('OFFER_EXPIRED'));
+      const fresh = await refresh(); assert.equal(fresh.created, 2); assert.notEqual(fresh.offers[0].offerId, stale.offerId);
+      const [fourth, spare] = fresh.offers;
       // A truck gained another way: the 4th truck's offer no longer matches.
       const extra = root.collection('assets').doc('synthetic_truck'), model = (await root.collection('assets').doc('starter_truck').get()).data();
       await extra.set({ ...model, assetId: extra.id, plate: '06 LX 900' });
@@ -114,7 +121,7 @@ test('shop: truck + driver purchase is one atomic payment; the publisher keeps o
       assert.equal((await open('buyTruckWithDriver')).length, 0);
       assert.equal((await fleet('truck')).length, 4); assert.equal((await fleet('driver')).length, 4);
       const spareBefore = await balance(); await buy('spare', spare.offerId, 'hireDriver'); assert.equal(await balance(), spareBefore - 500000);
-      assert.equal((await root.collection('state').doc('companyScore').get()).data().inputs.fleetValue, 7500000 + 11500000 + 16500000);
+      assert.equal((await root.collection('state').doc('companyScore').get()).data().inputs.fleetValue, 11500000 + 16500000);
       assert.equal((await refresh()).created, 1);
     });
   } finally {

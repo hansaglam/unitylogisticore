@@ -3784,6 +3784,42 @@ MonoBehaviour:
     m_Localized: "\u015Eehri tan\u0131d\u0131n"
     m_Metadata:
       m_Items: []
+  - m_Id: 21058620310327296
+    m_Localized: "R{0} \xB7 Haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658944
+    m_Localized: "{0} haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658945
+    m_Localized: "T\u0131r\u0131n seni bekliyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658946
+    m_Localized: "Ona bir i\u015F bul, buradan yola \xE7\u0131ks\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057423249408
+    m_Localized: "Ekibin b\xFCy\xFCyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609536
+    m_Localized: "Seviye {0} oldun. Bu t\u0131r ve \u015Fof\xF6r\xFC sana hediye."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609537
+    m_Localized: Ekibe al
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609538
+    m_Localized: "Yan\u0131t gelmedi. Bir kez daha dokun."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21063334380867584
+    m_Localized: "Seviye {0}: hediye t\u0131r"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

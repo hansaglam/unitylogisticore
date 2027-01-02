@@ -46,10 +46,11 @@ test('fleet jobs: every owned free truck and driver can take a job', { timeout: 
       await provisionCompanyStarterFleetCommand(db, auth, req('fleet'));
       await provisionCompanyStarterFacilityCommand(db, auth, req('facility'), tick);
       await selectHeadquartersCommand(db, auth, req('hq', { cityId: 'tr-06-ankara' }), tick);
+      // Published at level 1, like a player's: from level 2 the shop waits for the gift truck (FLEET_CONTRACT "İkinci tır hediyesi").
+      const offers = (await refreshMyAcquisitionOffersCommand(db, auth, req(key()), tick)).result.offers;
       await root.collection('entitlements').doc('rich').create({ schemaVersion: 1, approval: 'synthetic_emulator_only', ownerUid: uid,
         companyId: cid, configVersion: economy.version, configHash: configHash(economy), currency: 'LGC', scale: 2, delta: 20000000, xpDelta: economy.thresholds[2], reason: 'synthetic_reward' });
       await runEconomyCommand(db, auth, req('rich'), { kind: 'entitlement', id: 'rich' });
-      const offers = (await refreshMyAcquisitionOffersCommand(db, auth, req(key()), tick)).result.offers;
       const buy = kind => acquisitionCommand(db, auth, req(key(), { offerId: offers.find(o => o.kind === kind).offerId }), kind, tick).then(r => r.result);
       const jobs = async () => (await readMyContracts(db, auth, { protocolVersion: 1 }, tick)).result.items;
       return { uid, auth, cid, root, buy, jobs, open: async () => (await jobs()).filter(j => j.status === 'offered' && !j.expired),

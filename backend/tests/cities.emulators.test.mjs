@@ -88,7 +88,7 @@ test('cities: real emulator unlocks, races and reads', { timeout: 120000 }, asyn
       const pay = (originCityId, destinationCityId) => db.runTransaction(async tx => {
         const state = await readFoundation(tx, db, uid);
         const prepared = await C.prepareCityFirstDeliveryBonus(tx, state, { route: { originCityId, destinationCityId }, cityAccess: access });
-        return prepared.apply({ balance: String(state.economy.balance), xp: state.economy.xp });
+        return prepared?.apply({ balance: String(state.economy.balance), xp: state.economy.xp, level: state.economy.level }) ?? { bonuses: [], visit: null };
       });
       const bonusLines = async () => (await db.collection(`v2Companies/${co}/ledger`).where('reason', '==', 'city_first_delivery_bonus').get()).docs.map(d => d.data());
       const start = await balance();
@@ -101,6 +101,7 @@ test('cities: real emulator unlocks, races and reads', { timeout: 120000 }, asyn
       const results = await Promise.all(Array.from({ length: 8 }, () => pay(free[0], 'tr-40-kirsehir')));
       assert.equal(results.flatMap(r => r.bonuses).length, 1);
       assert.equal(results.flatMap(r => r.bonuses)[0].cityId, 'tr-40-kirsehir');
+      assert.deepEqual(results.map(r => r.visit).filter(Boolean), [{ cityId: 'tr-40-kirsehir', xp: C.CITY_VISIT_V1.xp }], 'one visit, its XP once (§9a)');
       const bonus = cityTerms(network, 'tr-40-kirsehir').firstDeliveryBonusMinor;
       assert.equal(await balance(), start + bonus);
       assert.deepEqual((await bonusLines()).map(l => [l.source, l.delta]), [['city_bonus_tr-40-kirsehir', bonus]]);
@@ -111,9 +112,15 @@ test('cities: real emulator unlocks, races and reads', { timeout: 120000 }, asyn
       assert.deepEqual((await pay('tr-06-ankara', free[0])).bonuses.map(b => b.cityId), [free[0]]);
       assert.deepEqual((await pay('tr-35-izmir', free[0])).bonuses, []);
       assert.equal(await balance(), start + bonus + cityTerms(network, free[0]).firstDeliveryBonusMinor);
-      // Legacy (no cityAccess): nothing, even into the unpaid free neighbour.
-      assert.equal(await db.runTransaction(async tx =>
-        C.prepareCityFirstDeliveryBonus(tx, await readFoundation(tx, db, uid), { route: { originCityId: 'tr-06-ankara', destinationCityId: free[1] } })), null);
+      // Legacy (no cityAccess): no bonus, even into the unpaid free neighbour; the city still counts as visited, once (§9a).
+      const before = await balance(), legacy = () => db.runTransaction(async tx => {
+        const state = await readFoundation(tx, db, uid);
+        const prepared = await C.prepareCityFirstDeliveryBonus(tx, state, { route: { originCityId: 'tr-06-ankara', destinationCityId: free[1] } });
+        return prepared?.apply({ balance: String(state.economy.balance), xp: state.economy.xp, level: state.economy.level }) ?? { bonuses: [], visit: null };
+      });
+      const [once, twice] = [await legacy(), await legacy()];
+      assert.deepEqual([once.bonuses, twice.bonuses, twice.visit], [[], [], null]);
+      assert.deepEqual(once.visit, { cityId: free[1], xp: C.CITY_VISIT_V1.xp }); assert.equal(await balance(), before);
     });
   } finally {
     for (const ref of cleanup) await db.recursiveDelete(ref);

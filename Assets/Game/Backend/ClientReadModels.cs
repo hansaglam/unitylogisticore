@@ -37,6 +37,24 @@ namespace LogistiCore.Backend
         public bool Free => Present && Price == "0";
     }
 
+    /// <summary>COMPANY_CONTRACT <c>teamGift</c>: whether the second truck and its driver wait for the company, and from which level.</summary>
+    public readonly struct ClientTeamGift
+    {
+        public const string Locked = "locked";
+        public const string Ready = "ready";
+        public const string Taken = "taken";
+
+        public ClientTeamGift(string status, int requiredLevel)
+        {
+            Status = status ?? "";
+            RequiredLevel = requiredLevel;
+        }
+
+        /// <summary>The server's word; empty when it named no gift.</summary>
+        public string Status { get; }
+        public int RequiredLevel { get; }
+    }
+
     public readonly struct ClientCompanyState
     {
         public ClientCompanyState(
@@ -49,8 +67,10 @@ namespace LogistiCore.Backend
             string foundedAt = "",
             ClientFounder founder = default,
             string packBadgeId = "",
-            ClientNameChange nameChange = default)
+            ClientNameChange nameChange = default,
+            ClientTeamGift teamGift = default)
         {
+            TeamGift = teamGift;
             NameChange = nameChange;
             HasCompany = hasCompany;
             CompanyId = companyId ?? "";
@@ -86,6 +106,7 @@ namespace LogistiCore.Backend
 
         /// <summary>getMyCompanyState <c>nameChange</c>; <c>Present</c> is false from a server that cannot change names.</summary>
         public ClientNameChange NameChange { get; }
+        public ClientTeamGift TeamGift { get; }
 
         /// <summary>The founding instant in UTC; false when <see cref="FoundedAt"/> is empty.</summary>
         public bool TryGetFoundedUtc(out System.DateTime utc)
@@ -936,8 +957,19 @@ namespace LogistiCore.Backend
             var badge = "";
             if (ClientValue.TryMap(ClientValue.Get(map, "packBadge"), out var badgeMap))
                 ClientValue.TryString(ClientValue.Get(badgeMap, "badgeId"), out badge);
-            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded, founder, badge, NameChange(ClientValue.Get(map, "nameChange")));
+            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded, founder, badge, NameChange(ClientValue.Get(map, "nameChange")),
+                TeamGift(ClientValue.Get(map, "teamGift")));
             return true;
+        }
+
+        /// <summary>COMPANY_CONTRACT <c>teamGift</c>: absent from an older server, or unreadable, is no gift.</summary>
+        static ClientTeamGift TeamGift(object value)
+        {
+            return ClientValue.TryMap(value, out var map)
+                && ClientValue.TryString(ClientValue.Get(map, "status"), out var status)
+                && ClientValue.TryInt(ClientValue.Get(map, "requiredLevel"), out var level) && level > 0
+                ? new ClientTeamGift(status, level)
+                : default;
         }
 
         /// <summary>COMPANY_CONTRACT <c>nameChange</c>: a price that cannot be read offers no change.</summary>

@@ -4,15 +4,14 @@ using UnityEngine;
 namespace LogistiCore.Facility
 {
     /// <summary>
-    /// What the forklifts do while the yard is quiet (<see cref="FacilityTruckYard.IsQuiet"/>: signed in and no contract waits
-    /// to leave): now and then one brings a pallet out through its open dock door, leaves it on the dock, and fetches it back
-    /// in after a while. Scenery only: no truck, no load, no percentage. The ramp stays free for the HUD, because the yard
-    /// knows nothing of it.
+    /// What the forklifts do at a ramp where the player's own truck waits for work (<see cref="FacilityTruckYard.IsWaitingAt"/>):
+    /// now and then one brings a pallet out through the open dock door, leaves it on the dock behind the truck, and fetches it
+    /// back in after a while. A ramp without a truck stays shut and its forklift inside (owner, 2 January 2027). Scenery only:
+    /// no load, no percentage, and the HUD shows nothing of it.
     /// <list type="bullet">
     /// <item>One forklift at a time, two from <see cref="BusyRamps"/> ramps on; the ramps take turns.</item>
-    /// <item>Called off the moment the player's own work turns up or a truck heads for the ramp: the forklift turns round
-    /// where it is and takes the pallet back in. That takes at most <see cref="PassSeconds"/>, less than any truck needs to
-    /// reach a ramp, so the dock is clear when it docks.</item>
+    /// <item>Called off the moment the truck gets work: the forklift turns round where it is and takes the pallet back in
+    /// (at most <see cref="PassSeconds"/>). The yard waits for it before it loads (<see cref="FacilityTruckYard.ForkliftAway"/>).</item>
     /// </list>
     /// Way out and way back are the same pass played forwards and backwards, so turning round never jumps. Time moves only
     /// through <see cref="Step"/>; nothing allocates after construction.
@@ -102,8 +101,8 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// Advances the errands by <paramref name="deltaSeconds"/> after the yard's own step. A new one starts only at a free
-        /// ramp of a quiet yard.
+        /// Advances the errands by <paramref name="deltaSeconds"/> after the yard's own step. A new one starts only where the
+        /// player's truck waits, in a quiet yard.
         /// </summary>
         public void Step(float deltaSeconds, FacilityTruckYard yard)
         {
@@ -176,7 +175,7 @@ namespace LogistiCore.Facility
 
         static bool Free(FacilityTruckYard yard, int ramp)
         {
-            return ramp < yard.RampCount && yard.RampTruck(ramp) < 0 && yard.RampForklift(ramp).State == FacilityForkliftState.Idle;
+            return yard.IsWaitingAt(ramp) && yard.RampForklift(ramp).State == FacilityForkliftState.Idle;
         }
 
         static bool Within(ref float pass, float seconds, out float progress)

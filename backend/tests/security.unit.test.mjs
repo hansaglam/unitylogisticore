@@ -135,13 +135,13 @@ test('callable wiring: every state-changing callable is rate-limited, reads are 
     'placeStructure', 'cancelConstruction', 'claimStructureCompletion', 'claimOfflineEarnings', 'hireStaff', 'fireStaff',
     'claimLoginReward', 'claimQuestReward', 'deleteMyAccount', 'rerouteDelivery', 'resolveFacilityMoment', 'resolveRoadMoment',
     'registerMyPushToken', 'clearMyPushToken', 'unlockCity', 'selectHeadquarters', 'claimStorePurchase',
-    'beginAdReward', 'claimAdReward', 'renameCompany'];
+    'beginAdReward', 'claimAdReward', 'renameCompany', 'claimTeamGift'];
   for (const name of commands) assert.equal(exports.get(name), 'command', name);
   for (const [name, wrapper] of exports) {
     if (!commands.includes(name)) assert.ok(wrapper === 'read' || name === 'localHealth' || (name === 'adRewardCallback' && wrapper === 'onRequest'), `${name} uses ${wrapper}`);
     if (wrapper === 'read') assert.ok(/^(get|ensure)/.test(name), `${name} is a read`);
   }
-  assert.equal(exports.size, 64);
+  assert.equal(exports.size, 65);
   // AD_REWARD_CONTRACT §7: one address without a player, the ad network's; it carries no identity and has few instances.
   assert.equal([...source.matchAll(/onRequest\(/g)].length, 1); assert.match(source, /maxInstances: 2, concurrency: 80, cpu: 1, memory: "256MiB", timeoutSeconds: 30, invoker: "public"/);
   // Every onCall goes through the one options constant (App Check is switched there for the live launch).

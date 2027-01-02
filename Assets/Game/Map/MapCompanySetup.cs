@@ -242,6 +242,7 @@ namespace LogistiCore.Map
             _economyMade = false;
             FounderPending = false;
             FounderWelcome.Clear();
+            TeamGift.Clear();
             LogistiCore.Facility.FacilityGrowth.Clear();
             _readRetryAt = double.NegativeInfinity;
             OutOfReach = false;
@@ -295,6 +296,7 @@ namespace LogistiCore.Map
             _economyMade = false;
             FounderPending = false;
             FounderWelcome.Clear();
+            TeamGift.Clear();
             LogistiCore.Facility.FacilityGrowth.Clear();
             _readRetryAt = double.NegativeInfinity;
             OutOfReach = false;
@@ -475,6 +477,7 @@ namespace LogistiCore.Map
                     _facts.EconomyReady = economyReady;
                     _companyName = name;
                     FounderWelcome.Take(result);
+                    TeamGift.Take(result);
                     LogistiCore.Facility.FacilityGrowth.Take(result);
                     return true;
                 case CompanySetupStep.ReadFleet:
@@ -600,6 +603,7 @@ namespace LogistiCore.Map
                 if (!outcome.Ok)
                     return;
                 FounderWelcome.Take(outcome.Envelope.Result);
+                TeamGift.Take(outcome.Envelope.Result);
                 LogistiCore.Facility.FacilityGrowth.Take(outcome.Envelope.Result);
             });
         }

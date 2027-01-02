@@ -44,6 +44,9 @@ namespace LogistiCore.Facility
     /// <item>With more active ramps a truck takes more pallets (<see cref="FacilityLoopTimings.PalletsFor"/>), so several
     /// load at once and a big yard is busier.</item>
     /// <item>A contract never has two trucks on site at once (demo shipments excepted).</item>
+    /// <item>The player's own trucks that wait for work (<see cref="HomeTrucks"/>) stand at the ramps, one each. A contract
+    /// that turns up is loaded onto one of them; one that gets a job without it (accepted and sent off on the map) takes its
+    /// last pallet and leaves, and one that is back from a job drives in and backs onto a free ramp.</item>
     /// <item>While the yard is quiet (<see cref="IsQuiet"/>: signed in, no contract waits to leave) a visitor
     /// (<see cref="IsVisitor"/>) drives in now and then, stands at a waiting place and leaves. It is scenery: no shipment, never
     /// at a ramp, not in the waiting line, not counted as served. The player's own trucks go first: a visitor sets off only
@@ -102,6 +105,15 @@ namespace LogistiCore.Facility
             /// <summary>Scenery: it carries no shipment and never docks.</summary>
             public bool Visitor;
 
+            /// <summary>The player's own truck that waits for work: no shipment yet, its forklift not loading.</summary>
+            public bool Home;
+
+            /// <summary>A home truck that got work: it is loaded as soon as the ramp's forklift is back inside.</summary>
+            public bool Called;
+
+            /// <summary>It left for a job of the map's: one last pallet, no shipment to show.</summary>
+            public bool Sent;
+
             /// <summary>Pallets that fill it, set as its loading starts (<see cref="FacilityLoopTimings.PalletsFor"/>).</summary>
             public int Pallets = 1;
         }
@@ -137,6 +149,7 @@ namespace LogistiCore.Facility
         bool _blocked;
         float _visitorWait;
         int _visitorTurn;
+        int _home;
 
         public FacilityTruckYard(FacilityLoopTimings timings, IFacilityShipmentSource source, int rampCount = DefaultRamps, FacilityYardRoutes routes = null)
         {
@@ -246,7 +259,7 @@ namespace LogistiCore.Facility
             {
                 for (var i = 0; i < MaxTrucks; i++)
                 {
-                    if (_trucks[i].State != FacilityYardTruckState.Inactive && !_trucks[i].Visitor)
+                    if (_trucks[i].State != FacilityYardTruckState.Inactive && !_trucks[i].Visitor && !Waits(_trucks[i]))
                         return false;
                 }
 
@@ -284,6 +297,176 @@ namespace LogistiCore.Facility
 
         /// <summary>Visitors at most on site at once with <paramref name="ramps"/> active ramps.</summary>
         public static int MaxVisitors(int ramps) => ramps >= BusyVisitorRamps ? 2 : 1;
+
+        // ----- The player's own waiting trucks -----
+
+        /// <summary>
+        /// How many of the player's trucks wait for work and so stand at the ramps (as many as there are ramps). The caller
+        /// keeps it from the fleet read; the yard never makes one up. Applied on the next <see cref="Step"/>: one too many
+        /// leaves with its last pallet, a missing one drives in.
+        /// </summary>
+        public int HomeTrucks
+        {
+            get => _home;
+            set => _home = value < 0 ? 0 : value > MaxRamps ? MaxRamps : value;
+        }
+
+        /// <summary>Whether a ramp's forklift is out on its dock, so a truck cannot be loaded there yet (the forklifts' errands).</summary>
+        internal Func<int, bool> ForkliftAway { get; set; }
+
+        /// <summary>The player's truck stands at ramp <paramref name="ramp"/> and waits for work.</summary>
+        public bool IsWaitingAt(int ramp)
+        {
+            return ValidRamp(ramp) && _ramps[ramp].Truck >= 0 && Waits(_trucks[_ramps[ramp].Truck]);
+        }
+
+        /// <summary>The player's truck stands at ramp <paramref name="ramp"/> and is not being loaded: it waits for work, or for the forklift.</summary>
+        public bool IsHomeAt(int ramp)
+        {
+            if (!ValidRamp(ramp) || _ramps[ramp].Truck < 0)
+                return false;
+            var truck = _trucks[_ramps[ramp].Truck];
+            return truck.State == FacilityYardTruckState.Docked && truck.Home;
+        }
+
+        static bool Waits(Truck truck)
+        {
+            return truck.Home && !truck.Called && truck.State == FacilityYardTruckState.Docked;
+        }
+
+        /// <summary>Home trucks without work, those still driving in included.</summary>
+        int HomeCount()
+        {
+            var count = 0;
+            for (var i = 0; i < MaxTrucks; i++)
+            {
+                if (_trucks[i].Home && !_trucks[i].Called && _trucks[i].State != FacilityYardTruckState.Inactive)
+                    count++;
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// Puts the player's waiting trucks at the free ramps at once, so the yard opens with them in place. Returns how many it
+        /// placed.
+        /// </summary>
+        public int BeginHome()
+        {
+            var placed = 0;
+            for (var r = 0; r < _rampCount && HomeCount() < _home; r++)
+            {
+                if (_ramps[r].Truck >= 0 || !IsClear(_routes.ParkedClaim(FacilityYardRoutes.BayPlace(r)), -1))
+                    continue;
+                var index = FreeTruck();
+                if (index < 0)
+                    break;
+                var truck = _trucks[index];
+                truck.Home = true;
+                truck.Shipment = null;
+                truck.Ramp = r;
+                truck.FromSlot = -1;
+                truck.Move = null;
+                _ramps[r].Truck = index;
+                Enter(index, FacilityYardTruckState.Docked);
+                RaiseRamp(r);
+                placed++;
+            }
+
+            return placed;
+        }
+
+        /// <summary>
+        /// A contract that waits goes onto a truck that stands there; a truck that got its job on the map leaves with its last
+        /// pallet. Loading starts once the ramp's forklift is back inside.
+        /// </summary>
+        void CallHomeTrucks()
+        {
+            var spare = -1;
+            for (var r = 0; r < MaxRamps; r++)
+            {
+                if (!IsWaitingAt(r))
+                    continue;
+                if (_source is FacilityContractShipmentSource contracts && contracts.TryNextBackendShipment(out var shipment)
+                    && shipment != null && !IsOnSite(shipment))
+                {
+                    _trucks[_ramps[r].Truck].Shipment = shipment;
+                    _trucks[_ramps[r].Truck].Called = true;
+                }
+                else
+                {
+                    spare = spare < 0 ? r : spare;
+                }
+            }
+
+            if (spare >= 0 && HomeCount() > _home)
+            {
+                var leaving = _trucks[_ramps[spare].Truck];
+                leaving.Called = true;
+                leaving.Sent = true;
+            }
+
+            for (var r = 0; r < MaxRamps; r++)
+            {
+                if (_ramps[r].Truck < 0)
+                    continue;
+                var truck = _trucks[_ramps[r].Truck];
+                if (!truck.Home || !truck.Called || truck.State != FacilityYardTruckState.Docked
+                    || _ramps[r].Forklift.State != FacilityForkliftState.Idle || (ForkliftAway != null && ForkliftAway(r)))
+                    continue;
+                truck.Home = false;
+                truck.Called = false;
+                truck.Pallets = truck.Sent ? 1 : _timings.PalletsFor(_rampCount);
+                _ramps[r].Forklift.BeginLoading(truck.Pallets);
+                UpdateFocus();
+                RaiseRamp(r);
+            }
+        }
+
+        /// <summary>One of the player's trucks is back from its job: it drives in and backs onto the ramp that has been free longest.</summary>
+        void DispatchHome()
+        {
+            if (_gateElapsed < _timings.ArrivalGapSeconds || DockingCount > 0 || _queueCount > 0 || HomeCount() >= _home
+                || !(_source is FacilityContractShipmentSource contracts) || !contracts.NothingWaiting)
+                return;
+            var ramp = AvailableRamp();
+            if (ramp < 0)
+                return;
+            var move = _routes.GateToBay(ramp);
+            if (!IsClear(move, -1))
+            {
+                _blocked = true;
+                return;
+            }
+
+            var index = FreeTruck();
+            if (index < 0)
+                return;
+            _gateElapsed = 0f;
+            _trucks[index].Home = true;
+            _trucks[index].Shipment = null;
+            _trucks[index].FromSlot = -1;
+            AssignRamp(index, ramp, move);
+        }
+
+        /// <summary>Takes the player's waiting trucks off the site at once (signed out). Returns how many.</summary>
+        public int RemoveHomeTrucks()
+        {
+            _home = 0;
+            var removed = 0;
+            for (var i = 0; i < MaxTrucks; i++)
+            {
+                var truck = _trucks[i];
+                if (truck.State == FacilityYardTruckState.Inactive || !(truck.Home || truck.Sent))
+                    continue;
+                if (truck.State == FacilityYardTruckState.Docked)
+                    _ramps[truck.Ramp].Forklift.Reset();
+                Clear(i);
+                removed++;
+            }
+
+            return removed;
+        }
 
         // ----- Focus (the HUD's truck) -----
 
@@ -356,9 +539,13 @@ namespace LogistiCore.Facility
                     var truck = _trucks[_ramps[ramp].Truck];
                     if (truck.Loaded)
                         return 1f;
+                    if (truck.Home)
+                        return 0f;
                     var forklift = _ramps[ramp].Forklift;
                     var loaded = forklift.PalletsDelivered + forklift.DropFraction;
-                    return Mathf.Clamp01(loaded / truck.Pallets);
+                    // Sent off from the map: all but the last pallet were in already.
+                    var whole = truck.Sent ? Mathf.Max(1, _timings.PalletsFor(_rampCount)) : truck.Pallets;
+                    return Mathf.Clamp01((whole - truck.Pallets + loaded) / whole);
                 case FacilityDockState.Departing:
                     return 1f;
                 default:
@@ -590,7 +777,7 @@ namespace LogistiCore.Facility
             if (!ValidRamp(ramp) || _ramps[ramp].Truck < 0)
                 return false;
             var truck = _trucks[_ramps[ramp].Truck];
-            return truck.State == FacilityYardTruckState.Docked && !truck.Loaded;
+            return truck.State == FacilityYardTruckState.Docked && !truck.Loaded && !truck.Home;
         }
 
         /// <summary>
@@ -743,7 +930,8 @@ namespace LogistiCore.Facility
                         truck.Loaded = true;
                         truck.LoadedOrder = ++_loadedCounter;
                         RaiseRamp(r);
-                        LoadCompleted?.Invoke(truck.Shipment);
+                        if (truck.Shipment != null)
+                            LoadCompleted?.Invoke(truck.Shipment);
                     }
                 }
             }
@@ -774,7 +962,8 @@ namespace LogistiCore.Facility
                         break;
                     case FacilityYardTruckState.ToDock:
                         Enter(i, FacilityYardTruckState.Docked);
-                        BeginLoading(truck);
+                        if (!truck.Home)
+                            BeginLoading(truck);
                         RaiseRamp(truck.Ramp);
                         break;
                     case FacilityYardTruckState.Departing:
@@ -806,7 +995,8 @@ namespace LogistiCore.Facility
             var visitor = _trucks[index].Visitor;
             Clear(index);
             _visitorWait = FacilityLoopTimings.VisitorGapSeconds;
-            if (visitor)
+            // A visitor, or the player's truck on its way to a job of the map's: no contract of this yard was served.
+            if (visitor || shipment == null)
                 return;
             _trucksServed++;
             TruckDeparted?.Invoke(shipment);
@@ -827,6 +1017,9 @@ namespace LogistiCore.Facility
             truck.FromSlot = -1;
             truck.Loaded = false;
             truck.Visitor = false;
+            truck.Home = false;
+            truck.Called = false;
+            truck.Sent = false;
             UpdateFocus();
         }
 
@@ -838,10 +1031,12 @@ namespace LogistiCore.Facility
         void Dispatch()
         {
             _blocked = false;
+            CallHomeTrucks();
             var departurePending = DispatchDepartures();
             if (departurePending)
                 return;
 
+            DispatchHome();
             var queueChanged = DispatchDocking();
             queueChanged |= DispatchToQueue();
             if (queueChanged)
@@ -1002,7 +1197,8 @@ namespace LogistiCore.Facility
                 return true;
             }
 
-            if (_gateElapsed < _timings.ArrivalGapSeconds)
+            // The player's own trucks that stand here are loaded first; no other drives in for the same contract.
+            if (_gateElapsed < _timings.ArrivalGapSeconds || HomeCount() > 0)
                 return false;
             var gateMove = _routes.GateToBay(ramp);
             if (!IsClear(gateMove, -1))
@@ -1028,7 +1224,7 @@ namespace LogistiCore.Facility
             if (_gateElapsed < _timings.ArrivalGapSeconds || (!AllRampsTaken() && DockingCount == 0 && _queueCount == 0))
                 return false;
             // A ramp is ready and nobody docks: the waiting line moves first, a new truck would only cross its way.
-            if (_queueCount > 0 && DockingCount == 0 && AvailableRamp() >= 0)
+            if ((_queueCount > 0 && DockingCount == 0 && AvailableRamp() >= 0) || HomeCount() > 0)
                 return false;
             var slot = FreeSlot();
             if (slot < 0)
@@ -1349,7 +1545,7 @@ namespace LogistiCore.Facility
             for (var r = 0; r < MaxRamps; r++)
             {
                 var index = _ramps[r].Truck;
-                if (index < 0)
+                if (index < 0 || _trucks[index].Shipment == null)
                     continue;
 
                 var rank = FocusRank(_trucks[index].State);

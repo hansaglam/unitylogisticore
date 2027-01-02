@@ -38,6 +38,7 @@ namespace LogistiCore.UI
         const float BadgePadPoints = 6f;
         const float RowsTopPoints = 2f;
         const float ActionWidthPoints = 96f;
+        const float ActionPadPoints = 10f;
 
         FacilityHudLayout.Metrics _metrics;
         float _unit;
@@ -207,6 +208,7 @@ namespace LogistiCore.UI
                 {
                     hash.Add(ramp.HasTruck);
                     hash.Add(ramp.Docking);
+                    hash.Add(ramp.Waiting);
                     hash.Add(FacilityHudLayout.Percent(ramp.LoadProgress));
                     hash.Add(_hud.CanHurry(_pick.Slot - 1));
                 }
@@ -298,6 +300,17 @@ namespace LogistiCore.UI
             }
 
             _pip.color = MapHudPalette.Cyan;
+            if (ramp.Waiting)
+            {
+                // The player's own truck: what it is missing is a job.
+                _status.text = Lookup(OpsContent.FacilityInfoWaiting);
+                _note.text = Lookup(OpsContent.FacilityInfoWaitingNote);
+                _action.gameObject.SetActive(true);
+                _actionIcon.sprite = UiIcons.Get(UiIcons.Contracts);
+                _actionLabel.text = Lookup(OpsContent.ShopFindJob);
+                return false;
+            }
+
             _status.text = ramp.Docking
                 ? Lookup(OpsContent.FacilityInfoDocking)
                 : MapDispatchCopy.Join(
@@ -512,10 +525,18 @@ namespace LogistiCore.UI
             return FacilityHud.Lookup(OpsContent.Table, key);
         }
 
-        /// <summary>The card's button: hurries the forklift of the ramp it shows, or opens the build tray for a ramp place.</summary>
+        /// <summary>"Find a job" at a ramp where the player's truck waits (tests replace it).</summary>
+        internal System.Action JobsAsked { get; set; } = () => AppNavigation.ShowTab(AppTab.Contracts);
+
+        /// <summary>
+        /// The card's button: finds a job for the truck that waits at the ramp, hurries the forklift of one being loaded, or
+        /// opens the build tray for a ramp place.
+        /// </summary>
         void Act()
         {
-            if (_pick.Kind == FacilityPickKind.Ramp)
+            if (_pick.Kind == FacilityPickKind.Ramp && _hud != null && _hud.TryGetRamp(_pick.Slot - 1, out var ramp) && ramp.Waiting)
+                JobsAsked();
+            else if (_pick.Kind == FacilityPickKind.Ramp)
                 _hud?.Hurry(_pick.Slot - 1);
             else
                 BuildAsked?.Invoke();
@@ -635,10 +656,15 @@ namespace LogistiCore.UI
             var note = _note.text.Length > 0;
             var action = _action.gameObject.activeSelf;
             _note.gameObject.SetActive(note);
+            // Beside a note the button is as wide as its own words ("Auftrag finden" is longer than "İş bul").
+            var glyph = _actionIcon.enabled ? (UiMetrics.IconRow + UiMetrics.GapIcon) * u : 0f;
+            var buttonW = !action ? 0f : note
+                ? Mathf.Max(ActionWidthPoints * u, glyph + Mathf.Ceil(_actionLabel.preferredWidth) + ActionPadPoints * 2f * u)
+                : width - pad * 2f;
             if (note && action)
             {
                 // Beside the button, on up to two lines: the card stays low enough for a notched phone.
-                FacilityHud.Row(_note.rectTransform, pad, pad + (ActionWidthPoints + IconGapPoints) * u, y, touch);
+                FacilityHud.Row(_note.rectTransform, pad, pad + buttonW + IconGapPoints * u, y, touch);
             }
             else if (note)
             {
@@ -655,7 +681,6 @@ namespace LogistiCore.UI
             _note.alignment = action ? TextAnchor.MiddleLeft : TextAnchor.UpperLeft;
             if (action)
             {
-                var buttonW = note ? ActionWidthPoints * u : width - pad * 2f;
                 var button = (RectTransform)_action.transform;
                 button.anchorMin = button.anchorMax = new Vector2(1f, 1f);
                 button.pivot = new Vector2(0.5f, 0.5f);

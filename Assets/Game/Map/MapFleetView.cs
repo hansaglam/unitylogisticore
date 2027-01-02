@@ -1612,7 +1612,7 @@ namespace LogistiCore.Map
             var cardH = Mathf.Clamp(bodyH, 160f, OfferCardHeight);
             var reasons = false;
             for (var i = 0; i < count; i++)
-                reasons |= !offers[i].LevelLocked && ReasonKey(offers[i]).Length > 0;
+                reasons |= !Locked(offers[i]) && ReasonKey(offers[i]).Length > 0;
             for (var i = 0; i < count; i++)
                 OfferCard(rows, i % columns * (cardW + gap), i / columns * (cardH + gap), cardW, cardH, reasons ? 64f : 54f, offers[i], i);
             return (count + columns - 1) / columns * (cardH + gap) - gap;
@@ -1795,9 +1795,9 @@ namespace LogistiCore.Map
 
             var gap = narrow ? 8f : 12f;
             var textX = pad * 0.6f + wellW + gap;
-            var actionW = offer.LevelLocked ? OfferLevel(card, w - pad, h, w * 0.5f, offer) : Mathf.Min(ShopButtonWidth, w * (narrow ? 0.32f : 0.36f));
+            var actionW = Locked(offer) ? OfferLevel(card, w - pad, h, w * 0.5f, offer) : Mathf.Min(ShopButtonWidth, w * (narrow ? 0.32f : 0.36f));
             var textW = Mathf.Max(8f, w - textX - actionW - pad - gap);
-            var hasReason = !offer.LevelLocked && ReasonKey(offer).Length > 0;
+            var hasReason = !Locked(offer) && ReasonKey(offer).Length > 0;
             // Narrow: the reason goes under the price, not beside it.
             var stacked = narrow && hasReason;
             var reasonW = hasReason && !stacked ? textW * 0.45f : 0f;
@@ -1809,10 +1809,10 @@ namespace LogistiCore.Map
             MapTextFit.Line(name, name.text, name.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
             var price = UiGlass.Label(card, "Price", UiType.Balance, _unit);
             price.text = PriceCopy(offer);
-            price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
+            price.color = Locked(offer) ? MapHudPalette.InkMuted : MapHudPalette.Ink;
             Put(price.rectTransform, textX, top + (stacked ? 19f : 21f), textW, 20f);
             MapTextFit.Line(price, price.text, price.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
-            if (!offer.LevelLocked)
+            if (!Locked(offer))
                 OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW, stacked ? new Rect(textX, top + 38f, textW, 16f) : default);
         }
 
@@ -1826,7 +1826,7 @@ namespace LogistiCore.Map
             UiGlass.Outline(card, MapHudPalette.Line, UiMetrics.RadiusPanel, UiMetrics.LineWidth, _unit).fillCenter = false;
             var foot = Node(card, "Foot");
             Put(foot, 0f, h - footH, w, footH);
-            var actionW = offer.LevelLocked ? OfferLevel(foot, w - pad, footH - 6f, w * 0.6f, offer) : Mathf.Clamp(w * 0.36f, 104f, 132f);
+            var actionW = Locked(offer) ? OfferLevel(foot, w - pad, footH - 6f, w * 0.6f, offer) : Mathf.Clamp(w * 0.36f, 104f, 132f);
             var textW = w - pad * 2f - actionW - 10f;
             var name = UiGlass.Label(foot, "Name", UiType.CardTitleStrong, _unit);
             name.text = OfferName(offer);
@@ -1834,10 +1834,10 @@ namespace LogistiCore.Map
             MapTextFit.Line(name, name.text, name.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
             var price = UiGlass.Label(foot, "Price", UiType.Balance, _unit);
             price.text = PriceCopy(offer);
-            price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
+            price.color = Locked(offer) ? MapHudPalette.InkMuted : MapHudPalette.Ink;
             Put(price.rectTransform, pad, 22f, textW, 20f);
             MapTextFit.Line(price, price.text, price.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
-            if (!offer.LevelLocked)
+            if (!Locked(offer))
                 OfferAction(foot, w - pad - actionW, footH - 6f, actionW, offer, index, 0f, new Rect(pad, 42f, textW, 16f));
         }
 
@@ -1849,7 +1849,7 @@ namespace LogistiCore.Map
         {
             var window = Scene(parent, OfferScene(offer), x, y, w, h, radius);
             var picture = window.GetComponentInChildren<RawImage>();
-            if (offer.LevelLocked)
+            if (Locked(offer))
                 picture.color = new Color(0.42f, 0.46f, 0.52f, 1f);
             if (band > 0f)
             {
@@ -1875,7 +1875,7 @@ namespace LogistiCore.Map
         {
             var text = UiGlass.Label(card, "Locked", UiLevelTag.Style, _unit);
             var tag = UiLevelTag.For(text);
-            var line = Format(OpsContent.ShopLocked, offer.RequiredLevel);
+            var line = IsGift(offer) ? Format(OpsContent.GoalGift, TeamGift.ComingLevel) : Format(OpsContent.ShopLocked, offer.RequiredLevel);
             var width = Mathf.Min(tag.Width(line, _unit), most * _unit);
             tag.Place(line, right * _unit - width, 0f, h * _unit, width, _unit);
             _shopButtons.Add(null);
@@ -2341,8 +2341,16 @@ namespace LogistiCore.Map
             return KindCopy(offer.Kind);
         }
 
+        /// <summary>The next truck comes as a gift (FLEET_CONTRACT "İkinci tır hediyesi"): the shop names its level instead of a price.</summary>
+        static bool IsGift(MapShopOffer offer) => offer.WithDriver && TeamGift.ComingLevel > 0;
+
+        /// <summary>The offer has a level tag in its button's place.</summary>
+        static bool Locked(MapShopOffer offer) => offer.LevelLocked || IsGift(offer);
+
         static string PriceCopy(MapShopOffer offer)
         {
+            if (IsGift(offer))
+                return "";
             return MapJobsMoney.TryFormatWhole(offer.Price, offer.Currency, offer.Scale, LocaleService.CurrentCulture, out var text) ? text : "";
         }
 

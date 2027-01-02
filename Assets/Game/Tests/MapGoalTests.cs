@@ -126,6 +126,33 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void TheLevelOfTheGiftTruck_SaysSo_AndNobodyIsToldToBuyIt()
+        {
+            var f = Company();
+            f.Delivered = true;
+            f.StaffTerms = Terms("300000", 2);
+            f.Level = 1;
+            f.GiftLevel = 2;
+            var goal = MapGoals.Next(f);
+            Assert.IsTrue(goal.Gift, "the level brings the truck, whatever else opens with it");
+            Assert.AreEqual(2, goal.Level);
+            Assert.AreEqual(UiIcons.Truck, MapGoalCard.Icon(goal));
+            f.HasStaff = true;
+            f.TruckTerms = default;
+            goal = MapGoals.Next(f);
+            Assert.AreEqual(MapGoalKind.Truck, goal.Kind);
+            Assert.IsTrue(goal.Gift);
+            Assert.IsFalse(goal.HasMoney, "no price: it is a gift");
+            f.Level = 2;
+            Assert.IsTrue(MapGoals.Done(goal, f));
+            Expect(MapGoalKind.Ramp, 3, f);
+            Assert.IsFalse(MapGoals.Next(f).Gift, "level 3 brings none");
+            f.Trucks = 2;
+            f.GiftLevel = 0;
+            Expect(MapGoalKind.Ramp, 3, f);
+        }
+
+        [Test]
         public void OwnedThings_AreSkipped_AndUnknownOnesWait()
         {
             var f = Company();

@@ -137,3 +137,20 @@ Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverNam
 **Araç join'i:** sözleşme okumalarındaki `eligibleAssets` (23 Aralık; bu işi şimdi yapabilecek bütün araçlar, satın alınanlar dahil) ve öneri olan `candidateAssets` yalnız `{assetId,kind}` taşır. Bir tırın belirli bir şoförü yoktur, her boş tır her boş şoförle gidebilir; aynı araç aynı anda iki işe ayrılamaz (`prepareAssignment`). İstemci aracı ve sürücüyü `getMyFleetState` item'larıyla `assetId` üzerinden eşler (`MapJobsCandidateJoin`), plaka ve ad oradan gelir.
 
 **Maliyet:** `getMyFleetState` merkez şehri için bir belge daha okur (`state/cities`). `buyVehicle` (tır) transaction'ı tır sayısı kadar ek belge okur (sorgu en az 1 okuma).
+
+## İkinci tır hediyesi (2 Ocak 2027, sahip; IMPLEMENTED, emülatör)
+
+Şirket 2. seviyeye gelince bir tır ve şoförü hediyedir (`TEAM_GIFT_V1`: `requiredLevel` 2, `maxTrucks` 4). Her şirkete bir kez verilir; seviyeyi çoktan geçmiş şirketler de alır. Oyuncu kartta "Ekibe al" deyince istemci komutu gönderir, kendiliğinden bir şey verilmez.
+
+```json
+{"protocolVersion":1,"idempotencyKey":"synthetic_gift_001","payload":{}}
+{"companyId":"<id>","truckId":"gift_truck","driverId":"gift_driver"}
+```
+
+- `payload` boştur; dolu payload `INVALID_ARGUMENT`. Plaka ve şoför adı sonuçta yoktur, `getMyFleetState`'ten okunur.
+- Tek transaction: iki varlık (`gift_truck` kendi plakasıyla, `gift_driver`), işaret belgesi `v2Companies/{companyId}/provisioning/teamGift` `{schemaVersion:1,companyId,giftVersion,catalogVersion,catalogHash,truckId,driverId,committedAt}` ve makbuz. İşaret ile varlıklar birbirini tutmuyorsa fail-closed (`COMPANY_STATE_INVALID`).
+- Para, XP ve Şirket Puanı hareket etmez, defter satırı yoktur. Tır, mağazadaki tırlarla aynı katalogdandır (`lc_dev_fleet_v2`).
+- Hatalar: `TEAM_GIFT_LOCKED` (`failed-precondition`; seviye yetmiyor ya da başlangıç filosu hazır değil), `TEAM_GIFT_TAKEN` (`already-exists`; verildi), `TEAM_GIFT_FLEET_FULL` (`failed-precondition`; şirketin zaten 4 tırı var).
+- Başarılı olunca yeni tırın işleri açık havuza eklenir (`CONTRACT_CONTRACT` "Yeni tır, açık havuz").
+- Hediye beklerken mağaza sıradaki tırı satmaz (`COMMERCE_CONTRACT` `refreshMyAcquisitionOffers`); alınınca sıradaki tır 3. tırdır.
+- Durum `getMyCompanyState` `teamGift` alanındadır (`COMPANY_CONTRACT`). İstemci seviye atlayınca şirketi yeniden okumaz: son okuma `locked` ise ve sunucunun bildirdiği seviye `requiredLevel`'a ulaştıysa kartı açar, kararı yine sunucu verir.

@@ -15,6 +15,8 @@ export const LIVE_CALLABLES: readonly string[] = Object.freeze([
   "getMyDailyState", "claimLoginReward", "claimQuestReward",
   // 2 Jan 2027, owner (phone notes 1.4): the name can be changed, once free and then for LGC.
   "renameCompany",
+  // 2 Jan 2027, owner (phone notes 2.4): the second truck is a gift at level 2.
+  "claimTeamGift",
 ]);
 
 /** The owner's word for the live launch, given by changing this line in a reviewed commit together with the client's switches

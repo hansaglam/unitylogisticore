@@ -324,7 +324,9 @@ namespace LogistiCore.Backend
             ClientAdCallables.BeginAdReward,
             ClientAdCallables.ClaimAdReward,
             // 2 Jan 2027: the company's name, once free and then for LGC (COMPANY_CONTRACT).
-            ClientSetupCallables.RenameCompany
+            ClientSetupCallables.RenameCompany,
+            // 2 Jan 2027: the second truck, a gift (FLEET_CONTRACT).
+            ClientSetupCallables.ClaimTeamGift
         };
 
         /// <summary>

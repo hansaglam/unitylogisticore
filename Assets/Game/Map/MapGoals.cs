@@ -48,6 +48,9 @@ namespace LogistiCore.Map
         public bool TrucksKnown;
         public int Trucks;
         public MapGoalTerms TruckTerms;
+
+        /// <summary>The second truck is a gift at this level (FLEET_CONTRACT "İkinci tır hediyesi"); 0 when none is to come.</summary>
+        public int GiftLevel;
         public bool FacilityKnown;
         public int Ramps;
         public bool RampsFull;
@@ -87,6 +90,9 @@ namespace LogistiCore.Map
         public int Level;
         public bool Building;
 
+        /// <summary>The level brings the second truck as a gift.</summary>
+        public bool Gift;
+
         /// <summary>The balance and the price, both the server's; empty when one is not known.</summary>
         public string HaveMinor;
         public string NeedMinor;
@@ -106,7 +112,7 @@ namespace LogistiCore.Map
         /// <summary>The same thing to do, whatever its numbers say.</summary>
         public bool SameTarget(MapGoal other)
         {
-            return Kind == other.Kind && Ordinal == other.Ordinal && Level == other.Level && CityId == other.CityId;
+            return Kind == other.Kind && Ordinal == other.Ordinal && Level == other.Level && Gift == other.Gift && CityId == other.CityId;
         }
 
         public bool Equals(MapGoal other)
@@ -145,8 +151,9 @@ namespace LogistiCore.Map
                 return Buy(f, MapGoalKind.FirstStaff, 0, null, f.StaffTerms);
             if (!f.TrucksKnown)
                 return default;
-            if (f.Trucks < 2)
-                return Buy(f, MapGoalKind.Truck, 2, "", f.TruckTerms);
+            // A gift that waits has its own card: the list goes on with the next thing.
+            if (f.Trucks < 2 && (f.GiftLevel <= 0 || !f.EconomyKnown || f.Level < f.GiftLevel))
+                return f.GiftLevel > 0 && f.EconomyKnown ? Reach(f, MapGoalKind.Truck, 2, "") : Buy(f, MapGoalKind.Truck, 2, "", f.TruckTerms);
             if (!f.FacilityKnown)
                 return default;
             if (f.Ramps <= StartRamps && !f.RampsFull)
@@ -211,6 +218,7 @@ namespace LogistiCore.Map
         static MapGoal Reach(in MapGoalFacts f, MapGoalKind kind, int ordinal, string cityId)
         {
             var goal = new MapGoal { Kind = kind, Ordinal = ordinal, CityId = cityId, Level = f.Level + 1, Progress = -1f };
+            goal.Gift = f.Trucks < 2 && f.GiftLevel == goal.Level;
             if (f.LevelFloorXp < 0 || f.NextLevelXp <= f.LevelFloorXp)
                 return goal;
             goal.HasXp = true;
@@ -281,6 +289,7 @@ namespace LogistiCore.Map
                     f.Trucks++;
             }
 
+            f.GiftLevel = TeamGift.ComingLevel;
             ReadShop(MapShopStore.Current, ref f);
             ReadFacility(MapFacilityWarehouseRead.State, ref f);
             ReadCities(MapCityStore.Current, ref f);

@@ -47,6 +47,7 @@ namespace LogistiCore.UI
         const int KindNone = -1;
         const int KindFree = 0;
         const int KindDocking = 1;
+        const int KindWaiting = 3;
         const int KindLoading = 2;
 
         const float RampIconGapPoints = 8f;
@@ -131,7 +132,8 @@ namespace LogistiCore.UI
         int _summaryRamps = -1;
         int _summaryLoading;
         int _summaryDocking;
-        readonly string[] _summaryParts = new string[3];
+        int _summaryWaiting;
+        readonly string[] _summaryParts = new string[4];
 
         FacilityHudLayout.Metrics _metrics;
         float _screenWidth;
@@ -184,7 +186,8 @@ namespace LogistiCore.UI
         public int SummaryRamps => _summaryRamps < 0 ? 0 : _summaryRamps;
         public int SummaryLoading => _summaryRamps < 0 ? 0 : _summaryLoading;
         public int SummaryDocking => _summaryRamps < 0 ? 0 : _summaryDocking;
-        public int SummaryFree => _summaryRamps < 0 ? 0 : Mathf.Max(0, _summaryRamps - _summaryLoading - _summaryDocking);
+        public int SummaryWaiting => _summaryRamps < 0 ? 0 : _summaryWaiting;
+        public int SummaryFree => _summaryRamps < 0 ? 0 : Mathf.Max(0, _summaryRamps - _summaryLoading - _summaryDocking - _summaryWaiting);
 
         public bool GaugeVisible(int index)
         {
@@ -560,6 +563,7 @@ namespace LogistiCore.UI
             var count = _source != null ? Mathf.Clamp(_source.RampCount, 0, MaxRamps) : 0;
             var loading = 0;
             var docking = 0;
+            var waiting = 0;
             for (var i = 0; i < MaxRamps; i++)
             {
                 _rampKnown[i] = i < count && _source.TryGetRamp(i, out _ramps[i]);
@@ -567,17 +571,20 @@ namespace LogistiCore.UI
                     continue;
                 if (_ramps[i].Docking)
                     docking++;
+                else if (_ramps[i].Waiting)
+                    waiting++;
                 else
                     loading++;
             }
 
             var ramps = count > 0 ? count : -1;
-            if (ramps == _summaryRamps && loading == _summaryLoading && docking == _summaryDocking)
+            if (ramps == _summaryRamps && loading == _summaryLoading && docking == _summaryDocking && waiting == _summaryWaiting)
                 return false;
 
             _summaryRamps = ramps;
             _summaryLoading = loading;
             _summaryDocking = docking;
+            _summaryWaiting = waiting;
             return true;
         }
 
@@ -593,7 +600,7 @@ namespace LogistiCore.UI
                 var culture = LocaleService.CurrentCulture;
                 title = Format(Lookup(OpsContent.Table, OpsContent.FacilityRampsTitle), _summaryRamps.ToString("N0", culture), string.Empty);
                 state = SummaryState(culture);
-                _rampPip.color = _summaryLoading > 0 || _summaryDocking > 0 ? MapHudPalette.Cyan : MapHudPalette.InkMuted;
+                _rampPip.color = _summaryLoading > 0 || _summaryDocking > 0 || _summaryWaiting > 0 ? MapHudPalette.Cyan : MapHudPalette.InkMuted;
             }
             else
             {
@@ -614,7 +621,9 @@ namespace LogistiCore.UI
             var demo = _shownDemo && _cardDemo.text.Length > 0;
             _cardDemo.gameObject.SetActive(demo);
             _cardDemoPlate.gameObject.SetActive(demo);
-            _cardEmpty.text = _shownShipment ? string.Empty : Lookup(OpsContent.Table, OpsContent.FacilityShipmentNone);
+            // No load, but the player's truck stands at a ramp: "Ramps are empty" would deny what the yard shows.
+            _cardEmpty.text = _shownShipment ? string.Empty
+                : Lookup(OpsContent.Table, SummaryWaiting > 0 ? OpsContent.FacilityInfoWaiting : OpsContent.FacilityShipmentNone);
             _cardEmpty.gameObject.SetActive(!_shownShipment);
             _cardSummary.text = _shownShipment && !full ? SummaryLine() : string.Empty;
             _cardSummary.gameObject.SetActive(_shownShipment && !full);
@@ -651,10 +660,11 @@ namespace LogistiCore.UI
         /// <summary>"1 loading · 1 free": only the kinds there are, loading first; empty while the tables load.</summary>
         string SummaryState(System.Globalization.CultureInfo culture)
         {
-            var free = Mathf.Max(0, _summaryRamps - _summaryLoading - _summaryDocking);
+            var free = Mathf.Max(0, _summaryRamps - _summaryLoading - _summaryDocking - _summaryWaiting);
             var n = 0;
             n = Part(n, _summaryLoading, OpsContent.FacilityRampsLoading, culture);
             n = Part(n, _summaryDocking, OpsContent.FacilityRampsDocking, culture);
+            n = Part(n, _summaryWaiting, OpsContent.FacilityRampsWaiting, culture);
             n = Part(n, free, OpsContent.FacilityRampsFree, culture);
             // Wrapped for the widest the chip can be; the chip then hugs what came out.
             var width = _placed
@@ -1084,7 +1094,7 @@ namespace LogistiCore.UI
 
         void PresentGauge(WorldLabel gauge, FacilityHudRamp ramp)
         {
-            var kind = !ramp.HasTruck ? KindFree : ramp.Docking ? KindDocking : KindLoading;
+            var kind = !ramp.HasTruck ? KindFree : ramp.Docking ? KindDocking : ramp.Waiting ? KindWaiting : KindLoading;
             var percent = kind == KindLoading ? FacilityHudLayout.Percent(ramp.LoadProgress) : -1;
             if (kind == gauge.Kind && ramp.Number == gauge.Number && percent == gauge.Percent)
                 return;
@@ -1103,6 +1113,11 @@ namespace LogistiCore.UI
                     break;
                 case KindDocking:
                     text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeDocking), number, string.Empty);
+                    color = MapHudPalette.Ink;
+                    dot = MapHudPalette.Cyan;
+                    break;
+                case KindWaiting:
+                    text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeWaiting), number, string.Empty);
                     color = MapHudPalette.Ink;
                     dot = MapHudPalette.Cyan;
                     break;

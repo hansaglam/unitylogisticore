@@ -319,6 +319,47 @@ namespace LogistiCore.Tests
             Assert.IsNull(card.ActionButton, "the truck is full");
         }
 
+        /// <summary>A truck of the player's that waits: the card says so and its one button finds it a job.</summary>
+        [UnityTest]
+        public IEnumerator AWaitingTruck_IsOfferedAJob_OnEveryScreen()
+        {
+            foreach (var locale in Locales)
+            {
+                yield return Select(locale);
+                foreach (var screen in Screens)
+                {
+                    for (var ramps = FacilityV3Layout.FixedRamps; ramps <= FacilityV3Layout.MaxRamps; ramps += 3)
+                    {
+                        var source = new Source { Waits = true, AllDocked = true };
+                        var shell = Shell(screen, ramps, source);
+                        var card = shell.InfoCard;
+                        var asked = 0;
+                        card.JobsAsked = () => asked++;
+                        for (var slot = 1; slot <= ramps; slot++)
+                        {
+                            var what = locale + ", ramp " + slot + " of " + ramps + " at " + screen;
+                            shell.OnSceneTap(At(_camera, FacilityPicker.BayMiddle(FacilityPlotLayout.Default, slot), screen));
+                            AssertCard(shell, what);
+                            Assert.AreEqual(0, card.RowCount, what + ": no load to show");
+                            var button = (RectTransform)card.ActionButton.transform;
+                            foreach (var text in card.ActionButton.GetComponentsInChildren<UnityEngine.UI.Text>())
+                                Assert.LessOrEqual(text.rectTransform.anchoredPosition.x + text.preferredWidth, button.rect.width * 0.5f - 4f, what + ": the words stay on the button");
+                            Assert.GreaterOrEqual(TouchSize(card.ActionButton) + 0.5f, UiMetrics.MinTouch * shell.Hud.Metrics.Point, what + ": the button's touch area");
+                            card.ActionButton.onClick.Invoke();
+                            Assert.AreEqual(slot, asked, what);
+                            Assert.AreEqual(0, source.Hurried, what);
+                        }
+
+                        if (locale != LocaleCodes.Turkish)
+                            continue;
+                        Assert.AreEqual("Tırın seni bekliyor", card.StatusText);
+                        Assert.AreEqual("Ona bir iş bul, buradan yola çıksın.", card.NoteText);
+                        Assert.IsTrue(System.Array.Exists(card.ActionButton.GetComponentsInChildren<UnityEngine.UI.Text>(), text => text.text == "İş bul"));
+                    }
+                }
+            }
+        }
+
         [UnityTest]
         public IEnumerator APlace_SaysWhatBuildingItTakes_ThenHowFarItIs_ThenIsARamp()
         {
@@ -532,6 +573,9 @@ namespace LogistiCore.Tests
             public int Hurried;
             public bool LongCargo;
 
+            /// <summary>The player's own truck stands at every ramp with a truck and waits for work.</summary>
+            public bool Waits;
+
             public void Doors(FacilityYardRoutes routes)
             {
                 for (var r = 0; r < Count; r++)
@@ -571,7 +615,7 @@ namespace LogistiCore.Tests
             {
                 var known = index >= 0 && index < Count;
                 var truck = known && (index == 0 || AllDocked);
-                ramp = known ? new FacilityHudRamp(index + 1, _doors[index], truck, truck ? 0.6f : 0f, false) : default;
+                ramp = known ? new FacilityHudRamp(index + 1, _doors[index], truck, truck && !Waits ? 0.6f : 0f, false, truck && Waits) : default;
                 return known;
             }
 

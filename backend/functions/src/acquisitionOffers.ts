@@ -9,6 +9,7 @@ import { exact, invalid, safe, versionId } from "./economyModel";
 import { companyTrucks, readStarter } from "./fleet";
 import { catalogReader, CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
+import { teamGiftWaits } from "./teamGift";
 
 /** COMMERCE_CONTRACT "Mağaza eki" (22 Dec 2026): how long a published offer can be bought. */
 export const ACQUISITION_OFFER_TTL_MS = 24 * 60 * 60 * 1000;
@@ -61,11 +62,11 @@ export function refreshMyAcquisitionOffersCommand(db: Firestore, auth: { uid: st
       const catalog = validateCommerceCatalog(raw, LOCAL_DEV_COMMERCE_V2, logistics, economy);
       const ref = state.companyRef.collection("state").doc("acquisitionPublisher");
       const before = validatePublisher((await tx.get(ref)).data(), state.companyId), readOffer = offerReader(tx, db, state);
-      const next = (await companyTrucks(tx, state)).size + 1;
+      const next = (await companyTrucks(tx, state)).size + 1, gift = await teamGiftWaits(tx, db, state);
       const load = async (id: string | null) => id === null ? null : await readOffer(id);
       const slots = [
         { item: catalog.items.find(i => i.kind === "hireDriver"), current: await load(before.driverOfferId) },
-        { item: catalog.items.find(i => i.kind === "buyTruckWithDriver" && i.truckNumber === next), current: await load(before.truckOfferId) },
+        { item: gift ? undefined : catalog.items.find(i => i.kind === "buyTruckWithDriver" && i.truckNumber === next), current: await load(before.truckOfferId) },
       ];
       const open = (entry: LoadedOffer, itemId: string) => entry.offer.status === "available" && now < entry.offer.expiresAt.toMillis() &&
         entry.offer.item.id === itemId && entry.commerce.version === catalog.version && before.sequence - sequenceOf(entry.offer.offerId) < MAX_BEHIND;

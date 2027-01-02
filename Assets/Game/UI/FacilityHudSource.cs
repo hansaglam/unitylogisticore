@@ -85,8 +85,12 @@ namespace LogistiCore.UI
         public float LoadProgress;
         public bool Docking;
 
-        public FacilityHudRamp(int number, Vector3 doorWorldPosition, bool hasTruck, float loadProgress, bool docking)
+        /// <summary>The player's own truck waits there for work.</summary>
+        public bool Waiting;
+
+        public FacilityHudRamp(int number, Vector3 doorWorldPosition, bool hasTruck, float loadProgress, bool docking, bool waiting = false)
         {
+            Waiting = waiting;
             Number = number;
             DoorWorldPosition = doorWorldPosition;
             HasTruck = hasTruck;

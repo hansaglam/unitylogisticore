@@ -85,7 +85,7 @@ namespace LogistiCore.Facility
                 return false;
             }
 
-            ramp = new HudRamp(info.Number, info.DoorWorldPosition, info.HasTruck, info.LoadProgress, info.Docking);
+            ramp = new HudRamp(info.Number, info.DoorWorldPosition, info.HasTruck, info.LoadProgress, info.Docking, info.Waiting);
             return true;
         }
 

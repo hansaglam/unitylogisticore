@@ -22,6 +22,8 @@ const errors = {
   COMPANY_NAME_INVALID_CHARACTERS: "invalid-argument", COMPANY_NAME_BLOCKED: "invalid-argument",
   // COMPANY_CONTRACT "renameCompany" (2 Jan 2027).
   COMPANY_NAME_UNCHANGED: "failed-precondition",
+  // FLEET_CONTRACT "İkinci tır hediyesi" (2 Jan 2027).
+  TEAM_GIFT_TAKEN: "already-exists", TEAM_GIFT_LOCKED: "failed-precondition", TEAM_GIFT_FLEET_FULL: "failed-precondition",
   DELIVERY_STATE_INVALID: "failed-precondition", DELIVERY_NOT_ARRIVED: "failed-precondition",
   OFFER_CONSUMED: "failed-precondition", OFFER_NOT_ACTIVE: "failed-precondition", ACQUISITION_INELIGIBLE: "failed-precondition",
   STARTER_FLEET_PENDING: "failed-precondition", ACQUISITION_LEVEL_REQUIRED: "failed-precondition",

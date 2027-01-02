@@ -489,6 +489,15 @@ namespace LogistiCore.Tests
             shell.Hud.Refresh();
             Assert.AreEqual(5, shell.Hud.GaugePercent(1));
 
+            // The player's own truck waits there: no percentage, its dot lit.
+            source.Ramps[1].Waiting = true;
+            shell.Hud.Refresh();
+            Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeWaiting, 0), "2"), shell.Hud.GaugeText(1));
+            Assert.AreEqual(-1, shell.Hud.GaugePercent(1));
+            Assert.AreEqual(MapHudPalette.Cyan, shell.Hud.GaugeDotColor(1));
+            source.Ramps[1].Waiting = false;
+            shell.Hud.Refresh();
+
             // The camera pans: the gauges follow their doors on screen.
             camera.transform.position += new Vector3(-3f, 0f, 0f);
             shell.Hud.Refresh();
@@ -539,6 +548,18 @@ namespace LogistiCore.Tests
             StringAssert.Contains("1 loading", shell.Hud.RampStateText);
             StringAssert.Contains("1 docking", shell.Hud.RampStateText);
             StringAssert.Contains("3 free", shell.Hud.RampStateText);
+            StringAssert.DoesNotContain("\u2026", shell.Hud.RampStateText);
+            Assert.LessOrEqual(shell.Hud.RampStateText.Split('\n').Length, FacilityHudLayout.SummaryLines);
+
+            // The player's own truck that waits for work is neither loading nor does it leave the ramp free.
+            source.Ramps[2] = new FacilityHudRamp(3, Vector3.zero, true, 0f, false, true);
+            shell.Hud.Refresh();
+            Assert.AreEqual(1, shell.Hud.SummaryLoading);
+            Assert.AreEqual(1, shell.Hud.SummaryWaiting);
+            Assert.AreEqual(2, shell.Hud.SummaryFree);
+            StringAssert.Contains("1 ready", shell.Hud.RampStateText);
+            if (shell.Hud.CardEmptyText.Length > 0)
+                Assert.AreEqual(Copy(OpsContent.FacilityInfoWaiting, 0), shell.Hud.CardEmptyText, "no load, but the ramps are not empty");
             StringAssert.DoesNotContain("\u2026", shell.Hud.RampStateText);
             Assert.LessOrEqual(shell.Hud.RampStateText.Split('\n').Length, FacilityHudLayout.SummaryLines);
 

@@ -11,9 +11,10 @@ using Is = UnityEngine.TestTools.Constraints.Is;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// The yard of a signed-in player with no contract waiting: a visitor's truck drives in, stands and leaves, and a forklift
-    /// carries a pallet out and back. All of it is scenery: the HUD shows none of it, and the player's own trucks always go
-    /// first. Fake read-model data, no emulator.
+    /// The yard of a signed-in player with no contract waiting: the player's own trucks that wait for work stand at the ramps, a
+    /// visitor's truck drives in, stands and leaves, and behind a waiting truck a forklift carries a pallet out and back. The
+    /// visitor and the pallet are scenery: the HUD shows neither, and the player's own trucks always go first. Fake read-model
+    /// data, no emulator.
     /// </summary>
     public class FacilityQuietYardTests
     {
@@ -164,8 +165,28 @@ namespace LogistiCore.Tests
         [TestCaseSource(nameof(Ramps))]
         public void ContractsTurningUpAtAnyTime_NoTruckTouchesAnother_AndEveryContractIsServed(int ramps)
         {
+            Traffic(ramps, false);
+        }
+
+        /// <summary>The same with the player's trucks at the ramps, their number changing at any moment as jobs begin and end.</summary>
+        [TestCaseSource(nameof(Ramps))]
+        public void TheSame_WithThePlayersTrucksAtTheRamps_ComingAndGoing(int ramps)
+        {
+            Traffic(ramps, true);
+        }
+
+        static void Traffic(int ramps, bool home)
+        {
             var store = new Store();
             var yard = Yard(store, ramps, out _);
+            if (home)
+            {
+                yard.HomeTrucks = ramps;
+                Assert.AreEqual(ramps, yard.BeginHome());
+            }
+
+            var changes = new System.Random(ramps * 31 + 5);
+            var change = 150;
             var structures = FacilityYardTrafficTests.Structures(yard.Routes);
             var boxes = new FacilityYardBox[FacilityTruckYard.MaxTrucks];
             var cabs = new FacilityYardBox[FacilityTruckYard.MaxTrucks];
@@ -185,6 +206,12 @@ namespace LogistiCore.Tests
                         rows.Add(Row("c" + rows.Count));
                     store.Snapshot = List(rows.ToArray());
                     next += random.Next(400, 2600);
+                }
+
+                if (home && tick == change)
+                {
+                    yard.HomeTrucks = changes.Next(0, ramps + 1);
+                    change += changes.Next(100, 1200);
                 }
 
                 yard.Step(Tick);
@@ -378,7 +405,204 @@ namespace LogistiCore.Tests
             Assert.IsFalse(yard.IsTruckActive(0));
         }
 
+        // ----- The player's own waiting trucks -----
+
+        static int Count(FacilityTruckYard yard, bool visitors)
+        {
+            var count = 0;
+            for (var t = 0; t < FacilityTruckYard.MaxTrucks; t++)
+            {
+                if (yard.IsTruckActive(t) && yard.IsVisitor(t) == visitors)
+                    count++;
+            }
+
+            return count;
+        }
+
+        [TestCase(2, 1)]
+        [TestCase(2, 4)]
+        [TestCase(5, 3)]
+        public void HomeTrucks_StandAtTheRamps_WhenTheYardOpens_NeverMoreThanRamps(int ramps, int trucks)
+        {
+            var yard = Yard(new Store(), ramps, out _);
+            yard.HomeTrucks = trucks;
+            var want = Mathf.Min(ramps, trucks);
+            Assert.AreEqual(want, yard.BeginHome());
+            Assert.AreEqual(0, yard.BeginHome(), "they stand there already");
+            for (var s = 0f; s < 60f; s += Tick)
+            {
+                yard.Step(Tick);
+                Assert.AreEqual(want, Count(yard, false));
+                Assert.IsTrue(yard.IsQuiet, "a truck without work makes no work");
+                Assert.AreEqual(-1, yard.FocusTruck, "no delivery to show");
+                for (var r = 0; r < ramps; r++)
+                {
+                    Assert.AreEqual(r < want, yard.IsWaitingAt(r));
+                    Assert.AreEqual(r < want ? FacilityDockState.Docked : FacilityDockState.Free, yard.RampState(r));
+                    Assert.AreEqual(0f, yard.RampLoadProgress(r));
+                    Assert.IsNull(yard.RampShipment(r));
+                    Assert.IsFalse(yard.CanHurry(r), "nothing is being loaded");
+                }
+            }
+        }
+
+        [Test]
+        public void AContract_IsLoadedOntoTheTruckThatWaits_AndNoSecondOneDrivesIn()
+        {
+            var store = new Store();
+            var yard = Yard(store, 2, out _);
+            yard.HomeTrucks = 1;
+            yard.BeginHome();
+            var left = new List<string>();
+            yard.TruckDeparted += shipment => left.Add(shipment.ContractId);
+            yard.Step(1f);
+            store.Snapshot = List(Row("c1"));
+            yard.HomeTrucks = 0;
+            yard.Step(Tick);
+            Assert.AreEqual("c1", yard.RampShipment(0)?.ContractId, "at once: it stands there");
+            Assert.IsFalse(yard.IsHomeAt(0));
+            Assert.AreEqual(0, yard.FocusRamp);
+            for (var s = 0f; s < 200f && left.Count == 0; s += Tick)
+            {
+                yard.Step(Tick);
+                Assert.LessOrEqual(Count(yard, false), 1);
+            }
+
+            CollectionAssert.AreEqual(new[] { "c1" }, left);
+            Assert.AreEqual(1, yard.TrucksServed);
+            Assert.AreEqual(0, Count(yard, false));
+        }
+
+        [Test]
+        public void ATruckThatGotItsJobOnTheMap_TakesALastPalletAndLeaves_WithoutAContractOfTheYard()
+        {
+            var yard = Yard(new Store(), 2, out _);
+            yard.HomeTrucks = 2;
+            yard.BeginHome();
+            var events = 0;
+            yard.LoadCompleted += _ => events++;
+            yard.TruckDeparted += _ => events++;
+            yard.Step(1f);
+            yard.HomeTrucks = 1;
+            yard.Step(Tick);
+            Assert.IsFalse(yard.IsHomeAt(0), "the first one goes");
+            Assert.IsTrue(yard.IsWaitingAt(1), "the other stays");
+            Assert.Greater(yard.RampLoadProgress(0), 0f, "nearly full");
+            Assert.AreEqual(-1, yard.FocusTruck, "no delivery card for it");
+            var seconds = 0f;
+            for (; Count(yard, false) == 2 && seconds < 90f; seconds += Tick)
+            {
+                yard.Step(Tick);
+                Assert.IsTrue(yard.IsWaitingAt(1));
+            }
+
+            Assert.AreEqual(1, Count(yard, false), "gone after " + seconds + " s");
+            Assert.AreEqual(0, events);
+            Assert.AreEqual(0, yard.TrucksServed);
+        }
+
+        [Test]
+        public void ATruckThatIsBack_DrivesInAndWaits()
+        {
+            var yard = Yard(new Store(), 2, out _);
+            yard.Step(10f);
+            yard.HomeTrucks = 1;
+            var drove = false;
+            var seconds = 0f;
+            for (; !yard.IsWaitingAt(0) && !yard.IsWaitingAt(1) && seconds < 90f; seconds += Tick)
+            {
+                yard.Step(Tick);
+                drove |= yard.DockingCount == 1;
+            }
+
+            Assert.Less(seconds, 90f);
+            Assert.IsTrue(drove, "through the gate, not out of nowhere");
+            for (var s = 0f; s < 60f; s += Tick)
+            {
+                yard.Step(Tick);
+                Assert.AreEqual(1, Count(yard, false));
+            }
+        }
+
+        [Test]
+        public void SignedOut_ThePlayersTrucksGo_AtOnce()
+        {
+            var yard = Yard(new Store(), 5, out _);
+            yard.HomeTrucks = 3;
+            yard.BeginHome();
+            yard.Step(1f);
+            Assert.AreEqual(0, yard.RemoveDemoTrucks());
+            Assert.AreEqual(3, yard.RemoveHomeTrucks());
+            Assert.AreEqual(0, Count(yard, false));
+            yard.Step(30f);
+            Assert.AreEqual(0, Count(yard, false), "and none comes back");
+        }
+
+        static MapFleetAsset Truck(string id, string assignment = "", MapFleetAssetStatus status = MapFleetAssetStatus.Operational)
+        {
+            return new MapFleetAsset(id, MapFleetKind.Truck, "", status, assignment.Length == 0, assignment, "", "", false, 0d, false, 0d);
+        }
+
+        [Test]
+        public void HowManyWait_IsCountedFromTheReads()
+        {
+            var now = new System.DateTime(2027, 1, 2, 12, 0, 0, System.DateTimeKind.Utc);
+            MapRoadDeliveryItem Trip(string truck, string from, int secondsAgo, MapRoadLifecycle lifecycle = MapRoadLifecycle.Active)
+            {
+                return new MapRoadDeliveryItem("d-" + truck, "c-" + truck, lifecycle, from, "izmir", truck, "2027-01-02T12:20:00.000Z", false,
+                    startedAt: now.AddSeconds(-secondsAgo).ToString("yyyy-MM-ddTHH:mm:ss.fffZ"));
+            }
+
+            MapRoadDeliverySnapshot Road(params MapRoadDeliveryItem[] trips)
+            {
+                return new MapRoadDeliverySnapshot(trips.Length == 0 ? MapRoadDeliveryStatus.Empty : MapRoadDeliveryStatus.Ready, trips, "", false);
+            }
+
+            MapFleetSnapshot Fleet(params MapFleetAsset[] assets) => new MapFleetSnapshot(MapFleetStatus.Ready, assets, "", false);
+
+            void Expect(int waiting, int justLeft, MapFleetSnapshot fleet, MapRoadDeliverySnapshot road, MapJobsSnapshot jobs, string why)
+            {
+                var home = FacilityHomeTrucks.From(fleet, road, jobs, "ankara", now);
+                Assert.IsTrue(home.Known, why);
+                Assert.AreEqual(waiting, home.Waiting, why);
+                Assert.AreEqual(justLeft, home.JustLeft, why);
+            }
+
+            var two = Fleet(Truck("t1"), Truck("t2"));
+            Expect(2, 0, two, Road(), List(), "both wait");
+            Expect(1, 0, two, Road(), List(Row("c1")), "one is being loaded for an accepted contract");
+            Expect(0, 0, two, Road(), List(Row("c1"), Row("c2"), Row("c3")), "never below zero");
+            var away = Fleet(Truck("t1", "a1"), Truck("t2"));
+            Expect(1, 0, away, Road(Trip("t1", "ankara", 300)), List(), "one is on the road");
+            Expect(1, 1, away, Road(Trip("t1", "ankara", 10)), List(), "it set off ten seconds ago");
+            Expect(1, 0, away, Road(Trip("t1", "konya", 10)), List(), "not from here");
+            Expect(0, 0, Fleet(Truck("t1", "", MapFleetAssetStatus.OutOfService)), Road(), List(), "in the workshop");
+
+            Assert.IsFalse(FacilityHomeTrucks.From(new MapFleetSnapshot(MapFleetStatus.Loading, null, "", false), Road(), List(), "ankara", now).Known);
+            Assert.IsFalse(FacilityHomeTrucks.From(new MapFleetSnapshot(MapFleetStatus.Ready, new[] { Truck("t1") }, "", true), Road(), List(), "ankara", now).Known, "a demo fleet");
+            Assert.IsFalse(FacilityHomeTrucks.From(two, Road(), List(), "", now).Known, "no headquarters yet");
+        }
+
         // ----- The forklifts' errands -----
+
+        [TestCase(2)]
+        [TestCase(5)]
+        public void WithoutATruck_TheRampStaysShut_AndTheForkliftInside(int ramps)
+        {
+            var yard = Yard(new Store(), ramps, out _);
+            var errands = new FacilityPalletErrands(FacilityLoopTimings.Default);
+            for (var tick = 0; tick < 4000; tick++)
+            {
+                yard.Step(Tick);
+                errands.Step(Tick, yard);
+                Assert.AreEqual(0, errands.Count);
+                for (var r = 0; r < ramps; r++)
+                {
+                    Assert.IsFalse(errands.IsOut(r) || errands.PalletStands(r));
+                    Assert.IsFalse(FacilityDockDoor.WantsOpen(yard, r));
+                }
+            }
+        }
 
         [TestCase(2, 1)]
         [TestCase(3, 1)]
@@ -386,6 +610,8 @@ namespace LogistiCore.Tests
         public void Errands_CarryAPalletOutAndBack_RampByRamp(int ramps, int atOnce)
         {
             var yard = Yard(new Store(), ramps, out _);
+            yard.HomeTrucks = ramps;
+            yard.BeginHome();
             var errands = new FacilityPalletErrands(FacilityLoopTimings.Default);
             var used = new HashSet<int>();
             var most = 0;
@@ -405,7 +631,7 @@ namespace LogistiCore.Tests
 
                     Assert.Less(r, ramps);
                     used.Add(r);
-                    Assert.AreEqual(FacilityDockState.Free, yard.RampState(r), "the ramp still reads as free");
+                    Assert.IsTrue(yard.IsWaitingAt(r), "the truck still waits");
                     Assert.AreEqual(0f, yard.RampLoadProgress(r));
                     // The pallet is on the forks or on the dock, never both and never neither while it is out.
                     errands.Pose(r, out var state, out var progress);
@@ -423,14 +649,17 @@ namespace LogistiCore.Tests
 
         [TestCase(2)]
         [TestCase(5)]
-        public void Errands_AreDone_BeforeTheContractsTruckDocks_AndTurnRoundWithoutAJump(int ramps)
+        public void Errands_AreDone_BeforeTheWaitingTruckIsLoaded_AndTurnRoundWithoutAJump(int ramps)
         {
             var seen = 0;
             for (var at = 1; at <= 60; at++)
             {
                 var store = new Store();
                 var yard = Yard(store, ramps, out _);
+                yard.HomeTrucks = ramps;
+                yard.BeginHome();
                 var errands = new FacilityPalletErrands(FacilityLoopTimings.Default);
+                yard.ForkliftAway = errands.IsOut;
                 for (var s = 0f; s < at; s += Tick)
                 {
                     yard.Step(Tick);
@@ -440,6 +669,7 @@ namespace LogistiCore.Tests
                 if (errands.Count > 0)
                     seen++;
                 store.Snapshot = List(Row("c1"));
+                yard.HomeTrucks = ramps - 1;
                 var before = new Vector3[ramps];
                 for (var r = 0; r < ramps; r++)
                     before[r] = Position(errands, yard, r);
@@ -452,15 +682,16 @@ namespace LogistiCore.Tests
                         var now = Position(errands, yard, r);
                         Assert.Less(Vector3.Distance(before[r], now), 0.25f, "ramp " + r + " at " + at + " + " + s + " s");
                         before[r] = now;
-                        if (yard.RampState(r) == FacilityDockState.Docked)
-                            Assert.IsFalse(errands.IsOut(r), "the dock is clear when the truck stands there");
+                        if (yard.RampForklift(r).State != FacilityForkliftState.Idle)
+                            Assert.IsFalse(errands.IsOut(r), "the dock is clear when loading starts");
                     }
 
-                    if (yard.DockState == FacilityDockState.Docked)
+                    if (yard.RampShipment(0) != null && !yard.IsHomeAt(0) && errands.Count == 0)
                         break;
                 }
 
-                Assert.AreEqual(FacilityDockState.Docked, yard.DockState);
+                Assert.AreEqual("c1", yard.RampShipment(0)?.ContractId, "loaded at " + at + " s");
+                Assert.IsFalse(yard.IsHomeAt(0));
                 Assert.AreEqual(0, errands.Count, "no errand while the player's own truck is served");
             }
 
@@ -494,6 +725,8 @@ namespace LogistiCore.Tests
         public void Errand_DrivesThroughAnOpenDoor()
         {
             var yard = Yard(new Store(), 2, out _);
+            yard.HomeTrucks = 1;
+            yard.BeginHome();
             var errands = new FacilityPalletErrands(FacilityLoopTimings.Default);
             var openness = 0f;
             var hold = 0f;
@@ -503,7 +736,7 @@ namespace LogistiCore.Tests
             {
                 yard.Step(Tick);
                 errands.Step(Tick, yard);
-                openness = FacilityDockDoor.Step(openness, FacilityDockDoor.HoldOpen(errands.IsOut(0), ref hold, Tick), Tick);
+                openness = FacilityDockDoor.Step(openness, FacilityDockDoor.HoldOpen(FacilityDockDoor.WantsOpen(yard, 0) || errands.IsOut(0), ref hold, Tick), Tick);
                 // The pallet on the forks is the first and the counterweight the last part through; the model faces −Z.
                 var z = Position(errands, yard, 0).z;
                 if (z - 1.8f > door.z || z + 1.4f < door.z)
@@ -558,10 +791,12 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Hud_ShowsNothingOfTheScenery_AndTheVisitorWearsAnotherPaint()
+        public void Hud_ShowsTheWaitingTruck_ButNothingOfTheScenery_AndTheVisitorWearsAnotherPaint()
         {
             var store = new Store();
             var driver = Driver(store);
+            var home = new FacilityHomeTrucks(1, 0);
+            driver.HomeRead = () => home;
             var hud = new FacilityHudAdapter(driver);
             var visitorSeen = false;
             var palletSeen = false;
@@ -574,7 +809,8 @@ namespace LogistiCore.Tests
                 for (var r = 0; r < 2; r++)
                 {
                     Assert.IsTrue(hud.TryGetRamp(r, out var ramp));
-                    Assert.IsFalse(ramp.HasTruck, "the ramp reads as free");
+                    Assert.AreEqual(r == 0, ramp.HasTruck, "only ramp 1 has a truck");
+                    Assert.AreEqual(r == 0, ramp.Waiting, "and it waits for work");
                     Assert.AreEqual(0f, ramp.LoadProgress);
                     Assert.IsFalse(hud.TryGetRampShipment(r, out _, out var demo) || demo);
                 }
@@ -596,9 +832,11 @@ namespace LogistiCore.Tests
 
             // The player's own truck afterwards is red again, whichever pooled truck it is.
             store.Snapshot = List(Row("c1"));
+            home = new FacilityHomeTrucks(0, 0);
             for (var tick = 0; tick < 1200 && driver.ActiveShipment == null; tick++)
                 driver.Tick(Tick);
             Assert.IsNotNull(driver.ActiveShipment);
+            Assert.AreEqual(0, driver.Yard.FocusRamp, "onto the truck that stood there");
             Assert.IsTrue(hud.TryGetShipment(out _));
             Assert.IsFalse(driver.TruckView(driver.Yard.FocusTruck).CabPainted);
         }
@@ -625,6 +863,8 @@ namespace LogistiCore.Tests
         public void QuietYard_AllocatesNothingPerFrame()
         {
             var driver = Driver(new Store());
+            var home = new FacilityHomeTrucks(1, 0);
+            driver.HomeRead = () => home;
             var ticks = 0;
             for (; ticks < 2400; ticks++)
                 driver.Tick(Tick);

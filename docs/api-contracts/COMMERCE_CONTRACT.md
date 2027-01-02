@@ -136,7 +136,7 @@ Sıra: `OFFER_CONSUMED`, `OFFER_NOT_ACTIVE`, `OFFER_EXPIRED`, `STARTER_FLEET_PEN
 
 İstek `{protocolVersion:1,idempotencyKey,payload:{}}`; dolu payload reddedilir. İstemci bunu yalnız Mağaza açıkken, geçerli teklif eksikse gönderir. Sunucu iki yuvayı doldurur:
 
-1. Tır + şoför: tır sayısı + 1 = `truckNumber` olan kalem. 4 tırdan sonra teklif yok.
+1. Tır + şoför: tır sayısı + 1 = `truckNumber` olan kalem. 4 tırdan sonra teklif yok. Hediye tır beklerken de teklif yok (2 Ocak 2027, [FLEET_CONTRACT](FLEET_CONTRACT.md) "İkinci tır hediyesi").
 2. Bir yedek şoför: her zaman.
 
 Yuvadaki teklif hâlâ alınabilir durumdaysa (`available`, süresi dolmamış, doğru kalem) dokunulmaz ve yeni teklif **yazılmaz**; eşzamanlı ve tekrar çağrılar ikinci teklif üretmez. Tüketilmiş veya süresi dolmuş teklifin yerine yenisi yazılır, eskisi silinmez. Süre 24 saat. Seviye ve bakiye üretimi etkilemez (kilit teklifte görünür). Başlangıç filosu hazır değilse `STARTER_FLEET_PENDING`.

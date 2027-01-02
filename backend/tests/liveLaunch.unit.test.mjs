@@ -42,14 +42,14 @@ test('10 Dec: Firestore TTL on expiresAt for command receipts, command rate coun
 test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unused by the client), the dev offer generator and localHealth; İ3 reroute and road events stay closed until İ9', async () => {
   const source = await readFile(new URL('../functions/src/callables.ts', import.meta.url), 'utf8');
   const exported = [...source.matchAll(/^export const (\w+) = /gm)].map(m => m[1]);
-  assert.equal(exported.length, 64);
+  assert.equal(exported.length, 65);
   assert.ok(Object.isFrozen(LIVE_CALLABLES) && Object.isFrozen(LIVE_CLOSED_CALLABLES));
   assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['adRewardCallback', 'beginAdReward', 'buyTruckWithDriver', 'cancelCompanyLoanQuote', 'claimAdReward', 'claimStorePurchase', 'clearMyPushToken', 'deleteMyAccount', 'generateCompanyContractOffers', 'getMyAchievements', 'getMyAdRewards', 'getMyBankState', 'getMyCityState',
     'getMyFacilityMoments', 'getMyMarketState', 'getMyRoadEvents', 'getMyStore', 'getMyWorldEvents', 'localHealth', 'quoteCompanyLoan', 'refreshMyAcquisitionOffers', 'registerMyPushToken', 'repayCompanyLoan', 'rerouteDelivery',
     'resolveFacilityMoment', 'resolveRoadMoment', 'selectHeadquarters', 'takeCompanyLoan', 'unlockCity']);
   for (const name of Object.keys(LIVE_CLOSED_CALLABLES)) assert.ok(!LIVE_CALLABLES.includes(name), name);
   assert.equal(new Set(LIVE_CALLABLES).size, LIVE_CALLABLES.length);
-  assert.equal(LIVE_CALLABLES.length, 35);
+  assert.equal(LIVE_CALLABLES.length, 36);
   // Every export is decided exactly once: open in live or closed with a reason. A new callable must be added to one side.
   assert.deepEqual([...LIVE_CALLABLES, ...Object.keys(LIVE_CLOSED_CALLABLES)].sort(), [...exported].sort());
   for (const reason of Object.values(LIVE_CLOSED_CALLABLES)) assert.ok(typeof reason === 'string' && reason.length > 0);

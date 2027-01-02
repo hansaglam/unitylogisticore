@@ -24,10 +24,11 @@ namespace LogistiCore.Facility
     /// </para>
     /// Shipments come from the player's accepted contracts that wait to leave
     /// (<see cref="FacilityContractShipmentSource"/>, read only from the Jobs read model). Signed out, the local
-    /// <see cref="FakeFacilityContract"/> demo stands in; signed in, no made-up delivery ever comes. While a signed-in player
-    /// has nothing waiting, scenery keeps the yard alive: a visitor's truck in another paint now and then
-    /// (<see cref="FacilityTruckYard.IsVisitor"/>) and a forklift with a pallet (<see cref="FacilityPalletErrands"/>); the HUD
-    /// shows neither.
+    /// <see cref="FakeFacilityContract"/> demo stands in; signed in, no made-up delivery ever comes. The player's trucks that
+    /// wait for work stand at the ramps (<see cref="FacilityHomeTrucks"/>, from the fleet read). While nothing is loaded,
+    /// scenery keeps the yard alive: a visitor's truck in another paint now and then
+    /// (<see cref="FacilityTruckYard.IsVisitor"/>) and a forklift with a pallet behind a waiting truck
+    /// (<see cref="FacilityPalletErrands"/>); the HUD shows neither.
     /// <see cref="SetShipmentSource"/> can replace the source.
     /// <para>
     /// While the Facility is open it refreshes the contracts itself through the map's read path
@@ -91,6 +92,8 @@ namespace LogistiCore.Facility
         ClientFacilityState _rampSource;
         bool _opened;
         int _markedRamps = -1;
+        bool _homeKnown;
+        float _homeLook;
         readonly FacilitySessionSignal _session = new FacilitySessionSignal();
 
         public FacilityTruckYard Yard
@@ -201,9 +204,15 @@ namespace LogistiCore.Facility
             EnsureYard();
             EnsureViews();
             // The first look shows a truck being loaded, not an empty yard; the next one is already on the road. With nothing
-            // to load a visitor stands there.
-            if (Application.isPlaying && !_yard.BeginDocked(0, OpeningPallets))
-                _yard.BeginVisitor(OpeningVisitorSeconds);
+            // to load the player's own trucks stand at the ramps, and with none at home a visitor is there.
+            if (Application.isPlaying)
+            {
+                var loading = _yard.BeginDocked(0, OpeningPallets);
+                FollowHome(0f);
+                if (!loading && !_yard.IsHomeAt(0))
+                    _yard.BeginVisitor(OpeningVisitorSeconds);
+            }
+
             Apply(0f);
         }
 
@@ -212,6 +221,39 @@ namespace LogistiCore.Facility
         {
             if (_yard.RampCount >= BusyOpeningRamps)
                 _yard.BeginDocked(BusyOpeningRamp, Mathf.RoundToInt(_yard.Timings.PalletsFor(_yard.RampCount) * BusyOpeningShare));
+            if (_homeKnown)
+                _yard.BeginHome();
+        }
+
+        /// <summary>How often the fleet read is looked at for the trucks that wait here, seconds.</summary>
+        const float HomeLookSeconds = 0.25f;
+
+        /// <summary>Replaces the look at the fleet read (tests): the trucks that wait, and those that set off a moment ago.</summary>
+        internal System.Func<FacilityHomeTrucks> HomeRead { get; set; }
+
+        /// <summary>
+        /// Keeps the yard's own trucks with the fleet read: the first time it is known they stand at their ramps at once, with
+        /// one that set off a moment ago just leaving; after that they drive in and out.
+        /// </summary>
+        void FollowHome(float deltaSeconds)
+        {
+            _homeLook -= deltaSeconds;
+            if (_homeLook > 0f)
+                return;
+            _homeLook = HomeLookSeconds;
+            if (!(_yard.ShipmentSource is FacilityContractShipmentSource contracts) || contracts.UsesFallback)
+                return;
+            var home = HomeRead != null ? HomeRead() : FacilityHomeTrucks.Read();
+            if (!home.Known)
+                return;
+            if (!_homeKnown)
+            {
+                _homeKnown = true;
+                _yard.HomeTrucks = home.Waiting + home.JustLeft;
+                _yard.BeginHome();
+            }
+
+            _yard.HomeTrucks = home.Waiting;
         }
 
         void OnEnable()
@@ -248,6 +290,7 @@ namespace LogistiCore.Facility
             EnsureViews();
             FollowRampCount();
             AdoptOnSessionChange();
+            FollowHome(deltaSeconds);
             _refresh.Tick(deltaSeconds);
             _yard.NextReadIn = _refresh.SecondsSinceLast < ReadSettleSeconds ? 0f : _refresh.SecondsToNext;
             _yard.Step(deltaSeconds);
@@ -357,7 +400,11 @@ namespace LogistiCore.Facility
             if (!(_yard.ShipmentSource is FacilityContractShipmentSource contracts))
                 return;
             if (contracts.UsesFallback)
+            {
                 _yard.RemoveVisitors();
+                _yard.RemoveHomeTrucks();
+                _homeKnown = false;
+            }
             else
                 _yard.RemoveDemoTrucks();
         }
@@ -402,6 +449,7 @@ namespace LogistiCore.Facility
             _routes = _yard.Routes;
             _yard.TruckDeparted += OnTruckDeparted;
             _errands = new FacilityPalletErrands(timings);
+            _yard.ForkliftAway = _errands.IsOut;
             var interval = Mathf.Max(FacilityContractRefresh.DefaultMinGapSeconds, Seconds(refreshSeconds));
             _refresh = new FacilityContractRefresh(interval, FacilityContractRefresh.DefaultMinGapSeconds, RefreshContractReads);
 
@@ -557,7 +605,8 @@ namespace LogistiCore.Facility
                 _routes.Door(index),
                 state == FacilityDockState.Docked || state == FacilityDockState.Arriving,
                 state == FacilityDockState.Docked ? Mathf.Clamp01(yard.RampLoadProgress(index)) : 0f,
-                state == FacilityDockState.Arriving);
+                state == FacilityDockState.Arriving,
+                yard.IsHomeAt(index));
             return true;
         }
 

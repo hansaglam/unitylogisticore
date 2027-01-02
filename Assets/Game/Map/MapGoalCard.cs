@@ -253,6 +253,8 @@ namespace LogistiCore.Map
         {
             if (goal.Kind == MapGoalKind.NextLevel)
                 return With(OpsContent.GoalNextLevel, goal.Level.ToString(culture));
+            if (goal.Gift)
+                return With(OpsContent.GoalGift, goal.Level.ToString(culture));
             if (goal.Level > 0)
                 return With(OpsContent.GoalLevel, LevelTo(goal.Level, culture));
             switch (goal.Kind)
@@ -314,8 +316,10 @@ namespace LogistiCore.Map
             }
         }
 
-        static string Icon(MapGoal goal)
+        internal static string Icon(MapGoal goal)
         {
+            if (goal.Gift)
+                return UiIcons.Truck;
             if (goal.Level > 0)
                 return UiIcons.Score;
             switch (goal.Kind)

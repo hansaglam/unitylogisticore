@@ -145,6 +145,7 @@ namespace LogistiCore.UI
             CheckAccountNudge();
             MobileFrameRate.Follow(Time.unscaledTime);
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
+            CheckTeamGift();
         }
 
         /// <summary>
@@ -397,6 +398,40 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
+        /// The second truck, a gift (<see cref="TeamGift"/>): on the map or the Facility, once the level-up and everything else
+        /// that was open has closed and a breath has passed. Without an answer the card stays until the truck is there.
+        /// </summary>
+        void CheckTeamGift()
+        {
+            if (_bar == null || TeamGiftCard.AnyOpen || TeamGift.IsPutOff || !(TeamGift.Waits || TeamGift.TryReceipt(out _)))
+                return;
+            var onMap = _bar.Active == AppTab.WorldMap;
+            if (!onMap && _bar.Active != AppTab.Facility)
+                return;
+            if (!onMap && _facility == null)
+                _facility = GetComponentInParent<FacilityShell>();
+            if ((onMap && (!_guideChecked || MapGestures.FirstRunHoldsTaps))
+                || MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen || AppTutorial.AnyOpen
+                || (_tutorial != null && _tutorial.IsOpen) || NotificationPromptDialog.AnyOpen || OfflineEarnings.CardDue
+                || OfflineEarningsCard.AnyOpen || MapPackPurchase.HasGrant || MapPanelCover.AnyOpen(gameObject.scene, null)
+                || (!onMap && _facility != null && ((_facility.StaffPanel != null && _facility.StaffPanel.IsOpen)
+                    || (_facility.BuildPanel != null && _facility.BuildPanel.CoversHud))))
+            {
+                _giftCalm = 0f;
+                return;
+            }
+
+            _giftCalm += Time.unscaledDeltaTime;
+            if (_giftCalm < GiftCalmSeconds)
+                return;
+            _giftCalm = 0f;
+            TeamGiftCard.Open(ScreenRoot);
+        }
+
+        const float GiftCalmSeconds = 1f;
+        float _giftCalm;
+
+        /// <summary>
         /// A guest's one reminder to link an account (<see cref="AccountNudge"/>): on the map, when nothing else is open and
         /// has not been for a moment. The account itself is asked only once the company is worth keeping.
         /// </summary>
@@ -408,7 +443,7 @@ namespace LogistiCore.UI
             if (level < AccountNudge.Level && AccountNudge.OwnTrucks() < AccountNudge.Trucks)
                 return;
             if (MapGestures.FirstRunHoldsTaps || AccountSignInPanel.AnyOpen || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen)
-                || OfflineEarnings.CardDue || MapPackPurchase.HasGrant || MapPanelCover.AnyOpen(gameObject.scene, null))
+                || OfflineEarnings.CardDue || MapPackPurchase.HasGrant || TeamGift.Waits || MapPanelCover.AnyOpen(gameObject.scene, null))
             {
                 _nudgeCalm = 0f;
                 return;

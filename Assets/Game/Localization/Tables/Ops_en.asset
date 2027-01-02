@@ -3754,6 +3754,42 @@ MonoBehaviour:
     m_Localized: Now you know this city
     m_Metadata:
       m_Items: []
+  - m_Id: 21058620310327296
+    m_Localized: "R{0} \xB7 Ready"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658944
+    m_Localized: '{0} ready'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658945
+    m_Localized: Your truck is waiting for you
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658946
+    m_Localized: Find it a job and it leaves from here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057423249408
+    m_Localized: Your team is growing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609536
+    m_Localized: You reached level {0}. This truck and its driver are your gift.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609537
+    m_Localized: Welcome them
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609538
+    m_Localized: No answer. Tap once more.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21063334380867584
+    m_Localized: 'Level {0}: a free truck'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

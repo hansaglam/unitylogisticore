@@ -50,12 +50,14 @@ namespace LogistiCore.Localization
         public const string FacilityGaugeLoading = "ops.facility.gauge.loading";
         public const string FacilityGaugeDocking = "ops.facility.gauge.docking";
         public const string FacilityGaugeFree = "ops.facility.gauge.free";
+        public const string FacilityGaugeWaiting = "ops.facility.gauge.waiting";
         public const string FacilityConstructionLabel = "ops.facility.construction.label";
         public const string FacilityConstructionProgress = "ops.facility.construction.progress";
         public const string FacilityRampsTitle = "ops.facility.ramps.title";
         public const string FacilityRampsLoading = "ops.facility.ramps.loading";
         public const string FacilityRampsDocking = "ops.facility.ramps.docking";
         public const string FacilityRampsFree = "ops.facility.ramps.free";
+        public const string FacilityRampsWaiting = "ops.facility.ramps.waiting";
 
         // 24 Dec: the facility info card (a tap on a ramp, a ramp place or the building).
         public const string FacilityInfoRamp = "ops.facility.info.ramp";
@@ -65,6 +67,8 @@ namespace LogistiCore.Localization
         public const string FacilityInfoHurry = "ops.facility.info.hurry";
         public const string FacilityInfoHurryNote = "ops.facility.info.hurry_note";
         public const string FacilityInfoFreeNote = "ops.facility.info.free_note";
+        public const string FacilityInfoWaiting = "ops.facility.info.waiting";
+        public const string FacilityInfoWaitingNote = "ops.facility.info.waiting_note";
         public const string FacilityInfoLater = "ops.facility.info.later";
         public const string FacilityInfoPrice = "ops.facility.info.price";
         public const string FacilityInfoTime = "ops.facility.info.time";
@@ -156,6 +160,7 @@ namespace LogistiCore.Localization
         public const string GoalColdRoom = "ops.goal.cold_room";
         public const string GoalLevel = "ops.goal.level";
         public const string GoalNextLevel = "ops.goal.next_level";
+        public const string GoalGift = "ops.goal.gift";
         public const string GoalXp = "ops.goal.xp";
         public const string GoalBuilding = "ops.goal.building";
         public const string GoalDone = "ops.goal.done";
@@ -1073,6 +1078,10 @@ namespace LogistiCore.Localization
         public const string RenameCancel = "ops.rename.cancel";
         public const string RenameBusy = "ops.rename.busy";
         public const string RenameFailed = "ops.rename.failed";
+        public const string TeamGiftTitle = "ops.team_gift.title";
+        public const string TeamGiftBody = "ops.team_gift.body";
+        public const string TeamGiftTake = "ops.team_gift.take";
+        public const string TeamGiftFailed = "ops.team_gift.failed";
 
         public static readonly string[] Keys =
         {
@@ -1234,6 +1243,7 @@ namespace LogistiCore.Localization
             FacilityGaugeLoading,
             FacilityGaugeDocking,
             FacilityGaugeFree,
+            FacilityGaugeWaiting,
             FacilityConstructionLabel,
             FacilityConstructionProgress,
             FacilityCargoElectronics,
@@ -1327,6 +1337,7 @@ namespace LogistiCore.Localization
             FacilityRampsLoading,
             FacilityRampsDocking,
             FacilityRampsFree,
+            FacilityRampsWaiting,
             FacilityInfoRamp,
             FacilityInfoPlace,
             FacilityInfoBuilding,
@@ -1334,6 +1345,8 @@ namespace LogistiCore.Localization
             FacilityInfoHurry,
             FacilityInfoHurryNote,
             FacilityInfoFreeNote,
+            FacilityInfoWaiting,
+            FacilityInfoWaitingNote,
             FacilityInfoLater,
             FacilityInfoPrice,
             FacilityInfoTime,
@@ -1420,6 +1433,7 @@ namespace LogistiCore.Localization
             GoalColdRoom,
             GoalLevel,
             GoalNextLevel,
+            GoalGift,
             GoalXp,
             GoalBuilding,
             GoalDone,
@@ -2001,6 +2015,10 @@ namespace LogistiCore.Localization
             RenameCancel,
             RenameBusy,
             RenameFailed,
+            TeamGiftTitle,
+            TeamGiftBody,
+            TeamGiftTake,
+            TeamGiftFailed,
         };
 
         public readonly struct Line
@@ -2179,12 +2197,14 @@ namespace LogistiCore.Localization
             new Line(FacilityGaugeLoading, "R{0} · {1}", "R{0} · {1}", "R{0} · {1}"),
             new Line(FacilityGaugeDocking, "R{0} · Docking", "R{0} · Yanaşıyor", "R{0} · Andocken"),
             new Line(FacilityGaugeFree, "R{0} · Free", "R{0} · Boş", "R{0} · Frei"),
+            new Line(FacilityGaugeWaiting, "R{0} · Ready", "R{0} · Hazır", "R{0} · Bereit"),
             new Line(FacilityConstructionLabel, "{0} · {1}", "{0} · {1}", "{0} · {1}"),
             new Line(FacilityConstructionProgress, "Building · {0}", "İnşaat · {0}", "Bau · {0}"),
             new Line(FacilityRampsTitle, "Ramps · {0}", "Rampalar · {0}", "Rampen · {0}"),
             new Line(FacilityRampsLoading, "{0} loading", "{0} yükleniyor", "{0} in Beladung"),
             new Line(FacilityRampsDocking, "{0} docking", "{0} yanaşıyor", "{0} beim Andocken"),
             new Line(FacilityRampsFree, "{0} free", "{0} boş", "{0} frei"),
+            new Line(FacilityRampsWaiting, "{0} ready", "{0} hazır", "{0} bereit"),
             new Line(FacilityInfoRamp, "Ramp {0}", "Rampa {0}", "Rampe {0}"),
             new Line(FacilityInfoPlace, "Ramp place {0}", "Rampa yeri {0}", "Rampenplatz {0}"),
             new Line(FacilityInfoBuilding, "Warehouse", "Depo binası", "Lagerhalle"),
@@ -2192,6 +2212,8 @@ namespace LogistiCore.Localization
             new Line(FacilityInfoHurry, "Faster", "Hızlandır", "Schneller"),
             new Line(FacilityInfoHurryNote, "The ramp is free sooner.", "Rampa daha erken boşalır.", "Die Rampe wird früher frei."),
             new Line(FacilityInfoFreeNote, "No truck at this ramp right now.", "Şu an bu rampada tır yok.", "An dieser Rampe steht gerade kein Lkw."),
+            new Line(FacilityInfoWaiting, "Your truck is waiting for you", "Tırın seni bekliyor", "Dein Lkw wartet auf dich"),
+            new Line(FacilityInfoWaitingNote, "Find it a job and it leaves from here.", "Ona bir iş bul, buradan yola çıksın.", "Gib ihm einen Auftrag."),
             new Line(FacilityInfoLater, "Ramp {0} is built first.", "Önce {0}. rampa yapılır.", "Zuerst wird Rampe {0} gebaut."),
             new Line(FacilityInfoPrice, "Price", "Fiyat", "Preis"),
             new Line(FacilityInfoTime, "Build time", "İnşaat süresi", "Bauzeit"),
@@ -2278,6 +2300,7 @@ namespace LogistiCore.Localization
             new Line(GoalColdRoom, "Build the cold room", "Soğuk odayı kur", "Kühlraum bauen"),
             new Line(GoalLevel, "Reach level {0}", "Seviye {0} ulaş", "Stufe {0} erreichen"),
             new Line(GoalNextLevel, "Next level: {0}", "Sıradaki seviye: {0}", "Nächste Stufe: {0}"),
+            new Line(GoalGift, "Level {0}: a free truck", "Seviye {0}: hediye tır", "Stufe {0}: Gratis-Lkw"),
             new Line(GoalXp, "{0} / {1} XP", "{0} / {1} XP", "{0} / {1} XP"),
             new Line(GoalBuilding, "Under construction", "Yapımı sürüyor", "Im Bau"),
             new Line(GoalDone, "Goal reached", "Hedef tamamlandı", "Ziel erreicht"),
@@ -2945,6 +2968,10 @@ namespace LogistiCore.Localization
             new Line(RenamePrice, "Your depot's sign changes too. Price: {0}.", "Deponun tabelası da değişir. Bedeli {0}.", "Auch das Schild deines Depots ändert sich. Preis: {0}."),
             new Line(RenameCancel, "Not now", "Vazgeç", "Abbrechen"),
             new Line(RenameBusy, "Changing the name…", "Ad değişiyor…", "Name wird geändert…"),
+            new Line(TeamGiftTitle, "Your team is growing", "Ekibin büyüyor", "Dein Team wächst"),
+            new Line(TeamGiftBody, "You reached level {0}. This truck and its driver are your gift.", "Seviye {0} oldun. Bu tır ve şoförü sana hediye.", "Du hast Stufe {0} erreicht. Dieser Lkw und sein Fahrer sind dein Geschenk."),
+            new Line(TeamGiftTake, "Welcome them", "Ekibe al", "Ins Team holen"),
+            new Line(TeamGiftFailed, "No answer. Tap once more.", "Yanıt gelmedi. Bir kez daha dokun.", "Keine Antwort. Tippe noch einmal."),
             new Line(RenameFailed, "The name did not change. Try again.", "Ad değişmedi. Tekrar dene.", "Der Name wurde nicht geändert. Versuche es erneut."),
         };
 

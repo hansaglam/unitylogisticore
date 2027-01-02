@@ -3735,6 +3735,42 @@ MonoBehaviour:
     m_Key: ops.reward.title.city
     m_Metadata:
       m_Items: []
+  - m_Id: 21058620310327296
+    m_Key: ops.facility.gauge.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658944
+    m_Key: ops.facility.ramps.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658945
+    m_Key: ops.facility.info.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21058620360658946
+    m_Key: ops.facility.info.waiting_note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057423249408
+    m_Key: ops.team_gift.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609536
+    m_Key: ops.team_gift.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609537
+    m_Key: ops.team_gift.take
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21061057452609538
+    m_Key: ops.team_gift.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21063334380867584
+    m_Key: ops.goal.gift
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

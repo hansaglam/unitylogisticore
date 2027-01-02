@@ -73,6 +73,7 @@ Saklanan ve sonuçta dönen ad, 3. adımın çıktısıdır (büyük/küçük ha
 - Tek transaction: şirket belgesinde yalnız `name`, sayaç `v2Companies/{companyId}/state/name` `{schemaVersion:1, changes, updatedAt}`, defter ve makbuz. Şirket belgesinin biçimi değişmez; sayaç yoksa hiç değişiklik yapılmamıştır (migration yok).
 - Finansal komuttur: istemci kendiliğinden yeniden denemez.
 - `getMyCompanyState` ek alanı (additive): ekonomisi hazır şirkette `"nameChange":{"price":"0","laterPrice":"1000000","currency":"LGC","scale":2}`: sıradaki değişikliğin bedeli ve ondan sonrakilerinki (ücretsiz hak kullanılmadan önce oyuncuya söylenir). Alan yoksa (eski sunucu) istemci değiştirme düğmesini göstermez; bedel istemcide yazılı değildir.
+- `getMyCompanyState` ek alanı (additive, 2 Ocak 2027): ekonomisi hazır şirkette `"teamGift":{"status":"ready","requiredLevel":2}`. `status`: `locked` (seviye yetmiyor), `ready` (bekliyor), `taken` (alındı), `fleet_full` (4 tır var). Alan yoksa (eski sunucu) hediye yoktur. Kurallar: [FLEET_CONTRACT](FLEET_CONTRACT.md) "İkinci tır hediyesi".
 
 ## Atomiklik, concurrency ve replay
 
@@ -156,6 +157,9 @@ Bu sabit yollar dışında üretimde kalmış orphan şirketleri veya bilinmeyen
 | COMPANY_NAME_INVALID_CHARACTERS | invalid-argument | errors.company_name_invalid_characters |
 | COMPANY_NAME_BLOCKED | invalid-argument | errors.company_name_blocked |
 | COMPANY_NAME_UNCHANGED | failed-precondition | errors.company_name_unchanged |
+| TEAM_GIFT_LOCKED | failed-precondition | errors.team_gift_locked |
+| TEAM_GIFT_TAKEN | already-exists | errors.team_gift_taken |
+| TEAM_GIFT_FLEET_FULL | failed-precondition | errors.team_gift_fleet_full |
 | COMPANY_STATE_INVALID | failed-precondition | errors.company_state_invalid |
 | MIGRATION_REQUIRED | failed-precondition | errors.migration_required |
 | FAILED_PRECONDITION | failed-precondition | errors.failed_precondition |

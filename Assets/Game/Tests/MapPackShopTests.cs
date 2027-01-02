@@ -485,10 +485,17 @@ namespace LogistiCore.Tests
 
         /// <summary>A level still to reach: the tag with its lock at the card's right, whole in every language and clear of the name.</summary>
         [Test]
-        public void ALevelLockedOffer_ShowsTheWholeLevelTag_ClearOfItsName()
+        public void ALevelLockedOffer_ShowsTheWholeLevelTag_ClearOfItsName([Values(false, true)] bool gift)
         {
             try
             {
+                if (gift)
+                {
+                    var company = CompanyScoreParserTests.Company();
+                    company["teamGift"] = new System.Collections.Generic.Dictionary<string, object> { { "status", "locked" }, { "requiredLevel", 2L } };
+                    TeamGift.Take(company);
+                }
+
                 MapFleetStore.Override(MapFleetSnapshot.Fixture(MapFleetStatus.Ready, MapFleetDemo.Fleet().Assets, ""));
                 MapShopStore.Override(MapShopSnapshot.Fixture(MapShopStatus.Ready, new[]
                 {
@@ -505,6 +512,7 @@ namespace LogistiCore.Tests
                         var where = code + " " + Screens[s];
                         Assert.AreEqual(2, fleet.ShopRowCount, where);
                         var seen = 0;
+                        var gifts = 0;
                         foreach (var label in fleet.GetComponentsInChildren<Text>(false))
                         {
                             if (label.name != "Locked")
@@ -518,15 +526,21 @@ namespace LogistiCore.Tests
                             var name = Find(label.transform.parent, "Name").GetComponent<Text>();
                             Assert.LessOrEqual(Box(name.rectTransform).xMax, Box((RectTransform)plate).xMin + 0.5f, where + " " + name.text);
                             StringAssert.DoesNotContain("\u2026", name.text, where);
+                            // The second truck is a gift: its level and no price; the driver keeps both.
+                            var given = gift && label.text.Contains("2");
+                            Assert.AreEqual(given, Find(label.transform.parent, "Price").GetComponent<Text>().text.Length == 0, where + " " + label.text);
+                            gifts += given ? 1 : 0;
                         }
 
                         Assert.AreEqual(2, seen, where);
+                        Assert.AreEqual(gift ? 1 : 0, gifts, where);
                         shell.CloseContext();
                     }
                 }
             }
             finally
             {
+                TeamGift.Reset();
                 MapFleetStore.ClearOverride();
                 MapShopStore.ClearOverride();
             }

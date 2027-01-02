@@ -350,7 +350,7 @@ Girdi teklifte sabitlenir ve kabul aynı girdiyle yeniden hesaplar: `terms.route
 
 ### Yeni tır, açık havuz
 
-`buyTruckWithDriver` ve `buyVehicle` başarılı olunca sunucu, o an açık havuza (uzamış önceki havuz dahil) yeni tırın işlerini hemen ekler (`extendContractOffers`, anahtar `auto_extend_e{epoch}_t{tır}`; callable değildir). Eklenen teklifler havuzun kuruluş ve bitiş zamanını taşır, listedeki rotaları tekrarlamaz ve `maxAcceptedPerEpoch` birlikte artar. Ekleme satın almanın sonucunu hiçbir zaman değiştirmez; hata `offer_refresh_failed` (`step: "extend"`) olarak loglanır ve sonraki havuz zaten doğru büyüklükte kurulur. v10 ve eski havuzlara ekleme yapılmaz. İstemci satın almadan sonra `getMyContracts`'ı bir kez yeniden okur.
+`buyTruckWithDriver`, `buyVehicle` ve `claimTeamGift` (2 Ocak 2027) başarılı olunca sunucu, o an açık havuza (uzamış önceki havuz dahil) yeni tırın işlerini hemen ekler (`extendContractOffers`, anahtar `auto_extend_e{epoch}_t{tır}`; callable değildir). Eklenen teklifler havuzun kuruluş ve bitiş zamanını taşır, listedeki rotaları tekrarlamaz ve `maxAcceptedPerEpoch` birlikte artar. Ekleme satın almanın sonucunu hiçbir zaman değiştirmez; hata `offer_refresh_failed` (`step: "extend"`) olarak loglanır ve sonraki havuz zaten doğru büyüklükte kurulur. v10 ve eski havuzlara ekleme yapılmaz. İstemci satın almadan sonra `getMyContracts`'ı bir kez yeniden okur.
 
 ### Ölçüm (25 Aralık, 30 günlük benzetim ve 24 havuz)
 
