@@ -164,8 +164,9 @@ namespace LogistiCore.Map
                 _dirty = true;
             }
 
-            // A read on its way leaves the list without an answer: the goal stays until there is one.
-            if (next.IsNone && !_goal.IsNone && !MapGoals.Done(_goal, facts))
+            // A read on its way leaves the list without an answer: the goal stays until there is one. A daily reward was
+            // collected on its own screen, which has celebrated it: it just goes.
+            if (next.IsNone && !_goal.IsNone && _goal.Kind != MapGoalKind.Daily && !MapGoals.Done(_goal, facts))
                 return;
             if (next.Equals(_goal))
                 return;
@@ -215,6 +216,10 @@ namespace LogistiCore.Map
                 case MapGoalKind.City:
                     _shell.ShowCity(_goal.CityId);
                     break;
+                case MapGoalKind.Daily:
+                    CompanyShell.OpenDailyOnArrival = true;
+                    AppNavigation.ShowTab(AppTab.Company);
+                    break;
                 case MapGoalKind.FirstStaff:
                     FacilityShell.OpenOnArrival = FacilityArrivalPanel.Staff;
                     AppNavigation.ShowTab(AppTab.Facility);
@@ -237,7 +242,7 @@ namespace LogistiCore.Map
             _title.text = Title(goal, culture);
             _detail.text = done ? Line(OpsContent.GoalDone) : Detail(goal, culture);
             _icon.sprite = UiIcons.Get(done ? UiIcons.Picked : Icon(goal));
-            _detail.color = done ? MapHudPalette.Cyan : MapHudPalette.InkSecondary;
+            _detail.color = done ? MapHudPalette.Cyan : goal.Kind == MapGoalKind.Daily ? MapHudPalette.Amber : MapHudPalette.InkSecondary;
             _chevron.gameObject.SetActive(!done);
             var share = done ? 1f : goal.Progress;
             _track.gameObject.SetActive(share >= 0f);
@@ -261,6 +266,8 @@ namespace LogistiCore.Map
             {
                 case MapGoalKind.FirstDelivery:
                     return Line(OpsContent.GoalFirstDelivery);
+                case MapGoalKind.Daily:
+                    return Line(goal.Ordinal == 0 ? OpsContent.GoalDaily : OpsContent.GoalQuest);
                 case MapGoalKind.FirstStaff:
                     return Line(OpsContent.GoalFirstStaff);
                 case MapGoalKind.Truck:
@@ -282,6 +289,8 @@ namespace LogistiCore.Map
         {
             if (goal.Building)
                 return Line(OpsContent.GoalBuilding);
+            if (goal.Kind == MapGoalKind.Daily)
+                return Line(OpsContent.ClaimCollect);
             if (goal.HasXp)
                 return OverlayWidgets.Format(Line(OpsContent.GoalXp), goal.Xp.ToString("N0", culture), goal.NextXp.ToString("N0", culture));
             // Enough is enough: a balance past the price reads "15.500 / 15.500"; the whole of it stands in the top bar.
@@ -326,6 +335,8 @@ namespace LogistiCore.Map
             {
                 case MapGoalKind.FirstDelivery:
                     return UiIcons.Destination;
+                case MapGoalKind.Daily:
+                    return UiIcons.Daily;
                 case MapGoalKind.FirstStaff:
                     return UiIcons.Hire;
                 case MapGoalKind.Truck:

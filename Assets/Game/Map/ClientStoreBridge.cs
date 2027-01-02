@@ -25,7 +25,8 @@ namespace LogistiCore.Map
                     0d,
                     row.Plate,
                     row.DriverName,
-                    row.PlateCountry);
+                    row.PlateCountry,
+                    row.OwnDriverId);
             }
 
             var status = MapFleetStatus.Ready;

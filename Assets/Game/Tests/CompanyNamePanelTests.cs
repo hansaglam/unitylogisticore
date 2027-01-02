@@ -36,7 +36,10 @@ namespace LogistiCore.Tests
             Assert.LessOrEqual(layout.Bottom, layout.Height + 0.01f, label + " the button inside the card");
             Assert.Less(layout.TitleTop, layout.FieldTop);
             Assert.LessOrEqual(layout.FieldTop + CompanyNameLayout.FieldHeight, layout.ChipTop);
-            Assert.LessOrEqual(layout.ChipTop + CompanyNameLayout.ChipHeight, layout.StatusTop);
+            // 2 Jan 2027: the field stands right under the title, above a phone's keyboard; the line about the sign comes last.
+            Assert.LessOrEqual(layout.FieldTop, layout.TitleTop + CompanyNameLayout.TitleHeight + CompanyNameLayout.Gap + 0.01f);
+            Assert.LessOrEqual(layout.ChipTop + CompanyNameLayout.ChipHeight, layout.BodyTop);
+            Assert.LessOrEqual(layout.BodyTop + (layout.ShowsBody ? CompanyNameLayout.BodyHeight : 0f), layout.StatusTop + 0.01f);
             Assert.LessOrEqual(layout.StatusTop + CompanyNameLayout.StatusHeight, layout.ButtonTop);
             Assert.GreaterOrEqual(CompanyNameLayout.ButtonHeight, UiMetrics.MinTouch - 1f, "a touch target");
             Assert.GreaterOrEqual(CompanyNameLayout.FieldHeight, UiMetrics.SecondaryHeight - 0.01f, "the field is tappable");

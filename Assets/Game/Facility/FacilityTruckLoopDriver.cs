@@ -25,7 +25,7 @@ namespace LogistiCore.Facility
     /// Shipments come from the player's accepted contracts that wait to leave
     /// (<see cref="FacilityContractShipmentSource"/>, read only from the Jobs read model). Signed out, the local
     /// <see cref="FakeFacilityContract"/> demo stands in; signed in, no made-up delivery ever comes. The player's trucks that
-    /// wait for work stand at the ramps (<see cref="FacilityHomeTrucks"/>, from the fleet read). While nothing is loaded,
+    /// wait for work stand at the ramps, those beyond them at the waiting places (<see cref="FacilityHomeTrucks"/>). While nothing is loaded,
     /// scenery keeps the yard alive: a visitor's truck in another paint now and then
     /// (<see cref="FacilityTruckYard.IsVisitor"/>) and a forklift with a pallet behind a waiting truck
     /// (<see cref="FacilityPalletErrands"/>); the HUD shows neither.

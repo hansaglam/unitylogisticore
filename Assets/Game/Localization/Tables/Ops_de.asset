@@ -3801,6 +3801,54 @@ MonoBehaviour:
     m_Localized: 'Stufe {0}: Gratis-Lkw'
     m_Metadata:
       m_Items: []
+  - m_Id: 21198673074360320
+    m_Localized: Tagesbelohnung ist bereit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720448
+    m_Localized: Aufgabenlohn ist bereit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720449
+    m_Localized: Dein erster Lohn ist da
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914752
+    m_Localized: "Tippe auf \u201E{0}\u201C und das Geld geh\xF6rt dir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914753
+    m_Localized: Die Belohnung von heute wartet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914754
+    m_Localized: "\xD6ffne {0} und hol sie dir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914755
+    m_Localized: "Tippe auf \u201E{0}\u201C."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914756
+    m_Localized: "Die hier geh\xF6rt dir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914757
+    m_Localized: "Hol sie dir jetzt. Morgen wartet die n\xE4chste."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914758
+    m_Localized: Die Aufgaben von heute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914759
+    m_Localized: Erledige eine und hol dir hier die Belohnung.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914760
+    m_Localized: Du hast eine Aufgabe geschafft
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

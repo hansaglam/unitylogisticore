@@ -425,6 +425,12 @@ namespace LogistiCore.UI
                 return;
 
             ApplyCurrentScreen();
+            if (OpenDailyOnArrival)
+            {
+                OpenDailyOnArrival = false;
+                OpenDaily();
+            }
+
             TickNote(Time.unscaledDeltaTime);
             if (_scoreSource != null && _scoreSource.IsDemo)
             {
@@ -852,17 +858,7 @@ namespace LogistiCore.UI
             if (!force && ReferenceEquals(state, _dailyShown))
                 return;
             _dailyShown = state;
-            var waits = 0;
-            if (state != null)
-            {
-                waits = state.Login.ClaimableToday ? 1 : 0;
-                for (var i = 0; i < state.Quests.Length; i++)
-                {
-                    if (state.Quests[i].Claimable)
-                        waits++;
-                }
-            }
-
+            var waits = DailyWaiting.CountOf(state);
             _dailyWaits = waits > 0;
             var culture = LocaleService.CurrentCulture;
             _dailyStatus.text = state == null || culture == null ? string.Empty
@@ -882,6 +878,15 @@ namespace LogistiCore.UI
         {
             if (_unit > 0f && _width >= 0)
                 MapPackWidgets.FitLine(_dailyStatus, DailyStatusStyle.FontSize(_unit), UiType.MinPoints, _unit);
+        }
+
+        /// <summary>The next arrival on this screen opens the Daily screen (the map's goal card was tapped); taken once.</summary>
+        internal static bool OpenDailyOnArrival { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetArrival()
+        {
+            OpenDailyOnArrival = false;
         }
 
         /// <summary>The Daily screen's source without opening it, so the card can count down: live with a session, else the demo.</summary>

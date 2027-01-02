@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using LogistiCore.Backend;
 using LogistiCore.Facility;
+using LogistiCore.UI;
 
 namespace LogistiCore.Map
 {
@@ -16,7 +17,10 @@ namespace LogistiCore.Map
         ColdRoom,
 
         /// <summary>Everything on the list is owned: the next company level.</summary>
-        NextLevel
+        NextLevel,
+
+        /// <summary>A daily reward waits on the Company screen (2 Jan 2027); it goes before everything to buy or build.</summary>
+        Daily
     }
 
     /// <summary>The server's terms for the thing a goal is about; empty while they are not read.</summary>
@@ -42,6 +46,9 @@ namespace LogistiCore.Map
         public string CompanyId;
         public bool DeliveriesKnown;
         public bool Delivered;
+        /// <summary>Today's login reward waits, and how many finished quests' rewards do (<see cref="DailyWaiting"/>).</summary>
+        public bool DailyLogin;
+        public int DailyQuests;
         public bool StaffKnown;
         public bool HasStaff;
         public MapGoalTerms StaffTerms;
@@ -82,7 +89,7 @@ namespace LogistiCore.Map
     {
         public MapGoalKind Kind;
 
-        /// <summary>The truck's or ramp's number (2 = the second truck).</summary>
+        /// <summary>The truck's or ramp's number (2 = the second truck); for <see cref="MapGoalKind.Daily"/> 0 = the login reward, 1 = a quest's.</summary>
         public int Ordinal;
         public string CityId;
 
@@ -145,6 +152,8 @@ namespace LogistiCore.Map
                 return default;
             if (!f.Delivered)
                 return new MapGoal { Kind = MapGoalKind.FirstDelivery, Progress = -1f };
+            if (f.DailyLogin || f.DailyQuests > 0)
+                return new MapGoal { Kind = MapGoalKind.Daily, Ordinal = f.DailyLogin ? 0 : 1, Progress = -1f };
             if (!f.StaffKnown)
                 return default;
             if (!f.HasStaff)
@@ -290,6 +299,8 @@ namespace LogistiCore.Map
             }
 
             f.GiftLevel = TeamGift.ComingLevel;
+            f.DailyLogin = DailyWaiting.Login;
+            f.DailyQuests = DailyWaiting.Quests;
             ReadShop(MapShopStore.Current, ref f);
             ReadFacility(MapFacilityWarehouseRead.State, ref f);
             ReadCities(MapCityStore.Current, ref f);

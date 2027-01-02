@@ -43,7 +43,7 @@ namespace LogistiCore.Map
     /// (<see cref="AppTutorial"/>) opens instead; Settings always opens that tour.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class MapFirstJobGuide : MonoBehaviour, ICanvasRaycastFilter
+    public sealed class MapFirstJobGuide : GuideStrip
     {
         public const string ObjectName = "FirstJobGuide";
         public const int StepCount = 6;
@@ -51,36 +51,10 @@ namespace LogistiCore.Map
         /// <summary>How long the open Jobs screen may stay without one job to take before the tour takes over.</summary>
         internal const float NoJobSeconds = 10f;
 
-        const float MaxWidth = 640f;
-        const float OneLine = 54f;
-        const float TwoLines = 70f;
-        const float Pad = 12f;
-        const float Gap = 10f;
-        const float RingGrow = 4f;
-        const float DimAlpha = 0.58f;
-
         static MapFirstJobGuide _open;
 
         MapCommandShell _shell;
         AppTabBar _bar;
-        readonly RectTransform[] _dims = new RectTransform[4];
-        RectTransform _ring;
-        Image _ringLine;
-        RectTransform _strip;
-        Image _icon;
-        Text _count;
-        Text _title;
-        Text _body;
-        Button _skip;
-        Button _go;
-        float _unit;
-        float _point = 1f;
-        Vector2 _screen;
-        Rect _safe;
-        Rect _hole;
-        Rect _target;
-        Rect _stripBox;
-        bool _holed;
         FirstJobStep _step;
         int _copyFor = -1;
         string _culture = "";
@@ -90,21 +64,11 @@ namespace LogistiCore.Map
         bool _revealed;
         float _noJob;
         float _poll;
-        FacilityEffectsSettings _effects;
         MapCameraRig _rig;
         readonly Vector2[] _points = new Vector2[3];
-        static readonly Vector3[] Corners = new Vector3[4];
 
         public static bool AnyOpen => _open != null && _open.gameObject.activeInHierarchy;
         public FirstJobStep Step => _step;
-        internal RectTransform StripRect => _strip;
-        internal Rect Hole => _hole;
-        internal Rect Target => _target;
-        internal bool Holed => _holed;
-        internal Button SkipButton => _skip;
-        internal Button GoButton => _go;
-        internal string TitleText => _title != null ? _title.text : "";
-        internal string BodyText => _body != null ? _body.text : "";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetOpen()
@@ -304,13 +268,17 @@ namespace LogistiCore.Map
             _step = step;
             if (step != FirstJobStep.Watch)
                 WatchTruck(string.Empty);
-            if (step == FirstJobStep.Reward && _bar.Active != AppTab.WorldMap)
+            // 2 Jan 2027: a truck that has arrived is not "on the road" any more. This guide is done; the next one
+            // (RewardGuide) shows where the reward is collected.
+            if ((step == FirstJobStep.Reward && _bar.Active != AppTab.WorldMap)
+                || ((step == FirstJobStep.Watch || step == FirstJobStep.Reward) && OnMap && MapDeliveryClaim.Count > 0))
             {
                 Finish(false);
                 return;
             }
 
-            Light(Part(), Button());
+            // A list row is as wide as its panel: the ring lies on the row's own edge.
+            Light(Part(), Button(), _step == FirstJobStep.Pick ? 0f : RingGrow);
             Present();
         }
 
@@ -369,68 +337,6 @@ namespace LogistiCore.Map
                 default:
                     return null;
             }
-        }
-
-        static RectTransform Rect(Component item)
-        {
-            return item != null && item.gameObject.activeInHierarchy ? (RectTransform)item.transform : null;
-        }
-
-        static Rect Box(RectTransform rect)
-        {
-            rect.GetWorldCorners(Corners);
-            return UnityEngine.Rect.MinMaxRect(Corners[0].x, Corners[0].y, Corners[2].x, Corners[2].y);
-        }
-
-        void Light(RectTransform part, RectTransform button)
-        {
-            var holed = part != null;
-            var hole = holed ? Box(part) : new Rect(0f, 0f, _screen.x, _screen.y);
-            if (holed != _holed || hole != _hole)
-            {
-                _holed = holed;
-                _hole = hole;
-                Place(_dims[0], new Rect(0f, 0f, _screen.x, Mathf.Max(0f, hole.yMin)));
-                Place(_dims[1], new Rect(0f, hole.yMax, _screen.x, Mathf.Max(0f, _screen.y - hole.yMax)));
-                Place(_dims[2], new Rect(0f, hole.yMin, Mathf.Max(0f, hole.xMin), hole.height));
-                Place(_dims[3], new Rect(hole.xMax, hole.yMin, Mathf.Max(0f, _screen.x - hole.xMax), hole.height));
-                for (var i = 0; i < _dims.Length; i++)
-                    Show(_dims[i], holed);
-            }
-
-            Show(_ring, button != null);
-            if (button == null)
-            {
-                _target = default;
-                return;
-            }
-
-            var target = Box(button);
-            if (target == _target)
-                return;
-            _target = target;
-            // A list row is as wide as its panel: the ring lies on the row's own edge.
-            var grow = (_step == FirstJobStep.Pick ? 0f : RingGrow) * _point;
-            Place(_ring, UnityEngine.Rect.MinMaxRect(target.xMin - grow, target.yMin - grow, target.xMax + grow, target.yMax + grow));
-        }
-
-        static void Show(RectTransform rect, bool on)
-        {
-            if (rect.gameObject.activeSelf != on)
-                rect.gameObject.SetActive(on);
-        }
-
-        void Breathe()
-        {
-            if (!_ring.gameObject.activeSelf)
-                return;
-            var still = (_effects ??= new FacilityEffectsSettings()).Current == FacilityEffectsQuality.Low;
-            var t = still ? 1f : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.2f);
-            var color = MapHudPalette.Cyan;
-            color.a = 0.45f + 0.55f * t;
-            _ringLine.color = color;
-            var size = still ? 1f : 1f + 0.018f * t;
-            _ring.localScale = new Vector3(size, size, 1f);
         }
 
         /// <summary>How long the Jobs screen still shows the job that left, before the map takes over.</summary>
@@ -535,14 +441,14 @@ namespace LogistiCore.Map
 
         // ---------------------------------------------------------------- The end
 
-        void Skip()
+        protected override void Skip()
         {
             AppAnalytics.Events.TutorialSkip((int)_step, StepCount, false, AnalyticsEvents.FirstJobFlow);
             Finish(true);
         }
 
         /// <summary>"Continue" on the map: the truck was seen.</summary>
-        void Go()
+        protected override void Go()
         {
             _watched = true;
             Refresh();
@@ -566,23 +472,7 @@ namespace LogistiCore.Map
                 gameObject.SetActive(false);
         }
 
-        // ---------------------------------------------------------------- Taps
-
-        /// <summary>
-        /// The guide's screen takes every tap except those on the lit part; on the watched map only its strip takes any
-        /// (the filter also speaks for the strip and its buttons).
-        /// </summary>
-        public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
-        {
-            return _stripBox.Contains(screenPoint) || (_holed && !_hole.Contains(screenPoint));
-        }
-
         // ---------------------------------------------------------------- Words
-
-        static string Line(string key)
-        {
-            return MapDispatchCard.Resolve(key) ?? "";
-        }
 
         /// <summary>The Jobs screen that starts from the trucks is open.</summary>
         bool OnBoard => _shell != null && _shell.Management != null && _shell.Management.Jobs != null && _shell.Management.Jobs.BoardOpen;
@@ -617,15 +507,17 @@ namespace LogistiCore.Map
             if (_step == FirstJobStep.Pick && OnBoard)
                 bodyKey = OpsContent.FirstJobPickCardBody;
             var hq = MapCities.TryGet(MapCityStore.HeadquartersOrFallback, out var city) ? MapCities.Name(city, culture) : "";
-            _icon.sprite = UiIcons.Get(icon);
-            _count.text = OverlayWidgets.Format(Line(OpsContent.TutorialStep), Number(_step, OneTap).ToString(LocaleService.CurrentCulture), (OneTap ? StepCount - 1 : StepCount).ToString(LocaleService.CurrentCulture));
-            _title.text = Line(titleKey);
-            _body.text = OverlayWidgets.Format(Line(bodyKey), label, hq);
-            _skip.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.TutorialSkip);
-            _go.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.ResultContinue);
-            _skip.gameObject.SetActive(!watching);
-            _go.gameObject.SetActive(watching);
-            Layout();
+            Say(icon, titleKey, OverlayWidgets.Format(Line(bodyKey), label, hq),
+                OverlayWidgets.Format(Line(OpsContent.TutorialStep), Number(_step, OneTap).ToString(LocaleService.CurrentCulture), (OneTap ? StepCount - 1 : StepCount).ToString(LocaleService.CurrentCulture)),
+                watching ? OpsContent.ResultContinue : null);
+        }
+
+        /// <summary>In the tab bar's place while the Jobs screen is used: its list and buttons stay free.</summary>
+        protected override bool InTabBar => _step == FirstJobStep.Pick || _step == FirstJobStep.Accept || _step == FirstJobStep.Depart;
+
+        protected override void Forget()
+        {
+            _copyFor = -1;
         }
 
         internal static void Keys(FirstJobStep step, bool watching, out string title, out string body, out string icon)
@@ -663,135 +555,6 @@ namespace LogistiCore.Map
                     icon = UiIcons.Daily;
                     return;
             }
-        }
-
-        // ---------------------------------------------------------------- Layout
-
-        public void Apply(float width, float height, Rect safe)
-        {
-            _screen = new Vector2(width, height);
-            _safe = safe.width < 1f || safe.height < 1f ? new Rect(0f, 0f, width, height) : safe;
-            _point = UiScale.Screen(height);
-            var unit = UiScale.Unit(height, MapHudLayout.CanvasScale(width, height));
-            if (_strip == null || Mathf.Abs(unit - _unit) > 0.0001f)
-                Build(unit);
-            _hole = default;
-            _target = default;
-            _holed = false;
-            _copyFor = -1;
-        }
-
-        /// <summary>
-        /// The strip stands above the tab bar while a tab is pointed at or the map is watched, and in the tab bar's place
-        /// while the Jobs screen is used: its list and buttons stay free.
-        /// </summary>
-        void Layout()
-        {
-            var inJobs = _step == FirstJobStep.Pick || _step == FirstJobStep.Accept || _step == FirstJobStep.Depart;
-            var w = Mathf.Min(MaxWidth, _safe.width / _point - UiMetrics.Edge * 2f);
-            var action = (_go.gameObject.activeSelf ? _go : _skip).GetComponent<UiButtonFace>();
-            var actionW = Mathf.Max(UiMetrics.MinTouch + 12f, MapTextFit.Width(action.Label, action.Label.text) / _unit + 24f);
-            var x = Pad + UiMetrics.IconTitle + Gap;
-            var textW = Mathf.Max(1f, w - x - Gap - actionW - Pad);
-            _body.fontSize = UiType.Secondary.FontSize(_unit);
-            var two = !inJobs && MapTextFit.Width(_body, _body.text) / _unit > textW;
-            var h = two ? TwoLines : OneLine;
-            _stripBox = StripBox(_screen.x, _screen.y, _safe, _point, inJobs, two);
-            Place(_strip, _stripBox);
-
-            Put(_icon.rectTransform, Pad, (h - UiMetrics.IconTitle) * 0.5f, UiMetrics.IconTitle, UiMetrics.IconTitle);
-            var countW = MapTextFit.Width(_count, _count.text) / _unit + 1f;
-            Put(_title.rectTransform, x, 7f, textW - countW - Gap, 20f);
-            Put(_count.rectTransform, x + textW - countW, 7f, countW, 20f);
-            Put(_body.rectTransform, x, 28f, textW, h - 28f - 7f);
-            _body.horizontalOverflow = two ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
-            MapPackWidgets.FitLine(_title, UiType.CardTitleStrong.FontSize(_unit), UiType.MinPoints, _unit);
-            if (!two)
-                MapPackWidgets.FitLine(_body, UiType.Secondary.FontSize(_unit), UiType.MinPoints, _unit);
-            var button = (RectTransform)action.transform;
-            var high = _go.gameObject.activeSelf ? UiMetrics.SecondaryHeight : button.sizeDelta.y / _unit;
-            Put(button, w - Pad - actionW, (h - high) * 0.5f, actionW, high);
-            action.FitTouch();
-        }
-
-        /// <summary>
-        /// The strip's box in screen pixels (pure): <see cref="MaxWidth"/> wide at most, centred in
-        /// <paramref name="safe"/>; above the tab bar, or in its place while the Jobs screen is used
-        /// (<paramref name="inJobs"/>); one line or two high.
-        /// </summary>
-        internal static Rect StripBox(float screenWidth, float screenHeight, Rect safe, float point, bool inJobs, bool twoLines)
-        {
-            MapPlayArea.Chrome(screenWidth, screenHeight, safe, point, out _, out var bar);
-            var w = Mathf.Min(MaxWidth, safe.width / point - UiMetrics.Edge * 2f);
-            var h = twoLines ? TwoLines : OneLine;
-            var y = inJobs ? bar.center.y - h * point * 0.5f : bar.yMax + 12f * point;
-            return new Rect(safe.center.x - w * point * 0.5f, Mathf.Max(2f * point, y), w * point, h * point);
-        }
-
-        void Put(RectTransform rect, float x, float y, float w, float h)
-        {
-            MapPackWidgets.Put(rect, x, y, w, h, _unit);
-        }
-
-        /// <summary>A screen-pixel rectangle on this full-screen node.</summary>
-        void Place(RectTransform rect, Rect pixels)
-        {
-            var scale = _unit / _point;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.zero;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = pixels.center * scale;
-            rect.sizeDelta = pixels.size * scale;
-        }
-
-        void Build(float unit)
-        {
-            _unit = unit;
-            for (var i = transform.childCount - 1; i >= 0; i--)
-            {
-                var child = transform.GetChild(i).gameObject;
-                child.SetActive(false);
-                if (Application.isPlaying)
-                    Destroy(child);
-                else
-                    DestroyImmediate(child);
-            }
-
-            OverlayWidgets.Stretch((RectTransform)transform);
-            var blocker = GetComponent<Image>();
-            if (blocker == null)
-                blocker = gameObject.AddComponent<Image>();
-            blocker.color = OverlayWidgets.Clear;
-            blocker.raycastTarget = true;
-            var dim = OverlayWidgets.Dim;
-            dim.a = DimAlpha;
-            for (var i = 0; i < _dims.Length; i++)
-            {
-                _dims[i] = OverlayWidgets.Image(transform, "Dim" + i, dim, false, false).rectTransform;
-                _dims[i].gameObject.SetActive(false);
-            }
-
-            _ring = OverlayWidgets.Node(transform, "Ring");
-            _ringLine = UiGlass.Outline(_ring, MapHudPalette.Cyan, UiMetrics.RadiusCard, 2f, unit);
-            _ring.gameObject.SetActive(false);
-
-            _strip = UiGlass.Panel(transform, "Strip", unit, out var fill);
-            fill.raycastTarget = true;
-            fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
-            // No city name is cut at its edge (31 Dec); it is a strip on the map, not an open panel.
-            MapPanelCover.Mark(_strip);
-            _strip.GetComponent<MapPanelCover>().Passive = true;
-            _icon = UiGlass.Icon(_strip, "Icon", UiIcons.Contracts, UiMetrics.IconTitle, MapHudPalette.Cyan, unit);
-            _title = UiGlass.Label(_strip, "Title", UiType.CardTitleStrong, unit);
-            _count = UiGlass.Label(_strip, "Count", UiType.Label, unit);
-            _count.color = MapHudPalette.InkMuted;
-            _body = UiGlass.Label(_strip, "Body", UiType.Secondary, unit);
-            _body.color = MapHudPalette.InkSecondary;
-            _body.alignment = TextAnchor.UpperLeft;
-            _skip = UiButtons.Link(_strip, "Skip", unit);
-            _skip.onClick.AddListener(Skip);
-            _go = UiButtons.Secondary(_strip, "Go", unit);
-            _go.onClick.AddListener(Go);
         }
     }
 }

@@ -52,6 +52,32 @@ namespace LogistiCore.Tests
             Assert.AreEqual("", fleet.Assets[2].Identity);
         }
 
+        /// <summary>FLEET_CONTRACT <c>ownDriverId</c> (2 Jan 2027): who came with whom, shown while both are free.</summary>
+        [Test]
+        public void OwnDriver_IsTheBackendsPair_AndOnlyWhileBothAreFree()
+        {
+            var truck = Row("gift_truck", "truck");
+            truck["ownDriverId"] = "gift_driver";
+            Assert.IsTrue(ClientReadParser.TryFleet(Page(Row("starter_truck", "truck"), Row("starter_driver", "driver"), truck, Row("gift_driver", "driver")), out var state));
+            var fleet = ClientStoreBridge.Fleet(state);
+            Assert.AreEqual("gift_driver", MapFleetDuties.OwnDriver(fleet, "gift_truck"));
+            Assert.AreEqual("", MapFleetDuties.OwnDriver(fleet, "starter_truck"), "an older server names no pair");
+            Assert.IsTrue(MapFleetDuties.TryOwn(fleet, fleet.Assets[2], MapFleetKind.Driver, out var driver));
+            Assert.AreEqual("gift_driver", driver.AssetId);
+            Assert.IsTrue(MapFleetDuties.TryOwn(fleet, fleet.Assets[3], MapFleetKind.Truck, out var own));
+            Assert.AreEqual("gift_truck", own.AssetId);
+            Assert.IsFalse(MapFleetDuties.TryOwn(fleet, fleet.Assets[1], MapFleetKind.Truck, out _));
+            Assert.IsTrue(MapFleetDuties.BelongsToFreeTruck(fleet, "gift_driver"));
+            Assert.IsFalse(MapFleetDuties.BelongsToFreeTruck(fleet, "starter_driver"));
+
+            // The truck works with somebody else: its own driver is anybody's.
+            truck["assignmentId"] = "a1";
+            Assert.IsTrue(ClientReadParser.TryFleet(Page(truck, Row("gift_driver", "driver")), out state));
+            fleet = ClientStoreBridge.Fleet(state);
+            Assert.IsFalse(MapFleetDuties.BelongsToFreeTruck(fleet, "gift_driver"));
+            Assert.IsFalse(MapFleetDuties.TryOwn(fleet, fleet.Assets[1], MapFleetKind.Truck, out _));
+        }
+
         [Test]
         public void Parser_ToleratesAbsentFields()
         {

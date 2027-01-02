@@ -16,6 +16,7 @@ namespace LogistiCore.Map
         public const int Restore = 4;
 
         static Sprite _rounded;
+        static Sprite _holeCorner;
 
         static string Themed(int kind)
         {
@@ -44,6 +45,34 @@ namespace LogistiCore.Map
         {
             var name = Themed(kind);
             return name != null ? UiIcons.Get(name) : null;
+        }
+
+        /// <summary>
+        /// The lower left corner of a hole with round corners: white outside the quarter circle, clear inside it. Turned
+        /// by 90° for the next corner. A shape, not an icon.
+        /// </summary>
+        public static Sprite HoleCorner()
+        {
+            if (_holeCorner == null)
+                _holeCorner = MakeHoleCorner();
+            return _holeCorner;
+        }
+
+        static Sprite MakeHoleCorner()
+        {
+            const int n = 32;
+            var pixels = new Color32[n * n];
+            for (var y = 0; y < n; y++)
+            {
+                for (var x = 0; x < n; x++)
+                {
+                    var dx = n - x - 0.5f;
+                    var dy = n - y - 0.5f;
+                    pixels[y * n + x] = new Color32(255, 255, 255, (byte)(255f * Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy) - n + 0.5f)));
+                }
+            }
+
+            return SpriteFrom(pixels, n, Vector4.zero);
         }
 
         static Sprite MakeRounded()

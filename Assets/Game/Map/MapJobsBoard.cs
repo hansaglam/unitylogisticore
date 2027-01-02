@@ -722,7 +722,10 @@ namespace LogistiCore.Map
 
         // ---------------------------------------------------------------- The driver
 
-        /// <summary>The player's pick for this truck, else the driver just hired, else the first free one the job takes.</summary>
+        /// <summary>
+        /// The player's pick for this truck, else the driver just hired, else the one who came with it, else the first free one
+        /// the job takes, those of other free trucks last.
+        /// </summary>
         string DriverNow()
         {
             if (!TryJob(out var item))
@@ -732,13 +735,22 @@ namespace LogistiCore.Map
             if (CanDrive(item, MapJobsEquipmentSelection.PreferredDriver))
                 return MapJobsEquipmentSelection.PreferredDriver;
             var fleet = MapDispatch.Fleet;
+            var own = MapFleetDuties.OwnDriver(fleet, _truckId);
+            if (CanDrive(item, own))
+                return own;
+            var spare = "";
             for (var i = 0; fleet.Assets != null && i < fleet.Assets.Length; i++)
             {
-                if (CanDrive(item, fleet.Assets[i].AssetId))
-                    return fleet.Assets[i].AssetId;
+                var id = fleet.Assets[i].AssetId;
+                if (!CanDrive(item, id))
+                    continue;
+                if (!MapFleetDuties.BelongsToFreeTruck(fleet, id))
+                    return id;
+                if (spare.Length == 0)
+                    spare = id;
             }
 
-            return "";
+            return spare;
         }
 
         static bool CanDrive(MapJobsItem item, string driverId)

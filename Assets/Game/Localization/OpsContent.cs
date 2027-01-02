@@ -163,6 +163,8 @@ namespace LogistiCore.Localization
         public const string GoalGift = "ops.goal.gift";
         public const string GoalXp = "ops.goal.xp";
         public const string GoalBuilding = "ops.goal.building";
+        public const string GoalDaily = "ops.goal.daily";
+        public const string GoalQuest = "ops.goal.quest";
         public const string GoalDone = "ops.goal.done";
         public const string FounderTitle = "ops.founder.title";
         public const string FounderBody = "ops.founder.body";
@@ -496,6 +498,18 @@ namespace LogistiCore.Localization
         public const string FirstJobWatchBody = "ops.firstjob.watch.body";
         public const string FirstJobRewardTitle = "ops.firstjob.reward.title";
         public const string FirstJobRewardBody = "ops.firstjob.reward.body";
+
+        // "Collect your reward" (RewardGuide, 2 Jan 2027).
+        public const string RewardGuidePayTitle = "ops.rewardguide.pay.title";
+        public const string RewardGuidePayBody = "ops.rewardguide.pay.body";
+        public const string RewardGuideDailyTitle = "ops.rewardguide.daily.title";
+        public const string RewardGuideOpenBody = "ops.rewardguide.open.body";
+        public const string RewardGuideTapBody = "ops.rewardguide.tap.body";
+        public const string RewardGuideLoginTitle = "ops.rewardguide.login.title";
+        public const string RewardGuideLoginBody = "ops.rewardguide.login.body";
+        public const string RewardGuideQuestsTitle = "ops.rewardguide.quests.title";
+        public const string RewardGuideQuestsBody = "ops.rewardguide.quests.body";
+        public const string RewardGuideQuestTitle = "ops.rewardguide.quest.title";
         public const string BadgesTitle = "ops.badges.title";
         public const string BadgeNew = "ops.badges.new";
         public const string BadgeFirstName = "ops.badges.first.name";
@@ -1436,6 +1450,8 @@ namespace LogistiCore.Localization
             GoalGift,
             GoalXp,
             GoalBuilding,
+            GoalDaily,
+            GoalQuest,
             GoalDone,
             FounderTitle,
             FounderBody,
@@ -1528,6 +1544,16 @@ namespace LogistiCore.Localization
             FirstJobWatchBody,
             FirstJobRewardTitle,
             FirstJobRewardBody,
+            RewardGuidePayTitle,
+            RewardGuidePayBody,
+            RewardGuideDailyTitle,
+            RewardGuideOpenBody,
+            RewardGuideTapBody,
+            RewardGuideLoginTitle,
+            RewardGuideLoginBody,
+            RewardGuideQuestsTitle,
+            RewardGuideQuestsBody,
+            RewardGuideQuestTitle,
             BadgesTitle,
             BadgeNew,
             BadgeFirstName,
@@ -2303,6 +2329,8 @@ namespace LogistiCore.Localization
             new Line(GoalGift, "Level {0}: a free truck", "Seviye {0}: hediye tır", "Stufe {0}: Gratis-Lkw"),
             new Line(GoalXp, "{0} / {1} XP", "{0} / {1} XP", "{0} / {1} XP"),
             new Line(GoalBuilding, "Under construction", "Yapımı sürüyor", "Im Bau"),
+            new Line(GoalDaily, "Your daily reward is ready", "Günlük ödülün hazır", "Tagesbelohnung ist bereit"),
+            new Line(GoalQuest, "A quest reward is ready", "Görev ödülün hazır", "Aufgabenlohn ist bereit"),
             new Line(GoalDone, "Goal reached", "Hedef tamamlandı", "Ziel erreicht"),
             new Line(FounderTitle, "Welcome back, Founder!", "Tekrar hoş geldin, Kurucu!", "Willkommen zurück, Gründer!"),
             new Line(FounderBody, "LogistiCore has been rebuilt, so everyone starts fresh. As one of our first players, you get {0} and the Founder badge.", "LogistiCore baştan yapıldı, bu yüzden herkes sıfırdan başlıyor. İlk oyuncularımızdan olduğun için {0} ve Kurucu rozeti senin.", "LogistiCore wurde neu gebaut, deshalb fangen alle von vorn an. Als Dank an unsere ersten Spieler bekommst du {0} und das Gründer-Abzeichen."),
@@ -2482,6 +2510,16 @@ namespace LogistiCore.Localization
             new Line(FirstJobWatchBody, "It drives on even when you close the game. Collect your pay when it arrives.", "Oyunu kapatsan da yoluna devam eder. Varınca ödülünü alırsın.", "Er fährt weiter, auch wenn du das Spiel schließt. Nach der Ankunft wartet dein Lohn."),
             new Line(FirstJobRewardTitle, "A gift while you wait", "Beklerken bir hediye", "Ein Geschenk fürs Warten"),
             new Line(FirstJobRewardBody, "Your first daily reward is in {0}.", "İlk günlük ödülün {0} ekranında.", "Deine erste Tagesbelohnung wartet unter {0}."),
+            new Line(RewardGuidePayTitle, "Your first pay is here", "İlk kazancın hazır", "Dein erster Lohn ist da"),
+            new Line(RewardGuidePayBody, "Tap “{0}” and the money is yours.", "“{0}” düğmesine dokun, para senin olsun.", "Tippe auf „{0}“ und das Geld gehört dir."),
+            new Line(RewardGuideDailyTitle, "Today's reward is waiting", "Bugünün ödülü seni bekliyor", "Die Belohnung von heute wartet"),
+            new Line(RewardGuideOpenBody, "Open {0} and collect it.", "{0} ekranını aç, ödülünü al.", "Öffne {0} und hol sie dir."),
+            new Line(RewardGuideTapBody, "Tap “{0}”.", "“{0}” yazan yere dokun.", "Tippe auf „{0}“."),
+            new Line(RewardGuideLoginTitle, "This one is yours", "Bu ödül senin", "Die hier gehört dir"),
+            new Line(RewardGuideLoginBody, "Collect it now. Another one waits tomorrow.", "Şimdi al. Yarın yenisi seni bekliyor.", "Hol sie dir jetzt. Morgen wartet die nächste."),
+            new Line(RewardGuideQuestsTitle, "Today's quests", "Bugünün görevleri", "Die Aufgaben von heute"),
+            new Line(RewardGuideQuestsBody, "Finish one and collect its reward here.", "Birini bitirince ödülünü buradan alırsın.", "Erledige eine und hol dir hier die Belohnung."),
+            new Line(RewardGuideQuestTitle, "You finished a quest", "Bir görevi bitirdin", "Du hast eine Aufgabe geschafft"),
             new Line(BadgesTitle, "Achievements", "Başarımlar", "Erfolge"),
             new Line(BadgeNew, "New", "Yeni", "Neu"),
             new Line(BadgeFirstName, "First delivery", "İlk teslimat", "Erste Lieferung"),

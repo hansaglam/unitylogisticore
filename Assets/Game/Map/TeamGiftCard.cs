@@ -1,3 +1,4 @@
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace LogistiCore.Map
     /// <summary>
     /// "Your team is growing": the card of the second truck (<see cref="TeamGift"/>). First the truck with its driver and one
     /// button to welcome them; once the server gave them, their plate and name from the fleet and the way to their first job.
+    /// When the level has just been reached the same card says so, with the level-up's sound and confetti: one card, not two.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TeamGiftCard : MonoBehaviour
@@ -26,6 +28,7 @@ namespace LogistiCore.Map
         static TeamGiftCard _shown;
 
         RectTransform _card;
+        Text _level;
         Text _title;
         Text _body;
         Text _driver;
@@ -39,12 +42,14 @@ namespace LogistiCore.Map
         int _height;
         int _version = -1;
         bool _dirty;
+        FacilityEffectsSettings _effects;
 
         public static bool AnyOpen => _shown != null && _shown.gameObject.activeInHierarchy;
         public Button TakeButton => _take;
         public Button FindJobButton => _job;
         public Button SeeFleetButton => _see;
         public Button LaterButton => _later;
+        public string LevelText => _level != null ? _level.text : "";
         public string TitleText => _title.text;
         public string BodyText => _body != null ? _body.text : "";
         public string PlateText => _plate != null ? _plate.Find("Name").GetComponent<Text>().text : "";
@@ -72,7 +77,19 @@ namespace LogistiCore.Map
             card.Fit(Screen.width, Screen.height);
             card.transform.SetAsLastSibling();
             card.gameObject.SetActive(true);
+            if (TeamGift.ReachedLevel > 0)
+                card.Celebrate();
             return card;
+        }
+
+        void Celebrate()
+        {
+            AppAnalytics.Events.LevelUpView(TeamGift.ReachedLevel, 0, false);
+            if (!Application.isPlaying)
+                return;
+            UiSoundPlayer.Play(this, UiSoundCue.LevelUp);
+            UiSoundPlayer.Pulse(this, UiHapticMoment.LevelUp);
+            UiCelebration.Attach((RectTransform)transform).Play(_card, _level.rectTransform, UiFeel.Read(ref _effects));
         }
 
         /// <summary>Draws the card for a screen (tests give their own).</summary>
@@ -157,6 +174,16 @@ namespace LogistiCore.Map
         void Build()
         {
             _version = TeamGift.Version;
+            // Its confetti goes with the old card.
+            if (TryGetComponent<UiCelebration>(out var party))
+            {
+                party.Stop();
+                if (Application.isPlaying)
+                    Destroy(party);
+                else
+                    DestroyImmediate(party);
+            }
+
             for (var i = transform.childCount - 1; i >= 0; i--)
             {
                 var old = transform.GetChild(i).gameObject;
@@ -170,7 +197,7 @@ namespace LogistiCore.Map
             var first = _card == null;
             var came = TeamGift.TryReceipt(out var receipt);
             var u = _unit;
-            _body = _driver = null;
+            _level = _body = _driver = null;
             _plate = null;
             _take = _see = _job = _later = null;
             var veil = OverlayWidgets.Image(transform, "Veil", OverlayWidgets.Dim, false, true);
@@ -191,6 +218,17 @@ namespace LogistiCore.Map
 
             var y = Inset + PictureHeight + 12f;
             const float inner = Width - Pad * 2f;
+            if (!came && TeamGift.ReachedLevel > 0)
+            {
+                _level = UiGlass.Label(_card, "Level", UiType.PanelTitle, u);
+                _level.text = Line(OpsContent.LevelUpTitle);
+                _level.color = MapHudPalette.Cyan;
+                _level.alignment = TextAnchor.MiddleCenter;
+                MapPackWidgets.Put(_level.rectTransform, Pad, y, inner, TitleHeight, u);
+                MapPackWidgets.FitLine(_level, UiType.Body.Size, u);
+                y += TitleHeight + 2f;
+            }
+
             _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);
             _title.text = Line(came ? OpsContent.ShopBoughtTruck : OpsContent.TeamGiftTitle);
             _title.alignment = TextAnchor.MiddleCenter;

@@ -89,6 +89,7 @@ namespace LogistiCore.UI
             // As on a newly loaded screen, the next economy read is the baseline: a level reached (and celebrated)
             // on another screen is not celebrated again here.
             _companyId = null;
+            DailyWaiting.MarkStale();
             Arrive();
         }
 
@@ -146,7 +147,38 @@ namespace LogistiCore.UI
             MobileFrameRate.Follow(Time.unscaledTime);
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
             CheckTeamGift();
+            DailyWaiting.Tick();
+            CheckRewardGuide();
         }
+
+        /// <summary>
+        /// "Collect your reward" (<see cref="RewardGuide"/>), on the map and the Company screen, after everything else that
+        /// wants the screen. Never in the demo: nothing waits there for good.
+        /// </summary>
+        void CheckRewardGuide()
+        {
+            if (_bar == null || (_bar.Active != AppTab.WorldMap && _bar.Active != AppTab.Company))
+                return;
+            var onMap = _bar.Active == AppTab.WorldMap;
+            if (!onMap && _company == null)
+                _company = GetComponentInParent<CompanyShell>();
+            MapPanelCover own = null;
+            if (onMap)
+                own = MapArrivalStrip.CurrentCover;
+            else if (_company != null && _company.Daily != null)
+                own = _company.Daily.Cover;
+            var clear = MapCompanyStore.HasTrusted && !MapDispatchDemo.Active
+                && !(onMap && (!_guideChecked || MapGestures.FirstRunHoldsTaps))
+                && !MapHeadquartersPanel.AnyOpen && !AccountSignInPanel.AnyOpen && !CompanyNamePanel.AnyOpen
+                && !(AppTutorial.AnyOpen && !RewardGuide.AnyOpen) && !(_tutorial != null && _tutorial.IsOpen)
+                && !NotificationPromptDialog.AnyOpen && !OfflineEarnings.CardDue && !OfflineEarningsCard.AnyOpen && !MapPackPurchase.HasGrant
+                && !(onMap && !TeamGift.IsPutOff && (TeamGift.Waits || TeamGift.TryReceipt(out _)))
+                && !CompanyRenameDialog.AnyOpen && !(_company != null && _company.Badges != null && _company.Badges.IsOpen)
+                && !MapPanelCover.AnyOpen(gameObject.scene, own);
+            RewardGuide.Tick(ScreenRoot, _bar, _company, clear, Time.unscaledDeltaTime);
+        }
+
+        CompanyShell _company;
 
         /// <summary>
         /// The reads that go again by themselves after a failure, on every tab: the connection card promises it, and with
@@ -598,6 +630,9 @@ namespace LogistiCore.UI
             var before = _level;
             _level = level;
             if (!RewardMoments.LeveledUp(before, level))
+                return false;
+            // The level that brings the second truck: its card says both (2 Jan 2027), on the map or the Facility.
+            if (TeamGift.TakeLevelUp(before, level))
                 return false;
 
             var overlay = RewardOverlay.Attach(ScreenRoot);

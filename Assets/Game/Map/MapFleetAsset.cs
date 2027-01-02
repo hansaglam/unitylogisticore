@@ -21,8 +21,10 @@ namespace LogistiCore.Map
             double longitude,
             string plate = "",
             string driverName = "",
-            string plateCountry = "")
+            string plateCountry = "",
+            string ownDriverId = "")
         {
+            OwnDriverId = kind == MapFleetKind.Truck ? ownDriverId ?? "" : "";
             PlateCountry = kind == MapFleetKind.Truck ? plateCountry ?? "" : "";
             AssetId = assetId ?? "";
             Kind = kind;
@@ -61,6 +63,9 @@ namespace LogistiCore.Map
 
         /// <summary>The backend's fictional name of a driver ("Murat K."); empty when the read has none.</summary>
         public string DriverName { get; }
+
+        /// <summary>The driver that came with this truck, as the backend says; empty when none did.</summary>
+        public string OwnDriverId { get; }
 
         /// <summary>
         /// The plate of a truck or the name of a driver as the backend sent it, else empty (the caller keeps its generic

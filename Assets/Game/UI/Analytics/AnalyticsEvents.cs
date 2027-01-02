@@ -238,8 +238,9 @@ namespace LogistiCore.UI
             _memory.SetLastSessionDay(today);
         }
 
-        /// <summary>The two guides: the first job played by hand, and the short tour of the tabs.</summary>
+        /// <summary>The guides: the first job played by hand, collecting the first rewards, and the short tour of the tabs.</summary>
         internal const string FirstJobFlow = "first_job";
+        internal const string RewardFlow = "rewards";
         internal const string TourFlow = "tour";
 
         /// <summary>

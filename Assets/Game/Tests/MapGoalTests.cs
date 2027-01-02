@@ -103,6 +103,29 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapGoals.Next(f).IsNone, "nothing left to point at");
         }
 
+        /// <summary>Owner, 2 Jan 2027: a reward that waits is pointed at before anything to buy, but not before the first delivery.</summary>
+        [Test]
+        public void ADailyReward_GoesBeforeEverythingToBuy_AfterTheFirstDelivery()
+        {
+            var tr = CultureInfo.GetCultureInfo("tr-TR");
+            var f = Company();
+            f.DailyLogin = true;
+            Expect(MapGoalKind.FirstDelivery, 0, f);
+            f.Delivered = true;
+            Expect(MapGoalKind.Daily, 0, f);
+            var login = MapGoals.Next(f);
+            Assert.AreEqual(UiIcons.Daily, MapGoalCard.Icon(login));
+            Assert.AreNotEqual("", OpsContent.GoalDaily);
+            f.DailyLogin = false;
+            f.DailyQuests = 2;
+            Expect(MapGoalKind.Daily, 1, f);
+            Assert.IsFalse(MapGoals.Done(login, f), "collected on its own screen: no second cheer here");
+            f.DailyQuests = 0;
+            Expect(MapGoalKind.FirstStaff, 0, f);
+            Assert.IsFalse(MapGoals.Next(f).SameTarget(login));
+            Assert.AreEqual("", MapGoalCard.Title(default, tr));
+        }
+
         [Test]
         public void FirstStaff_WaitsForItsLevel_AndShowsItsPrice()
         {

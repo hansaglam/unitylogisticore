@@ -96,6 +96,42 @@ namespace LogistiCore.Map
             return false;
         }
 
+        /// <summary>
+        /// Who belongs to whom while neither works (owner, 2 January 2027): the free driver that came with a free truck, the
+        /// free truck a free driver came with. The backend named the pair; it is only shown and suggested first.
+        /// </summary>
+        public static bool TryOwn(MapFleetSnapshot fleet, MapFleetAsset asset, MapFleetKind kind, out MapFleetAsset own)
+        {
+            own = default;
+            var assets = fleet.Assets;
+            if (assets == null || asset.HasAssignment || kind == asset.Kind || kind == MapFleetKind.Trailer || asset.Kind == MapFleetKind.Trailer)
+                return false;
+            for (var i = 0; i < assets.Length; i++)
+            {
+                var other = assets[i];
+                var pair = asset.Kind == MapFleetKind.Truck ? asset.OwnDriverId : other.OwnDriverId;
+                if (other.Kind != kind || other.HasAssignment || string.IsNullOrEmpty(pair)
+                    || pair != (asset.Kind == MapFleetKind.Truck ? other.AssetId : asset.AssetId))
+                    continue;
+                own = other;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The driver that came with the truck; empty when none did.</summary>
+        public static string OwnDriver(MapFleetSnapshot fleet, string truckId)
+        {
+            return !string.IsNullOrEmpty(truckId) && fleet.TryGet(truckId, out var truck) ? truck.OwnDriverId ?? "" : "";
+        }
+
+        /// <summary>Whether the driver came with a truck that stands free: another truck takes somebody else first.</summary>
+        public static bool BelongsToFreeTruck(MapFleetSnapshot fleet, string driverId)
+        {
+            return !string.IsNullOrEmpty(driverId) && fleet.TryGet(driverId, out var driver) && TryOwn(fleet, driver, MapFleetKind.Truck, out _);
+        }
+
         /// <summary>The asset's 1-based number among its kind, in snapshot order ("Truck 2"); 0 when absent.</summary>
         public static int Number(MapFleetSnapshot fleet, MapFleetAsset asset)
         {

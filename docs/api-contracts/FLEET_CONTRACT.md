@@ -113,12 +113,13 @@ Sahibinin kararı: iş kartı otomatik seçilen tırı ve sürücüyü `06 LX 00
 | `plate` | yalnız `kind:"truck"` | `PP LX NNN`; `PP` = merkez şehrinin il kodu `01`–`81` (merkez seçilmemişse `06`), `NNN` = `001`–`999` (üç hane, baştaki sıfırlar dahil). Regex `^(0[1-9]|[1-7][0-9]|8[01]) LX [0-9]{3}$`, `000` yok |
 | `plateText` | yalnız `kind:"truck"` | (2 Ocak 2027) oyuncunun gördüğü plaka: `PP LC NN`, ör. `06 LC 01`; aşağıda "Görünen plaka" |
 | `plateCountry` | yalnız `kind:"truck"` | (2 Ocak 2027) plakanın mavi bandındaki ülke: merkez şehrinin ülke kodu, büyük harf, ör. `TR` |
+| `ownDriverId` | yalnız `kind:"truck"` | (2 Ocak 2027) tırın kendi şoförü: onunla birlikte gelen sürücünün `assetId`'si, yoksa `null`; aşağıda "Tırın kendi şoförü" |
 | `driverName` | yalnız `kind:"driver"` | Türkçe ad + boşluk + soyadı baş harfi + nokta, ör. `Murat K.` |
 
 Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverName` hiç gönderilmez (null değil, alan yok). Örnek:
 
 ```json
-{"assetId":"starter_truck","kind":"truck","catalogId":"lc_starter_truck","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"plate":"06 LX 001","plateText":"06 LC 01","plateCountry":"TR"}
+{"assetId":"starter_truck","kind":"truck","catalogId":"lc_starter_truck","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"plate":"06 LX 001","plateText":"06 LC 01","plateCountry":"TR","ownDriverId":"starter_driver"}
 {"assetId":"starter_driver","kind":"driver","catalogId":"lc_starter_driver","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"driverName":"Murat K."}
 ```
 
@@ -127,6 +128,8 @@ Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverNam
 - Satın alınan tır (`buyVehicle`, katalog türü `truck`; 22 Aralık'tan beri şoförüyle birlikte `buyTruckWithDriver`): aynı transaction'da şirketin tır belgeleri (`kind == "truck"`, en çok 1000) okunur ve kullanılmayan en küçük numara verilir. Plaka şirket içinde tektir ve deterministiktir (aynı belgeler → aynı numara). 999 tır doluysa satın alma `FAILED_PRECONDITION` ile reddedilir.
 
 **Görünen plaka (2 Ocak 2027, sahip: "X gerçek durmuyor"):** oyun `plateText` alanını gösterir: merkezin il kodu, iki harf, iki rakam. Türkiye'de iki harfli plakanın üç ya da dört rakamı olur; iki harf ve iki rakam hiçbir gerçek araca verilmez, bu yüzden plaka gerçek bir araçla eşleşmez. Sayı kayıtlı numaradan okunurken çevrilir: 1–99 → `LC 01`–`LC 99`, 100–198 → `LD 01`–`LD 99`, böyle sürer (`plateText`, harf sırası C D E F G H J K L M N, dondurulmuştur). Kayıt `06 LX NNN` olarak kalır, migration yoktur; eski tırlar da yeni biçimde görünür. `plate` alanı, `plateText` bilmeyen eski sürümler için aynen gönderilir; `plateText` bilen istemci onu, yoksa `plate`'i gösterir. Ülke koda yazılmaz, merkez şehrinin kimliğinden gelir: oyun başka ülkelere açılınca her ülkenin plaka biçimi ayrıca kararlaştırılır.
+
+**Tırın kendi şoförü (2 Ocak 2027, sahip):** başlangıç tırı, hediye tır ve mağazadaki "Tır ve şoför" hep bir şoförle gelir. `getMyFleetState` tırın item'ında o şoförü `ownDriverId` ile söyler. Ayrı bir kayıt yoktur: tır ve şoför aynı transaction'da yazıldığı için `acquiredAt` değerleri aynıdır (`ownDrivers`); aynı anda tam bir tır ve bir şoför geldiyse eşleşirler, tek başına alınan tırın ve şoförün eşi yoktur (`null`). Yalnız gösterim ve öneridir: Filo boştaki tırda şoförünü yazar, İşler önce onu önerir. Kural değişmez: her boş tır her boş şoförle gidebilir, seçim oyuncunundur, sunucu eşi aramaz.
 
 **Sürücü adı (kurgusal):** backend'deki sabit 20 Türkçe ad ve 15 soyadı baş harfi listesinden `SHA-256({companyId, assetId})` ile seçilir. Gerçek kişi değildir; ad ve baş harf ayrı listelerden rastgele eşlenir. Ad saklanmaz, her okumada türetilir; liste değişirse adlar değişir, bu yüzden liste dondurulmuştur (`fleetIdentity.ts`). Adın şirket içinde tek olması gerekmez.
 

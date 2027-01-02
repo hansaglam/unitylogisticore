@@ -94,6 +94,17 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Varmak üzere", MapCountdownCopy.ArrivalWithClock(Server.AddMinutes(-3), Turkish, Copy("tr")));
         }
 
+        /// <summary>2 Jan 2027: beside the label "Arrival" the words "arrives in" are not said twice; in German they ran onto the picture.</summary>
+        [Test]
+        public void LeftWithClock_IsTheCountdownAndTurkeyTimeAlone()
+        {
+            var arrival = Server.AddMinutes(12);
+            Assert.AreEqual("12 dk (17:42)", MapCountdownCopy.LeftWithClock(arrival, Turkish, Copy("tr")));
+            Assert.AreEqual("12 Min. (17:42)", MapCountdownCopy.LeftWithClock(arrival, German, Copy("de")));
+            Assert.AreEqual("1 dk'dan az (17:30)", MapCountdownCopy.LeftWithClock(Server.AddSeconds(30), Turkish, Copy("tr")));
+            Assert.AreEqual("Varmak üzere", MapCountdownCopy.LeftWithClock(Server.AddMinutes(-3), Turkish, Copy("tr")));
+        }
+
         [Test]
         public void ArrivalWithClock_CountsByTheBackendClock()
         {

@@ -1223,7 +1223,7 @@ namespace LogistiCore.Map
             if (_summary == null)
                 return;
 
-            var show = _stripShown && !ManagementOpen && !FirstRunCurtain.Up && !MapFirstJobGuide.AnyOpen && !UnderACard();
+            var show = _stripShown && !ManagementOpen && !FirstRunCurtain.Up && !MapFirstJobGuide.AnyOpen && !RewardGuide.AnyOpen && !UnderACard();
             if (_summary.gameObject.activeSelf != show)
                 _summary.gameObject.SetActive(show);
         }

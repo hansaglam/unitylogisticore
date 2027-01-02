@@ -1094,7 +1094,7 @@ namespace LogistiCore.Map
             var duty = MapFleetDuties.Of(fleet, asset, road, out var delivery);
             Scene(card, FleetPictures.Of(asset.Kind, duty), RowInset, RowInset, RowPicture, CardHeight - RowInset * 2f, UiMetrics.RadiusCard - RowInset * 0.5f);
 
-            // The plate (or name), and at the row's end who shares the job: the truck's driver, the driver's truck.
+            // The plate (or name), and at the row's end the truck's driver or the driver's truck: who shares the job, else who came with it.
             const float textX = RowInset + RowPicture + 10f;
             var name = Title(card, HasPlate(asset), NameCopy(fleet, asset), UiType.CardTitleStrong, RowPlateHeight, _unit, out var plate, out var nameW, asset.PlateCountry);
             var partner = PartnerOf(fleet, asset);
@@ -1210,7 +1210,7 @@ namespace LogistiCore.Map
             if (hasArrival)
             {
                 arrivalIndex = cells.Count;
-                cells.Add(Pair(OpsContent.FleetArrival, Arrived(duty, delivery) ? Line(OpsContent.RouteArrivalReady) : MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line)));
+                cells.Add(Pair(OpsContent.FleetArrival, Arrived(duty, delivery) ? Line(OpsContent.RouteArrivalReady) : MapCountdownCopy.LeftWithClock(arrival, LocaleService.CurrentCulture, Line)));
             }
 
             // One action: show it on the map (its reported position, else its city). It stands under the words, clear of
@@ -1403,7 +1403,9 @@ namespace LogistiCore.Map
         static string PartnerOf(MapFleetSnapshot fleet, MapFleetAsset asset)
         {
             var kind = asset.Kind == MapFleetKind.Truck ? MapFleetKind.Driver : MapFleetKind.Truck;
-            return MapFleetDuties.TryPartner(fleet, asset, kind, out var partner) ? NameCopy(fleet, partner) : "";
+            return MapFleetDuties.TryPartner(fleet, asset, kind, out var partner) || MapFleetDuties.TryOwn(fleet, asset, kind, out partner)
+                ? NameCopy(fleet, partner)
+                : "";
         }
 
         // ---------------------------------------------------------------- What moves while the screen stands
@@ -2247,7 +2249,9 @@ namespace LogistiCore.Map
 
         static string PartnerName(MapFleetSnapshot fleet, MapFleetAsset asset, MapFleetKind kind, string noneKey)
         {
-            return MapFleetDuties.TryPartner(fleet, asset, kind, out var partner) ? NameCopy(fleet, partner) : Line(noneKey);
+            return MapFleetDuties.TryPartner(fleet, asset, kind, out var partner) || MapFleetDuties.TryOwn(fleet, asset, kind, out partner)
+                ? NameCopy(fleet, partner)
+                : Line(noneKey);
         }
 
         static string LocationCopy(MapFleetAsset asset)

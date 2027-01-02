@@ -195,6 +195,10 @@ namespace LogistiCore.UI
 
         internal RectTransform PanelRect => _panel;
 
+        /// <summary>The panel's mark, for the guide that stands on this screen.</summary>
+        internal MapPanelCover Cover => _panel != null ? _panel.GetComponent<MapPanelCover>() : null;
+
+
         /// <summary>True while some line still waits for its table (written again on the next refresh).</summary>
         internal bool CopyPending => _dirty;
         internal RectTransform TileRect(int i) => i >= 0 && i < _tiles.Length ? _tiles[i].Rect : null;

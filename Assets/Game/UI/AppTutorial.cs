@@ -85,7 +85,7 @@ namespace LogistiCore.UI
         /// A guide is open on any screen. The first run asks this, not one screen's own reference, so the welcome
         /// never opens over an open guide (device bug, 22 Dec).
         /// </summary>
-        public static bool AnyOpen => (_shown != null && _shown._open && _shown.gameObject.activeInHierarchy) || MapFirstJobGuide.AnyOpen;
+        public static bool AnyOpen => (_shown != null && _shown._open && _shown.gameObject.activeInHierarchy) || MapFirstJobGuide.AnyOpen || RewardGuide.AnyOpen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetShown()
@@ -135,6 +135,7 @@ namespace LogistiCore.UI
         public static void ResetSeen()
         {
             PlayerPrefs.DeleteKey(SeenKey);
+            RewardGuide.Forgotten();
             PlayerPrefs.Save();
         }
 

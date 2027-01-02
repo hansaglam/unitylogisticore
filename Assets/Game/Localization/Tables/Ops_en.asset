@@ -3790,6 +3790,54 @@ MonoBehaviour:
     m_Localized: 'Level {0}: a free truck'
     m_Metadata:
       m_Items: []
+  - m_Id: 21198673074360320
+    m_Localized: Your daily reward is ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720448
+    m_Localized: A quest reward is ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720449
+    m_Localized: Your first pay is here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914752
+    m_Localized: "Tap \u201C{0}\u201D and the money is yours."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914753
+    m_Localized: Today's reward is waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914754
+    m_Localized: Open {0} and collect it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914755
+    m_Localized: "Tap \u201C{0}\u201D."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914756
+    m_Localized: This one is yours
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914757
+    m_Localized: Collect it now. Another one waits tomorrow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914758
+    m_Localized: Today's quests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914759
+    m_Localized: Finish one and collect its reward here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914760
+    m_Localized: You finished a quest
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

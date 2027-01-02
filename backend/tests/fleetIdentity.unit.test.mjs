@@ -79,3 +79,15 @@ test('validateAsset: stored plate on trucks, derived plate and name, fail-closed
   assert.throws(() => validateAsset(doc('r', 'trailer', 'rr', { plate: '06 LX 002' }), 'r', 'c1', catalog));
   assert.throws(() => validateAsset(doc('d', 'driver', 'dd', { driverName: 'Murat K.' }), 'd', 'c1', catalog));
 });
+
+test('ownDrivers: a truck belongs to the driver that came with it, one bought alone to nobody (FLEET_CONTRACT "Tırın kendi şoförü")', async () => {
+  const { ownDrivers } = await import('../functions/lib/fleet.js');
+  const { Timestamp } = await import('firebase-admin/firestore');
+  const asset = (assetId, kind, seconds, nanos = 0) => ({ assetId, kind, acquiredAt: new Timestamp(seconds, nanos) });
+  const own = ownDrivers([asset('starter_truck', 'truck', 10), asset('starter_driver', 'driver', 10), asset('gift_truck', 'truck', 20, 5), asset('gift_driver', 'driver', 20, 5),
+    asset('lone_truck', 'truck', 30), asset('lone_driver', 'driver', 20, 6), asset('trailer', 'trailer', 30)]);
+  assert.deepEqual([...own], [['starter_truck', 'starter_driver'], ['gift_truck', 'gift_driver']]);
+  // Two trucks in one moment: nobody knows whose the driver is.
+  assert.equal(ownDrivers([asset('a', 'truck', 1), asset('b', 'truck', 1), asset('c', 'driver', 1)]).size, 0);
+  assert.equal(ownDrivers([{ assetId: 'a', kind: 'truck', acquiredAt: undefined }]).size, 0);
+});

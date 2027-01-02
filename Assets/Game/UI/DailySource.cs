@@ -238,6 +238,7 @@ namespace LogistiCore.UI
             _state = outcome.State;
             _readAt = Time.realtimeSinceStartup;
             _resetAtRead = SecondsBetween(outcome.ServerTime, _state.NextResetAt);
+            DailyWaiting.Take(_state, _resetAtRead);
         }
 
         public void ClaimLogin(Action<DailyClaimResult> done)

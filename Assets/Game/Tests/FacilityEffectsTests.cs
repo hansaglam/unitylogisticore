@@ -251,13 +251,42 @@ namespace LogistiCore.Tests
         [Test]
         public void DockGlow_OnePerLight_BrighterWithTheDoorUp()
         {
-            Door(Vector3.zero);
-            Door(new Vector3(8f, 0f, 0f));
+            Door(Vector3.zero).SetOpenness(1f);
+            Door(new Vector3(8f, 0f, 0f)).SetOpenness(1f);
+            var shut = Door(new Vector3(16f, 0f, 0f));
             _effects.Rescan();
             _effects.Tick(Step);
-            Assert.AreEqual(2, _effects.Glow.particleCount);
-            Assert.Less(FacilityEffects.GlowStrength(0f, 1f), FacilityEffects.GlowStrength(1f, 1f));
-            Assert.Greater(FacilityEffects.GlowStrength(0f, 1f), 0f, "dim, not dark, with the door shut");
+            Assert.AreEqual(2, _effects.Glow.particleCount, "a shut door's lamp is off (2 Jan 2027)");
+            Assert.Less(FacilityEffects.GlowStrength(0.5f, 1f), FacilityEffects.GlowStrength(1f, 1f));
+            Assert.AreEqual(0f, FacilityEffects.GlowStrength(0f, 1f));
+            shut.SetOpenness(0.5f);
+            _effects.Tick(Step);
+            Assert.AreEqual(3, _effects.Glow.particleCount, "it comes on with the door");
+        }
+
+        /// <summary>Owner, 2 Jan 2027: an empty ramp with its door shut stood lit.</summary>
+        [Test]
+        public void Lamp_IsOnWhileTheDoorIsUp_AndOffWhenItIsShut()
+        {
+            Assert.AreEqual(0f, FacilityDockDoor.LampLight(0f, false));
+            Assert.AreEqual(1f, FacilityDockDoor.LampLight(1f, false));
+            Assert.AreEqual(1f, FacilityDockDoor.LampLight(0.5f, false), "well before the door is up");
+            Assert.AreEqual(1f, FacilityDockDoor.LampLight(0f, true), "a stuck door keeps its light: somebody works there");
+
+            var door = Door(Vector3.zero);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            wall.name = "LampWall";
+            wall.transform.SetParent(door.transform, false);
+            var drawn = wall.GetComponent<MeshRenderer>();
+            drawn.sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            door.SetOpenness(0f);
+            Assert.AreEqual(0f, door.Lit);
+            Assert.IsFalse(drawn.enabled);
+            door.SetOpenness(1f);
+            Assert.AreEqual(1f, door.Lit);
+            Assert.IsTrue(drawn.enabled);
+            Assert.IsFalse(drawn.HasPropertyBlock(), "fully on it is the material itself");
+            Object.DestroyImmediate(drawn.sharedMaterial);
         }
 
         [Test]
@@ -269,7 +298,7 @@ namespace LogistiCore.Tests
             var high = _effects.EmittedCount - start;
             Assert.AreEqual(FacilityEffects.AppearDustCount, high, "a ring of dust on High");
 
-            Door(Vector3.zero);
+            Door(Vector3.zero).SetOpenness(1f);
             _effects.Rescan();
             bursts.AppearFlash(new Vector3(4f, 9f, 2f), 8f);
             Assert.AreEqual(1, _effects.FlashCount);
@@ -296,7 +325,7 @@ namespace LogistiCore.Tests
         [Test]
         public void AppearFlash_TwinklesOut_AndAFrameWithItDoesNotAllocate()
         {
-            Door(Vector3.zero);
+            Door(Vector3.zero).SetOpenness(1f);
             _effects.Rescan();
             _effects.Tick(Step);
             _effects.StartFlash(new Vector3(0f, 9f, 0f), 8f);

@@ -259,7 +259,7 @@ namespace LogistiCore.Facility
             {
                 for (var i = 0; i < MaxTrucks; i++)
                 {
-                    if (_trucks[i].State != FacilityYardTruckState.Inactive && !_trucks[i].Visitor && !Waits(_trucks[i]))
+                    if (_trucks[i].State != FacilityYardTruckState.Inactive && !_trucks[i].Visitor && !Waits(_trucks[i]) && !StandsBy(_trucks[i]))
                         return false;
                 }
 
@@ -301,14 +301,15 @@ namespace LogistiCore.Facility
         // ----- The player's own waiting trucks -----
 
         /// <summary>
-        /// How many of the player's trucks wait for work and so stand at the ramps (as many as there are ramps). The caller
-        /// keeps it from the fleet read; the yard never makes one up. Applied on the next <see cref="Step"/>: one too many
-        /// leaves with its last pallet, a missing one drives in.
+        /// How many of the player's trucks wait for work and so stand here: at the ramps, and those beyond the ramps at the
+        /// waiting places, from where the first moves up when a ramp is free. The caller keeps it from the fleet read; the yard
+        /// never makes one up. Applied on the next <see cref="Step"/>: one too many leaves with its last pallet, a missing one
+        /// drives in.
         /// </summary>
         public int HomeTrucks
         {
             get => _home;
-            set => _home = value < 0 ? 0 : value > MaxRamps ? MaxRamps : value;
+            set => _home = value < 0 ? 0 : value > MaxTrucks ? MaxTrucks : value;
         }
 
         /// <summary>Whether a ramp's forklift is out on its dock, so a truck cannot be loaded there yet (the forklifts' errands).</summary>
@@ -334,6 +335,24 @@ namespace LogistiCore.Facility
             return truck.Home && !truck.Called && truck.State == FacilityYardTruckState.Docked;
         }
 
+        /// <summary>The player's truck stands at a waiting place because every ramp is taken.</summary>
+        static bool StandsBy(Truck truck)
+        {
+            return truck.Home && truck.State == FacilityYardTruckState.Queued;
+        }
+
+        /// <summary>A truck with a shipment is in the waiting line: none of the player's idle trucks gets in its way.</summary>
+        bool WorkQueued()
+        {
+            for (var q = 0; q < _queueCount; q++)
+            {
+                if (!_trucks[_queue[q]].Home)
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Home trucks without work, those still driving in included.</summary>
         int HomeCount()
         {
@@ -348,8 +367,8 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// Puts the player's waiting trucks at the free ramps at once, so the yard opens with them in place. Returns how many it
-        /// placed.
+        /// Puts the player's waiting trucks at the free ramps at once, the rest at the waiting places nearest them, so the yard
+        /// opens with them in place. Returns how many it placed.
         /// </summary>
         public int BeginHome()
         {
@@ -373,7 +392,31 @@ namespace LogistiCore.Facility
                 placed++;
             }
 
+            while (HomeCount() < _home && AllRampsTaken() && !WorkQueued())
+            {
+                var slot = FreeSlot();
+                var index = slot >= 0 && IsClear(_routes.ParkedClaim(FacilityYardRoutes.WaitingPlace(slot)), -1) ? FreeTruck() : -1;
+                if (index < 0)
+                    break;
+                StandBy(index, slot);
+                Enter(index, FacilityYardTruckState.Queued);
+                placed++;
+            }
+
             return placed;
+        }
+
+        /// <summary>Takes a free truck as one of the player's for waiting place <paramref name="slot"/>, last in the line.</summary>
+        void StandBy(int index, int slot)
+        {
+            var truck = _trucks[index];
+            truck.Home = true;
+            truck.Shipment = null;
+            truck.Slot = slot;
+            truck.FromSlot = -1;
+            truck.Move = null;
+            _slotTruck[slot] = index;
+            _queue[_queueCount++] = index;
         }
 
         /// <summary>
@@ -423,30 +466,43 @@ namespace LogistiCore.Facility
             }
         }
 
-        /// <summary>One of the player's trucks is back from its job: it drives in and backs onto the ramp that has been free longest.</summary>
-        void DispatchHome()
+        /// <summary>
+        /// One of the player's trucks is back from its job: it drives in and backs onto the ramp that has been free longest, or
+        /// stands at the waiting place nearest the ramps when all are taken. Returns whether the waiting line changed.
+        /// </summary>
+        bool DispatchHome()
         {
-            if (_gateElapsed < _timings.ArrivalGapSeconds || DockingCount > 0 || _queueCount > 0 || HomeCount() >= _home
+            if (_gateElapsed < _timings.ArrivalGapSeconds || DockingCount > 0 || HomeCount() >= _home || WorkQueued()
                 || !(_source is FacilityContractShipmentSource contracts) || !contracts.NothingWaiting)
-                return;
-            var ramp = AvailableRamp();
-            if (ramp < 0)
-                return;
-            var move = _routes.GateToBay(ramp);
+                return false;
+            // With a free ramp the one that already waits here moves up first.
+            var ramp = _queueCount == 0 ? AvailableRamp() : -1;
+            var slot = ramp < 0 && AllRampsTaken() ? FreeSlot() : -1;
+            if (ramp < 0 && slot < 0)
+                return false;
+            var move = ramp >= 0 ? _routes.GateToBay(ramp) : _routes.GateToWaiting(slot);
             if (!IsClear(move, -1))
             {
                 _blocked = true;
-                return;
+                return false;
             }
 
             var index = FreeTruck();
             if (index < 0)
-                return;
+                return false;
             _gateElapsed = 0f;
+            if (slot >= 0)
+            {
+                StandBy(index, slot);
+                Start(index, FacilityYardTruckState.ToQueue, move);
+                return true;
+            }
+
             _trucks[index].Home = true;
             _trucks[index].Shipment = null;
             _trucks[index].FromSlot = -1;
             AssignRamp(index, ramp, move);
+            return false;
         }
 
         /// <summary>Takes the player's waiting trucks off the site at once (signed out). Returns how many.</summary>
@@ -459,6 +515,7 @@ namespace LogistiCore.Facility
                 var truck = _trucks[i];
                 if (truck.State == FacilityYardTruckState.Inactive || !(truck.Home || truck.Sent))
                     continue;
+                LeaveLine(i);
                 if (truck.State == FacilityYardTruckState.Docked)
                     _ramps[truck.Ramp].Forklift.Reset();
                 Clear(i);
@@ -1036,8 +1093,8 @@ namespace LogistiCore.Facility
             if (departurePending)
                 return;
 
-            DispatchHome();
-            var queueChanged = DispatchDocking();
+            var queueChanged = DispatchHome();
+            queueChanged |= DispatchDocking();
             queueChanged |= DispatchToQueue();
             if (queueChanged)
                 QueueChanged?.Invoke();
@@ -1305,14 +1362,7 @@ namespace LogistiCore.Facility
                 if (!visitors && (truck.Shipment == null || !truck.Shipment.IsDemo))
                     continue;
 
-                for (var q = _queueCount - 1; q >= 0; q--)
-                {
-                    if (_queue[q] == i)
-                        RemoveFromQueue(q);
-                }
-
-                if (truck.Slot >= 0 && _slotTruck[truck.Slot] == i)
-                    _slotTruck[truck.Slot] = -1;
+                LeaveLine(i);
                 if (truck.State == FacilityYardTruckState.Docked)
                     _ramps[truck.Ramp].Forklift.Reset();
                 Clear(i);
@@ -1322,6 +1372,20 @@ namespace LogistiCore.Facility
             if (removed > 0 && !visitors)
                 QueueChanged?.Invoke();
             return removed;
+        }
+
+        /// <summary>Gives up a truck's place in the waiting line, if it has one.</summary>
+        void LeaveLine(int index)
+        {
+            for (var q = _queueCount - 1; q >= 0; q--)
+            {
+                if (_queue[q] == index)
+                    RemoveFromQueue(q);
+            }
+
+            var slot = _trucks[index].Slot;
+            if (slot >= 0 && _slotTruck[slot] == index)
+                _slotTruck[slot] = -1;
         }
 
         bool TryAdopt(FacilityContractShipmentSource contracts, int index)

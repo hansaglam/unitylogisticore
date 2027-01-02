@@ -69,6 +69,8 @@ test('team gift: one truck with its driver, once, without money', { timeout: 120
     const fleet = (await readMyFleetState(db, auth, { protocolVersion: 1 })).result.items;
     assert.deepEqual(fleet.filter(a => a.kind === 'truck').map(a => a.plateText).sort(), ['06 LC 01', '06 LC 02']);
     assert.ok(fleet.find(a => a.assetId === 'gift_driver').driverName);
+    assert.deepEqual(fleet.filter(a => a.kind === 'truck').map(a => [a.assetId, a.ownDriverId]).sort(),
+      [['gift_truck', 'gift_driver'], ['starter_truck', 'starter_driver']], 'each truck came with its own driver');
     assert.deepEqual(await onSale('shop_after'), ['lc_dev_truck_driver_3', 'lc_dev_driver']);
   } finally {
     for (const ref of cleanup) await db.recursiveDelete(ref);

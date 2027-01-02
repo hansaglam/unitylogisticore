@@ -69,6 +69,9 @@ namespace LogistiCore.Map
         /// <summary>The strip in its scene, for the road decision strip that goes before it.</summary>
         internal static MapPanelCover CurrentCover => _current != null ? _current._cover : null;
 
+        /// <summary>The strip in its scene, while it shows; the reward guide stands round its button.</summary>
+        internal static MapArrivalStrip Shown => _current != null && _current.Showing ? _current : null;
+
         public static MapArrivalStrip Attach(MapCommandShell shell)
         {
             var found = shell.transform.Find(ObjectName);
@@ -260,7 +263,7 @@ namespace LogistiCore.Map
             if (BlockedForTests != null)
                 return BlockedForTests();
             return MapGestures.FirstRunHoldsTaps
-                || AppTutorial.AnyOpen
+                || (AppTutorial.AnyOpen && !RewardGuide.OnArrival)
                 || MapHeadquartersPanel.AnyOpen
                 || MapPanelCover.AnyOpen(gameObject.scene, _cover);
         }

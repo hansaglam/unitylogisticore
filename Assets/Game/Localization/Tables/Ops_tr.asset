@@ -3820,6 +3820,54 @@ MonoBehaviour:
     m_Localized: "Seviye {0}: hediye t\u0131r"
     m_Metadata:
       m_Items: []
+  - m_Id: 21198673074360320
+    m_Localized: "G\xFCnl\xFCk \xF6d\xFCl\xFCn haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720448
+    m_Localized: "G\xF6rev \xF6d\xFCl\xFCn haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720449
+    m_Localized: "\u0130lk kazanc\u0131n haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914752
+    m_Localized: "\u201C{0}\u201D d\xFC\u011Fmesine dokun, para senin olsun."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914753
+    m_Localized: "Bug\xFCn\xFCn \xF6d\xFCl\xFC seni bekliyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914754
+    m_Localized: "{0} ekran\u0131n\u0131 a\xE7, \xF6d\xFCl\xFCn\xFC al."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914755
+    m_Localized: "\u201C{0}\u201D yazan yere dokun."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914756
+    m_Localized: "Bu \xF6d\xFCl senin"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914757
+    m_Localized: "\u015Eimdi al. Yar\u0131n yenisi seni bekliyor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914758
+    m_Localized: "Bug\xFCn\xFCn g\xF6revleri"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914759
+    m_Localized: "Birini bitirince \xF6d\xFCl\xFCn\xFC buradan al\u0131rs\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914760
+    m_Localized: "Bir g\xF6revi bitirdin"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

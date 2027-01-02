@@ -175,14 +175,21 @@ namespace LogistiCore.Tests
             Traffic(ramps, true);
         }
 
-        static void Traffic(int ramps, bool home)
+        /// <summary>And with more of them than ramps: the last ones wait at the waiting places.</summary>
+        [TestCaseSource(nameof(Ramps))]
+        public void TheSame_WithMoreOfThePlayersTrucksThanRamps(int ramps)
+        {
+            Traffic(ramps, true, 2);
+        }
+
+        static void Traffic(int ramps, bool home, int beyond = 0)
         {
             var store = new Store();
             var yard = Yard(store, ramps, out _);
             if (home)
             {
-                yard.HomeTrucks = ramps;
-                Assert.AreEqual(ramps, yard.BeginHome());
+                yard.HomeTrucks = ramps + beyond;
+                Assert.AreEqual(ramps + beyond, yard.BeginHome());
             }
 
             var changes = new System.Random(ramps * 31 + 5);
@@ -194,6 +201,7 @@ namespace LogistiCore.Tests
             var rows = new List<MapJobsItem>();
             var next = random.Next(200, 900);
             var together = 0;
+            var stoodBy = 0;
             var finished = 0;
             for (var tick = 0; tick < 9000 || (yard.TrucksServed < rows.Count && tick < 24000); tick++)
             {
@@ -210,7 +218,7 @@ namespace LogistiCore.Tests
 
                 if (home && tick == change)
                 {
-                    yard.HomeTrucks = changes.Next(0, ramps + 1);
+                    yard.HomeTrucks = changes.Next(0, ramps + 1 + beyond);
                     change += changes.Next(100, 1200);
                 }
 
@@ -240,12 +248,18 @@ namespace LogistiCore.Tests
 
                 if (visitors > 0 && others > 0)
                     together++;
+                if (yard.IsQuiet && yard.QueueCount > 0)
+                    stoodBy++;
             }
 
             TestContext.WriteLine(ramps + " ramps: " + rows.Count + " contracts served by " + finished * Tick + " s");
             Assert.AreEqual(rows.Count, yard.TrucksServed, "every contract's truck left, and no visitor was counted");
             Assert.Greater(rows.Count, 5);
-            Assert.Greater(together, 0, "the run has visitors and the player's trucks on site at once");
+            // With more trucks than ramps the player's own may have both places: then there is no visitor beside them.
+            if (beyond == 0)
+                Assert.Greater(together, 0, "the run has visitors and the player's trucks on site at once");
+            else
+                Assert.Greater(stoodBy, 0, "the run has trucks that wait for a ramp");
         }
 
         /// <summary>Seconds from a contract turning up until its truck stands at a ramp.</summary>
@@ -422,17 +436,18 @@ namespace LogistiCore.Tests
         [TestCase(2, 1)]
         [TestCase(2, 4)]
         [TestCase(5, 3)]
-        public void HomeTrucks_StandAtTheRamps_WhenTheYardOpens_NeverMoreThanRamps(int ramps, int trucks)
+        public void HomeTrucks_StandAtTheRamps_WhenTheYardOpens_TheRestAtTheWaitingPlaces(int ramps, int trucks)
         {
             var yard = Yard(new Store(), ramps, out _);
             yard.HomeTrucks = trucks;
             var want = Mathf.Min(ramps, trucks);
-            Assert.AreEqual(want, yard.BeginHome());
+            Assert.AreEqual(trucks, yard.BeginHome());
             Assert.AreEqual(0, yard.BeginHome(), "they stand there already");
             for (var s = 0f; s < 60f; s += Tick)
             {
                 yard.Step(Tick);
-                Assert.AreEqual(want, Count(yard, false));
+                Assert.AreEqual(trucks, Count(yard, false), "every truck of the player's is there (2 Jan 2027)");
+                Assert.AreEqual(trucks - want, yard.QueueCount);
                 Assert.IsTrue(yard.IsQuiet, "a truck without work makes no work");
                 Assert.AreEqual(-1, yard.FocusTruck, "no delivery to show");
                 for (var r = 0; r < ramps; r++)
@@ -524,15 +539,47 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>Owner, 2 Jan 2027: with more trucks than ramps none of them is missing from the yard.</summary>
         [Test]
-        public void SignedOut_ThePlayersTrucksGo_AtOnce()
+        public void ATruckBeyondTheRamps_Waits_AndMovesUpWhenOneLeaves()
         {
-            var yard = Yard(new Store(), 5, out _);
+            var yard = Yard(new Store(), 2, out _);
+            yard.HomeTrucks = 2;
+            yard.BeginHome();
+            yard.Step(10f);
             yard.HomeTrucks = 3;
+            var seconds = 0f;
+            for (; yard.QueueCount == 0 && seconds < 60f; seconds += Tick)
+                yard.Step(Tick);
+            Assert.Less(seconds, 60f, "the third drives in");
+            for (var s = 0f; s < 60f; s += Tick)
+            {
+                yard.Step(Tick);
+                Assert.AreEqual(3, Count(yard, false));
+                Assert.IsTrue(yard.IsWaitingAt(0) && yard.IsWaitingAt(1), "the two stay at their ramps");
+            }
+
+            // One of them got a job on the map: it leaves, and the one that waited has its ramp.
+            yard.HomeTrucks = 2;
+            seconds = 0f;
+            for (; (Count(yard, false) != 2 || !yard.IsWaitingAt(0) || !yard.IsWaitingAt(1)) && seconds < 240f; seconds += Tick)
+                yard.Step(Tick);
+            Assert.Less(seconds, 240f);
+            Assert.AreEqual(0, yard.QueueCount);
+            Assert.AreEqual(0, yard.TrucksServed, "no work of the yard's");
+        }
+
+        [TestCase(5, 3)]
+        [TestCase(2, 4)]
+        public void SignedOut_ThePlayersTrucksGo_AtOnce(int ramps, int trucks)
+        {
+            var yard = Yard(new Store(), ramps, out _);
+            yard.HomeTrucks = trucks;
             yard.BeginHome();
             yard.Step(1f);
             Assert.AreEqual(0, yard.RemoveDemoTrucks());
-            Assert.AreEqual(3, yard.RemoveHomeTrucks());
+            Assert.AreEqual(trucks, yard.RemoveHomeTrucks());
+            Assert.AreEqual(0, yard.QueueCount);
             Assert.AreEqual(0, Count(yard, false));
             yard.Step(30f);
             Assert.AreEqual(0, Count(yard, false), "and none comes back");

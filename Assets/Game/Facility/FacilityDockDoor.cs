@@ -9,7 +9,8 @@ namespace LogistiCore.Facility
     /// and while the ramp's forklift is still out, and rolls down after (<see cref="WantsOpen"/>), timed by the yard's
     /// ramp state (<see cref="OpenLeadSeconds"/> before the truck stands there, down <see cref="CloseDelaySeconds"/> after
     /// it leaves, easing at the stops), and for a forklift's errand in a quiet yard (<see cref="FacilityPalletErrands"/>).
-    /// The door's top edge never moves, so the ramp gauge anchored there stays put.
+    /// The door's top edge never moves, so the ramp gauge anchored there stays put. The ramp's lamp is on while the door is up
+    /// (owner, 2 January 2027: an empty ramp with a shut door stood lit).
     /// <para>
     /// It finds the scene's truck loop once, and its ramp by its position (<see cref="FacilityYardRoutes.Door"/>). Moves
     /// only while the door is rolling; no allocation per frame.
@@ -78,6 +79,10 @@ namespace LogistiCore.Facility
         float _closeHold;
         float _applied = -1f;
         float[] _slatHeights;
+        MeshRenderer[] _lamps;
+        Color[] _lampColors;
+        MaterialPropertyBlock _lampBlock;
+        float _lit = -1f;
         bool _jamMoves;
         float _jam;
         float _jamClock;
@@ -152,6 +157,7 @@ namespace LogistiCore.Facility
         {
             _openness = Mathf.Clamp01(openness);
             Apply(DisplayOpenness(_openness));
+            Light(LampLight(_openness, Stuck));
         }
 
         /// <summary>Binds the door to a truck loop and ramp directly (tests, or a caller that knows them).</summary>
@@ -186,6 +192,72 @@ namespace LogistiCore.Facility
             Apply(DisplayOpenness(_openness) + LandingBounce(_sinceLanded));
             if (Stuck || _jam > 0f)
                 Hang(deltaSeconds);
+            Light(LampLight(_openness, Stuck));
+        }
+
+        /// <summary>The lamp's parts by name under the ramp, and the one the leaf carries (<see cref="FacilityStructureModels.BuildRamp"/>).</summary>
+        static readonly string[] LampParts = { "DockLight", "LampWall", "LampHall", "LampFloor", "LampGround" };
+        const string LampLeaf = "LampLeaf";
+
+        /// <summary>How bright the glass of a lamp that is off still looks: dark, not gone.</summary>
+        const float GlassOff = 0.22f;
+
+        /// <summary>How much of its light the lamp gives: none at a shut door, all of it well before the door is up.</summary>
+        public static float LampLight(float openness, bool stuck)
+        {
+            return stuck ? 1f : Mathf.Clamp01(openness * 2.5f);
+        }
+
+        /// <summary>The light the lamp gives now (tests).</summary>
+        internal float Lit => _lit;
+
+        /// <summary>Shows the lamp at <paramref name="share"/> of its light. The materials are never touched.</summary>
+        void Light(float share)
+        {
+            if (Mathf.Approximately(share, _lit))
+                return;
+            _lit = share;
+            if (_lamps == null)
+                FindLamps();
+            for (var i = 0; i < _lamps.Length; i++)
+            {
+                if (_lamps[i] == null)
+                    continue;
+                var glass = i == 0;
+                var color = _lampColors[i];
+                if (glass)
+                    color = Color.Lerp(new Color(color.r * GlassOff, color.g * GlassOff, color.b * GlassOff, color.a), color, share);
+                else
+                    color.a *= share;
+                if (!glass && _lamps[i].enabled != share > 0f)
+                    _lamps[i].enabled = share > 0f;
+                if (share >= 1f)
+                {
+                    _lamps[i].SetPropertyBlock(null);
+                    continue;
+                }
+
+                _lampBlock.SetColor(BaseColor, color);
+                _lamps[i].SetPropertyBlock(_lampBlock);
+            }
+        }
+
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        void FindLamps()
+        {
+            _lampBlock = new MaterialPropertyBlock();
+            _lamps = new MeshRenderer[LampParts.Length + 1];
+            _lampColors = new Color[_lamps.Length];
+            for (var i = 0; i < _lamps.Length; i++)
+            {
+                var part = i < LampParts.Length ? transform.Find(LampParts[i]) : door != null ? door.Find(LampLeaf) : null;
+                var drawn = part != null ? part.GetComponent<MeshRenderer>() : null;
+                if (drawn == null || drawn.sharedMaterial == null || !drawn.sharedMaterial.HasProperty(BaseColor))
+                    continue;
+                _lamps[i] = drawn;
+                _lampColors[i] = drawn.sharedMaterial.GetColor(BaseColor);
+            }
         }
 
         /// <summary>

@@ -98,6 +98,74 @@ namespace LogistiCore.Tests
                 EditorSceneManager.CloseScene(_company, true);
         }
 
+        // ---- The guide (2 Jan 2027) ----
+
+        /// <summary>Every line of "Collect your reward" on this screen reads whole, and its strip never lies on what it points at.</summary>
+        [UnityTest]
+        public IEnumerator RewardGuide_EveryLineFits_AndLeavesItsButtonFree()
+        {
+            var shell = OpenCompany();
+            yield return null;
+            var guide = RewardGuide.Attach((RectTransform)shell.TabBar.transform.parent, shell.TabBar, shell);
+            foreach (var locale in Locales)
+            {
+                LocaleService.TrySelect(locale);
+                for (var i = 0; i < 300 && FacilityHud.Lookup(OpsContent.Table, OpsContent.RewardGuidePayTitle).Length == 0; i++)
+                    yield return null;
+                foreach (var place in new[] { RewardPlace.ArrivalButton, RewardPlace.CompanyTab, RewardPlace.DailyCard, RewardPlace.LoginClaim, RewardPlace.QuestList, RewardPlace.QuestClaim })
+                {
+                    foreach (var lesson in new[] { RewardLesson.Daily, RewardLesson.Quest })
+                    {
+                        guide.Show(lesson, place);
+                        var label = locale + " " + lesson + " " + place + ": ";
+                        var body = guide.StripRect.Find("Body").GetComponent<Text>();
+                        var title = guide.StripRect.Find("Title").GetComponent<Text>();
+                        Assert.IsNotEmpty(title.text, label);
+                        Assert.IsNotEmpty(body.text, label);
+                        StringAssert.DoesNotContain("ops.", title.text + body.text, label);
+                        StringAssert.DoesNotContain("{", body.text, label);
+                        StringAssert.DoesNotContain("…", title.text + body.text, label + "nothing cut");
+                        Assert.LessOrEqual(MapTextFit.Width(title, title.text), title.rectTransform.rect.width + 1f, label + title.text);
+                        if (body.horizontalOverflow == HorizontalWrapMode.Overflow)
+                            Assert.LessOrEqual(MapTextFit.Width(body, body.text), body.rectTransform.rect.width + 1f, label + body.text);
+                        else
+                            Assert.LessOrEqual(body.preferredHeight, body.rectTransform.rect.height + 1f, label + body.text);
+                        Assert.AreEqual(place == RewardPlace.QuestList, guide.GoButton.gameObject.activeSelf, label + "only the last word has a button of its own");
+                    }
+                }
+            }
+
+            guide.Close();
+            Assert.IsFalse(RewardGuide.AnyOpen);
+        }
+
+        /// <summary>2 Jan: the Daily screen opens over the guide that pointed at its card; the next ring has to be seen on it.</summary>
+        [UnityTest]
+        public IEnumerator RewardGuide_ComesForward_WhenTheDailyScreenOpens_AndItsLitPartHasRoundCorners()
+        {
+            var shell = OpenCompany();
+            yield return null;
+            var guide = RewardGuide.Attach((RectTransform)shell.TabBar.transform.parent, shell.TabBar, shell);
+            guide.Show(RewardLesson.Daily, RewardPlace.DailyCard);
+            shell.OpenDaily();
+            yield return WaitForCopy(shell.Daily);
+            Assert.AreSame(guide.transform.parent, shell.Daily.transform.parent);
+            foreach (var place in new[] { RewardPlace.LoginClaim, RewardPlace.QuestList })
+            {
+                shell.Daily.transform.SetAsLastSibling();
+                guide.Show(RewardLesson.Daily, place);
+                Assert.Greater(guide.transform.GetSiblingIndex(), shell.Daily.transform.GetSiblingIndex(), place + ": the guide lies over the screen");
+                for (var i = 0; i < 4; i++)
+                {
+                    var corner = (RectTransform)guide.transform.Find("Corner" + i);
+                    Assert.IsTrue(corner.gameObject.activeSelf, place + " corner " + i);
+                    Assert.Greater(corner.rect.width, 1f, place + " corner " + i);
+                }
+            }
+
+            guide.Close();
+        }
+
         // ---- Keys (pure) ----
 
         [Test]

@@ -100,8 +100,9 @@ namespace LogistiCore.Map
                 return;
             }
 
-            KeepOrAuto(ref _driverId, _preferredDriver, slots, MapFleetKind.Driver);
             KeepOrAuto(ref _truckId, _preferredTruck, slots, MapFleetKind.Truck);
+            // The driver just hired, else the one who came with the truck.
+            KeepOrAuto(ref _driverId, _preferredDriver.Length > 0 ? _preferredDriver : MapFleetDuties.OwnDriver(fleet, _truckId), slots, MapFleetKind.Driver);
             if (item.RequiresTrailer)
                 KeepOrAuto(ref _trailerId, "", slots, MapFleetKind.Trailer);
             else

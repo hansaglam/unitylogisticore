@@ -142,6 +142,22 @@ export async function companyAssets(tx: Transaction, db: Firestore, state: Compa
   }
   return rows;
 }
+/**
+ * FLEET_CONTRACT "Tırın kendi şoförü": a truck's own driver is the one that came with it in the same transaction (the starter package, the
+ * gift, a truck bought with its driver), told by their common `acquiredAt`. A truck or driver that came alone has none. Pure.
+ */
+export function ownDrivers(assets: readonly { assetId: string; kind: string; acquiredAt: Timestamp }[]): Map<string, string> {
+  const together = new Map<string, { truck: string[]; driver: string[] }>();
+  for (const { assetId, kind, acquiredAt } of assets) {
+    // A document without its time is refused by validateAsset.
+    if ((kind !== "truck" && kind !== "driver") || !(acquiredAt instanceof Timestamp)) continue;
+    const at = `${acquiredAt.seconds}.${acquiredAt.nanoseconds}`, group = together.get(at) ?? { truck: [], driver: [] };
+    group[kind].push(assetId);
+    together.set(at, group);
+  }
+  return new Map([...together.values()].filter(g => g.truck.length === 1 && g.driver.length === 1).map(g => [g.truck[0]!, g.driver[0]!]));
+}
+
 /** The company's truck documents (bounded by the plate numbers). Read-only. */
 export function companyTrucks(tx: Transaction, state: CompanyState) {
   return tx.get(state.companyRef.collection("assets").where("kind", "==", "truck").limit(MAX_PLATE_NUMBER + 1));

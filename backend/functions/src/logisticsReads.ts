@@ -3,7 +3,7 @@ import { cityStateRef, validateCityState } from "./cities";
 import { CommandError, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { invalid } from "./economyModel";
-import { readStarter } from "./fleet";
+import { ownDrivers, readStarter } from "./fleet";
 import { plateCountry, plateText, shownPlate } from "./fleetIdentity";
 import { requireUid } from "./identity";
 import { catalogReader } from "./logisticsContext";
@@ -24,13 +24,14 @@ async function readLogistics(db: Firestore, auth: { uid: string } | undefined, d
       if (!state.economy && !records.empty) invalid();
       const cities = kind === "assets" && !records.empty ? await tx.get(cityStateRef(state)) : undefined;
       const headquarters = cities?.exists ? validateCityState(cities.data()).headquartersCityId : null;
-      const items = [];
-      for (const doc of records.docs.slice(0, page.limit)) {
+      const items = [], shown = records.docs.slice(0, page.limit);
+      const own = kind === "assets" ? ownDrivers(shown.map(doc => ({ assetId: doc.id, kind: doc.data().kind, acquiredAt: doc.data().acquiredAt }))) : null;
+      for (const doc of shown) {
         const raw = doc.data(); const catalog = await getCatalog(raw.catalogVersion);
         if (kind === "warehouses") { items.push(validateWarehouse(raw, doc.id, state.companyId, catalog)); continue; }
         const asset = validateAsset(raw, doc.id, state.companyId, catalog);
         items.push(asset.plate === undefined ? asset : { ...asset, plate: shownPlate(asset.plate, headquarters),
-          plateText: plateText(asset.plate, headquarters), plateCountry: plateCountry(headquarters) });
+          plateText: plateText(asset.plate, headquarters), plateCountry: plateCountry(headquarters), ownDriverId: own!.get(doc.id) ?? null });
       }
       return { hasCompany: !!state.companyData, economyReady: !!state.economy,
         ...(starter ? { starterFleetReady: starter.ready } : {}), items,

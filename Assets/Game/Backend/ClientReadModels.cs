@@ -287,9 +287,11 @@ namespace LogistiCore.Backend
             bool available,
             string plate = "",
             string driverName = "",
-            string plateCountry = "")
+            string plateCountry = "",
+            string ownDriverId = "")
         {
             PlateCountry = plateCountry ?? "";
+            OwnDriverId = ownDriverId ?? "";
             AssetId = assetId ?? "";
             Kind = kind ?? "";
             CatalogId = catalogId ?? "";
@@ -317,6 +319,9 @@ namespace LogistiCore.Backend
 
         /// <summary>The driver's fictional display name ("Murat K."); empty when absent.</summary>
         public string DriverName { get; }
+
+        /// <summary>FLEET_CONTRACT "Tırın kendi şoförü": the driver that came with the truck; empty when none did.</summary>
+        public string OwnDriverId { get; }
     }
 
     public readonly struct ClientFleetState
@@ -1155,7 +1160,8 @@ namespace LogistiCore.Backend
                     plate = FleetPlate(ClientValue.Get(row, "plate"));
                 var country = kind == "truck" ? FleetPlateCountry(ClientValue.Get(row, "plateCountry")) : "";
                 var driverName = kind == "driver" ? FleetDriverName(ClientValue.Get(row, "driverName")) : "";
-                items[i] = new ClientFleetAsset(assetId, kind, catalogId, catalogVersion, status, assignmentId, available, plate, driverName, country);
+                var ownDriver = kind == "truck" ? ClientValue.Get(row, "ownDriverId") as string : "";
+                items[i] = new ClientFleetAsset(assetId, kind, catalogId, catalogVersion, status, assignmentId, available, plate, driverName, country, ownDriver);
             }
 
             ClientValue.TryBool(ClientValue.Get(map, "hasCompany"), out var hasCompany);

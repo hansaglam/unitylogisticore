@@ -58,8 +58,22 @@ namespace LogistiCore.Map
         internal static void PutOff()
         {
             _quietUntil = Time.realtimeSinceStartup + PutOffSeconds;
+            ReachedLevel = 0;
             MessageKey = "";
             Version++;
+        }
+
+        /// <summary>The level that brought the gift, when it has just been reached: the card says it, no other popup does (2 Jan 2027); else 0.</summary>
+        internal static int ReachedLevel { get; private set; }
+
+        /// <summary>Takes a level-up into the gift's card; false when this level brings no gift or its card does not come now.</summary>
+        internal static bool TakeLevelUp(int before, int level)
+        {
+            if (!Waits || IsPutOff || _hasReceipt || before >= Level || level < Level)
+                return false;
+            ReachedLevel = level;
+            Version++;
+            return true;
         }
 
         public static bool Busy => _step != Step.Idle;
@@ -88,6 +102,7 @@ namespace LogistiCore.Map
         {
             _generation++;
             _quietUntil = 0f;
+            ReachedLevel = 0;
             _gift = default;
             _step = Step.Idle;
             _key = _truckId = _driverId = "";
@@ -131,6 +146,7 @@ namespace LogistiCore.Map
             {
                 _key = "";
                 _gift = new ClientTeamGift(ClientTeamGift.Taken, _gift.RequiredLevel);
+                ReachedLevel = 0;
                 _step = Step.Naming;
                 // The plate and the name are the fleet's; the new truck's jobs join the open list, and the shop has the next truck.
                 MapFleetStateRead.RequestTrustedRefresh();
@@ -147,6 +163,7 @@ namespace LogistiCore.Map
                 // The server knows better (taken on another device, a full fleet): there is nothing to give here.
                 _key = "";
                 _gift = default;
+                ReachedLevel = 0;
                 MapFleetStateRead.RequestTrustedRefresh();
             }
             else

@@ -116,6 +116,39 @@ namespace LogistiCore.Tests
             Assert.IsFalse(TeamGift.Waits, "unreadable");
         }
 
+        /// <summary>Owner, 2 Jan 2027: the level-up and the gift it brings are one card, not two in a row.</summary>
+        [Test]
+        public void TheLevelThatBringsTheGift_IsSaidByTheGiftsCard_AndNoOtherPopupOpens()
+        {
+            _root = new GameObject("Root", typeof(RectTransform), typeof(Canvas));
+            var bar = new GameObject("Bar", typeof(RectTransform)).AddComponent<AppTabBar>();
+            bar.transform.SetParent(_root.transform, false);
+            var moments = AppMoments.Attach(bar);
+            TeamGift.Take(Company("locked"));
+            Level(1);
+            Assert.IsFalse(moments.WatchLevel(true, "co_test", 1), "the baseline");
+            Level(2);
+            Assert.IsFalse(moments.WatchLevel(true, "co_test", 2), "the gift's card says it");
+            Assert.AreEqual(2, TeamGift.ReachedLevel);
+            Assert.IsNull(_root.transform.Find(RewardOverlay.ObjectName));
+            var card = TeamGiftCard.Open((RectTransform)_root.transform);
+            Assert.IsNotNull(card.CardRect.Find("Level"));
+            TeamGift.Claim();
+            _answer(Given());
+            Assert.AreEqual(0, TeamGift.ReachedLevel);
+            card.Fit(844f, 390f);
+            Assert.IsNull(card.CardRect.Find("Level"), "said once");
+
+            // Every other level has its own popup, and so has this one when the gift is put off.
+            Level(3);
+            Assert.IsTrue(moments.WatchLevel(true, "co_test", 3));
+            TeamGift.Clear();
+            TeamGift.Take(Company("ready"));
+            Assert.IsFalse(TeamGift.TakeLevelUp(2, 3), "past the gift's level already");
+            TeamGift.PutOff();
+            Assert.IsFalse(TeamGift.TakeLevelUp(1, 2));
+        }
+
         [Test]
         public void Claim_SendsOneCommand_AndShowsWhatTheFleetHas()
         {
@@ -194,6 +227,11 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(card.TakeButton);
             Assert.IsNull(card.FindJobButton);
             Assert.IsNull(card.LaterButton);
+            Assert.AreEqual("", card.LevelText);
+            Assert.IsTrue(TeamGift.TakeLevelUp(1, 2));
+            card = TeamGiftCard.Open((RectTransform)_root.transform);
+            Check(card, code + " level reached");
+            Assert.AreEqual(FacilityHud.Lookup(OpsContent.Table, OpsContent.LevelUpTitle), card.LevelText);
             card.TakeButton.onClick.Invoke();
             _answer(new ClientCommandOutcome(ClientCallableFault.Timeout, default, "", 1));
             Check(card, code + " no answer");

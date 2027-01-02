@@ -43,15 +43,17 @@ namespace LogistiCore.Map
         public bool ShowsBody { get; }
 
         public float TitleTop => Pad;
-        public float BodyTop => TitleTop + TitleHeight;
-        public float FieldTop => ShowsBody ? BodyTop + BodyHeight + Gap : BodyTop + Gap;
+
+        /// <summary>Right under the title (2 Jan 2027): a phone's keyboard covers the lower half, the field stays above it.</summary>
+        public float FieldTop => TitleTop + TitleHeight + Gap;
         public float ChipTop => FieldTop + FieldHeight + Gap;
-        public float StatusTop => ChipTop + ChipHeight + Gap;
+        public float BodyTop => ChipTop + ChipHeight + Gap;
+        public float StatusTop => ShowsBody ? BodyTop + BodyHeight : BodyTop;
         public float ButtonTop => StatusTop + StatusHeight + Gap;
         public float Bottom => ButtonTop + ButtonHeight + Pad;
         public float Inner => Width - Pad * 2f;
 
-        /// <summary>The whole card's height with the line under the title.</summary>
+        /// <summary>The whole card's height with the line under the names.</summary>
         public static float FullHeight => Pad + TitleHeight + BodyHeight + Gap + FieldHeight + Gap + ChipHeight + Gap + StatusHeight + Gap + ButtonHeight + Pad;
 
         public static CompanyNameLayout Evaluate(float screenWidth, float screenHeight, Rect safeArea, float pointPixels)

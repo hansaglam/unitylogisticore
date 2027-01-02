@@ -49,6 +49,7 @@ namespace LogistiCore.UI
         public const string CellLineName = "CellLine";
         public const string VeilName = "SwitchVeil";
         public const string RewardMarkName = "RewardMark";
+        public const string DailyMarkName = "DailyMark";
         public const string GrowthDotName = "GrowthDot";
         public const string ShopLightName = "ShopLight";
 
@@ -88,6 +89,9 @@ namespace LogistiCore.UI
         Image _mark;
         Text _markText;
         int _markCount;
+        Image _dailyMark;
+        Text _dailyMarkText;
+        int _dailyCount;
         Image _growthDot;
         Image _shopLight;
         bool _shopPainted;
@@ -98,6 +102,9 @@ namespace LogistiCore.UI
 
         /// <summary>How many delivery rewards the Jobs tab's mark shows waiting; 0 hides it.</summary>
         internal int RewardMark => _mark != null && _mark.gameObject.activeSelf ? _markCount : 0;
+
+        /// <summary>How many daily rewards the Company tab's mark shows waiting; 0 hides it.</summary>
+        internal int DailyMark => _dailyMark != null && _dailyMark.gameObject.activeSelf ? _dailyCount : 0;
 
         /// <summary>The Facility tab's small dot: a new part of the facility opened since the player was last there.</summary>
         internal bool GrowthDot => _growthDot != null && _growthDot.gameObject.activeSelf;
@@ -381,7 +388,7 @@ namespace LogistiCore.UI
             ApplyCurrentScreen();
             if (!_paintedOnce || Active != _painted)
                 Paint();
-            if (_applied && _markCount != MapDeliveryClaim.Count)
+            if (_applied && (_markCount != MapDeliveryClaim.Count || _dailyCount != WantsDailyMark))
                 PaintRewardMark();
             if (_applied && GrowthDot != WantsGrowthDot)
                 PaintGrowthDot();
@@ -412,35 +419,48 @@ namespace LogistiCore.UI
             rect.sizeDelta = new Vector2(size * _unit, size * _unit);
         }
 
-        /// <summary>The amber mark at the Jobs icon's corner: the number of rewards waiting to be collected.</summary>
+        /// <summary>Not on the Company screen itself, where the Daily card says it.</summary>
+        int WantsDailyMark => Active != AppTab.Company ? DailyWaiting.Count : 0;
+
+        /// <summary>
+        /// The amber marks: at the Jobs icon's corner the number of delivery rewards waiting to be collected, at the Company
+        /// icon's the daily rewards (2 Jan 2027).
+        /// </summary>
         internal void PaintRewardMark()
         {
-            const float size = 16f;
             _markCount = MapDeliveryClaim.Count;
-            var icon = _icons[(int)AppTab.Contracts];
-            if (icon == null || (_mark == null && _markCount == 0))
+            PaintMark(AppTab.Contracts, RewardMarkName, _markCount, ref _mark, ref _markText);
+            _dailyCount = WantsDailyMark;
+            PaintMark(AppTab.Company, DailyMarkName, _dailyCount, ref _dailyMark, ref _dailyMarkText);
+        }
+
+        void PaintMark(AppTab tab, string name, int count, ref Image mark, ref Text text)
+        {
+            const float size = 16f;
+            var icon = _icons[(int)tab];
+            if (icon == null || (mark == null && count == 0))
                 return;
-            if (_mark == null)
+            if (mark == null)
             {
-                _mark = UiGlass.Plate(icon.transform, RewardMarkName, MapHudPalette.Amber, size * 0.5f, _unit, false);
-                _markText = UiGlass.Label(_mark.transform, "Count", UiType.BadgeStrong, _unit);
-                _markText.color = MapHudPalette.AmberInk;
-                _markText.alignment = TextAnchor.MiddleCenter;
-                OverlayWidgets.Stretch(_markText.rectTransform);
+                mark = UiGlass.Plate(icon.transform, name, MapHudPalette.Amber, size * 0.5f, _unit, false);
+                text = UiGlass.Label(mark.transform, "Count", UiType.BadgeStrong, _unit);
+                text.color = MapHudPalette.AmberInk;
+                text.alignment = TextAnchor.MiddleCenter;
+                OverlayWidgets.Stretch(text.rectTransform);
             }
 
-            _mark.gameObject.SetActive(_markCount > 0);
-            if (_markCount == 0)
+            mark.gameObject.SetActive(count > 0);
+            if (count == 0)
                 return;
-            UiShapes.Round(_mark, UiShapes.Fill(), size * 0.5f * _unit);
-            var rect = _mark.rectTransform;
+            UiShapes.Round(mark, UiShapes.Fill(), size * 0.5f * _unit);
+            var rect = mark.rectTransform;
             rect.anchorMin = Vector2.one;
             rect.anchorMax = Vector2.one;
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = new Vector2(3f * _unit, -4f * _unit);
             rect.sizeDelta = new Vector2(size * _unit, size * _unit);
-            _markText.fontSize = UiType.BadgeStrong.FontSize(_unit);
-            _markText.text = _markCount > 9 ? "9+" : _markCount.ToString(LocaleService.CurrentCulture);
+            text.fontSize = UiType.BadgeStrong.FontSize(_unit);
+            text.text = count > 9 ? "9+" : count.ToString(LocaleService.CurrentCulture);
         }
 
         void ApplyCurrentScreen()
@@ -710,6 +730,9 @@ namespace LogistiCore.UI
             var firstJob = parent.Find(MapFirstJobGuide.ObjectName);
             if (firstJob != null && firstJob.gameObject.activeSelf)
                 firstJob.SetAsLastSibling();
+            var rewards = parent.Find(RewardGuide.ObjectName);
+            if (rewards != null && rewards.gameObject.activeSelf)
+                rewards.SetAsLastSibling();
         }
 
         void Paint()

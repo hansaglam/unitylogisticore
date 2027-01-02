@@ -3771,6 +3771,54 @@ MonoBehaviour:
     m_Key: ops.goal.gift
     m_Metadata:
       m_Items: []
+  - m_Id: 21198673074360320
+    m_Key: ops.goal.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720448
+    m_Key: ops.goal.quest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673103720449
+    m_Key: ops.rewardguide.pay.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914752
+    m_Key: ops.rewardguide.pay.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914753
+    m_Key: ops.rewardguide.daily.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914754
+    m_Key: ops.rewardguide.open.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914755
+    m_Key: ops.rewardguide.tap.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914756
+    m_Key: ops.rewardguide.login.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914757
+    m_Key: ops.rewardguide.login.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914758
+    m_Key: ops.rewardguide.quests.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914759
+    m_Key: ops.rewardguide.quests.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21198673107914760
+    m_Key: ops.rewardguide.quest.title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -109,10 +109,37 @@ namespace LogistiCore.Map
                 return "";
             culture = culture ?? CultureInfo.InvariantCulture;
             var remaining = ClientServerClock.Until(arrivalUtc);
-            var text = Arrival(remaining, culture, line);
+            return WithClock(Arrival(remaining, culture, line), remaining, arrivalUtc, culture, line);
+        }
+
+        /// <summary>
+        /// The same beside a label that already says "Arrival" (2 January 2027: in German the line ran onto the picture):
+        /// "12 dk (17:42)", "12 Min. (17:42)", and "Varmak üzere" once due.
+        /// </summary>
+        public static string LeftWithClock(DateTime arrivalUtc, CultureInfo culture, Func<string, string> line)
+        {
+            if (line == null)
+                return "";
+            culture = culture ?? CultureInfo.InvariantCulture;
+            var remaining = ClientServerClock.Until(arrivalUtc);
+            var state = LocalizedFormatting.CountdownStateOf(remaining);
+            var text = state == CountdownState.Expired ? line(OpsContent.CountdownArrivalDue) ?? ""
+                : state == CountdownState.UnderMinute ? UnderMinute(culture, line)
+                : LocalizedFormatting.Countdown(remaining, culture);
+            return WithClock(text, remaining, arrivalUtc, culture, line);
+        }
+
+        static string WithClock(string text, TimeSpan remaining, DateTime arrivalUtc, CultureInfo culture, Func<string, string> line)
+        {
             if (text.Length == 0 || LocalizedFormatting.CountdownStateOf(remaining) == CountdownState.Expired)
                 return text;
             return MapDispatchCopy.Format(line(OpsContent.CountdownArrivalClock), text, LocalizedFormatting.GameClockTime(arrivalUtc, culture), culture);
+        }
+
+        /// <summary>"{0}'dan az" with {0} = "1 dk": the copy holds no digits, the number is formatted.</summary>
+        static string UnderMinute(CultureInfo culture, Func<string, string> line)
+        {
+            return MapDispatchCopy.Format(line(OpsContent.CountdownUnderMinute), LocalizedFormatting.Countdown(OneMinute, culture), culture);
         }
 
         static string Phrase(TimeSpan remaining, CultureInfo culture, Func<string, string> line, string formatKey, string doneKey)
@@ -125,9 +152,7 @@ namespace LogistiCore.Map
                 case CountdownState.Expired:
                     return line(doneKey) ?? "";
                 case CountdownState.UnderMinute:
-                    // "{0}'dan az" with {0} = "1 dk": the copy holds no digits, the number is formatted.
-                    var underMinute = MapDispatchCopy.Format(line(OpsContent.CountdownUnderMinute), LocalizedFormatting.Countdown(OneMinute, culture), culture);
-                    return MapDispatchCopy.Format(line(formatKey), underMinute, culture);
+                    return MapDispatchCopy.Format(line(formatKey), UnderMinute(culture, line), culture);
                 default:
                     return MapDispatchCopy.Format(line(formatKey), LocalizedFormatting.Countdown(remaining, culture), culture);
             }

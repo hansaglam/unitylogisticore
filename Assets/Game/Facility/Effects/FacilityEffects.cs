@@ -78,7 +78,7 @@ namespace LogistiCore.Facility
 
         /// <summary>Glow size around a dock light, metres, and how much of it shows with the door shut.</summary>
         public const float GlowSize = 1.6f;
-        public const float GlowClosed = 0.35f;
+        public const float GlowClosed = 0f;
 
         /// <summary>Flashes per second of a jammed door's lamp.</summary>
         public const float WarnFlashesPerSecond = 1.2f;
@@ -658,6 +658,10 @@ namespace LogistiCore.Facility
                     // A jammed door's lamp turns into a warning light.
                     color = WarnColor;
                     strength = Mathf.Repeat(_time * WarnFlashesPerSecond, 1f) < 0.55f ? 1f : 0.12f;
+                }
+                else if (strength <= 0f)
+                {
+                    continue;
                 }
 
                 color.a *= strength;
