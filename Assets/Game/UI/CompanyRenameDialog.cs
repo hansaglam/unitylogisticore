@@ -80,11 +80,12 @@ namespace LogistiCore.UI
             var reason = !busy && _reason.Length > 0 && _typed == _sent ? _reason : "";
             _status.text = busy ? Text(OpsContent.RenameBusy) : reason.Length > 0 ? CompanyNamePanel.ReasonText(reason, Text(reason), LocaleService.CurrentCulture) : "";
             _status.color = busy ? MapHudPalette.InkMuted : MapHudPalette.Warn;
-            Label(_cancel).text = Text(OpsContent.RenameCancel);
-            Label(_change).text = Text(_price.Free ? OpsContent.RenameFree : OpsContent.RenamePaid);
             var typed = ClientSetupRequests.TrimName(_typed);
             Ready(_cancel, !busy);
             Ready(_change, !busy && typed.Length > 0 && typed != _name);
+            // After Ready: a button that stops waiting takes back the words it had before.
+            Label(_cancel).text = Text(OpsContent.RenameCancel);
+            Label(_change).text = Text(_price.Free ? OpsContent.RenameFree : OpsContent.RenamePaid);
             if (busy)
                 _change.GetComponent<UiButtonFace>().Load(null);
         }

@@ -110,6 +110,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Anka Yolu", renamed[0].Name);
             Assert.IsFalse(renamed[0].Next.Free, "the free one is used");
             Assert.AreEqual(balanceReads + 1, MapCompanyEconomyRead.RefreshRequests, "the balance is the server's");
+
+            // Found in play: the button kept "free" from the waiting state while the line above it named the price.
+            card = CompanyRenameDialog.Open(_root.transform, renamed[0].Name, renamed[0].Next, renamed.Add);
+            StringAssert.Contains("10.000 LGC", card.BodyText);
+            Assert.AreEqual("Değiştir", card.ChangeText, "the next one is paid, and the button says so");
         }
 
         [Test]

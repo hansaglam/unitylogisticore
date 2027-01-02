@@ -13,6 +13,7 @@ const { validateConfig } = await import('../functions/lib/economyModel.js');
 const { validateCatalog } = await import('../functions/lib/logisticsModel.js');
 const { validateCommerceCatalog } = await import('../functions/lib/commerceModel.js');
 const { publishedOfferId, refreshMyAcquisitionOffersCommand, ACQUISITION_OFFER_TTL_MS } = await import('../functions/lib/acquisitionOffers.js');
+const { claimTeamGiftCommand } = await import('../functions/lib/teamGift.js');
 const { readMyAcquisitionOffers } = await import('../functions/lib/commerce.js');
 const world = devWorldDocuments(), doc = path => world.find(d => d.path === path).data;
 
@@ -44,9 +45,11 @@ test('publisher: two offers once, no second while they are open, new ones after 
   await runPlayerSeed(db, deps);
   const list = async () => (await readMyAcquisitionOffers(db, auth, { protocolVersion: 1 }, tick)).result.items;
   assert.equal((await list()).length, 0);
+  // The seeded company is past level 2: its second truck is the gift, so the shop goes on with the third (FLEET_CONTRACT "İkinci tır hediyesi").
+  await claimTeamGiftCommand(db, auth, { protocolVersion: 1, idempotencyKey: 'gift', payload: {} });
   const first = await runShopRefresh(db, deps);
   assert.equal(first.created, 2);
-  assert.deepEqual(first.offers.map(o => [o.kind, o.itemId]), [['buyTruckWithDriver', 'lc_dev_truck_driver_2'], ['hireDriver', 'lc_dev_driver']]);
+  assert.deepEqual(first.offers.map(o => [o.kind, o.itemId]), [['buyTruckWithDriver', 'lc_dev_truck_driver_3'], ['hireDriver', 'lc_dev_driver']]);
   assert.ok(first.offers.every(o => Date.parse(o.expiresAt) === clock.now + ACQUISITION_OFFER_TTL_MS));
   clock.now += ACQUISITION_OFFER_TTL_MS - 1;
   const same = await runShopRefresh(db, deps);
