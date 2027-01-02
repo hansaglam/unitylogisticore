@@ -22,7 +22,11 @@ import { readHoldings } from "./storeState";
 
 export const CITY_UNLOCK_REASON = "city_unlock";
 export const CITY_BONUS_REASON = "city_first_delivery_bonus";
+export const CITY_VISIT_REASON = "city_first_visit";
+/** §9a (2 Jan 2027, plan 2.3): the first delivery into a city makes the company know it. XP only; each city once, the headquarters never. */
+export const CITY_VISIT_V1 = { version: "city_visit_v1", xp: 15 } as const;
 const bonusSource = (cityId: string) => `city_bonus_${cityId}`;
+const visitSource = (cityId: string) => `city_first_visit_${cityId}`;
 const CITY_ID = /^tr-\d{2}-[a-z]{2,32}$/;
 
 /** goldCityIds: opened with Altın; packCityIds: what the active sales packs keep open (STORE_PURCHASE_CONTRACT §2, §5b). Both
@@ -233,18 +237,30 @@ export async function offerCityAccess(tx: Transaction, state: CompanyState, citi
     bonusCityIds: bonusCityWindow(pending, epoch) };
 }
 
-/** §9 (Ş7) read phase of claimDeliveryReward: the first-delivery bonus due for this contract's destination city.
+/** §9a read phase: the destination when this company has never delivered there, else null. */
+async function firstVisit(tx: Transaction, state: CompanyState, cities: CityState, destinationCityId: string): Promise<string | null> {
+  const cityId = canonicalCityId(destinationCityId);
+  if (cityId === cities.headquartersCityId || !cityTermsTable(trRoadNetwork()).has(cityId)) return null;
+  const source = visitSource(cityId);
+  const [claim, ledger] = await tx.getAll(state.companyRef.collection("claims").doc(source),
+    state.companyRef.collection("ledger").doc(operationId(state.companyId, source)));
+  if (claim!.exists !== ledger!.exists) invalid();
+  return claim!.exists ? null : cityId;
+}
+
+/** §9 (Ş7) read phase of claimDeliveryReward: the first-delivery bonus due for this contract's destination city, and §9a its first visit.
  * Only offers made under the new rules (pinned cityAccess; decision 4). A city qualifies when it is a free neighbour, a
  * city opened with LGC, Altın or an active sales pack now and was open at offer time; never the HQ or a start city (decision 2). Each city is paid once. */
 export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: CompanyState,
   terms: { route: { originCityId: string; destinationCityId: string }; cityAccess?: CityAccess }) {
   const access = terms.cityAccess;
-  if (!access || !state.economy) return null;
+  if (!state.economy) return null;
   const cities = await readCityState(tx, state);
-  if (!cities) invalid();
-  const network = trRoadNetwork();
+  // Before a headquarters no city is the company's own: neither the bonus nor the visit exists yet.
+  if (!cities) { if (access) invalid(); return null; }
+  const network = trRoadNetwork(), visit = await firstVisit(tx, state, cities, terms.route.destinationCityId);
   // Owner decision a (§9): only the destination earns the bonus; a newly opened origin does not.
-  const candidates = [canonicalCityId(terms.route.destinationCityId)]
+  const candidates = !access ? [] : [canonicalCityId(terms.route.destinationCityId)]
     .filter(id => access.openCityIds.includes(id) && earnedCityIds(cities).includes(id));
   const due: { cityId: string; amount: number }[] = [];
   for (const cityId of candidates) {
@@ -257,16 +273,22 @@ export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: Comp
     if (t.start) invalid();
     due.push({ cityId, amount: t.firstDeliveryBonusMinor });
   }
-  /** Write phase, after the delivery payment: one separate ledger line per city, chained on the paid balance. */
-  return { apply(paid: { balance: string; xp: number }) {
-    let economy = { ...state.economy!, balance: Number(paid.balance), xp: paid.xp }, balance = paid.balance;
+  /** Write phase, after the delivery payment: one separate ledger line per city (and one for its XP), chained on the paid state. */
+  return { apply(paid: { balance: string; xp: number; level: number }) {
+    let economy = { ...state.economy!, balance: Number(paid.balance), xp: paid.xp }, balance = paid.balance, level = paid.level;
     const bonuses: { cityId: string; bonus: string; operationId: string }[] = [];
     for (const { cityId, amount } of due) {
       const done = planEconomyMutation(tx, { ...state, economy }, economy.config, bonusSource(cityId), amount, 0, CITY_BONUS_REASON).apply();
       economy = { ...economy, balance: Number(done.balance) }; balance = done.balance;
       bonuses.push({ cityId, bonus: String(amount), operationId: done.operationId });
     }
-    return { bonuses, balance };
+    // A company at the XP cap keeps its delivery: the visit is then simply not due.
+    const known = visit !== null && economy.xp + CITY_VISIT_V1.xp <= economy.config.maxXp;
+    if (known) {
+      const done = planEconomyMutation(tx, { ...state, economy }, economy.config, visitSource(visit), 0, CITY_VISIT_V1.xp, CITY_VISIT_REASON).apply();
+      economy = { ...economy, xp: done.xp }; level = done.level;
+    }
+    return { bonuses, balance, xp: economy.xp, level, visit: known ? { cityId: visit, xp: CITY_VISIT_V1.xp } : null };
   } };
 }
 

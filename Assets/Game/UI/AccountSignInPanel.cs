@@ -124,6 +124,7 @@ namespace LogistiCore.UI
         Image _appleLogo;
         Image _googleLogo;
         Text _body;
+        FounderStrip _founder;
         Text _status;
         Text _appleLabel;
         Text _googleLabel;
@@ -147,6 +148,7 @@ namespace LogistiCore.UI
         public string TitleText => Title != null ? Title.text : string.Empty;
         public string StatusText => _status != null ? _status.text : string.Empty;
         internal string StatusKey => _statusKey;
+        internal FounderStrip Founder => _founder;
         internal Text WordLead => _wordLead;
         internal Text WordTail => _wordTail;
         internal Text AppleLabel => _appleLabel;
@@ -361,6 +363,9 @@ namespace LogistiCore.UI
             var google = Authenticator.IsAvailable(AccountProvider.Google);
             _apple.gameObject.SetActive(apple);
             _google.gameObject.SetActive(google);
+            // Only where signing in is possible: without a provider the line would lead nowhere.
+            _founder.Write();
+            _founder.Root.gameObject.SetActive(apple || google);
             _apple.interactable = !_busy;
             _google.interactable = !_busy;
             // The only way in is the card's one amber button; beside Apple and Google it is a quiet one.
@@ -395,7 +400,14 @@ namespace LogistiCore.UI
 
         protected override float Stack(float y)
         {
-            y = Words(_body, y) + 12f;
+            // With the founder's strip a phone has no row left under the buttons: "connecting" and what went wrong are then said
+            // in the greeting's place, and the card keeps its height.
+            var founder = _founder.Root.gameObject.activeSelf;
+            var instead = founder && _status.text.Length > 0;
+            _body.gameObject.SetActive(!instead);
+            y = Words(instead ? _status : _body, y) + Gap;
+            if (founder)
+                y = _founder.Place(Left, y, Inner) + ButtonGap;
             if (_apple.gameObject.activeSelf)
             {
                 Put((RectTransform)_apple.transform, Left, y, Inner, SignInBrandButtons.Height);
@@ -413,7 +425,7 @@ namespace LogistiCore.UI
             if (_guest.gameObject.activeSelf)
                 y = Full(_guest, y) + ButtonGap;
             y -= ButtonGap;
-            if (_status.text.Length > 0)
+            if (_status.text.Length > 0 && !instead)
                 y = Words(_status, y + 6f);
             Put((RectTransform)_close.transform, Wide - Pad * 0.5f - UiMetrics.IconButtonBox, Pad * 0.5f, UiMetrics.IconButtonBox, UiMetrics.IconButtonBox);
             return y;
@@ -430,6 +442,7 @@ namespace LogistiCore.UI
             _wordTail.text = "Core";
             _body = Line("Body", UiType.Body);
             _body.color = MapHudPalette.InkSecondary;
+            _founder = new FounderStrip(Card, Unit);
             _apple = SignInBrandButtons.Apple(Card, AppleName, out _appleLabel, out _appleLogo);
             _apple.onClick.AddListener(() => SignIn((int)AccountProvider.Apple));
             _google = SignInBrandButtons.Google(Card, GoogleName, out _googleLabel, out _googleLogo);

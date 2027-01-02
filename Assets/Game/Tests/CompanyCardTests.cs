@@ -381,6 +381,56 @@ namespace LogistiCore.Tests
             Assert.AreEqual(name, shell.CompanyNameText);
         }
 
+        /// <summary>
+        /// 2 Jan 2027: "Adı değiştir" stands right after the name when the server sent a price for it, never over another word and
+        /// never making the name unreadable; without a price there is no such button.
+        /// </summary>
+        [Test]
+        public void Rename_StandsAfterTheName_OnlyWithAPrice()
+        {
+            foreach (var code in new[] { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German })
+            {
+                if (_company.IsValid() && _company.isLoaded)
+                    EditorSceneManager.CloseScene(_company, true);
+                var shell = Open(code);
+                foreach (var name in new[] { "Ay", "Şahin Çağrı Nakliyat", "WWWWWWWWWWWWWWWWWWWW" })
+                {
+                    var source = CompanyScoreSource.Live(new ClientReadSession());
+                    var company = CompanyScoreParserTests.Company();
+                    company["name"] = name;
+                    Assert.IsTrue(source.ApplyResult(company));
+                    shell.BindScore(source);
+                    shell.Apply(844f, 390f, Safes[0]);
+                    Assert.IsFalse(shell.RenameButton.gameObject.activeSelf, name + ": no price");
+
+                    company["nameChange"] = new Dictionary<string, object> { { "price", "0" }, { "laterPrice", "1000000" }, { "currency", "LGC" }, { "scale", 2 } };
+                    Assert.IsTrue(source.ApplyResult(company));
+                    shell.BindScore(source);
+                    for (var s = 0; s < Screens.Length; s++)
+                    {
+                        shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                        shell.PresentScore();
+                        var label = code + " " + name + " " + Screens[s];
+                        Assert.IsTrue(shell.RenameButton.gameObject.activeSelf, label);
+                        var words = shell.RenameButton.GetComponent<UiButtonFace>().Label;
+                        Assert.LessOrEqual(words.preferredWidth, words.rectTransform.rect.width + 1f, label + " whole");
+                        var button = World((RectTransform)shell.RenameButton.transform);
+                        // After the name; above it only when the name is too wide to share its line.
+                        var drawn = Drawn(shell.NameLabel);
+                        Assert.IsTrue(drawn.xMax <= button.xMin + 0.5f || (name[0] == 'W' && drawn.yMax <= button.yMin + 0.5f), label + " after the name " + drawn + " " + button);
+                        Assert.LessOrEqual(shell.NameLabel.preferredWidth, shell.NameLabel.rectTransform.rect.width + 1f, label + " the whole name");
+                        foreach (var text in shell.Words)
+                        {
+                            if (text != shell.NameLabel)
+                                Assert.IsFalse(Drawn(text).Overlaps(button), label + " over " + text.name);
+                        }
+
+                        Assert.GreaterOrEqual(UiButtons.TouchSize(shell.RenameButton).y * CompanyShellLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], false).CanvasScale, 44f * UiScale.Factor(Screens[s].y) * 0.99f, label + " touch");
+                    }
+                }
+            }
+        }
+
         [Test]
         public void ReadBandAndFoundedAt_FillTheXpBarAndFounded()
         {

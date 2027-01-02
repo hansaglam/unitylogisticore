@@ -283,10 +283,13 @@ namespace LogistiCore.Tests
             _auth.Reply(new AccountSignInResult(AccountSignInOutcome.Collision, "", done => switches++));
             var dialog = _root.transform.Find(AccountCollisionDialog.ObjectName).GetComponent<AccountCollisionDialog>();
             Assert.IsTrue(dialog.IsOpen);
-            Assert.AreEqual("This account already has a company", dialog.TitleText);
+            Assert.AreEqual("We know this account", dialog.TitleText);
             StringAssert.Contains("not deleted", dialog.BodyText, "the guest company is never deleted silently");
-            Assert.AreEqual("Keep this device's company", dialog.KeepText);
-            Assert.AreEqual("Switch to the account's company", dialog.SwitchText);
+            Assert.AreEqual("Stay with the guest company", dialog.KeepText);
+            Assert.AreEqual("Switch to my account", dialog.SwitchText);
+            Assert.AreEqual(UiButtonKind.Primary, dialog.SwitchButton.GetComponent<UiButtonFace>().Kind, "the way to the Founder reward is the main button");
+            Assert.AreEqual(UiButtonKind.Secondary, dialog.KeepButton.GetComponent<UiButtonFace>().Kind);
+            Assert.AreEqual("Did you play the first game?", dialog.Founder.AskText);
 
             dialog.KeepButton.onClick.Invoke();
             Assert.AreEqual(0, switches, "keep: no sign-in");

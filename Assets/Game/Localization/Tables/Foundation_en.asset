@@ -139,7 +139,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236314
-    m_Localized: "Marketplace"
+    m_Localized: Marketplace
     m_Metadata:
       m_Items: []
   - m_Id: 372236315
@@ -171,91 +171,91 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236322
-    m_Localized: "Coming soon"
+    m_Localized: Coming soon
     m_Metadata:
       m_Items: []
   - m_Id: 372236323
-    m_Localized: "Player-to-player vehicle trading arrives in March."
+    m_Localized: Player-to-player vehicle trading arrives in March.
     m_Metadata:
       m_Items: []
   - m_Id: 372236324
-    m_Localized: "Game guide"
+    m_Localized: Game guide
     m_Metadata:
       m_Items: []
   - m_Id: 372236325
-    m_Localized: "Effects quality"
+    m_Localized: Effects quality
     m_Metadata:
       m_Items: []
   - m_Id: 372236326
-    m_Localized: "Low"
+    m_Localized: Low
     m_Metadata:
       m_Items: []
   - m_Id: 372236327
-    m_Localized: "Medium"
+    m_Localized: Medium
     m_Metadata:
       m_Items: []
   - m_Id: 372236328
-    m_Localized: "High"
+    m_Localized: High
     m_Metadata:
       m_Items: []
   - m_Id: 372236329
-    m_Localized: "Sound"
+    m_Localized: Sound
     m_Metadata:
       m_Items: []
   - m_Id: 372236330
-    m_Localized: "Music"
+    m_Localized: Music
     m_Metadata:
       m_Items: []
   - m_Id: 372236331
-    m_Localized: "Sound effects"
+    m_Localized: Sound effects
     m_Metadata:
       m_Items: []
   - m_Id: 372236332
-    m_Localized: "Vibration"
+    m_Localized: Vibration
     m_Metadata:
       m_Items: []
   - m_Id: 372236333
-    m_Localized: "On"
+    m_Localized: On
     m_Metadata:
       m_Items: []
   - m_Id: 372236334
-    m_Localized: "Off"
+    m_Localized: Off
     m_Metadata:
       m_Items: []
   - m_Id: 372236335
-    m_Localized: "{0}%"
+    m_Localized: '{0}%'
     m_Metadata:
       m_Items: []
   - m_Id: 372236336
-    m_Localized: "Account"
+    m_Localized: Account
     m_Metadata:
       m_Items: []
   - m_Id: 372236337
-    m_Localized: "Sign in"
+    m_Localized: Sign in
     m_Metadata:
       m_Items: []
   - m_Id: 372236338
-    m_Localized: "Sign out"
+    m_Localized: Sign out
     m_Metadata:
       m_Items: []
   - m_Id: 372236339
-    m_Localized: "Delete account"
+    m_Localized: Delete account
     m_Metadata:
       m_Items: []
   - m_Id: 372236340
-    m_Localized: "Keep your company"
+    m_Localized: Keep your company
     m_Metadata:
       m_Items: []
   - m_Id: 372236341
-    m_Localized: "Sign in to keep your company on every device."
+    m_Localized: Sign in to keep your company on every device.
     m_Metadata:
       m_Items: []
   - m_Id: 372236342
-    m_Localized: "Sign in with Apple"
+    m_Localized: Sign in with Apple
     m_Metadata:
       m_Items: []
   - m_Id: 372236343
-    m_Localized: "Sign in with Google"
+    m_Localized: Sign in with Google
     m_Metadata:
       m_Items: []
   - m_Id: 372236344
@@ -263,31 +263,32 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236345
-    m_Localized: "Sign-in did not work. Try again."
+    m_Localized: Sign-in did not work. Try again.
     m_Metadata:
       m_Items: []
   - m_Id: 372236346
-    m_Localized: "Delete account?"
+    m_Localized: Delete account?
     m_Metadata:
       m_Items: []
   - m_Id: 372236347
-    m_Localized: "Your company, fleet, facility, deliveries, money and score are deleted for good. This cannot be undone."
+    m_Localized: Your company, fleet, facility, deliveries, money and score are deleted
+      for good. This cannot be undone.
     m_Metadata:
       m_Items: []
   - m_Id: 372236348
-    m_Localized: "Type {0} to confirm"
+    m_Localized: Type {0} to confirm
     m_Metadata:
       m_Items: []
   - m_Id: 372236349
-    m_Localized: "DELETE"
+    m_Localized: DELETE
     m_Metadata:
       m_Items: []
   - m_Id: 372236350
-    m_Localized: "Delete for good"
+    m_Localized: Delete for good
     m_Metadata:
       m_Items: []
   - m_Id: 372236351
-    m_Localized: "Cancel"
+    m_Localized: Cancel
     m_Metadata:
       m_Items: []
   - m_Id: 372236352
@@ -295,63 +296,66 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236353
-    m_Localized: "Deletion did not finish. Try again."
+    m_Localized: Deletion did not finish. Try again.
     m_Metadata:
       m_Items: []
   - m_Id: 372236354
-    m_Localized: "Your account was deleted."
+    m_Localized: Your account was deleted.
     m_Metadata:
       m_Items: []
   - m_Id: 372236355
-    m_Localized: "You can also ask for deletion on the web: {0}"
+    m_Localized: 'You can also ask for deletion on the web: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 372236356
-    m_Localized: "Playing as a guest? Your progress on this device is lost too."
+    m_Localized: Playing as a guest? Your progress on this device is lost too.
     m_Metadata:
       m_Items: []
   - m_Id: 372236410
-    m_Localized: "Linked to Apple"
+    m_Localized: Linked to Apple
     m_Metadata:
       m_Items: []
   - m_Id: 372236411
-    m_Localized: "Linked to Google"
+    m_Localized: Linked to Google
     m_Metadata:
       m_Items: []
   - m_Id: 372236412
-    m_Localized: "Signed in"
+    m_Localized: Signed in
     m_Metadata:
       m_Items: []
   - m_Id: 372236413
-    m_Localized: "Not signed in"
+    m_Localized: Not signed in
     m_Metadata:
       m_Items: []
   - m_Id: 372236414
-    m_Localized: "This account already has a company"
+    m_Localized: We know this account
     m_Metadata:
       m_Items: []
   - m_Id: 372236415
-    m_Localized: "Which company do you want to continue with? If you switch, the guest company on this device is not deleted, but you can no longer open it."
+    m_Localized: You have played with it before. If you switch, you carry on there.
+      The guest company on this device is not deleted, but you can no longer open
+      it.
     m_Metadata:
       m_Items: []
   - m_Id: 372236416
-    m_Localized: "Keep this device's company"
+    m_Localized: Stay with the guest company
     m_Metadata:
       m_Items: []
   - m_Id: 372236417
-    m_Localized: "Switch to the account's company"
+    m_Localized: Switch to my account
     m_Metadata:
       m_Items: []
   - m_Id: 372236418
-    m_Localized: "Welcome to LogistiCore"
+    m_Localized: Welcome to LogistiCore
     m_Metadata:
       m_Items: []
   - m_Id: 372236419
-    m_Localized: "Sign in to keep your company on every device, or start right away as a guest. You can sign in later in Settings."
+    m_Localized: Sign in and your company is with you on every device. Or start as
+      a guest and sign in later in Settings.
     m_Metadata:
       m_Items: []
   - m_Id: 372236420
-    m_Localized: "Continue as guest"
+    m_Localized: Continue as guest
     m_Metadata:
       m_Items: []
   - m_Id: 372236421
@@ -364,27 +368,39 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236423
-    m_Localized: "Turn on notifications"
+    m_Localized: Turn on notifications
     m_Metadata:
       m_Items: []
   - m_Id: 372236424
-    m_Localized: "Not now"
+    m_Localized: Not now
     m_Metadata:
       m_Items: []
   - m_Id: 372236425
-    m_Localized: "Notifications"
+    m_Localized: Notifications
     m_Metadata:
       m_Items: []
   - m_Id: 372236426
-    m_Localized: "Sign in with Apple"
+    m_Localized: Sign in with Apple
     m_Metadata:
       m_Items: []
   - m_Id: 372236427
-    m_Localized: "Sign in with Google"
+    m_Localized: Sign in with Google
     m_Metadata:
       m_Items: []
   - m_Id: 372236428
     m_Localized: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28336076989829120
+    m_Localized: Off on this phone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28338867326062592
+    m_Localized: Did you play the first game?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28338867464474624
+    m_Localized: Your Founder reward is waiting in your account.
     m_Metadata:
       m_Items: []
   references:

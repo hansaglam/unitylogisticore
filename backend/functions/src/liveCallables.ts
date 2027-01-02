@@ -13,6 +13,8 @@ export const LIVE_CALLABLES: readonly string[] = Object.freeze([
   "getMyFacilityState", "placeStructure", "cancelConstruction", "claimStructureCompletion",
   "getMyStaff", "getStaffHiringOptions", "hireStaff", "fireStaff", "getMyOfflineEarnings", "claimOfflineEarnings",
   "getMyDailyState", "claimLoginReward", "claimQuestReward",
+  // 2 Jan 2027, owner (phone notes 1.4): the name can be changed, once free and then for LGC.
+  "renameCompany",
 ]);
 
 /** The owner's word for the live launch, given by changing this line in a reviewed commit together with the client's switches

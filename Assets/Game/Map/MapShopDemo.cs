@@ -16,7 +16,7 @@ namespace LogistiCore.Map
         const string DriverPrice = "500000";
 
         static readonly string[] TruckPrices = { "8000000", "12000000", "17000000" };
-        static readonly string[] Plates = { "06 LX 005", "06 LX 006", "06 LX 007" };
+        static readonly string[] Plates = { "06 LC 05", "06 LC 06", "06 LC 07" };
         static readonly string[] Names = { "Elif S.", "Can B.", "Deniz Y.", "Selin D.", "Emre T." };
         static readonly List<MapFleetAsset> Bought = new List<MapFleetAsset>();
         static int _trucks;
@@ -85,7 +85,7 @@ namespace LogistiCore.Map
                 var name = Names[Bought.Count % Names.Length];
                 Bought.Add(Asset(driverId, MapFleetKind.Driver, name));
                 Spent += long.Parse(offers[i].Price, CultureInfo.InvariantCulture);
-                receipt = new MapShopReceipt(truckId, driverId, plate, name);
+                receipt = new MapShopReceipt(truckId, driverId, plate, name, MapDispatchDemo.PlateCountry);
                 return true;
             }
 
@@ -94,7 +94,7 @@ namespace LogistiCore.Map
 
         static MapFleetAsset Asset(string id, MapFleetKind kind, string identity)
         {
-            return new MapFleetAsset(id, kind, "", MapFleetAssetStatus.Operational, true, "", "", MapFleetDemo.HomeCity, false, 0d, false, 0d, identity, identity);
+            return new MapFleetAsset(id, kind, "", MapFleetAssetStatus.Operational, true, "", "", MapFleetDemo.HomeCity, false, 0d, false, 0d, identity, identity, MapDispatchDemo.PlateCountry);
         }
     }
 }

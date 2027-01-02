@@ -322,7 +322,9 @@ namespace LogistiCore.Backend
             ClientStoreCallables.ClaimStorePurchase,
             // 29 Dec: only the pretend ad network signs what the emulator accepts (AD_REWARD_CONTRACT §9).
             ClientAdCallables.BeginAdReward,
-            ClientAdCallables.ClaimAdReward
+            ClientAdCallables.ClaimAdReward,
+            // 2 Jan 2027: the company's name, once free and then for LGC (COMPANY_CONTRACT).
+            ClientSetupCallables.RenameCompany
         };
 
         /// <summary>

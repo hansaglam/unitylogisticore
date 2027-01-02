@@ -191,6 +191,13 @@ namespace LogistiCore.Map
         /// <summary>The company's name from the backend (the read or createCompany's result); "" before one exists.</summary>
         public static string CompanyName => _companyName;
 
+        /// <summary>The server changed the company's name: the facility's sign shows the new one.</summary>
+        internal static void TakeName(string name)
+        {
+            if (!string.IsNullOrEmpty(name) && _companyName.Length > 0)
+                _companyName = name;
+        }
+
         /// <summary>Changes whenever something the name screen shows changes.</summary>
         public static int Version => _version;
 

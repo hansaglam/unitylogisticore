@@ -303,7 +303,8 @@ namespace LogistiCore.Map
                 newCity ? DemoNewCity : "",
                 newCity ? DemoNewCityBonus : "",
                 state.Reroutes,
-                delivery.Moment);
+                delivery.Moment,
+                state.Route.Xp);
             _earned += long.Parse(state.Route.Net, CultureInfo.InvariantCulture)
                 + (newCity ? long.Parse(DemoNewCityBonus, CultureInfo.InvariantCulture) : 0);
             _xp += state.Route.Xp;
@@ -496,12 +497,15 @@ namespace LogistiCore.Map
             var available = assignment.Length == 0;
             return new MapFleetAsset(
                 id, kind, "", MapFleetAssetStatus.Operational, available, assignment, "", HomeCity, false, 0d, false, 0d,
-                identity.Length > 0 ? identity : DemoPlate(id), identity.Length > 0 ? identity : DemoDriverName(id));
+                identity.Length > 0 ? identity : DemoPlate(id), identity.Length > 0 ? identity : DemoDriverName(id), PlateCountry);
         }
 
         /// <summary>Fictional demo plates in the backend's format (FLEET_CONTRACT "Plaka ve sürücü adı eki").</summary>
-        public const string PlateA = "06 LX 001";
-        public const string PlateB = "06 LX 002";
+        public const string PlateA = "06 LC 01";
+        public const string PlateB = "06 LC 02";
+
+        /// <summary>The band of every demo plate; in a real game the server sends it.</summary>
+        internal const string PlateCountry = "TR";
         /// <summary>Fictional demo driver names in the backend's format.</summary>
         public const string DriverNameA = "Murat K.";
         public const string DriverNameB = "Zeynep A.";

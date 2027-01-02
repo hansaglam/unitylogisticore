@@ -56,6 +56,9 @@ namespace LogistiCore.UI
         /// <summary>What the side picture is cut round, 0–1 from its left.</summary>
         protected virtual float SideFocus => 0.5f;
 
+        /// <summary>At the screen's top instead of its middle: a card with a field leaves the keyboard its room.</summary>
+        protected virtual bool AtTop => false;
+
         /// <summary>What the title leaves free at its right (a close button stands there).</summary>
         protected virtual float TitleRight => Pad;
         protected virtual Color Behind => OverlayWidgets.PanelBackdrop;
@@ -151,7 +154,10 @@ namespace LogistiCore.UI
             PlaceSide(y);
             var scale = CanvasScale();
             _card.sizeDelta = new Vector2(_wide * _unit, y * _unit);
-            _card.anchoredPosition = (_safe.center - new Vector2(_screen.x, _screen.y) * 0.5f) / scale;
+            var centre = _safe.center;
+            if (AtTop)
+                centre.y = _safe.yMax - (Margin + y * 0.5f) * _unit * scale;
+            _card.anchoredPosition = (centre - new Vector2(_screen.x, _screen.y) * 0.5f) / scale;
             _placing = false;
         }
 

@@ -129,6 +129,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1174, shown.CompanyScoreDelta);
             Assert.AreEqual("310000", shown.CityBonus);
             Assert.AreEqual("tr-07-antalya", shown.CityBonusCityId);
+            Assert.AreEqual(14, shown.XpGained, "the XP the server gave, nothing worked out here");
+            Assert.IsTrue(shown.HasVisit);
+            Assert.AreEqual("tr-07-antalya", shown.VisitCityId);
+            Assert.AreEqual(15, shown.VisitXp, "the first delivery into a city has its own XP beside the job's");
         }
 
         [Test]
@@ -140,6 +144,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(_shown[0].HasSettlement);
             Assert.IsFalse(_shown[0].HasCityBonus);
             Assert.IsFalse(_shown[0].HasCompanyScore);
+            Assert.IsFalse(_shown[0].HasXp, "an older server names none: no chip");
         }
 
         [Test]
@@ -333,13 +338,14 @@ namespace LogistiCore.Tests
         {
             return Map(
                 "deliveryId", Id, "status", "completed", "completedAt", "2026-11-07T01:00:05.000Z",
-                "reward", "99999", "currency", "LGC", "scale", 2, "balance", "2000000", "xp", 77, "level", 2,
+                "reward", "99999", "currency", "LGC", "scale", 2, "balance", "2000000", "xp", 77, "xpGained", 14, "level", 2,
                 "settlement", Map(
                     "settlementVersion", 2, "policy", "p", "grossReward", "99999", "fuelCost", "20000", "driverCost", "11000",
                     "maintenanceCost", "5000", "tollCost", "7291", "totalOperatingCosts", "43291", "netReward", "65213",
                     "currency", "LGC", "scale", 2, "warehouseBonusBps", 1500, "warehouseBonus", "8505"),
                 "companyScore", Map("delta", 1174),
-                "cityBonuses", new object[] { Map("cityId", "tr-07-antalya", "bonus", "310000", "operationId", "op") });
+                "cityBonuses", new object[] { Map("cityId", "tr-07-antalya", "bonus", "310000", "operationId", "op") },
+                "cityVisit", Map("cityId", "tr-07-antalya", "xp", 15));
         }
 
         static ClientBackendStatus Ready()

@@ -57,7 +57,8 @@ namespace LogistiCore.Map
         const float SmallPicture = 80f;
 
         const float PlateRadius = 3.5f;
-        static readonly Color PlateFace = new Color(0.90f, 0.92f, 0.94f, 1f);
+        const float PlateBand = 19f;
+        static readonly Color PlateFace = new Color(0.95f, 0.96f, 0.97f, 1f);
         static readonly Color PlateStrip = new Color(0.06f, 0.24f, 0.62f, 1f);
         static readonly Color PlateInk = new Color(0.05f, 0.07f, 0.11f, 1f);
 
@@ -1095,7 +1096,7 @@ namespace LogistiCore.Map
 
             // The plate (or name), and at the row's end who shares the job: the truck's driver, the driver's truck.
             const float textX = RowInset + RowPicture + 10f;
-            var name = Title(card, HasPlate(asset), NameCopy(fleet, asset), UiType.CardTitleStrong, RowPlateHeight, _unit, out var plate, out var nameW);
+            var name = Title(card, HasPlate(asset), NameCopy(fleet, asset), UiType.CardTitleStrong, RowPlateHeight, _unit, out var plate, out var nameW, asset.PlateCountry);
             var partner = PartnerOf(fleet, asset);
             if (partner.Length > 0)
             {
@@ -1255,7 +1256,7 @@ namespace LogistiCore.Map
             _detailScrollRect.scrollSensitivity = 24f;
             _detailScrollRect.vertical = contentH > viewH + 0.5f;
 
-            _detailName = Title(content, HasPlate(asset), NameCopy(fleet, asset), UiType.PanelTitle, DetailPlateHeight, _unit, out var plate, out var nameW);
+            _detailName = Title(content, HasPlate(asset), NameCopy(fleet, asset), UiType.PanelTitle, DetailPlateHeight, _unit, out var plate, out var nameW, asset.PlateCountry);
             if (plate != null)
             {
                 Put(plate, DetailPad, DetailPad, nameW, DetailPlateHeight);
@@ -1352,10 +1353,10 @@ namespace LogistiCore.Map
         static readonly float[] ShadeSteps = { 0.93f, 0.88f, 0.76f, 0.58f, 0.35f, 0.14f, 0f };
 
         /// <summary>
-        /// A truck's plate as a plate (light, with the blue strip), any other name as a line of text. Returns the text;
+        /// A truck's plate as a plate (white, with the blue band and the country the server sent), any other name as a line of text. Returns the text;
         /// <paramref name="plate"/> is null for a plain name and <paramref name="width"/> is what it takes, in points.
         /// </summary>
-        internal static Text Title(RectTransform parent, bool asPlate, string text, UiTextStyle style, float height, float unit, out RectTransform plate, out float width)
+        internal static Text Title(RectTransform parent, bool asPlate, string text, UiTextStyle style, float height, float unit, out RectTransform plate, out float width, string country = "")
         {
             plate = null;
             if (!asPlate)
@@ -1371,8 +1372,18 @@ namespace LogistiCore.Map
             plate = face.rectTransform;
             var strip = OverlayWidgets.Image(plate, "Strip", PlateStrip, false, false);
             UiShapes.Round(strip, UiShapes.Fill(), PlateRadius * unit * 0.7f);
-            var stripW = height * 0.30f;
+            var stripW = country.Length > 0 ? PlateBand : height * 0.30f;
             MapPackWidgets.Put(strip.rectTransform, 1.5f, 1.5f, stripW, height - 3f, unit);
+            if (country.Length > 0)
+            {
+                var code = UiGlass.Label(strip.rectTransform, "Country", UiType.Label, unit);
+                code.fontSize = Mathf.CeilToInt(UiType.MinPoints * unit);
+                code.color = Color.white;
+                code.alignment = TextAnchor.MiddleCenter;
+                code.text = country;
+                OverlayWidgets.Stretch(code.rectTransform);
+            }
+
             var label = UiGlass.Label(plate, "Name", style, unit);
             label.color = PlateInk;
             label.text = text;
@@ -2048,7 +2059,7 @@ namespace LogistiCore.Map
             var cardW = receipt.WithTruck ? (w - pad * 2f - gap) * 0.5f : w - pad * 2f;
             if (receipt.WithTruck)
             {
-                ReceiptCard(window, x, cardY, cardW, card, FleetPictures.Parked, OpsContent.FleetKindTruck, receipt.Plate, true);
+                ReceiptCard(window, x, cardY, cardW, card, FleetPictures.Parked, OpsContent.FleetKindTruck, receipt.Plate, true, receipt.PlateCountry);
                 x += cardW + gap;
             }
 
@@ -2066,7 +2077,7 @@ namespace LogistiCore.Map
             Put((RectTransform)job.transform, pad + bw + 10f, buttonsY, bw, UiMetrics.PrimaryHeight);
         }
 
-        void ReceiptCard(RectTransform window, float x, float y, float w, float h, string picture, string labelKey, string value, bool truck)
+        void ReceiptCard(RectTransform window, float x, float y, float w, float h, string picture, string labelKey, string value, bool truck, string country = "")
         {
             const float inset = 4f;
             const float pictureH = 78f;
@@ -2078,7 +2089,7 @@ namespace LogistiCore.Map
             label.text = Line(labelKey);
             Put(label.rectTransform, 12f, inset + pictureH + 6f, w - 24f, 16f);
             // A fleet that could not be read leaves the name out; nothing is made up.
-            var name = Title(card, truck && value.Length > 0, value.Length > 0 ? value : "\u2013", UiType.CardTitleStrong, RowPlateHeight + 2f, _unit, out var plate, out var nameW);
+            var name = Title(card, truck && value.Length > 0, value.Length > 0 ? value : "\u2013", UiType.CardTitleStrong, RowPlateHeight + 2f, _unit, out var plate, out var nameW, country);
             const float nameY = inset + pictureH + 25f;
             if (plate != null)
             {

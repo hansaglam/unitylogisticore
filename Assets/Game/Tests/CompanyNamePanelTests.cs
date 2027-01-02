@@ -35,7 +35,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual(frame.yMax, layout.Card.yMax, 0.5f, label + " top-aligned with the headquarters card");
             Assert.LessOrEqual(layout.Bottom, layout.Height + 0.01f, label + " the button inside the card");
             Assert.Less(layout.TitleTop, layout.FieldTop);
-            Assert.LessOrEqual(layout.FieldTop + CompanyNameLayout.FieldHeight, layout.StatusTop);
+            Assert.LessOrEqual(layout.FieldTop + CompanyNameLayout.FieldHeight, layout.ChipTop);
+            Assert.LessOrEqual(layout.ChipTop + CompanyNameLayout.ChipHeight, layout.StatusTop);
             Assert.LessOrEqual(layout.StatusTop + CompanyNameLayout.StatusHeight, layout.ButtonTop);
             Assert.GreaterOrEqual(CompanyNameLayout.ButtonHeight, UiMetrics.MinTouch - 1f, "a touch target");
             Assert.GreaterOrEqual(CompanyNameLayout.FieldHeight, UiMetrics.SecondaryHeight - 0.01f, "the field is tappable");
@@ -257,14 +258,19 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Opens_WithTheSuggestion_AndOneTapContinues()
+        public void Opens_Empty_AndASuggestionIsOneTapAway()
         {
             Assert.IsTrue(_panel.IsOpen);
             Assert.IsTrue(CompanyNamePanel.AnyOpen);
             Assert.AreEqual(CompanyNamePanel.Mode.Name, _panel.Current);
             Assert.AreEqual("Name your company", _panel.TitleText);
-            Assert.AreEqual("Star Logistics", _panel.Field.text, "pre-filled");
+            Assert.AreEqual("", _panel.Field.text, "the player's own decision (2 Jan 2027)");
             Assert.AreEqual("Continue", _panel.ContinueText);
+            Assert.IsFalse(_panel.ContinueButton.interactable, "nothing typed yet");
+            Assert.AreEqual("Star Logistics", _panel.Chip(0).GetComponent<UiButtonFace>().Label.text, "the owner's example first");
+            _panel.Chip(0).onClick.Invoke();
+            Assert.AreEqual("Star Logistics", _panel.Field.text);
+            Assert.AreEqual(0, _names.Count, "a suggestion sends nothing");
             Assert.IsTrue(_panel.ContinueButton.interactable);
             Assert.AreEqual("", _panel.StatusText);
             Assert.IsNull(_root.transform.Find(CompanyNamePanel.ObjectName).Find("Close"), "no way out but a name");
@@ -280,20 +286,42 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, _names.Count);
         }
 
-        /// <summary>31 Dec: everybody was "Yıldız Lojistik"; the button in the field offers another name.</summary>
-        [Test]
-        public void AnotherName_GoesThroughTheSuggestions_AndNeverSendsAnything()
+        /// <summary>2 Jan 2027: three names stand under the field, whole and apart in every language, and only fill it.</summary>
+        [TestCase(844f, 390f, 0f)]
+        [TestCase(852f, 393f, 59f)]
+        [TestCase(1920f, 1080f, 0f)]
+        public void Suggestions_StandUnderTheField_WholeAndApart(float width, float height, float notch)
         {
-            var seen = new HashSet<string> { _panel.Field.text };
-            for (var i = 1; i < CompanyNamePanel.Suggestions.Length; i++)
+            foreach (var code in new[] { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German })
             {
-                _panel.AnotherButton.onClick.Invoke();
-                Assert.IsTrue(seen.Add(_panel.Field.text), _panel.Field.text + " is new");
+                Assert.IsTrue(LocaleService.TrySelect(code));
+                LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
+                _shell.Apply(width, height, new Rect(notch, 0f, width - notch * 2f, height));
+                _panel.Fit(width, height, new Rect(notch, 0f, width - notch * 2f, height));
+                _panel.PaintForTests();
+                var card = ScreenRect((RectTransform)_panel.Field.transform.parent);
+                var field = ScreenRect((RectTransform)_panel.Field.transform);
+                var before = new HashSet<string>();
+                var right = card.xMin;
+                for (var i = 0; i < CompanyNamePanel.ChipCount; i++)
+                {
+                    var chip = _panel.Chip(i);
+                    var label = chip.GetComponent<UiButtonFace>().Label;
+                    var rect = ScreenRect((RectTransform)chip.transform);
+                    var what = code + " " + width + " '" + label.text + "'";
+                    Assert.IsTrue(before.Add(label.text), what + " is another name");
+                    Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, what + " whole");
+                    Assert.Greater(rect.xMin, right - 0.5f, what + " beside the last one");
+                    Assert.LessOrEqual(rect.xMax, card.xMax + 0.5f, what + " in the card");
+                    Assert.LessOrEqual(rect.yMax, field.yMin + 0.5f, what + " under the field");
+                    Assert.GreaterOrEqual(UiButtons.TouchSize(chip).y * chip.transform.lossyScale.y, 44f * UiScale.Factor(height) * 0.99f, what + " touch");
+                    right = rect.xMax;
+                    chip.onClick.Invoke();
+                    Assert.AreEqual(label.text, _panel.Field.text);
+                }
             }
 
-            _panel.AnotherButton.onClick.Invoke();
-            Assert.AreEqual("Star Logistics", _panel.Field.text, "round to the first");
-            Assert.AreEqual(0, _names.Count);
+            Assert.AreEqual(0, _names.Count, "nothing sent");
         }
 
         [Test]
@@ -347,6 +375,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Failure_OffersTryAgain_AndTheScreenGoesWhenSetupIsDone()
         {
+            _panel.Field.text = "Star Logistics";
             _panel.ContinueButton.onClick.Invoke();
             _commands.Dequeue()(Ok(new Dictionary<string, object> { { "name", "Star Logistics" } }));
             Assert.AreEqual("initializeCompanyEconomy:", _names[1]);
@@ -379,6 +408,7 @@ namespace LogistiCore.Tests
         [Test]
         public void LiveHold_HasItsOwnLine()
         {
+            _panel.Field.text = "Star Logistics";
             _panel.ContinueButton.onClick.Invoke();
             _commands.Dequeue()(new ClientCommandOutcome(ClientCallableFault.ConnectionHold, default, "LIVE_HOLD", 1));
             _panel.PaintForTests();
@@ -394,7 +424,8 @@ namespace LogistiCore.Tests
             LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
             _panel.PaintForTests();
             Assert.AreEqual(title, _panel.TitleText);
-            Assert.AreEqual(suggestion, _panel.Field.text, "the suggestion follows the language until the player types");
+            Assert.AreEqual(suggestion, _panel.Chip(0).GetComponent<UiButtonFace>().Label.text, "the suggestions follow the language");
+            Assert.AreEqual("", _panel.Field.text);
             Assert.AreEqual(continueText, _panel.ContinueText);
 
             _panel.Field.text = "Kendi Adım";

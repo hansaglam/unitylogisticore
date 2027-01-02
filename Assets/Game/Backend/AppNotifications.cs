@@ -126,6 +126,10 @@ namespace LogistiCore.Backend
         static int _tapFrames = TapFrames;
         static string _openedWith = "";
 
+        /// <summary>The player tapped the switch and the phone refused: what they want once the phone's settings allow it.</summary>
+        static bool _refused;
+        static bool _blocked;
+
         /// <summary>A notification was tapped: the game opens the world map.</summary>
         public static event Action Opened;
 
@@ -147,6 +151,8 @@ namespace LogistiCore.Backend
             _device = null;
             _tapFrames = TapFrames;
             _openedWith = "";
+            _refused = false;
+            _blocked = false;
             Current.Clear();
             _loaded = false;
             _started = false;
@@ -214,6 +220,29 @@ namespace LogistiCore.Backend
 
         public static bool Asking => _asking;
 
+        /// <summary>
+        /// The player wants notifications and the phone's own settings block them. Looked up at a start, a return and an
+        /// answer, not when it is read.
+        /// </summary>
+        public static bool BlockedByPhone => _blocked && (Enabled || _refused);
+
+        /// <summary>Settings' row: on, off, or to the phone's settings when only they can turn them on.</summary>
+        public static void Switch(Action<bool> done = null)
+        {
+            if (BlockedByPhone)
+            {
+                Device.OpenSettings();
+                return;
+            }
+
+            SetEnabled(!Enabled, done);
+        }
+
+        static void LookAtPhone()
+        {
+            _blocked = Device.Available && (Enabled || _refused) && Device.Blocked;
+        }
+
         /// <summary>The explainer's "Turn on": the system prompt, then the switch follows the answer. Asked once either way.</summary>
         public static void Accept(Action<bool> done = null)
         {
@@ -233,9 +262,15 @@ namespace LogistiCore.Backend
         public static void SetEnabled(bool on, Action<bool> done = null)
         {
             Mark(AskedKey, true);
+            _refused = false;
             if (on)
             {
-                TurnOn(done);
+                TurnOn(granted =>
+                {
+                    _refused = !granted;
+                    LookAtPhone();
+                    done?.Invoke(granted);
+                });
                 return;
             }
 
@@ -261,22 +296,33 @@ namespace LogistiCore.Backend
                 done?.Invoke(granted);
             }
 
-            // One permission covers both kinds; without Firebase Cloud Messaging the phone itself is asked.
-            if (Platform.Available)
+            // One permission covers both kinds, and the phone itself gives the player's answer. Firebase's request on iOS
+            // ends with Apple's push registration instead: it could fail or never end after a yes (phone notes, item 9).
+            if (Device.Available)
             {
-                EnsureStarted();
-                Platform.RequestPermission(Answered);
+                Device.RequestPermission(granted =>
+                {
+                    Answered(granted);
+                    if (!granted || !Platform.Available)
+                        return;
+                    EnsureStarted();
+                    Platform.RequestPermission(_ => { });
+                });
+                return;
             }
-            else
-            {
-                Device.RequestPermission(Answered);
-            }
+
+            EnsureStarted();
+            Platform.RequestPermission(Answered);
         }
 
         /// <summary>The game came back to the front: a tap on one of the phone's notifications may have brought it.</summary>
         public static void Returned()
         {
             _tapFrames = TapFrames;
+            LookAtPhone();
+            // Back from the phone's settings with a yes there: it answers at once, without another question.
+            if (_refused && !_blocked)
+                SetEnabled(true);
         }
 
         static void LookForTap()

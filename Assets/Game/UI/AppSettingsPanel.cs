@@ -150,6 +150,8 @@ namespace LogistiCore.UI
         Text _notifyLabel;
         Text _notifyValue;
         Image _notifyIcon;
+        bool _paintedBlocked;
+        bool _paintedEnabled;
         LocalizedString _effectsSource;
         readonly LocalizedString[] _qualitySources = new LocalizedString[3];
         readonly string[] _qualityTexts = { string.Empty, string.Empty, string.Empty };
@@ -307,11 +309,12 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// B3: the notifications switch. On asks the system (at once when it was allowed before); off leaves every topic.
-        /// The value shows the player's choice once the system answers.
+        /// The value shows the player's choice once the system answers. Blocked in the phone's own settings, the row says so
+        /// and a tap goes there (phone notes, item 9).
         /// </summary>
         public void ToggleNotifications()
         {
-            AppNotifications.SetEnabled(!AppNotifications.Enabled, _ =>
+            AppNotifications.Switch(_ =>
             {
                 if (this != null)
                     PaintNotifications();
@@ -322,8 +325,10 @@ namespace LogistiCore.UI
 
         void PaintNotifications()
         {
+            _paintedBlocked = AppNotifications.BlockedByPhone;
+            _paintedEnabled = AppNotifications.Enabled;
             if (_notifyValue != null)
-                _notifyValue.text = AppNotifications.Enabled ? _onText : _offText;
+                _notifyValue.text = _paintedBlocked ? FacilityHud.Lookup(ShellContent.Table, ShellContent.SettingsBlocked) : _paintedEnabled ? _onText : _offText;
             if (_notify != null)
                 _notify.interactable = !AppNotifications.Asking;
             PlaceValues();
@@ -489,6 +494,9 @@ namespace LogistiCore.UI
                 Paint();
             else
                 KeepTextSizes();
+            // The player may come back from the phone's settings with another answer.
+            if (_paintedBlocked != AppNotifications.BlockedByPhone || _paintedEnabled != AppNotifications.Enabled)
+                PaintNotifications();
             if (_fittedScreen.x != Screen.width || _fittedScreen.y != Screen.height)
                 Fit(Screen.width, Screen.height);
         }

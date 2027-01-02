@@ -20,8 +20,10 @@ namespace LogistiCore.Map
             bool hasLongitude,
             double longitude,
             string plate = "",
-            string driverName = "")
+            string driverName = "",
+            string plateCountry = "")
         {
+            PlateCountry = kind == MapFleetKind.Truck ? plateCountry ?? "" : "";
             AssetId = assetId ?? "";
             Kind = kind;
             CatalogId = catalogId ?? "";
@@ -51,8 +53,11 @@ namespace LogistiCore.Map
         public bool HasLongitude { get; }
         public double Longitude { get; }
 
-        /// <summary>The backend's fictional plate of a truck ("06 LX 001"); empty when the read has none.</summary>
+        /// <summary>The backend's fictional plate of a truck ("06 LC 01"); empty when the read has none.</summary>
         public string Plate { get; }
+
+        /// <summary>The country on the plate's band ("TR"); empty when the read has none.</summary>
+        public string PlateCountry { get; }
 
         /// <summary>The backend's fictional name of a driver ("Murat K."); empty when the read has none.</summary>
         public string DriverName { get; }

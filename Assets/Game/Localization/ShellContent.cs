@@ -63,6 +63,7 @@ namespace LogistiCore.Localization
         public const string SettingsVibration = "shell.settings.vibration";
         public const string SettingsOn = "shell.settings.on";
         public const string SettingsOff = "shell.settings.off";
+        public const string SettingsBlocked = "shell.settings.blocked";
 
         /// <summary>
         /// The 14 Dec volume pattern ("{0}" is the whole percent). Since 15 Dec the Settings sliders use LocalizedFormatting.Percent (same
@@ -105,6 +106,10 @@ namespace LogistiCore.Localization
         public const string AccountCollisionBody = "shell.account.collision_body";
         public const string AccountCollisionKeep = "shell.account.collision_keep";
         public const string AccountCollisionSwitch = "shell.account.collision_switch";
+
+        // A player of the first game finds the way to the reward (2 Jan 2027).
+        public const string FounderAsk = "shell.account.founder_ask";
+        public const string FounderWaits = "shell.account.founder_waits";
         public const string WelcomeTitle = "shell.welcome.title";
         public const string WelcomeBody = "shell.welcome.body";
         public const string WelcomeGuest = "shell.welcome.guest";
@@ -156,6 +161,7 @@ namespace LogistiCore.Localization
             SettingsVibration,
             SettingsOn,
             SettingsOff,
+            SettingsBlocked,
             SettingsPercent,
             AccountSection,
             AccountSignIn,
@@ -186,6 +192,8 @@ namespace LogistiCore.Localization
             AccountCollisionBody,
             AccountCollisionKeep,
             AccountCollisionSwitch,
+            FounderAsk,
+            FounderWaits,
             WelcomeTitle,
             WelcomeBody,
             WelcomeGuest,
@@ -258,6 +266,7 @@ namespace LogistiCore.Localization
             new Line(SettingsVibration, "Vibration", "Titreşim", "Vibration"),
             new Line(SettingsOn, "On", "Açık", "An"),
             new Line(SettingsOff, "Off", "Kapalı", "Aus"),
+            new Line(SettingsBlocked, "Off on this phone", "Telefonda kapalı", "Am Handy aus"),
             new Line(SettingsPercent, "{0}%", "%{0}", "{0} %"),
             new Line(AccountSection, "Account", "Hesap", "Konto"),
             new Line(AccountSignIn, "Sign in", "Giriş yap", "Anmelden"),
@@ -284,12 +293,14 @@ namespace LogistiCore.Localization
             new Line(DeleteDone, "Your account was deleted.", "Hesabın silindi.", "Dein Konto wurde gelöscht."),
             new Line(DeleteWeb, "You can also ask for deletion on the web: {0}", "Silme isteğini web'den de gönderebilirsin: {0}", "Du kannst die Löschung auch im Web anfordern: {0}"),
             new Line(DeleteGuest, "Playing as a guest? Your progress on this device is lost too.", "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Gerät verloren."),
-            new Line(AccountCollisionTitle, "This account already has a company", "Bu hesabın zaten bir şirketi var", "Dieses Konto hat bereits ein Unternehmen"),
-            new Line(AccountCollisionBody, "Which company do you want to continue with? If you switch, the guest company on this device is not deleted, but you can no longer open it.", "Hangi şirketle devam etmek istersin? Hesaptaki şirkete geçersen bu cihazdaki misafir şirket silinmez, ama ona bir daha giremezsin.", "Mit welchem Unternehmen möchtest du weitermachen? Wenn du wechselst, wird das Gastunternehmen auf diesem Gerät nicht gelöscht, aber du kannst es nicht mehr öffnen."),
-            new Line(AccountCollisionKeep, "Keep this device's company", "Bu cihazdaki şirketle devam et", "Mit diesem Gerät weiterspielen"),
-            new Line(AccountCollisionSwitch, "Switch to the account's company", "Hesaptaki şirkete geç", "Zum Unternehmen des Kontos"),
+            new Line(AccountCollisionTitle, "We know this account", "Bu hesabı tanıyoruz", "Dieses Konto kennen wir"),
+            new Line(AccountCollisionBody, "You have played with it before. If you switch, you carry on there. The guest company on this device is not deleted, but you can no longer open it.", "Bu hesapla daha önce oynadın. Geçersen orada devam edersin. Bu cihazdaki misafir şirket silinmez, ama ona bir daha giremezsin.", "Du hast schon damit gespielt. Wenn du wechselst, machst du dort weiter. Das Gastunternehmen auf diesem Gerät wird nicht gelöscht, aber du kannst es nicht mehr öffnen."),
+            new Line(AccountCollisionKeep, "Stay with the guest company", "Misafir şirkette kal", "Beim Gastunternehmen bleiben"),
+            new Line(AccountCollisionSwitch, "Switch to my account", "Hesabıma geç", "Zu meinem Konto wechseln"),
+            new Line(FounderAsk, "Did you play the first game?", "Eski oyuncu musun?", "Hast du das erste Spiel gespielt?"),
+            new Line(FounderWaits, "Your Founder reward is waiting in your account.", "Kurucu ödülün hesabında seni bekliyor.", "Deine Gründer-Belohnung wartet in deinem Konto."),
             new Line(WelcomeTitle, "Welcome to LogistiCore", "LogistiCore'a hoş geldin", "Willkommen bei LogistiCore"),
-            new Line(WelcomeBody, "Sign in to keep your company on every device, or start right away as a guest. You can sign in later in Settings.", "Şirketini her cihazda sürdürmek için giriş yap ya da hemen misafir olarak başla. Sonra Ayarlar'dan da giriş yapabilirsin.", "Melde dich an, um dein Unternehmen auf jedem Gerät weiterzuführen, oder starte gleich als Gast. Du kannst dich später in den Einstellungen anmelden."),
+            new Line(WelcomeBody, "Sign in and your company is with you on every device. Or start as a guest and sign in later in Settings.", "Giriş yap, şirketin her cihazda seninle olsun. Ya da misafir başla, sonra Ayarlar'dan girersin.", "Mit Konto spielst du auf jedem Gerät. Oder starte als Gast und melde dich später in den Einstellungen an."),
             new Line(WelcomeGuest, "Continue as guest", "Misafir olarak devam et", "Als Gast fortfahren"),
             new Line(NotifyTitle, "Know when your truck arrives", "Tırın varınca haberin olsun", "Wir sagen dir, wenn dein Lkw ankommt"),
             new Line(NotifyBody, "We'll tell you when a truck arrives, and about new events and important news. You can turn this off any time in Settings.", "Tırın vardığında, yeni etkinliklerde ve önemli haberlerde sana bildirim gönderelim. İstediğin zaman Ayarlar'dan kapatabilirsin.", "Wir melden uns, wenn ein Lkw ankommt, und bei neuen Events und wichtigen Neuigkeiten. Du kannst das jederzeit in den Einstellungen ausschalten."),

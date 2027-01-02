@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// G2 (owner, 21 Dec): a guest linked Apple or Google and that account already belongs to another company. The
-    /// player chooses: keep this device's (guest) company, or switch to the account's company. Switching signs in to
+    /// G2 (owner, 21 Dec): a guest linked Apple or Google and that account already belongs to another player. The
+    /// player chooses: switch to the account (the main button since 2 Jan 2027: a player of the first game finds the Founder
+    /// reward there), or keep this device's guest company. Switching signs in to
     /// the account's own user; the guest user is not merged and not deleted (the copy says it can no longer be
     /// opened). Nothing happens without a tap; a failed switch keeps the choice open with one line.
     /// </summary>
@@ -22,6 +23,7 @@ namespace LogistiCore.UI
         public const string SwitchName = "CollisionSwitch";
 
         Text _body;
+        FounderStrip _founder;
         Text _status;
         Button _keep;
         Button _switch;
@@ -38,6 +40,7 @@ namespace LogistiCore.UI
         public string StatusText => _status != null ? _status.text : string.Empty;
         public string KeepText => _keep != null ? Label(_keep).text : string.Empty;
         public string SwitchText => _switch != null ? Label(_switch).text : string.Empty;
+        internal FounderStrip Founder => _founder;
         internal bool Busy => _busy;
 
         /// <summary>
@@ -110,6 +113,7 @@ namespace LogistiCore.UI
         {
             Title.text = Text(ShellContent.AccountCollisionTitle);
             _body.text = Text(ShellContent.AccountCollisionBody);
+            _founder.Write();
             Label(_keep).text = Text(ShellContent.AccountCollisionKeep);
             Label(_switch).text = Text(ShellContent.AccountCollisionSwitch);
             _status.text = _statusKey.Length > 0 ? Text(_statusKey) : string.Empty;
@@ -120,11 +124,12 @@ namespace LogistiCore.UI
         protected override float Stack(float y)
         {
             y = Words(_body, y);
+            y = _founder.Place(Left, y + Gap, Inner);
             if (_status.text.Length > 0)
                 y = Words(_status, y + Gap);
-            // Under each other: the German names of the two companies are long.
-            y = Full(_keep, y + Gap + 4f);
-            return Full(_switch, y + Gap);
+            // Under each other: the German names are long.
+            y = Full(_switch, y + Gap + 2f);
+            return Full(_keep, y + Gap);
         }
 
         static string Text(string key) => FacilityHud.Lookup(ShellContent.Table, key);
@@ -135,10 +140,11 @@ namespace LogistiCore.UI
             _body.color = MapHudPalette.InkSecondary;
             _status = Line("Status", UiType.Secondary);
             _status.color = MapHudPalette.Cyan;
-            _keep = UiButtons.Primary(Card, KeepName, Unit);
-            _keep.onClick.AddListener(Keep);
-            _switch = UiButtons.Secondary(Card, SwitchName, Unit);
+            _founder = new FounderStrip(Card, Unit);
+            _switch = UiButtons.Primary(Card, SwitchName, Unit);
             _switch.onClick.AddListener(Switch);
+            _keep = UiButtons.Secondary(Card, KeepName, Unit);
+            _keep.onClick.AddListener(Keep);
         }
     }
 }

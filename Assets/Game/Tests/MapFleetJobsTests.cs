@@ -102,7 +102,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Yolda", view.EquipmentMetaText(away));
             Assert.IsFalse(view.EquipmentSelectInteractable(away));
             Assert.IsFalse(view.TrySelectEquipment(away));
-            var bought = Row(view, "06 LX 005");
+            var bought = Row(view, "06 LC 05");
             Assert.IsTrue(view.TrySelectEquipment(bought));
             Assert.AreEqual(NewTruck, MapJobsEquipmentSelection.TruckId);
             Assert.AreEqual(MapDispatchDemo.DriverB, MapJobsEquipmentSelection.DriverId, "any truck with any driver");

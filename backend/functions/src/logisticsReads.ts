@@ -4,7 +4,7 @@ import { CommandError, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { invalid } from "./economyModel";
 import { readStarter } from "./fleet";
-import { shownPlate } from "./fleetIdentity";
+import { plateCountry, plateText, shownPlate } from "./fleetIdentity";
 import { requireUid } from "./identity";
 import { catalogReader } from "./logisticsContext";
 import { pageRequest, validateAsset, validateWarehouse } from "./logisticsModel";
@@ -29,7 +29,8 @@ async function readLogistics(db: Firestore, auth: { uid: string } | undefined, d
         const raw = doc.data(); const catalog = await getCatalog(raw.catalogVersion);
         if (kind === "warehouses") { items.push(validateWarehouse(raw, doc.id, state.companyId, catalog)); continue; }
         const asset = validateAsset(raw, doc.id, state.companyId, catalog);
-        items.push(asset.plate === undefined ? asset : { ...asset, plate: shownPlate(asset.plate, headquarters) });
+        items.push(asset.plate === undefined ? asset : { ...asset, plate: shownPlate(asset.plate, headquarters),
+          plateText: plateText(asset.plate, headquarters), plateCountry: plateCountry(headquarters) });
       }
       return { hasCompany: !!state.companyData, economyReady: !!state.economy,
         ...(starter ? { starterFleetReady: starter.ready } : {}), items,

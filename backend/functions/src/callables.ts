@@ -27,6 +27,7 @@ import { provisionCompanyStarterFleetCommand } from "./fleet";
 import { readMyFleetState, readMyWarehouseState } from "./logisticsReads";
 import { initializeCompanyEconomyCommand, readMyEconomyState } from "./economy";
 import { createCompanyCommand, readMyCompanyState } from "./company";
+import { renameCompanyCommand } from "./companyName";
 import { enforceCommandRate, enforceRequestSize, ReadRateLimiter } from "./rateLimit";
 import { readMyStart } from "./start";
 import { unexpectedReadError } from "./commands";
@@ -126,6 +127,8 @@ export const adRewardCallback = onRequest(AD_MESSAGE_OPTIONS, async (request, re
 });
 
 export const createCompany = command(createCompanyCommand);
+// COMPANY_CONTRACT "renameCompany" (2 Jan 2027): once free, then for LGC.
+export const renameCompany = command((db, auth, data) => renameCompanyCommand(db, auth, data));
 export const getMyCompanyState = read("getMyCompanyState", (db, auth, data) => readMyCompanyState(db, auth, data));
 
 export const localHealth = onCall(CALLABLE_OPTIONS, (request) => {

@@ -26,6 +26,9 @@ namespace LogistiCore.Backend
         public const string ProvisionCompanyStarterFleet = ClientCallableCatalog.ProvisionCompanyStarterFleet;
         public const string ProvisionCompanyStarterFacility = ClientFacilityCallables.ProvisionCompanyStarterFacility;
 
+        /// <summary>COMPANY_CONTRACT "renameCompany" (2 Jan 2027): once free, then for LGC. Not a setup step; same payload as createCompany.</summary>
+        public const string RenameCompany = "renameCompany";
+
         public static bool IsRead(string name)
         {
             return name == GetMyStart
@@ -39,8 +42,12 @@ namespace LogistiCore.Backend
             return name == CreateCompany
                 || name == InitializeCompanyEconomy
                 || name == ProvisionCompanyStarterFleet
-                || name == ProvisionCompanyStarterFacility;
+                || name == ProvisionCompanyStarterFacility
+                || name == RenameCompany;
         }
+
+        /// <summary>The two commands that carry a name.</summary>
+        internal static bool CarriesName(string name) => name == CreateCompany || name == RenameCompany;
     }
 
     /// <summary>
@@ -67,7 +74,7 @@ namespace LogistiCore.Backend
         public static Dictionary<string, object> Payload(string callable, string name)
         {
             var payload = new Dictionary<string, object>();
-            if (callable == ClientSetupCallables.CreateCompany)
+            if (ClientSetupCallables.CarriesName(callable))
                 payload["name"] = TrimName(name);
             return payload;
         }
@@ -100,7 +107,7 @@ namespace LogistiCore.Backend
                 return false;
             if (!request.TryGetValue("payload", out var payloadRaw) || !ClientValue.TryMap(payloadRaw, out IDictionary payload))
                 return false;
-            if (callable != ClientSetupCallables.CreateCompany)
+            if (!ClientSetupCallables.CarriesName(callable))
                 return payload.Count == 0;
             return payload.Count == 1
                 && ClientValue.TryString(ClientValue.Get(payload, "name"), out var name)

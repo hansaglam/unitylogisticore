@@ -107,9 +107,10 @@ namespace LogistiCore.UI
         /// <summary>
         /// Sends coins from <paramref name="source"/> to the LGC slot when <paramref name="money"/>, and XP marks to
         /// the level badge when <paramref name="xp"/> (each only if its slot is on screen). Returns the pieces sent;
-        /// 0 on Effects quality Low, where the slots simply show the new values.
+        /// 0 on Effects quality Low, where the slots simply show the new values. <paramref name="xpSource"/>: where the XP marks
+        /// start when the card shows them on their own.
         /// </summary>
-        public int Launch(RectTransform source, bool money, bool xp, bool gold = false)
+        public int Launch(RectTransform source, bool money, bool xp, bool gold = false, RectTransform xpSource = null)
         {
             Build();
             var quality = UiFeel.Read(ref _effects);
@@ -139,7 +140,7 @@ namespace LogistiCore.UI
             if (coins > 0)
                 AddPieces(from, moneyTarget, coins, true);
             if (marks > 0)
-                AddPieces(from, xpTarget, marks, false);
+                AddPieces(xpSource != null ? LocalCenter(xpSource) : from, xpTarget, marks, false);
             if (bars > 0)
                 AddPieces(from, goldTarget, bars, false, true);
 

@@ -58,6 +58,7 @@ namespace LogistiCore.Tests
             AccountFeatures.SignIn = AccountFeatures.V20Default;
             AccountWelcome.ResetForTests();
             MapCompanySetup.ResetForTests();
+            CompanyRename.Reset();
             MapPackShopStore.ClearOverride();
             ConnectionCard.Online = () => true;
             HelpCard.OpenAddress = Application.OpenURL;
@@ -77,7 +78,7 @@ namespace LogistiCore.Tests
                 foreach (var code in Codes)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(code));
-                    foreach (var kind in new[] { "welcome", "guest only", "failed", "sign-in", "collision", "notify", "delete", "server", "offline", "help", "help privacy", "reminder", "wait" })
+                    foreach (var kind in new[] { "welcome", "guest only", "failed", "sign-in", "collision", "notify", "delete", "server", "offline", "help", "help privacy", "reminder", "wait", "rename", "rename paid", "rename refused" })
                     {
                         Root(Screens[s]);
                         var dialog = Make(kind);
@@ -101,7 +102,9 @@ namespace LogistiCore.Tests
             panel.UseAuthenticator(new Ways(false, true));
             Assert.IsFalse(panel.AppleButton.gameObject.activeSelf);
             Assert.Less(panel.CardRect.sizeDelta.y, tall, "no hole where Apple would be");
+            Assert.IsTrue(panel.Founder.Root.gameObject.activeSelf, "a way to sign in: a player of the first game is told where the reward is");
             panel.UseAuthenticator(new Ways(false, false));
+            Assert.IsFalse(panel.Founder.Root.gameObject.activeSelf, "no way to sign in: nothing to point at");
             Assert.IsTrue(panel.GuestButton.gameObject.activeSelf, "a phone without either still plays");
             Assert.AreEqual(UiButtonKind.Primary, panel.GuestButton.GetComponent<UiButtonFace>().Kind, "the only way in is the card's button");
             panel.GuestButton.onClick.Invoke();
@@ -336,6 +339,18 @@ namespace LogistiCore.Tests
                     return reminder;
                 case "wait":
                     return SetupWaitCard.Open(root);
+                case "rename":
+                    return CompanyRenameDialog.Open(root, "Şahin Çağrı Nakliyat", new ClientNameChange("0", "1000000", "LGC", 2), null);
+                case "rename paid":
+                    return CompanyRenameDialog.Open(root, "Şahin Çağrı Nakliyat", new ClientNameChange("1000000", "1000000", "LGC", 2), null);
+                case "rename refused":
+                    CompanyRename.Reset();
+                    CompanyRename.Command = (key, name, done) => done(new ClientCommandOutcome(ClientCallableErrors.FromDetailsCode("COMPANY_NAME_TOO_LONG"), default, "COMPANY_NAME_TOO_LONG", 1));
+                    var refused = CompanyRenameDialog.Open(root, "Ay", new ClientNameChange("1000000", "1000000", "LGC", 2), null);
+                    refused.Field.text = "Şahin Çağrı Nakliyat ve Lojistik";
+                    refused.ChangeButton.onClick.Invoke();
+                    Assert.IsNotEmpty(refused.StatusText);
+                    return refused;
                 default:
                     ConnectionCard.Online = () => kind == "server";
                     return ConnectionCard.Open(root);

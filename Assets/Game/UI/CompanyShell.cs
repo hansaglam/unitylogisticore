@@ -153,6 +153,7 @@ namespace LogistiCore.UI
         Image _sceneFloor;
         int _trucksShown;
         Text _name;
+        Button _rename;
         RectTransform _founderPlate;
         Image _founderIcon;
         Text _founder;
@@ -280,6 +281,7 @@ namespace LogistiCore.UI
         public string PackBadgeText => _pack != null ? _pack.text : string.Empty;
         internal RectTransform PackPlate => _packPlate;
         internal Text NameLabel => _name;
+        internal Button RenameButton => _rename;
 
         /// <summary>The company's name on the depot's board; empty when none was read.</summary>
         public string BoardText => _board != null && _board.gameObject.activeSelf ? _board.text : string.Empty;
@@ -582,6 +584,20 @@ namespace LogistiCore.UI
             PresentScore();
         }
 
+        /// <summary>The card that changes the company's name; the board over the docks shows the new one at once.</summary>
+        void OpenRename()
+        {
+            if (_scoreSource == null || !_scoreSource.TryGetName(out var name) || !_scoreSource.TryGetNameChange(out var price))
+                return;
+            var source = _scoreSource;
+            CompanyRenameDialog.Open(transform, name, price, result =>
+            {
+                source.TakeRename(result);
+                if (this != null)
+                    PresentScore();
+            });
+        }
+
         /// <summary>"Try again": reads the company and economy again (reads only, never a command).</summary>
         public void Retry()
         {
@@ -668,6 +684,8 @@ namespace LogistiCore.UI
             _tileValues[TileDrivers].text = drivers >= 0 && culture != null ? drivers.ToString("N0", culture) : missing;
 
             _name.text = hasName ? name : missing;
+            _rename.GetComponent<UiButtonFace>().Label.text = Ops(OpsContent.RenameOpen);
+            SetActive(_rename.gameObject, !demo && hasName && _scoreSource != null && _scoreSource.TryGetNameChange(out _));
             _board.text = hasName ? name : string.Empty;
             SetActive(_board.gameObject, _board.text.Length > 0);
             ShowTrucks(trucks);
@@ -1032,6 +1050,7 @@ namespace LogistiCore.UI
 
             // Identity: name, level and XP on the picture's dark side.
             _name = UiGlass.Label(_card, "CompanyName", UiType.ScreenTitle, unit);
+            BuildRename(unit);
             _founderPlate = UiGlass.Badge(_card, "FounderPlate", unit, out var founderFill);
             Track(founderFill, UiMetrics.RadiusBadge);
             _founderIcon = UiGlass.Icon(_founderPlate, "Icon", UiIcons.SpeedPremium, FounderIcon, MapHudPalette.Cyan, unit);
@@ -1318,7 +1337,13 @@ namespace LogistiCore.UI
             Icon(_errorIcon, UiMetrics.IconRow, unit);
             Icon(_marketIcon, UiMetrics.IconNav, unit);
 
-            // The kit's buttons take their sizes when they are made: make the close and retry buttons again at this unit.
+            // The kit's buttons take their sizes when they are made: make them again at this unit.
+            var renameActive = _rename.gameObject.activeSelf;
+            var renameWords = _rename.GetComponent<UiButtonFace>().Label.text;
+            Discard(_rename.gameObject);
+            BuildRename(unit);
+            _rename.GetComponent<UiButtonFace>().Label.text = renameWords;
+            SetActive(_rename.gameObject, renameActive);
             Discard(_announcementClose != null ? _announcementClose.gameObject : null);
             _announcementClose = UiButtons.Icon(_announcement, "Close", UiIcons.Close, unit);
             if (_announcementListening)
@@ -1329,6 +1354,13 @@ namespace LogistiCore.UI
             SetActive(_retry.gameObject, retryActive);
             if (_retryListening)
                 _retry.onClick.AddListener(Retry);
+        }
+
+        void BuildRename(float unit)
+        {
+            _rename = UiButtons.Link(_card, "Rename", unit);
+            _rename.onClick.AddListener(OpenRename);
+            _rename.gameObject.SetActive(false);
         }
 
         static void Discard(GameObject item)
@@ -1541,9 +1573,26 @@ namespace LogistiCore.UI
 
             _name.fontSize = UiType.ScreenTitle.FontSize(unit);
             var smallest = Mathf.RoundToInt(10f * unit);
-            while (_name.fontSize > smallest && _name.preferredWidth / unit > idW)
+            // "Change" stands right after the name.
+            var change = _rename.gameObject.activeSelf ? _rename.GetComponent<UiButtonFace>().Label.preferredWidth / unit + 2f : 0f;
+            var nameW = idW - (change > 0f ? change + 10f : 0f);
+            while (_name.fontSize > smallest && _name.preferredWidth / unit > nameW)
                 _name.fontSize--;
-            In(_name.rectTransform, m.Notice, m.Identity, 0f, row && (demo || founder || pack) ? 22f : 2f, idW, 27f, m.Point, m.CanvasScale);
+            // The widest names leave no room beside them: "Change" then stands after the badges, above the name.
+            var above = change > 0f && _name.preferredWidth / unit > nameW;
+            if (above)
+            {
+                nameW = idW;
+                _name.fontSize = UiType.ScreenTitle.FontSize(unit);
+                while (_name.fontSize > smallest && _name.preferredWidth / unit > nameW)
+                    _name.fontSize--;
+                In((RectTransform)_rename.transform, m.Notice, m.Identity, x, y + (UiMetrics.BadgeHeight - 19f) * 0.5f, change, 19f, m.Point, m.CanvasScale);
+            }
+
+            var nameY = row && (demo || founder || pack || above) ? 22f : 2f;
+            In(_name.rectTransform, m.Notice, m.Identity, 0f, nameY, nameW, 27f, m.Point, m.CanvasScale);
+            if (change > 0f && !above)
+                In((RectTransform)_rename.transform, m.Notice, m.Identity, Mathf.Min(_name.preferredWidth / unit + 10f, nameW + 10f), nameY + 5f, change, 19f, m.Point, m.CanvasScale);
         }
 
         /// <summary>The painted Founder badge is a medal pinned to its plate, a little higher than it.</summary>

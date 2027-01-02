@@ -3695,6 +3695,46 @@ MonoBehaviour:
     m_Key: ops.hq.done_body_bonus
     m_Metadata:
       m_Items: []
+  - m_Id: 21048960907907072
+    m_Key: ops.rename.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461504
+    m_Key: ops.rename.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461505
+    m_Key: ops.rename.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461506
+    m_Key: ops.rename.paid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461507
+    m_Key: ops.rename.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461508
+    m_Key: ops.rename.price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461509
+    m_Key: ops.rename.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461510
+    m_Key: ops.rename.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461511
+    m_Key: ops.rename.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21055450666405888
+    m_Key: ops.reward.title.city
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

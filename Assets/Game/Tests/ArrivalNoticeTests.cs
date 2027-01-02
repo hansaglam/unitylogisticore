@@ -43,6 +43,10 @@ namespace LogistiCore.Tests
                 Waiting[slot] = (int)wait.TotalMinutes + " " + title + " | " + text;
             }
 
+            public bool Blocked { get; set; }
+            public int SettingsOpened;
+            public void OpenSettings() => SettingsOpened++;
+
             public void Cancel(int slot) => Waiting.Remove(slot);
             public void Clear(int slot) => Clears++;
         }
@@ -288,6 +292,102 @@ namespace LogistiCore.Tests
             Assert.AreEqual("False", Value(settings, "UnityNotificationRequestAuthorizationOnAppLaunch"), "iOS asks only after our explainer");
             Assert.AreEqual("0", Value(settings, "UnityNotificationAndroidScheduleExactAlarms"), "no exact-alarm permission");
             StringAssert.Contains(DeviceNotifications.SmallIcon, settings);
+        }
+
+        /// <summary>
+        /// The phone notes, item 9: with Firebase's activity as the launcher the package found no activity to open from a
+        /// notification ("Multiple choices for activity"), did not start and scheduled nothing. It is told by name.
+        /// </summary>
+        [Test]
+        public void Android_ANotificationOpensTheActivityTheGameStartsWith()
+        {
+            var manifest = new System.Xml.XmlDocument();
+            manifest.Load("Assets/Plugins/Android/AndroidManifest.xml");
+            var names = new System.Xml.XmlNamespaceManager(manifest.NameTable);
+            names.AddNamespace("android", "http://schemas.android.com/apk/res/android");
+            var launcher = manifest.SelectSingleNode("//activity[intent-filter/category/@android:name='android.intent.category.LAUNCHER']/@android:name", names);
+            Assert.NotNull(launcher);
+            var settings = System.IO.File.ReadAllText("ProjectSettings/NotificationsSettings.asset");
+            Assert.AreEqual("True", Value(settings, "UnityNotificationAndroidUseCustomActivity"));
+            Assert.AreEqual(launcher.Value, Value(settings, "UnityNotificationAndroidCustomActivityString"));
+        }
+
+        /// <summary>
+        /// The phone notes, item 9, iPhone: Firebase's own request ends with Apple's push registration, not with the
+        /// player's answer, so a yes could stay "off" and a wait could never end. The phone itself is asked.
+        /// </summary>
+        [Test]
+        public void TheAnswerIsThePhones_NotThePushRegistrations()
+        {
+            var push = new NeverAnswers();
+            AppNotifications.UsePlatformForTests(push, _phone);
+            AppNotifications.Accept();
+            Assert.AreEqual(1, _phone.Asks);
+            Assert.AreEqual(0, push.Requests, "nothing of Firebase's before the player's yes");
+            _phone.Answer(true);
+            Assert.IsTrue(AppNotifications.Enabled);
+            Assert.IsFalse(AppNotifications.Asking, "the push registration is not waited for");
+            Assert.AreEqual(1, push.Requests, "announcements still register");
+            CollectionAssert.IsNotEmpty(push.Topics);
+
+            push = new NeverAnswers();
+            AppNotifications.ResetForTests();
+            AppNotifications.UsePlatformForTests(push, _phone);
+            AppNotifications.Accept();
+            _phone.Answer(false);
+            Assert.IsFalse(AppNotifications.Enabled);
+            Assert.AreEqual(0, push.Requests);
+        }
+
+        sealed class NeverAnswers : INotificationPlatform
+        {
+            public readonly List<string> Topics = new List<string>();
+            public int Requests;
+            public bool Available => true;
+            public void Start(Action opened)
+            {
+            }
+
+            public void RequestPermission(Action<bool> done) => Requests++;
+            public void Subscribe(string topic) => Topics.Add(topic);
+            public void Unsubscribe(string topic) => Topics.Remove(topic);
+        }
+
+        [Test]
+        public void BlockedByThePhone_TheSwitchSaysSoAndOpensThePhonesSettings()
+        {
+            TurnOn();
+            Assert.IsFalse(AppNotifications.BlockedByPhone);
+            _phone.Blocked = true;
+            AppNotifications.Returned();
+            Assert.IsTrue(AppNotifications.BlockedByPhone, "turned off in the phone's own settings");
+            AppNotifications.Switch();
+            Assert.AreEqual(1, _phone.SettingsOpened, "nothing else in the game can turn them on");
+            Assert.IsTrue(AppNotifications.Enabled, "the player's own choice stays");
+            _phone.Blocked = false;
+            AppNotifications.Returned();
+            Assert.IsFalse(AppNotifications.BlockedByPhone);
+            AppNotifications.Switch();
+            Assert.IsFalse(AppNotifications.Enabled, "an ordinary switch again");
+        }
+
+        [Test]
+        public void RefusedByThePhone_TheNextTapOpensItsSettings_AndComingBackTurnsThemOn()
+        {
+            AppNotifications.Switch();
+            _phone.Blocked = true;
+            _phone.Answer(false);
+            Assert.IsFalse(AppNotifications.Enabled);
+            Assert.IsTrue(AppNotifications.BlockedByPhone, "a tap that did nothing would look broken");
+            AppNotifications.Switch();
+            Assert.AreEqual(1, _phone.SettingsOpened);
+            AppNotifications.Returned();
+            Assert.IsTrue(AppNotifications.BlockedByPhone, "came back without allowing them");
+            _phone.Blocked = false;
+            AppNotifications.Returned();
+            _phone.Answer(true);
+            Assert.IsTrue(AppNotifications.Enabled, "what the player asked for before leaving");
+            Assert.IsFalse(AppNotifications.BlockedByPhone);
         }
 
         /// <summary>The package keeps its settings as a list of keys and a list of values beside it.</summary>

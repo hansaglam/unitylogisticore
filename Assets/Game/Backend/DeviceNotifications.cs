@@ -14,7 +14,7 @@ namespace LogistiCore.Backend
         /// <summary>True in a phone build.</summary>
         bool Available { get; }
 
-        /// <summary>The system prompt, for builds without Firebase Cloud Messaging (there its own request covers both).</summary>
+        /// <summary>The system prompt and the player's own answer to it; at once when it was answered before.</summary>
         void RequestPermission(Action<bool> done);
 
         /// <summary>Once a frame while an answer or a tap may still be on its way; cheap otherwise.</summary>
@@ -28,6 +28,12 @@ namespace LogistiCore.Backend
 
         /// <summary>Clears what a slot already showed.</summary>
         void Clear(int slot);
+
+        /// <summary>The phone's own settings keep the game from showing anything, whatever the switch here says.</summary>
+        bool Blocked { get; }
+
+        /// <summary>The phone's settings page for the game's notifications.</summary>
+        void OpenSettings();
 
         /// <summary>The mark of the notification the player opened the game with; empty when none.</summary>
         string OpenedWith { get; }
@@ -97,6 +103,13 @@ namespace LogistiCore.Backend
             AndroidNotificationCenter.CancelDisplayedNotification(FirstId + slot);
         }
 
+        public bool Blocked => AndroidNotificationCenter.UserPermissionToPost != PermissionStatus.Allowed;
+
+        public void OpenSettings()
+        {
+            AndroidNotificationCenter.OpenNotificationSettings();
+        }
+
         public string OpenedWith
         {
             get
@@ -153,6 +166,13 @@ namespace LogistiCore.Backend
             iOSNotificationCenter.RemoveDeliveredNotification(Id(slot));
         }
 
+        public bool Blocked => iOSNotificationCenter.GetNotificationSettings().AuthorizationStatus == AuthorizationStatus.Denied;
+
+        public void OpenSettings()
+        {
+            iOSNotificationCenter.OpenNotificationSettings();
+        }
+
         static string Id(int slot)
         {
             return (FirstId + slot).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -186,6 +206,12 @@ namespace LogistiCore.Backend
         }
 
         public void Clear(int slot)
+        {
+        }
+
+        public bool Blocked => false;
+
+        public void OpenSettings()
         {
         }
 

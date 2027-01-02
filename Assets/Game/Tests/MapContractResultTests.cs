@@ -232,6 +232,35 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void FirstVisit_ShowsTheCityOnce_AfterTheMoneyIsCollected()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var view = Standalone();
+            Assert.IsTrue(view.ShowClaimed(Scored("delivery_first_visit", 10, "tr-65-van")));
+            Assert.IsNull(Visit(view), "not before the money");
+            view.Continue();
+            var overlay = Visit(view);
+            Assert.IsNotNull(overlay);
+            Assert.IsTrue(overlay.IsOpen);
+            Assert.AreEqual(RewardSource.City, overlay.Current.Source);
+            Assert.AreEqual("tr-65-van", overlay.Current.CityId);
+            Assert.AreEqual(15, overlay.Current.Xp);
+            overlay.Skip();
+            overlay.Skip();
+            Assert.IsFalse(overlay.IsOpen);
+
+            // A city the company knows already: the card only closes.
+            Assert.IsTrue(view.ShowClaimed(Scored("delivery_again", 10)));
+            view.Continue();
+            Assert.IsFalse(overlay.IsOpen);
+        }
+
+        static RewardOverlay Visit(MapContractResultView view)
+        {
+            return view.GetComponentInParent<Canvas>().rootCanvas.GetComponentInChildren<RewardOverlay>(true);
+        }
+
+        [Test]
         public void Picture_ShowsTheArrivalCity_BesideTheHeadsWords_AndTakesNoRoom()
         {
             MapSceneSetup.EnsureLocalization();
@@ -361,6 +390,7 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(Ops(OpsContent.ResultFuel), view.CostLabelText(0), label);
                     Assert.AreEqual(Ops(OpsContent.ResultToll), view.CostLabelText(3), label);
                     Assert.IsFalse(view.ScoreVisible, label);
+                    Assert.IsFalse(view.XpChip.gameObject.activeSelf, label + " no XP named by the server: no chip");
                     m = view.PlacedMetrics;
                     Assert.IsTrue(m.HasBreakdown, label);
                     AssertInside(viewport, m.Card, label + " v2 card");
@@ -382,6 +412,16 @@ namespace LogistiCore.Tests
                     AssertInside(viewport, m.Card, label + " scored card");
                     AssertInside(safe, m.Card, label + " scored card in safe area");
                     AssertBody(m, label + " scored");
+
+                    // 2 Jan 2027: the XP the job gave stands at the right end of the money's line, whole and clear of it.
+                    Assert.IsTrue(view.XpChip.gameObject.activeSelf, label + " the XP chip");
+                    Assert.AreEqual("+14 XP", view.XpText, label);
+                    var xpLabel = view.XpChip.GetComponentInChildren<UnityEngine.UI.Text>();
+                    Assert.LessOrEqual(xpLabel.preferredWidth, xpLabel.rectTransform.rect.width + 0.5f, label + " whole");
+                    var chip = Drawn(view.XpChip);
+                    var line = Drawn((RectTransform)view.XpChip.parent);
+                    Assert.IsTrue(line.xMin <= chip.xMin && chip.xMax <= line.xMax + 0.5f && line.yMin <= chip.yMin && chip.yMax <= line.yMax, label + " the chip inside the money's plate " + chip + " " + line);
+                    Assert.LessOrEqual(Drawn(view.HeadlineRect).xMax, chip.xMin + 0.5f, label + " the money ends before the chip");
                     Assert.GreaterOrEqual(m.Button.height, touch, label + " scored continue height");
                     AssertNoRawKeys(view, label + " scored");
                     AssertReadable(view, w, h, label + " scored");
@@ -546,7 +586,7 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>A v2 delivery with a warehouse bonus and the backend's Company Score contribution.</summary>
-        static MapDeliveryResult Scored(string id, int delta)
+        static MapDeliveryResult Scored(string id, int delta, string visited = "")
         {
             return new MapDeliveryResult(
                 id,
@@ -562,7 +602,17 @@ namespace LogistiCore.Tests
                 "2026-12-11T13:00:00.000Z",
                 new MapDeliverySettlement("150000", "20000", "8000", "2500", "0", "30500", "135700", "LGC", 2, 1500, "17700"),
                 false,
-                delta);
+                delta,
+                xpGained: 14,
+                visitCityId: visited,
+                visitXp: visited.Length > 0 ? 15 : 0);
+        }
+
+        static Rect Drawn(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         static string Ops(string key)

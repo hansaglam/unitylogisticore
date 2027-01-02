@@ -55,6 +55,8 @@ namespace LogistiCore.Map
         Text _earningsLabel;
         Text _headline;
         Text _gross;
+        Image _xp;
+        Text _xpText;
         RectTransform _breakdown;
         readonly Text[] _costLabels = new Text[MapContractResultLayout.CostRows];
         readonly Text[] _costValues = new Text[MapContractResultLayout.CostRows];
@@ -109,6 +111,9 @@ namespace LogistiCore.Map
         internal string HeadlineText => TextOf(_headline);
         internal string GrossText => TextOf(_gross);
         internal bool GrossVisible => _gross != null && _gross.gameObject.activeInHierarchy;
+        internal string XpText => TextOf(_xpText);
+        internal RectTransform XpChip => _xp.rectTransform;
+        internal RectTransform HeadlineRect => _headline.rectTransform;
         internal bool BreakdownVisible => _breakdown != null && _breakdown.gameObject.activeInHierarchy;
         internal string DurationLabelText => TextOf(_durationLabel);
         internal string DurationText => TextOf(_durationValue);
@@ -303,7 +308,7 @@ namespace LogistiCore.Map
             _flown = true;
             var fly = RewardFly.For(this);
             if (fly != null)
-                fly.Launch(_headline.rectTransform, true, false);
+                fly.Launch(_headline.rectTransform, true, _shown.HasXp, false, _xp.rectTransform);
         }
 
         public bool Show(MapDeliveryResult result)
@@ -339,7 +344,11 @@ namespace LogistiCore.Map
         public void Continue()
         {
             Collect();
+            var shown = _shown;
+            var visit = _open && shown.HasVisit;
             Hide();
+            if (visit)
+                ShowVisit(shown);
             ShowNext();
         }
 
@@ -347,10 +356,23 @@ namespace LogistiCore.Map
         internal void NewJob()
         {
             Collect();
+            var shown = _shown;
+            var visit = _open && shown.HasVisit;
             Hide();
             var shell = GetComponentInParent<MapCommandShell>();
             if (shell != null)
                 shell.OpenJobs(MapJobCategory.Available);
+            if (visit)
+                ShowVisit(shown);
+        }
+
+        /// <summary>The first delivery into a city: after the money, the city itself (its picture, its name, the XP for knowing it).</summary>
+        void ShowVisit(MapDeliveryResult shown)
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            var overlay = canvas != null ? RewardOverlay.Attach(canvas.rootCanvas.transform as RectTransform) : null;
+            if (overlay != null)
+                overlay.Show(RewardMoment.City(shown.VisitCityId, shown.VisitXp));
         }
 
         void Collect()
@@ -451,6 +473,8 @@ namespace LogistiCore.Map
             _gross.text = net
                 ? Line(OpsContent.Table, OpsContent.ResultGross) + " " + _shown.GrossText(culture)
                 : "";
+            _xp.gameObject.SetActive(_shown.HasXp);
+            _xpText.text = _shown.HasXp ? MapDeliveryResult.BonusSign + Format(Line(OpsContent.Table, OpsContent.CompanyXp), _shown.XpGained.ToString("N0", culture)) : "";
             for (var i = 0; i < MapContractResultLayout.CostRows; i++)
             {
                 _costLabels[i].text = Line(OpsContent.Table, CostKeys[i]);
@@ -564,6 +588,7 @@ namespace LogistiCore.Map
             _headline.fontSize = Font(MapContractResultLayout.HeadlineType);
             _gross.fontSize = Font(MapContractResultLayout.LabelType);
             Clip(_earningsLabel);
+            LayoutXp(pad, pad * 0.6f + labelH, Mathf.Max(1f, earningsH - pad * 1.2f - labelH - grossH));
             Clip(_headline);
             if (net)
                 Clip(_gross);
@@ -596,6 +621,26 @@ namespace LogistiCore.Map
             _score.gameObject.SetActive(score);
             if (score)
                 PlaceTile(_score, _scoreLabel, _scoreValue, m.Score, pad, labelH);
+        }
+
+        /// <summary>The delivery's XP at the right end of the money's line: the two things the job brought stand side by side.</summary>
+        void LayoutXp(float pad, float y, float height)
+        {
+            if (!_shown.HasXp)
+                return;
+            var size = Font(MapContractResultLayout.RouteType);
+            _xpText.fontSize = size;
+            var w = _xpText.preferredWidth + 18f * _unit;
+            var h = Mathf.Min(height, 24f * _unit);
+            UiShapes.Round(_xp, UiShapes.Fill(), h * 0.5f);
+            var chip = _xp.rectTransform;
+            chip.anchorMin = chip.anchorMax = Vector2.one;
+            chip.pivot = Vector2.one;
+            chip.anchoredPosition = new Vector2(-pad, -y - (height - h) * 0.5f);
+            chip.sizeDelta = new Vector2(w, h);
+            // The money's line ends before the chip.
+            var line = _headline.rectTransform;
+            line.sizeDelta = new Vector2(line.sizeDelta.x - w - 6f * _unit, line.sizeDelta.y);
         }
 
         void FitButton(Button button, float points)
@@ -842,6 +887,11 @@ namespace LogistiCore.Map
             _earningsLabel = Label(_earnings, "Label", false, MapHudPalette.InkSecondary);
             _headline = Label(_earnings, "Value", true, MapHudPalette.Amber);
             _gross = Label(_earnings, "Gross", false, MapHudPalette.InkSecondary);
+            _xp = OverlayWidgets.Image(_earnings, "Xp", MapHudPalette.CyanFill, false, false);
+            _xpText = Label(_xp.rectTransform, "XpText", true, MapHudPalette.Cyan);
+            _xpText.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(_xpText.rectTransform);
+            _xp.gameObject.SetActive(false);
 
             _breakdown = Box("DeliveryResultBreakdown");
             for (var i = 0; i < MapContractResultLayout.CostRows; i++)

@@ -10,8 +10,9 @@ namespace LogistiCore.Map
     /// <summary>A purchase the server confirmed: what the celebration shows. Plate and name are the fleet's; empty when it could not be read.</summary>
     public readonly struct MapShopReceipt
     {
-        public MapShopReceipt(string truckId, string driverId, string plate, string driverName)
+        public MapShopReceipt(string truckId, string driverId, string plate, string driverName, string plateCountry = "")
         {
+            PlateCountry = plateCountry ?? "";
             TruckId = truckId ?? "";
             DriverId = driverId ?? "";
             Plate = plate ?? "";
@@ -21,6 +22,7 @@ namespace LogistiCore.Map
         public string TruckId { get; }
         public string DriverId { get; }
         public string Plate { get; }
+        public string PlateCountry { get; }
         public string DriverName { get; }
         public bool WithTruck => TruckId.Length > 0;
     }
@@ -347,7 +349,7 @@ namespace LogistiCore.Map
             var fleet = MapFleetStore.Current;
             fleet.TryGet(_bought.TruckId, out var truck);
             fleet.TryGet(_bought.DriverId, out var driver);
-            var receipt = new MapShopReceipt(_bought.TruckId, _bought.DriverId, truck.Plate, driver.DriverName);
+            var receipt = new MapShopReceipt(_bought.TruckId, _bought.DriverId, truck.Plate, driver.DriverName, truck.PlateCountry);
             _step = Step.Idle;
             _target = default;
             _bought = default;

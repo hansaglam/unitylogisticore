@@ -54,6 +54,11 @@ namespace LogistiCore.Tests
             }
 
             Assert.IsFalse(ClientSetupCallables.IsCommand("selectHeadquarters"), "the city session sends it");
+            Assert.IsTrue(ClientSetupCallables.IsCommand("renameCompany"), "2 Jan 2027: the name can be changed later");
+            Assert.IsFalse(ClientCommandAuthorization.IsEmulatorFirstRunCallable("renameCompany"), "not a setup step");
+            var rename = ClientSetupRequests.CommandRequest("renameCompany", "k_9", " Anka ");
+            Assert.IsTrue(ClientSetupRequests.TryValidateCommandRequest("renameCompany", rename));
+            Assert.AreEqual("Anka", ((Dictionary<string, object>)rename["payload"])["name"]);
             Assert.IsFalse(ClientSetupCallables.IsCommand("unlockCity"));
             Assert.IsFalse(ClientSetupCallables.IsCommand(null));
         }

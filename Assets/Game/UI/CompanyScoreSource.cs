@@ -26,6 +26,7 @@ namespace LogistiCore.UI
         bool _failed;
         string _name = "";
         string _foundedAt = "";
+        ClientNameChange _nameChange;
         ClientFounder _founder;
         string _packBadge = "";
         ClientEconomyState _economy;
@@ -70,6 +71,20 @@ namespace LogistiCore.UI
         {
             name = _name;
             return _name.Length > 0;
+        }
+
+        /// <summary>Takes the server's answer to a change of name.</summary>
+        internal void TakeRename(CompanyRenameResult result)
+        {
+            _name = result.Name;
+            _nameChange = result.Next;
+        }
+
+        /// <summary>getMyCompanyState <c>nameChange</c>; false while none was read, in the demo and from a server without it.</summary>
+        public bool TryGetNameChange(out ClientNameChange change)
+        {
+            change = _nameChange;
+            return change.Present;
         }
 
         /// <summary>getMyCompanyState <c>foundedAt</c> as a UTC instant; false while none was read or the backend sent none.</summary>
@@ -186,6 +201,7 @@ namespace LogistiCore.UI
             _foundedAt = company.HasCompany ? company.FoundedAt : "";
             _founder = company.Founder;
             _packBadge = company.PackBadgeId;
+            _nameChange = company.HasCompany ? company.NameChange : default;
             _has = true;
             return true;
         }

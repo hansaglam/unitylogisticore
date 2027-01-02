@@ -158,8 +158,14 @@ namespace LogistiCore.Map
             string cityBonusCityId = "",
             string cityBonus = "",
             int reroutes = 0,
-            ClientRoadMoment moment = null)
+            ClientRoadMoment moment = null,
+            int xpGained = 0,
+            string visitCityId = "",
+            int visitXp = 0)
         {
+            VisitCityId = visitCityId ?? "";
+            VisitXp = visitXp < 0 ? 0 : visitXp;
+            XpGained = xpGained < 0 ? 0 : xpGained;
             Reroutes = reroutes < 0 ? 0 : reroutes;
             Moment = moment;
             _delays = delays;
@@ -192,6 +198,15 @@ namespace LogistiCore.Map
 
         /// <summary>The answered road moment of this delivery, for the road diary; null without one.</summary>
         public ClientRoadMoment Moment { get; }
+
+        /// <summary>The XP this delivery gave, from the claim's answer; 0 without one (getMyDeliveries rows never carry it).</summary>
+        public int XpGained { get; }
+        public bool HasXp => XpGained > 0;
+
+        /// <summary>The city this delivery was the company's first one into, with the XP for knowing it (the backend's).</summary>
+        public string VisitCityId { get; }
+        public int VisitXp { get; }
+        public bool HasVisit => VisitXp > 0 && !string.IsNullOrEmpty(VisitCityId);
 
         /// <summary>The new city whose first delivery bonus this claim paid; empty without one.</summary>
         public string CityBonusCityId { get; }

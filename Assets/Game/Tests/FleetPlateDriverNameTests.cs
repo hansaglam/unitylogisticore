@@ -98,6 +98,48 @@ namespace LogistiCore.Tests
             Assert.AreEqual("", map.Assets[1].Identity);
         }
 
+        /// <summary>
+        /// The plate the player sees (2 Jan 2027, FLEET_CONTRACT "Görünen plaka"): the server writes it whole with its country, in any
+        /// country's form; the older field stands in when an older server sends no text.
+        /// </summary>
+        [Test]
+        public void Parser_ShowsTheServersPlateText_AndItsCountry()
+        {
+            var truck = Row("starter_truck", "truck");
+            truck["plate"] = "35 LX 001";
+            truck["plateText"] = "35 LC 01";
+            truck["plateCountry"] = "TR";
+            var abroad = Row("t2", "truck");
+            abroad["plateText"] = "B-LC 1024";
+            abroad["plateCountry"] = "DE";
+            Assert.IsTrue(ClientReadParser.TryFleet(Page(truck, abroad), out var state));
+            var fleet = ClientStoreBridge.Fleet(state);
+            Assert.AreEqual("35 LC 01", fleet.Assets[0].Plate);
+            Assert.AreEqual("TR", fleet.Assets[0].PlateCountry);
+            Assert.AreEqual("B-LC 1024", fleet.Assets[1].Plate, "no Turkish form is asked of it");
+            Assert.AreEqual("DE", fleet.Assets[1].PlateCountry);
+
+            foreach (var bad in new object[] { "", "35", "35 lc 01", " 35 LC 01", "35 LC 01 ", "35  LC 01", "35 LC 01 TOO LONG", "35\nLC 01", 7, null })
+            {
+                truck["plateText"] = bad;
+                Assert.IsTrue(ClientReadParser.TryFleet(Page(truck), out state), "" + bad);
+                Assert.AreEqual("35 LX 001", state.Items[0].Plate, "'" + bad + "': the older field");
+            }
+
+            foreach (var bad in new object[] { "", "T", "tr", "TUR", "T1", 7, null })
+            {
+                truck["plateCountry"] = bad;
+                Assert.IsTrue(ClientReadParser.TryFleet(Page(truck), out state), "" + bad);
+                Assert.AreEqual("", state.Items[0].PlateCountry, "'" + bad + "': a blank band");
+            }
+
+            var driver = Row("d", "driver");
+            driver["plateText"] = "35 LC 01";
+            driver["plateCountry"] = "TR";
+            Assert.IsTrue(ClientReadParser.TryFleet(Page(driver), out state));
+            Assert.AreEqual("", state.Items[0].Plate + state.Items[0].PlateCountry, "a driver has no plate");
+        }
+
         [Test]
         public void MapAsset_KeepsOnlyTheFieldOfItsKind()
         {
@@ -132,7 +174,7 @@ namespace LogistiCore.Tests
         public void DemoData_UsesTheBackendFormats()
         {
             foreach (var plate in new[] { MapDispatchDemo.PlateA, MapDispatchDemo.PlateB })
-                Assert.AreEqual(plate, ClientReadParser.FleetPlate(plate), plate);
+                Assert.AreEqual(plate, ClientReadParser.FleetPlateText(plate), plate);
             foreach (var name in new[] { MapDispatchDemo.DriverNameA, MapDispatchDemo.DriverNameB })
             {
                 Assert.AreEqual(name, ClientReadParser.FleetDriverName(name), name);
@@ -148,7 +190,8 @@ namespace LogistiCore.Tests
                 if (asset.Kind == MapFleetKind.Truck)
                 {
                     trucks++;
-                    StringAssert.IsMatch(@"^06 LX [0-9]{3}$", asset.Plate, asset.AssetId);
+                    StringAssert.IsMatch(@"^06 LC [0-9]{2}$", asset.Plate, asset.AssetId);
+                    Assert.AreEqual("TR", asset.PlateCountry, asset.AssetId);
                 }
                 else if (asset.Kind == MapFleetKind.Driver)
                 {

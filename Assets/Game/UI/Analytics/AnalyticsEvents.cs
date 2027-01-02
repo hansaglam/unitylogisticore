@@ -534,6 +534,8 @@ namespace LogistiCore.UI
                     return "daily_quest";
                 case RewardSource.Construction:
                     return "construction";
+                case RewardSource.City:
+                    return "city";
                 default:
                     return "other";
             }

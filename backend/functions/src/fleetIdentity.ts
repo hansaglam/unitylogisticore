@@ -40,6 +40,20 @@ export function shownPlate(stored: string, headquartersCityId: string | null): s
   const code = headquartersCityId === null ? null : /^tr-([0-9]{2})-/.exec(headquartersCityId)?.[1];
   return code ? code + stored.slice(2) : stored;
 }
+/** Second letter of the shown plate, one for every 99 trucks; frozen like the other lists. */
+const PLATE_SERIES = "CDEFGHJKLMN";
+/**
+ * The plate in the game (FLEET_CONTRACT "Görünen plaka", 2 Jan 2027): province, two letters, two digits. A real Turkish plate with two
+ * letters has three or four digits, so this one belongs to nobody. Made from the stored number on reading; documents do not change.
+ */
+export function plateText(stored: string, headquartersCityId: string | null): string {
+  const n = (plateNumber(stored) ?? invalid()) - 1;
+  return `${shownPlate(stored, headquartersCityId).slice(0, 2)} L${PLATE_SERIES[Math.floor(n / 99)]!} ${String(n % 99 + 1).padStart(2, "0")}`;
+}
+/** The country on the plate's blue band: the headquarters', from its city id. Everybody starts in Türkiye until a headquarters is chosen. */
+export function plateCountry(headquartersCityId: string | null): string {
+  return (/^([a-z]{2})-/.exec(headquartersCityId ?? "tr-")?.[1] ?? invalid()).toUpperCase();
+}
 /** Backfill-free plate for a truck document written before plates existed (old emulator data only). */
 export function legacyPlate(companyId: string, assetId: string): string {
   return formatPlate(assetId === STARTER_TRUCK_ID ? 1 : 500 + (seed(companyId, assetId) % 500));

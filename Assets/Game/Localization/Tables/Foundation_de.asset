@@ -139,7 +139,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236314
-    m_Localized: "Marktplatz"
+    m_Localized: Marktplatz
     m_Metadata:
       m_Items: []
   - m_Id: 372236315
@@ -179,7 +179,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236324
-    m_Localized: "Spielanleitung"
+    m_Localized: Spielanleitung
     m_Metadata:
       m_Items: []
   - m_Id: 372236325
@@ -187,171 +187,177 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236326
-    m_Localized: "Niedrig"
+    m_Localized: Niedrig
     m_Metadata:
       m_Items: []
   - m_Id: 372236327
-    m_Localized: "Mittel"
+    m_Localized: Mittel
     m_Metadata:
       m_Items: []
   - m_Id: 372236328
-    m_Localized: "Hoch"
+    m_Localized: Hoch
     m_Metadata:
       m_Items: []
   - m_Id: 372236329
-    m_Localized: "Ton"
+    m_Localized: Ton
     m_Metadata:
       m_Items: []
   - m_Id: 372236330
-    m_Localized: "Musik"
+    m_Localized: Musik
     m_Metadata:
       m_Items: []
   - m_Id: 372236331
-    m_Localized: "Soundeffekte"
+    m_Localized: Soundeffekte
     m_Metadata:
       m_Items: []
   - m_Id: 372236332
-    m_Localized: "Vibration"
+    m_Localized: Vibration
     m_Metadata:
       m_Items: []
   - m_Id: 372236333
-    m_Localized: "An"
+    m_Localized: An
     m_Metadata:
       m_Items: []
   - m_Id: 372236334
-    m_Localized: "Aus"
+    m_Localized: Aus
     m_Metadata:
       m_Items: []
   - m_Id: 372236335
-    m_Localized: "{0} %"
+    m_Localized: '{0} %'
     m_Metadata:
       m_Items: []
   - m_Id: 372236336
-    m_Localized: "Konto"
+    m_Localized: Konto
     m_Metadata:
       m_Items: []
   - m_Id: 372236337
-    m_Localized: "Anmelden"
+    m_Localized: Anmelden
     m_Metadata:
       m_Items: []
   - m_Id: 372236338
-    m_Localized: "Abmelden"
+    m_Localized: Abmelden
     m_Metadata:
       m_Items: []
   - m_Id: 372236339
-    m_Localized: "Konto l\u00F6schen"
+    m_Localized: "Konto l\xF6schen"
     m_Metadata:
       m_Items: []
   - m_Id: 372236340
-    m_Localized: "Unternehmen sichern"
+    m_Localized: Unternehmen sichern
     m_Metadata:
       m_Items: []
   - m_Id: 372236341
-    m_Localized: "Melde dich an, um dein Unternehmen auf jedem Ger\u00E4t weiterzuf\u00FChren."
+    m_Localized: "Melde dich an, um dein Unternehmen auf jedem Ger\xE4t weiterzuf\xFChren."
     m_Metadata:
       m_Items: []
   - m_Id: 372236342
-    m_Localized: "Mit Apple anmelden"
+    m_Localized: Mit Apple anmelden
     m_Metadata:
       m_Items: []
   - m_Id: 372236343
-    m_Localized: "Mit Google anmelden"
+    m_Localized: Mit Google anmelden
     m_Metadata:
       m_Items: []
   - m_Id: 372236344
-    m_Localized: "Anmeldung l\u00E4uft\u2026"
+    m_Localized: "Anmeldung l\xE4uft\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 372236345
-    m_Localized: "Anmeldung fehlgeschlagen. Versuche es erneut."
+    m_Localized: Anmeldung fehlgeschlagen. Versuche es erneut.
     m_Metadata:
       m_Items: []
   - m_Id: 372236346
-    m_Localized: "Konto l\u00F6schen?"
+    m_Localized: "Konto l\xF6schen?"
     m_Metadata:
       m_Items: []
   - m_Id: 372236347
-    m_Localized: "Dein Unternehmen, deine Flotte, deine Anlage, Lieferungen, Geld und Punkte werden endg\u00FCltig gel\u00F6scht. Das kann nicht r\u00FCckg\u00E4ngig gemacht werden."
+    m_Localized: "Dein Unternehmen, deine Flotte, deine Anlage, Lieferungen, Geld
+      und Punkte werden endg\xFCltig gel\xF6scht. Das kann nicht r\xFCckg\xE4ngig
+      gemacht werden."
     m_Metadata:
       m_Items: []
   - m_Id: 372236348
-    m_Localized: "Zur Best\u00E4tigung {0} eingeben"
+    m_Localized: "Zur Best\xE4tigung {0} eingeben"
     m_Metadata:
       m_Items: []
   - m_Id: 372236349
-    m_Localized: "L\u00D6SCHEN"
+    m_Localized: "L\xD6SCHEN"
     m_Metadata:
       m_Items: []
   - m_Id: 372236350
-    m_Localized: "Endg\u00FCltig l\u00F6schen"
+    m_Localized: "Endg\xFCltig l\xF6schen"
     m_Metadata:
       m_Items: []
   - m_Id: 372236351
-    m_Localized: "Abbrechen"
+    m_Localized: Abbrechen
     m_Metadata:
       m_Items: []
   - m_Id: 372236352
-    m_Localized: "Wird gel\u00F6scht\u2026"
+    m_Localized: "Wird gel\xF6scht\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 372236353
-    m_Localized: "L\u00F6schen nicht abgeschlossen. Versuche es erneut."
+    m_Localized: "L\xF6schen nicht abgeschlossen. Versuche es erneut."
     m_Metadata:
       m_Items: []
   - m_Id: 372236354
-    m_Localized: "Dein Konto wurde gel\u00F6scht."
+    m_Localized: "Dein Konto wurde gel\xF6scht."
     m_Metadata:
       m_Items: []
   - m_Id: 372236355
-    m_Localized: "Du kannst die L\u00F6schung auch im Web anfordern: {0}"
+    m_Localized: "Du kannst die L\xF6schung auch im Web anfordern: {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 372236356
-    m_Localized: "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Ger\u00E4t verloren."
+    m_Localized: "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem
+      Ger\xE4t verloren."
     m_Metadata:
       m_Items: []
   - m_Id: 372236410
-    m_Localized: "Mit Apple verbunden"
+    m_Localized: Mit Apple verbunden
     m_Metadata:
       m_Items: []
   - m_Id: 372236411
-    m_Localized: "Mit Google verbunden"
+    m_Localized: Mit Google verbunden
     m_Metadata:
       m_Items: []
   - m_Id: 372236412
-    m_Localized: "Angemeldet"
+    m_Localized: Angemeldet
     m_Metadata:
       m_Items: []
   - m_Id: 372236413
-    m_Localized: "Nicht angemeldet"
+    m_Localized: Nicht angemeldet
     m_Metadata:
       m_Items: []
   - m_Id: 372236414
-    m_Localized: "Dieses Konto hat bereits ein Unternehmen"
+    m_Localized: Dieses Konto kennen wir
     m_Metadata:
       m_Items: []
   - m_Id: 372236415
-    m_Localized: "Mit welchem Unternehmen m\u00F6chtest du weitermachen? Wenn du wechselst, wird das Gastunternehmen auf diesem Ger\u00E4t nicht gel\u00F6scht, aber du kannst es nicht mehr \u00F6ffnen."
+    m_Localized: "Du hast schon damit gespielt. Wenn du wechselst, machst du dort
+      weiter. Das Gastunternehmen auf diesem Ger\xE4t wird nicht gel\xF6scht, aber
+      du kannst es nicht mehr \xF6ffnen."
     m_Metadata:
       m_Items: []
   - m_Id: 372236416
-    m_Localized: "Mit diesem Ger\u00E4t weiterspielen"
+    m_Localized: Beim Gastunternehmen bleiben
     m_Metadata:
       m_Items: []
   - m_Id: 372236417
-    m_Localized: "Zum Unternehmen des Kontos"
+    m_Localized: Zu meinem Konto wechseln
     m_Metadata:
       m_Items: []
   - m_Id: 372236418
-    m_Localized: "Willkommen bei LogistiCore"
+    m_Localized: Willkommen bei LogistiCore
     m_Metadata:
       m_Items: []
   - m_Id: 372236419
-    m_Localized: "Melde dich an, um dein Unternehmen auf jedem Ger\u00E4t weiterzuf\u00FChren, oder starte gleich als Gast. Du kannst dich sp\u00E4ter in den Einstellungen anmelden."
+    m_Localized: "Mit Konto spielst du auf jedem Ger\xE4t. Oder starte als Gast und
+      melde dich sp\xE4ter in den Einstellungen an."
     m_Metadata:
       m_Items: []
   - m_Id: 372236420
-    m_Localized: "Als Gast fortfahren"
+    m_Localized: Als Gast fortfahren
     m_Metadata:
       m_Items: []
   - m_Id: 372236421
@@ -364,27 +370,39 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236423
-    m_Localized: "Benachrichtigungen an"
+    m_Localized: Benachrichtigungen an
     m_Metadata:
       m_Items: []
   - m_Id: 372236424
-    m_Localized: "Nicht jetzt"
+    m_Localized: Nicht jetzt
     m_Metadata:
       m_Items: []
   - m_Id: 372236425
-    m_Localized: "Benachrichtigungen"
+    m_Localized: Benachrichtigungen
     m_Metadata:
       m_Items: []
   - m_Id: 372236426
-    m_Localized: "Mit Apple anmelden"
+    m_Localized: Mit Apple anmelden
     m_Metadata:
       m_Items: []
   - m_Id: 372236427
-    m_Localized: "\u00DCber Google anmelden"
+    m_Localized: "\xDCber Google anmelden"
     m_Metadata:
       m_Items: []
   - m_Id: 372236428
     m_Localized: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28336076989829120
+    m_Localized: Am Handy aus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28338867326062592
+    m_Localized: Hast du das erste Spiel gespielt?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28338867464474624
+    m_Localized: "Deine Gr\xFCnder-Belohnung wartet in deinem Konto."
     m_Metadata:
       m_Items: []
   references:

@@ -12,7 +12,9 @@ namespace LogistiCore.Backend
     /// and Android players. Nothing is logged: no token, no message content.
     /// <list type="bullet">
     /// <item>Android 13+: the runtime POST_NOTIFICATIONS request (the FCM library declares the permission).</item>
-    /// <item>iOS: <c>FirebaseMessaging.RequestPermissionAsync</c>; push and background modes come from IosBuildCapabilities.</item>
+    /// <item>iOS: <c>FirebaseMessaging.RequestPermissionAsync</c> registers for push. It ends with Apple's answer to the
+    /// registration, not with the player's to the prompt (that is <see cref="DeviceNotifications"/>'s); push and background
+    /// modes come from IosBuildCapabilities.</item>
     /// </list>
     /// </summary>
     internal sealed class FirebaseNotificationPlatform : INotificationPlatform

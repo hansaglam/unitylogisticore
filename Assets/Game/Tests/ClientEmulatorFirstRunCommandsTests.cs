@@ -24,7 +24,7 @@ namespace LogistiCore.Tests
             "acceptContract", "startDelivery", "rerouteDelivery", "resolveRoadMoment", "claimDeliveryReward", "refreshMyAcquisitionOffers",
             "buyTruckWithDriver", "hireDriver", "unlockCity", "placeStructure", "cancelConstruction", "claimStructureCompletion",
             "resolveFacilityMoment", "hireStaff", "fireStaff", "claimOfflineEarnings", "claimLoginReward", "claimQuestReward",
-            "claimStorePurchase", "beginAdReward", "claimAdReward"
+            "claimStorePurchase", "beginAdReward", "claimAdReward", "renameCompany"
         };
 
         internal static readonly string[] Allowed = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(FirstRun, Play));

@@ -22,6 +22,9 @@ namespace LogistiCore.UI
 
         /// <summary>A daily reward shows its picture where the icon was.</summary>
         public const float PicturePoints = 118f;
+
+        /// <summary>A city's painted picture is as tall as this and as wide as its own shape makes it.</summary>
+        public const float CityPoints = 136f;
         public const float TitlePoints = 26f;
         public const float HeadlinePoints = 40f;
         public const float SubPoints = 24f;
@@ -95,7 +98,7 @@ namespace LogistiCore.UI
             return PadPoints * 2f + iconPoints + TitlePoints + HeadlinePoints + (sub ? SubPoints + GapPoints : 0f) + RowPoints * rows + HintPoints + GapPoints * 5f;
         }
 
-        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, int unlockRows = UnlockRows, float iconPoints = IconPoints, bool withSub = true)
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, int unlockRows = UnlockRows, float iconPoints = IconPoints, bool withSub = true, float iconAspect = 1f)
         {
             var safe = Normalize(screenWidth, screenHeight, safeArea);
             var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
@@ -119,7 +122,8 @@ namespace LogistiCore.UI
             var inner = Rect.MinMaxRect(card.xMin + pad, card.yMin + pad, card.xMax - pad, card.yMax - pad);
             var y = inner.yMax;
             var iconSize = iconPoints * unit;
-            var icon = new Rect(inner.center.x - iconSize * 0.5f, y - iconSize, iconSize, iconSize);
+            var iconWidth = Mathf.Min(inner.width, iconSize * Mathf.Max(1f, iconAspect));
+            var icon = new Rect(inner.center.x - iconWidth * 0.5f, y - iconSize, iconWidth, iconSize);
             y = icon.yMin - gap;
             var title = Band(inner, ref y, TitlePoints * unit, gap);
             var headline = Band(inner, ref y, HeadlinePoints * unit, gap);

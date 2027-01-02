@@ -111,18 +111,22 @@ Sahibinin kararı: iş kartı otomatik seçilen tırı ve sürücüyü `06 LX 00
 | Alan | Hangi item'da | Biçim |
 |---|---|---|
 | `plate` | yalnız `kind:"truck"` | `PP LX NNN`; `PP` = merkez şehrinin il kodu `01`–`81` (merkez seçilmemişse `06`), `NNN` = `001`–`999` (üç hane, baştaki sıfırlar dahil). Regex `^(0[1-9]|[1-7][0-9]|8[01]) LX [0-9]{3}$`, `000` yok |
+| `plateText` | yalnız `kind:"truck"` | (2 Ocak 2027) oyuncunun gördüğü plaka: `PP LC NN`, ör. `06 LC 01`; aşağıda "Görünen plaka" |
+| `plateCountry` | yalnız `kind:"truck"` | (2 Ocak 2027) plakanın mavi bandındaki ülke: merkez şehrinin ülke kodu, büyük harf, ör. `TR` |
 | `driverName` | yalnız `kind:"driver"` | Türkçe ad + boşluk + soyadı baş harfi + nokta, ör. `Murat K.` |
 
 Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverName` hiç gönderilmez (null değil, alan yok). Örnek:
 
 ```json
-{"assetId":"starter_truck","kind":"truck","catalogId":"lc_starter_truck","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"plate":"06 LX 001"}
+{"assetId":"starter_truck","kind":"truck","catalogId":"lc_starter_truck","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"plate":"06 LX 001","plateText":"06 LC 01","plateCountry":"TR"}
 {"assetId":"starter_driver","kind":"driver","catalogId":"lc_starter_driver","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"driverName":"Murat K."}
 ```
 
 **Plaka (kurgusal):** merkez şehrinin il kodu (27 Aralık; İzmir'de kurulan şirketin ilk tırı `35 LX 001`), sabit harf grubu `LX`, üç haneli sıra numarası. İl kodu yalnız okumada konur (`shownPlate`): belgede plaka her zaman `06 LX NNN` olarak durur, çünkü başlangıç tırı merkez seçilmeden verilir. Merkez bir kez seçildiği için oyuncunun gördüğü plaka sonradan değişmez; merkez seçilince istemci filoyu yeniden okur. `X` Türk alfabesinde ve Türk plakalarında kullanılmaz; bu yüzden plaka gerçek bir araçla eşleşmez. Plaka backend'de, tır oluşturulurken atanır ve varlık belgesine `plate` alanı olarak yazılır; sonra değişmez:
 - Başlangıç tırı (`starter_truck`) her şirkette `06 LX 001`.
 - Satın alınan tır (`buyVehicle`, katalog türü `truck`; 22 Aralık'tan beri şoförüyle birlikte `buyTruckWithDriver`): aynı transaction'da şirketin tır belgeleri (`kind == "truck"`, en çok 1000) okunur ve kullanılmayan en küçük numara verilir. Plaka şirket içinde tektir ve deterministiktir (aynı belgeler → aynı numara). 999 tır doluysa satın alma `FAILED_PRECONDITION` ile reddedilir.
+
+**Görünen plaka (2 Ocak 2027, sahip: "X gerçek durmuyor"):** oyun `plateText` alanını gösterir: merkezin il kodu, iki harf, iki rakam. Türkiye'de iki harfli plakanın üç ya da dört rakamı olur; iki harf ve iki rakam hiçbir gerçek araca verilmez, bu yüzden plaka gerçek bir araçla eşleşmez. Sayı kayıtlı numaradan okunurken çevrilir: 1–99 → `LC 01`–`LC 99`, 100–198 → `LD 01`–`LD 99`, böyle sürer (`plateText`, harf sırası C D E F G H J K L M N, dondurulmuştur). Kayıt `06 LX NNN` olarak kalır, migration yoktur; eski tırlar da yeni biçimde görünür. `plate` alanı, `plateText` bilmeyen eski sürümler için aynen gönderilir; `plateText` bilen istemci onu, yoksa `plate`'i gösterir. Ülke koda yazılmaz, merkez şehrinin kimliğinden gelir: oyun başka ülkelere açılınca her ülkenin plaka biçimi ayrıca kararlaştırılır.
 
 **Sürücü adı (kurgusal):** backend'deki sabit 20 Türkçe ad ve 15 soyadı baş harfi listesinden `SHA-256({companyId, assetId})` ile seçilir. Gerçek kişi değildir; ad ve baş harf ayrı listelerden rastgele eşlenir. Ad saklanmaz, her okumada türetilir; liste değişirse adlar değişir, bu yüzden liste dondurulmuştur (`fleetIdentity.ts`). Adın şirket içinde tek olması gerekmez.
 

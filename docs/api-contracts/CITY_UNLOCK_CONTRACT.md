@@ -184,6 +184,14 @@ Açık şehir kuralı değişmez (8 başlangıç ∪ merkez ∪ ücretsiz komşu
 - Sonuçta isteğe bağlı alan (yalnız ödeme olduysa; biçim dizi olarak kalır, en çok bir öğe): `"cityBonuses":[{"cityId":"tr-40-kirsehir","bonus":"310000","operationId":"<sha256>"}]`; `balance` bonus dahildir.
 - Etiket anahtarları üç dilde: tr "Yeni şehir bonusu: +{X} LGC · yalnız bu şehre ilk sevkiyatta", en "New city bonus: +{X} LGC · first delivery only", de "Neue-Stadt-Bonus: +{X} LGC · nur bei der ersten Lieferung".
 
+### 9a. Şehri tanıdın (2 Ocak 2027, sahip; telefon notları planı 2.3)
+
+- Şirketin bir şehre yaptığı **ilk teslimat** +15 XP verir (`city_visit_v1`, `cities.CITY_VISIT_V1`). Yalnız varış şehri sayılır, yalnız bir kez; merkez şehri sayılmaz. Başlangıç şehirleri de sayılır. Merkez seçilmeden yapılan teslimat saymaz.
+- Ledger'da ayrı satır: reason `city_first_visit`, kalıcı source `city_first_visit_{cityId}` (claim + ledger), `delta` 0. LGC ve Altın vermez. Seviye bu XP'yle atlayabilir; Şirket Puanı o seviyeyle hesaplanır.
+- Sonuçta isteğe bağlı alan (yalnız ilk seferinde): `"cityVisit":{"cityId":"tr-40-kirsehir","xp":15}`. `xp` ve `level` bu XP dahil son değerlerdir; `xpGained` yalnız teslimatın kendi XP'sidir.
+- XP üst sınırına ulaşmış şirkette teslimat yine ödenir, `cityVisit` gelmez.
+- Bu kuraldan önce gidilmiş şehirler de sonraki ilk teslimatta bir kez sayılır (eski ziyaretler tutulmuyordu).
+
 ## 10. Sahip kararları — DECIDED (21 Aralık 2026, önerilerin hepsi onaylandı)
 
 1. **Eski tesis:** rampaları, soğuk odası ve çalışanlarıyla seçilen merkeze taşınır; Ankara'da depo kalmaz (§6a).

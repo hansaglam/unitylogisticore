@@ -68,6 +68,9 @@ namespace LogistiCore.UI
         RectTransform _card;
         Image _icon;
         Image _light;
+        Image _cityWindow;
+        RawImage _city;
+        float _cityLife;
         Text _title;
         Text _headline;
         Text _sub;
@@ -124,6 +127,10 @@ namespace LogistiCore.UI
         }
 
         internal RectTransform CardRect => _card;
+
+        /// <summary>The city's painted picture on a <see cref="RewardSource.City"/> moment; null otherwise.</summary>
+        internal Texture CityPicture => _cityWindow != null && _cityWindow.gameObject.activeInHierarchy ? _city.texture : null;
+        internal RectTransform CityRect => _cityWindow != null ? _cityWindow.rectTransform : null;
         internal Sprite Picture => _icon != null ? _icon.sprite : null;
         internal Color PictureTint => _icon != null ? _icon.color : Color.clear;
 
@@ -277,7 +284,8 @@ namespace LogistiCore.UI
             Build();
             // The card ends under what it says: a level lists what it opened, a reward its amounts.
             var rows = _current.Kind == RewardMomentKind.LevelUp && _current.Unlocks != null ? Mathf.Min(_current.Unlocks.Length, RewardOverlayLayout.UnlockRows) : 0;
-            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea, rows, RewardOverlayLayout.PicturePoints, _current.HasSub);
+            var city = CityOf(_current);
+            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea, rows, city != null ? RewardOverlayLayout.CityPoints : RewardOverlayLayout.PicturePoints, _current.HasSub, city != null ? (float)city.width / city.height : 1f);
             _screen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
             _safe = safeArea;
             _placed = true;
@@ -291,6 +299,10 @@ namespace LogistiCore.UI
             // It grows about its middle.
             _icon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             _icon.rectTransform.anchoredPosition += m.Icon.size * (0.5f / scale);
+            OverlayWidgets.PlaceIn(_cityWindow.rectTransform, card, m.Icon, scale);
+            _cityWindow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            _cityWindow.rectTransform.anchoredPosition += m.Icon.size * (0.5f / scale);
+            UiShapes.Round(_cityWindow, UiShapes.Fill(), UiMetrics.RadiusCard * unit);
             // The light reaches the card's width but stays inside its height.
             var pool = new Vector2(Mathf.Min(m.Icon.width * 2.6f, card.width), (card.yMax - m.Icon.center.y) * 2f);
             OverlayWidgets.PlaceIn(_light.rectTransform, card, new Rect(m.Icon.center - pool * 0.5f, pool), scale);
@@ -355,11 +367,31 @@ namespace LogistiCore.UI
                 ApplyCelebration();
             }
 
+            if (_cityWindow != null && _cityWindow.gameObject.activeSelf && _cityLife < CitySeconds)
+            {
+                _cityLife += Mathf.Max(0f, seconds);
+                ApplyCity();
+            }
+
             if (!_animating)
                 return;
 
             _elapsed += Mathf.Max(0f, seconds);
             ApplyAnimation();
+        }
+
+        /// <summary>How long the camera takes to settle on a city's picture, and how close it starts.</summary>
+        const float CitySeconds = 2.4f;
+        const float CityClose = 0.14f;
+
+        static Texture2D CityOf(RewardMoment moment) => moment.IsCity ? MapCityBanners.Get(moment.CityId) : null;
+
+        /// <summary>The picture opens from close by, as if the truck drove in: only the part shown changes, never the shape.</summary>
+        void ApplyCity()
+        {
+            var still = !UiFeel.Celebration(UiFeel.Read(ref _effects));
+            var left = still ? 0f : CityClose * (1f - UiFeel.EaseOutCubic(_cityLife / CitySeconds));
+            _city.uvRect = new Rect(left * MapCityBanners.FocusX, left * 0.4f, 1f - left, 1f - left);
         }
 
         void Present(RewardMoment moment)
@@ -387,7 +419,20 @@ namespace LogistiCore.UI
         /// <summary>The thing itself stands there in its own light; without its picture, the icon.</summary>
         void ShowPicture(RewardMoment moment)
         {
-            var picture = moment.Drawing;
+            var city = CityOf(moment);
+            _cityWindow.gameObject.SetActive(city != null);
+            _icon.gameObject.SetActive(city == null);
+            if (city != null)
+            {
+                _city.texture = city;
+                _cityLife = 0f;
+                ApplyCity();
+                _light.gameObject.SetActive(false);
+                return;
+            }
+
+            // A city without its picture keeps its pin.
+            var picture = moment.IsCity ? null : moment.Drawing;
             _icon.sprite = picture != null ? picture : UiIcons.Get(moment.Icon);
             _icon.color = picture != null ? Color.white : MapHudPalette.Cyan;
             _light.gameObject.SetActive(picture != null);
@@ -418,7 +463,7 @@ namespace LogistiCore.UI
             UiSoundPlayer.Pulse(this, UiHapticMoment.RewardCollect);
             var fly = RewardFly.For(this);
             if (fly != null)
-                fly.Launch(_headline.rectTransform, moment.HasMoney, moment.HasXp, moment.HasGold);
+                fly.Launch(_headline.rectTransform, moment.HasMoney, moment.HasXp, moment.HasGold, moment.IsCity ? _sub.rectTransform : null);
         }
 
         /// <summary>
@@ -601,7 +646,8 @@ namespace LogistiCore.UI
             var moment = _current;
             _title.text = Copy(moment.TitleKey, ref pending);
             // Amber is for what was earned; a new level is news.
-            _headline.color = moment.Kind == RewardMomentKind.LevelUp ? MapHudPalette.Cyan : MapHudPalette.Amber;
+            _headline.color = moment.Kind == RewardMomentKind.LevelUp ? MapHudPalette.Cyan : moment.IsCity ? MapHudPalette.Ink : MapHudPalette.Amber;
+            _sub.color = moment.IsCity ? MapHudPalette.Cyan : MapHudPalette.InkSecondary;
             _hint.text = Copy(OpsContent.RewardContinue, ref pending);
             _demo.text = moment.IsDemo ? Copy(OpsContent.RewardDemo, ref pending) : string.Empty;
             _demo.gameObject.SetActive(moment.IsDemo);
@@ -627,6 +673,14 @@ namespace LogistiCore.UI
                 var xp = moment.HasXp
                     ? OverlayWidgets.Format(Copy(OpsContent.DailyRewardXp, ref pending), Number(moment.Xp, culture))
                     : string.Empty;
+                if (moment.IsCity)
+                {
+                    _headline.text = MapCities.TryGet(moment.CityId, out var city) ? MapCities.Name(city, LocaleService.CurrentCode) : string.Empty;
+                    _sub.text = xp;
+                    _copyPending = pending;
+                    return;
+                }
+
                 if (moment.HasGold)
                     xp = "+" + MapPackCopy.Gold(moment.Gold) + (xp.Length > 0 ? " \u00B7 " + xp : string.Empty);
                 if (moment.HasMoney)
@@ -696,6 +750,12 @@ namespace LogistiCore.UI
             _light.sprite = UiShapes.Light();
             _light.gameObject.SetActive(false);
             _icon = OverlayWidgets.Icon(_card, "RewardIcon", UiIcons.Wallet, MapHudPalette.Cyan);
+            _cityWindow = OverlayWidgets.Image(_card, "RewardCity", Color.white, false, false);
+            _cityWindow.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            _city = MapPackWidgets.Picture(_cityWindow.transform, "Picture", null, 0f, 0f, 0f, 0f, 0.5f, 0.5f, 1f);
+            _city.enabled = true;
+            OverlayWidgets.Stretch(_city.rectTransform);
+            _cityWindow.gameObject.SetActive(false);
             _title = Label(_card, "RewardTitle", true, MapHudPalette.Ink, TextAnchor.MiddleCenter);
             _headline = Label(_card, "RewardHeadline", true, MapHudPalette.Amber, TextAnchor.MiddleCenter);
             _headline.horizontalOverflow = HorizontalWrapMode.Overflow;

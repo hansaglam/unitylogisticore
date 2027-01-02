@@ -15,8 +15,13 @@ namespace LogistiCore.Backend
             ClientSettlement settlement,
             int companyScoreDelta,
             string cityBonusCityId,
-            string cityBonus)
+            string cityBonus,
+            int xpGained = 0,
+            string cityVisitCityId = "",
+            int cityVisitXp = 0)
         {
+            CityVisitCityId = cityVisitCityId ?? "";
+            CityVisitXp = cityVisitXp < 0 ? 0 : cityVisitXp;
             DeliveryId = deliveryId ?? "";
             CompletedAt = completedAt ?? "";
             Reward = reward ?? "";
@@ -26,6 +31,7 @@ namespace LogistiCore.Backend
             CompanyScoreDelta = companyScoreDelta;
             CityBonusCityId = cityBonusCityId ?? "";
             CityBonus = cityBonus ?? "";
+            XpGained = xpGained < 0 ? 0 : xpGained;
         }
 
         public string DeliveryId { get; }
@@ -43,6 +49,15 @@ namespace LogistiCore.Backend
 
         /// <summary>The new city's first delivery bonus, minor units; paid beside the net reward. Empty when none was paid.</summary>
         public string CityBonus { get; }
+
+        /// <summary>The XP this delivery gave (DELIVERY_CONTRACT <c>xpGained</c>); 0 when the answer carries none.</summary>
+        public int XpGained { get; }
+
+        /// <summary>The city this delivery was the first one into (CITY_UNLOCK_CONTRACT §9a <c>cityVisit</c>); empty otherwise.</summary>
+        public string CityVisitCityId { get; }
+
+        /// <summary>The XP the company got for knowing that city, beside <see cref="XpGained"/>.</summary>
+        public int CityVisitXp { get; }
     }
 
     /// <summary>
@@ -82,7 +97,20 @@ namespace LogistiCore.Backend
                 bonus = amount;
             }
 
-            claim = new ClientDeliveryClaim(deliveryId, completedAt, reward, currency, scale, settlement, delta, bonusCity, bonus);
+            // Its own field: never worked out from two totals (an older server sends none and the card shows none).
+            if (!ClientValue.TryInt(ClientValue.Get(map, "xpGained"), out var xp) || xp < 0)
+                xp = 0;
+            var visited = "";
+            var visitXp = 0;
+            if (ClientValue.TryMap(ClientValue.Get(map, "cityVisit"), out var visit)
+                && ClientValue.TryInt(ClientValue.Get(visit, "xp"), out var known)
+                && known > 0
+                && ClientValue.TryString(ClientValue.Get(visit, "cityId"), out visited)
+                && !string.IsNullOrEmpty(visited))
+                visitXp = known;
+            else
+                visited = "";
+            claim = new ClientDeliveryClaim(deliveryId, completedAt, reward, currency, scale, settlement, delta, bonusCity, bonus, xp, visited, visitXp);
             return true;
         }
     }

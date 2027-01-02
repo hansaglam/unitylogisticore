@@ -175,6 +175,46 @@ namespace LogistiCore.Tests
 
         // ---- Popup ----
 
+        [Test]
+        public void City_ShowsItsOwnPictureNameAndXp_AtEveryResolution()
+        {
+            MapSceneSetup.EnsureLocalization();
+            Assert.IsTrue(RewardMoment.City("", 15).IsCity == false && !RewardMoment.City("tr-65-van", 15).IsEmpty);
+            foreach (var code in new[] { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German })
+            {
+                Assert.IsTrue(LocaleService.TrySelect(code));
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    if (_root != null)
+                        UnityEngine.Object.DestroyImmediate(_root);
+                    var label = code + " " + Screens[s];
+                    var overlay = Overlay();
+                    Assert.IsTrue(overlay.Show(RewardMoment.City("tr-03-afyonkarahisar", 15)), label);
+                    overlay.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                    overlay.RefreshCopy();
+                    Assert.AreEqual("Afyonkarahisar", overlay.HeadlineText, label);
+                    StringAssert.Contains("+15", overlay.SubText, label);
+                    Assert.IsNotEmpty(overlay.TitleText, label);
+                    Assert.AreSame(LogistiCore.Map.MapCityBanners.Get("tr-03-afyonkarahisar"), overlay.CityPicture, label);
+                    var m = overlay.Metrics;
+                    Assert.IsTrue(ShellFrameLayout.Contains(Safes[s], m.Card), label + " card");
+                    Assert.IsTrue(ShellFrameLayout.Contains(m.Card, m.Icon), label + " picture");
+                    Assert.AreEqual(LogistiCore.Map.MapCityBanners.Width / (float)LogistiCore.Map.MapCityBanners.Height, m.Icon.width / m.Icon.height, 0.02f, label + " its own shape");
+                    Assert.GreaterOrEqual(m.Sub.yMin, m.Hint.yMax - 0.5f, label + " the XP above the hint");
+
+                    // The next moment has its own picture again.
+                    Assert.IsTrue(overlay.Show(RewardMoment.LevelUp(3, null)), label);
+                    overlay.Skip();
+                    overlay.Skip();
+                    Assert.AreEqual(RewardMomentKind.LevelUp, overlay.Current.Kind, label);
+                    Assert.IsNull(overlay.CityPicture, label);
+                    Assert.IsNotNull(overlay.Picture, label);
+                }
+            }
+
+            Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.English));
+        }
+
         [UnityTest]
         public IEnumerator Popup_ShowsTheRewardPopsInSkipsAndQueues()
         {

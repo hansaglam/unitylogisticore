@@ -30,10 +30,10 @@ namespace LogistiCore.Map
 
         static readonly MapFleetAsset[] Assets =
         {
-            Asset(TruckOnDelivery, MapFleetKind.Truck, MapFleetAssetStatus.Operational, DeliveryAssignment, "", true, 40.10d, 31.20d, "06 LX 001"),
-            Asset(TruckLoading, MapFleetKind.Truck, MapFleetAssetStatus.Operational, LoadingAssignment, HomeCity, identity: "06 LX 002"),
-            Asset(TruckIdle, MapFleetKind.Truck, MapFleetAssetStatus.Operational, "", HomeCity, identity: "06 LX 003"),
-            Asset(TruckMaintenance, MapFleetKind.Truck, MapFleetAssetStatus.OutOfService, "", HomeCity, identity: "06 LX 004"),
+            Asset(TruckOnDelivery, MapFleetKind.Truck, MapFleetAssetStatus.Operational, DeliveryAssignment, "", true, 40.10d, 31.20d, "06 LC 01"),
+            Asset(TruckLoading, MapFleetKind.Truck, MapFleetAssetStatus.Operational, LoadingAssignment, HomeCity, identity: "06 LC 02"),
+            Asset(TruckIdle, MapFleetKind.Truck, MapFleetAssetStatus.Operational, "", HomeCity, identity: "06 LC 03"),
+            Asset(TruckMaintenance, MapFleetKind.Truck, MapFleetAssetStatus.OutOfService, "", HomeCity, identity: "06 LC 04"),
             Asset(DriverOnDelivery, MapFleetKind.Driver, MapFleetAssetStatus.Operational, DeliveryAssignment, "", identity: "Murat K."),
             Asset(DriverLoading, MapFleetKind.Driver, MapFleetAssetStatus.Operational, LoadingAssignment, HomeCity, identity: "Zeynep A."),
             Asset(DriverIdle, MapFleetKind.Driver, MapFleetAssetStatus.Operational, "", HomeCity, identity: "Kerem T."),
@@ -77,7 +77,7 @@ namespace LogistiCore.Map
         {
             // identity: a fictional plate (truck) or driver name (driver) in the backend's format; demo only.
             var available = status == MapFleetAssetStatus.Operational && string.IsNullOrEmpty(assignment);
-            return new MapFleetAsset(id, kind, "", status, available, assignment, "", city, gps, latitude, gps, longitude, identity, identity);
+            return new MapFleetAsset(id, kind, "", status, available, assignment, "", city, gps, latitude, gps, longitude, identity, identity, MapDispatchDemo.PlateCountry);
         }
     }
 }

@@ -17,6 +17,26 @@ namespace LogistiCore.Backend
         public string IdentityStatus { get; }
     }
 
+    /// <summary>What changing the company's name costs: the next time and every time after it, minor units of the server.</summary>
+    public readonly struct ClientNameChange
+    {
+        public ClientNameChange(string price, string laterPrice, string currency, int scale)
+        {
+            Present = true;
+            Price = price;
+            LaterPrice = laterPrice ?? "";
+            Currency = currency;
+            Scale = scale;
+        }
+
+        public bool Present { get; }
+        public string Price { get; }
+        public string LaterPrice { get; }
+        public string Currency { get; }
+        public int Scale { get; }
+        public bool Free => Present && Price == "0";
+    }
+
     public readonly struct ClientCompanyState
     {
         public ClientCompanyState(
@@ -28,8 +48,10 @@ namespace LogistiCore.Backend
             ClientCompanyScore companyScore = default,
             string foundedAt = "",
             ClientFounder founder = default,
-            string packBadgeId = "")
+            string packBadgeId = "",
+            ClientNameChange nameChange = default)
         {
+            NameChange = nameChange;
             HasCompany = hasCompany;
             CompanyId = companyId ?? "";
             Name = name ?? "";
@@ -61,6 +83,9 @@ namespace LogistiCore.Backend
 
         /// <summary>getMyCompanyState <c>packBadge.badgeId</c>; empty without an active pack that has a badge.</summary>
         public string PackBadgeId { get; }
+
+        /// <summary>getMyCompanyState <c>nameChange</c>; <c>Present</c> is false from a server that cannot change names.</summary>
+        public ClientNameChange NameChange { get; }
 
         /// <summary>The founding instant in UTC; false when <see cref="FoundedAt"/> is empty.</summary>
         public bool TryGetFoundedUtc(out System.DateTime utc)
@@ -240,8 +265,10 @@ namespace LogistiCore.Backend
             string assignmentId,
             bool available,
             string plate = "",
-            string driverName = "")
+            string driverName = "",
+            string plateCountry = "")
         {
+            PlateCountry = plateCountry ?? "";
             AssetId = assetId ?? "";
             Kind = kind ?? "";
             CatalogId = catalogId ?? "";
@@ -261,8 +288,11 @@ namespace LogistiCore.Backend
         public string AssignmentId { get; }
         public bool Available { get; }
 
-        /// <summary>FLEET_CONTRACT "Plaka ve sürücü adı eki": the truck's fictional plate ("06 LX 001"); empty when absent.</summary>
+        /// <summary>FLEET_CONTRACT "Görünen plaka": the truck's fictional plate as the server writes it ("06 LC 01"); empty when absent.</summary>
         public string Plate { get; }
+
+        /// <summary>The country on the plate's band ("TR"); empty when absent.</summary>
+        public string PlateCountry { get; }
 
         /// <summary>The driver's fictional display name ("Murat K."); empty when absent.</summary>
         public string DriverName { get; }
@@ -906,8 +936,22 @@ namespace LogistiCore.Backend
             var badge = "";
             if (ClientValue.TryMap(ClientValue.Get(map, "packBadge"), out var badgeMap))
                 ClientValue.TryString(ClientValue.Get(badgeMap, "badgeId"), out badge);
-            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded, founder, badge);
+            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded, founder, badge, NameChange(ClientValue.Get(map, "nameChange")));
             return true;
+        }
+
+        /// <summary>COMPANY_CONTRACT <c>nameChange</c>: a price that cannot be read offers no change.</summary>
+        static ClientNameChange NameChange(object value)
+        {
+            if (!ClientValue.TryMap(value, out var map)
+                || !ClientValue.TryString(ClientValue.Get(map, "price"), out var price)
+                || !ClientValue.TryString(ClientValue.Get(map, "currency"), out var currency)
+                || !ClientValue.TryInt(ClientValue.Get(map, "scale"), out var scale)
+                || !ClientMoney.TryValidate(price, currency, scale))
+                return default;
+            return ClientValue.TryString(ClientValue.Get(map, "laterPrice"), out var later) && ClientMoney.TryValidate(later, currency, scale)
+                ? new ClientNameChange(price, later, currency, scale)
+                : new ClientNameChange(price, "", currency, scale);
         }
 
         /// <summary>COMPANY_CONTRACT <c>founder</c>: absent for everyone else; anything unreadable is no founder.</summary>
@@ -1073,9 +1117,13 @@ namespace LogistiCore.Backend
                 bool available;
                 if (!ClientValue.TryBool(ClientValue.Get(row, "available"), out available))
                     available = status == "operational" && string.IsNullOrEmpty(assignmentId);
-                var plate = kind == "truck" ? FleetPlate(ClientValue.Get(row, "plate")) : "";
+                // The plate the game shows; an older server sends only the stored one.
+                var plate = kind == "truck" ? FleetPlateText(ClientValue.Get(row, "plateText")) : "";
+                if (kind == "truck" && plate.Length == 0)
+                    plate = FleetPlate(ClientValue.Get(row, "plate"));
+                var country = kind == "truck" ? FleetPlateCountry(ClientValue.Get(row, "plateCountry")) : "";
                 var driverName = kind == "driver" ? FleetDriverName(ClientValue.Get(row, "driverName")) : "";
-                items[i] = new ClientFleetAsset(assetId, kind, catalogId, catalogVersion, status, assignmentId, available, plate, driverName);
+                items[i] = new ClientFleetAsset(assetId, kind, catalogId, catalogVersion, status, assignmentId, available, plate, driverName, country);
             }
 
             ClientValue.TryBool(ClientValue.Get(map, "hasCompany"), out var hasCompany);
@@ -1084,6 +1132,34 @@ namespace LogistiCore.Backend
             var cursor = ClientValue.Get(map, "nextCursor") as string ?? "";
             parsed = new ClientFleetState(hasCompany, economyReady, starter, items, cursor);
             return true;
+        }
+
+        /// <summary>
+        /// The plate as the server writes it (FLEET_CONTRACT "Görünen plaka"). Every country has its own form and the server owns
+        /// it: here only what fits on a plate passes (4-12 capital letters, digits, single spaces or hyphens), the rest is dropped.
+        /// </summary>
+        internal static string FleetPlateText(object value)
+        {
+            if (!ClientValue.TryString(value, out var plate) || plate.Length < 4 || plate.Length > 12)
+                return "";
+            var letter = false;
+            for (var i = 0; i < plate.Length; i++)
+            {
+                var c = plate[i];
+                var gap = c == ' ' || c == '-';
+                if (gap ? i == 0 || i == plate.Length - 1 || !letter : (c < 'A' || c > 'Z') && (c < '0' || c > '9'))
+                    return "";
+                letter = !gap;
+            }
+
+            return plate;
+        }
+
+        /// <summary>The plate's country: two capital letters, else empty.</summary>
+        internal static string FleetPlateCountry(object value)
+        {
+            return ClientValue.TryString(value, out var code) && code.Length == 2
+                && code[0] >= 'A' && code[0] <= 'Z' && code[1] >= 'A' && code[1] <= 'Z' ? code : "";
         }
 
         /// <summary>

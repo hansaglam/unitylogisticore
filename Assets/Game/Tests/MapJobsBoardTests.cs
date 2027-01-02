@@ -130,7 +130,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(board.JobsShown[0].ContractId, board.JobId, "a job is on the desk at once");
                 Assert.AreEqual(board.JobId, MapDispatch.Jobs.SelectedId, "and chosen where it always was: the map draws its road");
                 Assert.AreEqual(3, board.RouteCount);
-                StringAssert.Contains("06 LX 001", board.DepartText);
+                StringAssert.Contains("06 LC 01", board.DepartText);
                 Assert.IsNotEmpty(board.DriverId, "the driver is picked for the player");
                 Assert.IsFalse(board.Picked);
             });

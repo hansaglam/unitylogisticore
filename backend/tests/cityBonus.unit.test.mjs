@@ -85,11 +85,15 @@ test('destination: a free neighbour pays 25% (rounded to 50) once, as its own le
   assert.deepEqual(await plates(), ['06 LX 001'], 'before a headquarters');
   await C.selectHeadquartersCommand(db, x.auth, req('hq', { cityId: 'tr-65-van' }));
   assert.deepEqual(await plates(), ['65 LX 001'], 'the truck carries its headquarters province');
+  const truck = (await readMyFleetState(db, x.auth, { protocolVersion: 1 })).result.items.find(i => i.kind === 'truck');
+  assert.deepEqual([truck.plateText, truck.plateCountry], ['65 LC 01', 'TR'], 'what the game writes on it (2 Jan)');
   assert.equal(db.get(`v2Companies/${x.cid}/assets/starter_truck`).plate, '06 LX 001', 'the document does not change');
   const free = VAN_FREE[0];
   const id = await x.offerWhere(`into ${free}`, (o, d) => d === free && !VAN_FREE.includes(o));
-  const ledgerBefore = x.ledger().length, before = x.balance();
+  const ledgerBefore = x.ledger().length, before = x.balance(), xp = () => db.get(`v2Companies/${x.cid}/state/progression`).xp, xpBefore = xp();
   const first = await x.deliver(id);
+  assert.ok(first.xpGained > 0); assert.deepEqual(first.cityVisit, { cityId: free, xp: C.CITY_VISIT_V1.xp }, 'the first time here: the company now knows the city');
+  assert.equal(first.xpGained + first.cityVisit.xp, xp() - xpBefore, 'the XP of this delivery, not the total; the city has its own'); assert.equal(first.xp, xp());
   assert.deepEqual(first.cityBonuses, [{ cityId: free, bonus: String(bonusOf(free)), operationId: operationId(x.cid, `city_bonus_${free}`) }]);
   const lines = x.ledger().slice(ledgerBefore);
   const bonusLine = lines.find(l => l.reason === 'city_first_delivery_bonus');
@@ -99,7 +103,7 @@ test('destination: a free neighbour pays 25% (rounded to 50) once, as its own le
   assert.equal(String(x.balance()), first.balance); assert.equal(x.balance(), before + deliveryLine.delta + bonusOf(free));
   // Second delivery to the same city: no bonus.
   const again = await x.deliver(await x.offerWhere(`into ${free} again`, (o, d) => d === free && !VAN_FREE.includes(o)));
-  assert.equal('cityBonuses' in again, false);
+  assert.equal('cityBonuses' in again, false); assert.equal('cityVisit' in again, false, 'a city is new once');
   assert.equal(x.ledger().filter(l => l.reason === 'city_first_delivery_bonus').length, 1);
   // The read: paid true for that city, false for the other neighbour, null for the HQ and start cities.
   const read = (await C.readMyCityState(db, x.auth, { protocolVersion: 1 })).result.cities, row = c => read.find(r => r.cityId === c);
@@ -107,7 +111,7 @@ test('destination: a free neighbour pays 25% (rounded to 50) once, as its own le
   assert.equal(row('tr-65-van').firstDeliveryBonusPaid, null); assert.equal(row('tr-06-ankara').firstDeliveryBonusPaid, null);
   // The HQ as the destination pays none, even from the still-unpaid free neighbour (origin never counts).
   const hqDest = await x.deliver(await x.offerWhere('into the HQ from the other free neighbour', (o, d) => d === 'tr-65-van' && o === VAN_FREE[1]));
-  assert.equal('cityBonuses' in hqDest, false);
+  assert.equal('cityBonuses' in hqDest, false); assert.equal('cityVisit' in hqDest, false, 'the own city is never new');
   assert.equal(x.ledger().filter(l => l.reason === 'city_first_delivery_bonus').length, 1);
 });
 
@@ -181,4 +185,18 @@ test('prepare: only the destination is paid (owner decision a); HQ destination n
   db.docs.delete(`v2Companies/${x.cid}/ledger/${operationId(x.cid, 'city_bonus_tr-13-bitlis')}`);
   await assert.rejects(run({ originCityId: 'tr-65-van', destinationCityId: 'tr-13-bitlis' }, ['tr-13-bitlis', 'tr-65-van']),
     e => e.details?.code === 'FAILED_PRECONDITION');
+});
+
+test('first visit (§9a): a start city too, XP only, one ledger line, and the level is the one after it', async () => {
+  const x = await company();
+  await C.selectHeadquartersCommand(db, x.auth, req('hq', { cityId: 'tr-65-van' }));
+  const start = ['tr-06-ankara', 'tr-34-istanbul', 'tr-35-izmir'];
+  const id = await x.offerWhere('into a start city', (o, d) => start.includes(R.canonicalCityId(d)));
+  const city = R.canonicalCityId(x.terms(id).route.destinationCityId), path = `v2Companies/${x.cid}/state/progression`;
+  const before = db.get(path).xp, done = await x.deliver(id), after = db.get(path);
+  assert.deepEqual(done.cityVisit, { cityId: city, xp: 15 }); assert.equal('cityBonuses' in done, false, 'no LGC bonus for a start city');
+  assert.equal(after.xp, before + done.xpGained + 15); assert.equal(done.xp, after.xp); assert.equal(done.level, after.level);
+  const lines = x.ledger().filter(l => l.reason === 'city_first_visit');
+  assert.equal(lines.length, 1); assert.equal(lines[0].delta, 0); assert.equal(lines[0].source, `city_first_visit_${city}`);
+  assert.equal(String(lines[0].balanceAfter), done.balance, 'the balance does not move');
 });

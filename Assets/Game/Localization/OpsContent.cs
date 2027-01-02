@@ -455,6 +455,7 @@ namespace LogistiCore.Localization
         public const string RewardTitleQuest = "ops.reward.title.quest";
         public const string RewardTitleConstruction = "ops.reward.title.construction";
         public const string RewardTitleDelivery = "ops.reward.title.delivery";
+        public const string RewardTitleCity = "ops.reward.title.city";
         public const string RewardContinue = "ops.reward.continue";
         public const string RewardDemo = "ops.reward.demo";
         public const string LevelUpTitle = "ops.levelup.title";
@@ -1062,6 +1063,17 @@ namespace LogistiCore.Localization
         public const string SetupNameInvalidCharacters = "ops.setup.name_invalid_characters";
         public const string SetupNameBlocked = "ops.setup.name_blocked";
 
+        // The company's name changed from the Company screen (2 Jan 2027).
+        public const string RenameOpen = "ops.rename.open";
+        public const string RenameTitle = "ops.rename.title";
+        public const string RenameFree = "ops.rename.free";
+        public const string RenamePaid = "ops.rename.paid";
+        public const string RenameLater = "ops.rename.later";
+        public const string RenamePrice = "ops.rename.price";
+        public const string RenameCancel = "ops.rename.cancel";
+        public const string RenameBusy = "ops.rename.busy";
+        public const string RenameFailed = "ops.rename.failed";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1468,6 +1480,7 @@ namespace LogistiCore.Localization
             RewardTitleQuest,
             RewardTitleConstruction,
             RewardTitleDelivery,
+            RewardTitleCity,
             RewardContinue,
             RewardDemo,
             LevelUpTitle,
@@ -1979,6 +1992,15 @@ namespace LogistiCore.Localization
             SetupNameTooLong,
             SetupNameInvalidCharacters,
             SetupNameBlocked,
+            RenameOpen,
+            RenameTitle,
+            RenameFree,
+            RenamePaid,
+            RenameLater,
+            RenamePrice,
+            RenameCancel,
+            RenameBusy,
+            RenameFailed,
         };
 
         public readonly struct Line
@@ -2403,6 +2425,7 @@ namespace LogistiCore.Localization
             new Line(RewardTitleQuest, "Quest complete", "Görev tamamlandı", "Aufgabe erledigt"),
             new Line(RewardTitleConstruction, "Construction complete", "İnşaat tamamlandı", "Bau abgeschlossen"),
             new Line(RewardTitleDelivery, "Delivery complete", "Teslimat tamamlandı", "Lieferung abgeschlossen"),
+            new Line(RewardTitleCity, "Now you know this city", "Şehri tanıdın", "Diese Stadt kennst du jetzt"),
             new Line(RewardContinue, "Tap to continue", "Devam etmek için dokun", "Tippen zum Fortfahren"),
             new Line(RewardDemo, "Demo: no live connection.", "Demo: canlı bağlantı yok.", "Demo: keine Live-Verbindung."),
             new Line(LevelUpTitle, "Level up!", "Seviye atladın!", "Stufenaufstieg!"),
@@ -2878,14 +2901,14 @@ namespace LogistiCore.Localization
             new Line(HqFreeTitle, "These two open for free", "Bu iki şehir ücretsiz açılır", "Diese zwei öffnen kostenlos"),
             new Line(HqDoneBodyBonus, "{0} and {1} are open for free. Their first delivery pays a bonus.", "{0} ve {1} ücretsiz açıldı. İlk sevkiyatları bonus kazandırır.", "{0} und {1} sind kostenlos offen. Die erste Lieferung bringt einen Bonus."),
             new Line(SetupTitle, "Name your company", "Şirketine bir ad ver", "Gib deinem Unternehmen einen Namen"),
-            new Line(SetupBody, "It shows on your company card and can't be changed later.", "Şirket kartında görünür, sonradan değiştirilemez.", "Er steht auf deiner Firmenkarte und lässt sich später nicht ändern."),
-            new Line(SetupHint, "Company name", "Şirket adı", "Firmenname"),
+            new Line(SetupBody, "It goes up on your depot's sign.", "Deponun tabelasında bu ad yazacak.", "Er kommt auf das Schild deines Depots."),
+            new Line(SetupHint, "Type a name", "Bir ad yaz", "Namen eingeben"),
             new Line(SetupSuggestion, "Star Logistics", "Yıldız Lojistik", "Stern Logistik"),
-            new Line(SetupSuggestionB, "North Haul", "Kuzey Yolu Nakliyat", "Nordwind Fracht"),
-            new Line(SetupSuggestionC, "Blue Road Freight", "Mavi Yol Lojistik", "Blauweg Logistik"),
-            new Line(SetupSuggestionD, "Windward Cargo", "Rüzgar Nakliyat", "Fernweg Fracht"),
-            new Line(SetupSuggestionE, "Red Lorry Freight", "Kızıl Tır Nakliyat", "Roter Laster"),
-            new Line(SetupSuggestionF, "Long Road Cargo", "Uzun Yol Lojistik", "Silberweg Logistik"),
+            new Line(SetupSuggestionB, "North Haul", "Kuzey Kargo", "Nordwind"),
+            new Line(SetupSuggestionC, "Blue Road", "Mavi Yol", "Blauweg"),
+            new Line(SetupSuggestionD, "Windward", "Rüzgar Kargo", "Fernweg"),
+            new Line(SetupSuggestionE, "Red Lorry", "Kızıl Tır", "Roter Laster"),
+            new Line(SetupSuggestionF, "Long Road", "Uzun Yol", "Silberweg"),
             new Line(SetupContinue, "Continue", "Devam", "Weiter"),
             new Line(SetupBusy, "Setting up your company…", "Şirketin kuruluyor…", "Dein Unternehmen wird eingerichtet…"),
             new Line(SetupFailedTitle, "Setting up your company", "Şirketin kuruluyor", "Dein Unternehmen wird eingerichtet"),
@@ -2914,6 +2937,15 @@ namespace LogistiCore.Localization
             new Line(SetupNameTooLong, "The name can have at most {0} characters.", "Ad en fazla {0} karakter olabilir.", "Der Name darf höchstens {0} Zeichen haben."),
             new Line(SetupNameInvalidCharacters, "Letters, digits and spaces only.", "Yalnız harf, rakam ve boşluk.", "Nur Buchstaben, Ziffern und Leerzeichen."),
             new Line(SetupNameBlocked, "This name can't be used.", "Bu ad kullanılamaz.", "Dieser Name kann nicht verwendet werden."),
+            new Line(RenameOpen, "Change name", "Adı değiştir", "Umbenennen"),
+            new Line(RenameTitle, "A new name for your company", "Şirketine yeni bir ad", "Ein neuer Name"),
+            new Line(RenameFree, "Change for free", "Ücretsiz değiştir", "Kostenlos ändern"),
+            new Line(RenamePaid, "Change", "Değiştir", "Ändern"),
+            new Line(RenameLater, "The first change is free, every later one is {0}.", "İlk değişiklik ücretsiz, sonrakilerin her biri {0}.", "Die erste Änderung ist kostenlos, jede weitere kostet {0}."),
+            new Line(RenamePrice, "Your depot's sign changes too. Price: {0}.", "Deponun tabelası da değişir. Bedeli {0}.", "Auch das Schild deines Depots ändert sich. Preis: {0}."),
+            new Line(RenameCancel, "Not now", "Vazgeç", "Abbrechen"),
+            new Line(RenameBusy, "Changing the name…", "Ad değişiyor…", "Name wird geändert…"),
+            new Line(RenameFailed, "The name did not change. Try again.", "Ad değişmedi. Tekrar dene.", "Der Name wurde nicht geändert. Versuche es erneut."),
         };
 
         /// <summary>The backend refused with a reason the game can say: an answer, never "no answer yet".</summary>

@@ -2091,12 +2091,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000044
-    m_Localized: "Er steht auf deiner Firmenkarte und l\xE4sst sich sp\xE4ter nicht
-      \xE4ndern."
+    m_Localized: Er kommt auf das Schild deines Depots.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000045
-    m_Localized: Firmenname
+    m_Localized: Namen eingeben
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000046
@@ -3701,15 +3700,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727048
-    m_Localized: Nordwind Fracht
+    m_Localized: Nordwind
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727049
-    m_Localized: Blauweg Logistik
+    m_Localized: Blauweg
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727050
-    m_Localized: Fernweg Fracht
+    m_Localized: Fernweg
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727051
@@ -3717,12 +3716,52 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727052
-    m_Localized: Silberweg Logistik
+    m_Localized: Silberweg
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727053
     m_Localized: '{0} und {1} sind kostenlos offen. Die erste Lieferung bringt einen
       Bonus.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960907907072
+    m_Localized: Umbenennen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461504
+    m_Localized: Ein neuer Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461505
+    m_Localized: "Kostenlos \xE4ndern"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461506
+    m_Localized: "\xC4ndern"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461507
+    m_Localized: "Die erste \xC4nderung ist kostenlos, jede weitere kostet {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461508
+    m_Localized: "Auch das Schild deines Depots \xE4ndert sich. Preis: {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461509
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461510
+    m_Localized: "Name wird ge\xE4ndert\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461511
+    m_Localized: "Der Name wurde nicht ge\xE4ndert. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21055450666405888
+    m_Localized: Diese Stadt kennst du jetzt
     m_Metadata:
       m_Items: []
   references:

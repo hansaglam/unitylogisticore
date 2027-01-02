@@ -17,7 +17,10 @@ namespace LogistiCore.UI
         Delivery = 1,
         DailyLogin = 2,
         DailyQuest = 3,
-        Construction = 4
+        Construction = 4,
+
+        /// <summary>The first delivery into a city (2 Jan 2027, phone notes 2.3): the company knows it now.</summary>
+        City = 5
     }
 
     /// <summary>Something a new level opened, as the backend's data names it (a structure type's name and icon).</summary>
@@ -64,6 +67,9 @@ namespace LogistiCore.UI
 
         public readonly RewardUnlock[] Unlocks;
 
+        /// <summary>The city of a <see cref="RewardSource.City"/> moment; its painted picture stands on the card.</summary>
+        public readonly string CityId;
+
         /// <summary>True for the demo moments shown without a session.</summary>
         public readonly bool IsDemo;
 
@@ -78,8 +84,10 @@ namespace LogistiCore.UI
             RewardUnlock[] unlocks,
             bool demo,
             int gold = 0,
-            int picture = -1)
+            int picture = -1,
+            string cityId = "")
         {
+            CityId = cityId ?? string.Empty;
             Picture = picture;
             Gold = gold;
             Kind = kind;
@@ -104,6 +112,14 @@ namespace LogistiCore.UI
             return new RewardMoment(RewardMomentKind.LevelUp, RewardSource.Other, string.Empty, string.Empty, 0, -1, level, unlocks, demo);
         }
 
+        /// <summary>"You know this city now": its picture, its name and the XP the backend gave for it.</summary>
+        public static RewardMoment City(string cityId, int xp, bool demo = false)
+        {
+            return new RewardMoment(RewardMomentKind.Reward, RewardSource.City, string.Empty, string.Empty, 0, xp, -1, NoUnlocks, demo, cityId: cityId);
+        }
+
+        public bool IsCity => Source == RewardSource.City && !string.IsNullOrEmpty(CityId);
+
         public bool HasMoney => RewardMinor.Length > 0;
         public bool HasXp => Xp > 0;
         public bool HasGold => Gold > 0;
@@ -125,7 +141,7 @@ namespace LogistiCore.UI
         }
 
         /// <summary>A line stands under the headline: what the level opened, or the experience beside the money.</summary>
-        internal bool HasSub => Kind == RewardMomentKind.LevelUp || (HasMoney && (HasXp || HasGold));
+        internal bool HasSub => Kind == RewardMomentKind.LevelUp || IsCity || (HasMoney && (HasXp || HasGold));
 
         /// <summary>The Ops key of the popup's title.</summary>
         public string TitleKey
@@ -144,6 +160,8 @@ namespace LogistiCore.UI
                         return OpsContent.RewardTitleConstruction;
                     case RewardSource.Delivery:
                         return OpsContent.RewardTitleDelivery;
+                    case RewardSource.City:
+                        return OpsContent.RewardTitleCity;
                     default:
                         return OpsContent.RewardTitle;
                 }
@@ -163,6 +181,8 @@ namespace LogistiCore.UI
                         return UiIcons.Warehouse;
                     case RewardSource.Delivery:
                         return UiIcons.Truck;
+                    case RewardSource.City:
+                        return UiIcons.Pin;
                     case RewardSource.DailyLogin:
                     case RewardSource.DailyQuest:
                         return UiIcons.Daily;

@@ -2086,11 +2086,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000044
-    m_Localized: It shows on your company card and can't be changed later.
+    m_Localized: It goes up on your depot's sign.
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000045
-    m_Localized: Company name
+    m_Localized: Type a name
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000046
@@ -3695,23 +3695,63 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727049
-    m_Localized: Blue Road Freight
+    m_Localized: Blue Road
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727050
-    m_Localized: Windward Cargo
+    m_Localized: Windward
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727051
-    m_Localized: Red Lorry Freight
+    m_Localized: Red Lorry
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727052
-    m_Localized: Long Road Cargo
+    m_Localized: Long Road
     m_Metadata:
       m_Items: []
   - m_Id: 20285159136727053
     m_Localized: '{0} and {1} are open for free. Their first delivery pays a bonus.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960907907072
+    m_Localized: Change name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461504
+    m_Localized: A new name for your company
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461505
+    m_Localized: Change for free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461506
+    m_Localized: Change
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461507
+    m_Localized: The first change is free, every later one is {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461508
+    m_Localized: 'Your depot''s sign changes too. Price: {0}.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461509
+    m_Localized: Not now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461510
+    m_Localized: "Changing the name\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21048960941461511
+    m_Localized: The name did not change. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21055450666405888
+    m_Localized: Now you know this city
     m_Metadata:
       m_Items: []
   references:

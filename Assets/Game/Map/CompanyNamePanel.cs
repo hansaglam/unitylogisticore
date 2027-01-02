@@ -1,3 +1,4 @@
+using LogistiCore.Backend;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -16,7 +17,10 @@ namespace LogistiCore.Map
         public const float Gap = MapHeadquartersLayout.Gap;
         public const float TitleHeight = MapHeadquartersLayout.TitleHeight;
         public const float BodyHeight = MapHeadquartersLayout.BodyHeight;
-        public const float FieldHeight = UiMetrics.SecondaryHeight;
+        public const float FieldHeight = CompanyNameEntry.Height;
+
+        /// <summary>The three names to begin with, under the field.</summary>
+        public const float ChipHeight = 30f;
 
         /// <summary>Two lines of the status (a localized reason or the busy line).</summary>
         public const float StatusHeight = 32f;
@@ -41,13 +45,14 @@ namespace LogistiCore.Map
         public float TitleTop => Pad;
         public float BodyTop => TitleTop + TitleHeight;
         public float FieldTop => ShowsBody ? BodyTop + BodyHeight + Gap : BodyTop + Gap;
-        public float StatusTop => FieldTop + FieldHeight + Gap;
+        public float ChipTop => FieldTop + FieldHeight + Gap;
+        public float StatusTop => ChipTop + ChipHeight + Gap;
         public float ButtonTop => StatusTop + StatusHeight + Gap;
         public float Bottom => ButtonTop + ButtonHeight + Pad;
         public float Inner => Width - Pad * 2f;
 
         /// <summary>The whole card's height with the line under the title.</summary>
-        public static float FullHeight => Pad + TitleHeight + BodyHeight + Gap + FieldHeight + Gap + StatusHeight + Gap + ButtonHeight + Pad;
+        public static float FullHeight => Pad + TitleHeight + BodyHeight + Gap + FieldHeight + Gap + ChipHeight + Gap + StatusHeight + Gap + ButtonHeight + Pad;
 
         public static CompanyNameLayout Evaluate(float screenWidth, float screenHeight, Rect safeArea, float pointPixels)
         {
@@ -62,11 +67,12 @@ namespace LogistiCore.Map
 
     /// <summary>
     /// The company name screen (owner, 22 Dec, second round): first setup's one question, before the headquarters.
-    /// The field holds a localized suggestion ("Yıldız Lojistik"), so one tap on Continue goes on. The client only
+    /// The field is empty and the keyboard opens by itself: the first decision of the game is the player's own (2 Jan 2027). Three
+    /// names stand under it as small buttons ("Yıldız Lojistik" first); a tap writes one in. The client only
     /// trims the name: the backend validates it (3–20 letters, digits and spaces; a blocked-word list) and a rejection
     /// comes back here with its reason in the player's language. While setup runs (createCompany, the economy, the
     /// starter fleet and facility, <see cref="MapCompanySetup"/>) the card shows that it is working; a failed step
-    /// offers "Try again". The name cannot be changed in v2.0. There is no close button: the screen comes back on the
+    /// offers "Try again". The name can be changed later (<see cref="CompanyRenameDialog"/>). There is no close button: the screen comes back on the
     /// map until the company exists.
     /// </summary>
     [DisallowMultipleComponent]
@@ -77,11 +83,7 @@ namespace LogistiCore.Map
         public const string FieldName = "CompanyNameField";
         public const string ContinueName = "CompanyNameContinue";
 
-        /// <summary>
-        /// The field's typing bound: well above the backend's 20 code points (so its own reason shows) and far below
-        /// its 512-byte request bound. Not a rule: the backend decides what a valid name is.
-        /// </summary>
-        public const int FieldCharacterLimit = 64;
+        public const int FieldCharacterLimit = CompanyNameEntry.CharacterLimit;
 
         /// <summary>
         /// COMPANY_CONTRACT's fixed name length (3–20 code points, feature/sirket-adi), shown in the too-short and
@@ -110,7 +112,7 @@ namespace LogistiCore.Map
         }
 
         bool _built;
-        bool _edited;
+        bool _focus;
 
         /// <summary>Names to begin with; the owner's example is the first.</summary>
         internal static readonly string[] Suggestions =
@@ -119,29 +121,21 @@ namespace LogistiCore.Map
             OpsContent.SetupSuggestionD, OpsContent.SetupSuggestionE, OpsContent.SetupSuggestionF
         };
 
-        public const string AnotherName = "AnotherCompanyName";
-        int _suggestion;
-        Button _another;
-        RectTransform _anotherIcon;
-        internal Button AnotherButton => _another;
+        internal const int ChipCount = 3;
+        readonly Button[] _chips = new Button[ChipCount];
 
-        /// <summary>The next suggestion in the field; it follows the language again until the player types.</summary>
-        void SuggestAnother()
+        /// <summary>Which names the chips show: the owner's example, then two of the others (new ones for every player).</summary>
+        readonly int[] _picked = { 0, 1, 2 };
+        internal Button Chip(int index) => _chips[index];
+
+        void Suggest(int chip)
         {
-            if (_mode != Mode.Name)
-                return;
-            _suggestion = (_suggestion + 1) % Suggestions.Length;
-            _edited = false;
-            _filling = true;
-            _field.SetTextWithoutNotify(Lookup(Suggestions[_suggestion]));
-            _filling = false;
-            Paint();
+            if (_mode == Mode.Name)
+                _field.text = Lookup(Suggestions[_picked[chip]]);
         }
-
 
         /// <summary>The field's text when Continue sent it (null before): the backend's reason is about this name.</summary>
         string _sent;
-        bool _filling;
         bool _submitted;
         string _painted;
         int _setupVersion = -1;
@@ -154,9 +148,8 @@ namespace LogistiCore.Map
         RectTransform _card;
         Text _title;
         Text _body;
+        CompanyNameEntry _entry;
         InputField _field;
-        Text _fieldText;
-        Text _fieldHint;
         Text _status;
         Button _continue;
         Text _continueLabel;
@@ -190,6 +183,7 @@ namespace LogistiCore.Map
                 transform.SetAsLastSibling();
                 _open = this;
                 _submitted = false;
+                _focus = true;
                 Fit(Screen.width, Screen.height, Screen.safeArea);
                 Paint();
             }
@@ -284,12 +278,9 @@ namespace LogistiCore.Map
 
         void OnEdit(string value)
         {
-            if (_filling)
-                return;
-            _edited = true;
             // Owner decision 6: a reason about the sent name goes as soon as the field changes (a typed letter, not
-            // a frame: the status line repaints here).
-            if (_built && _mode == Mode.Name && StatusKey(MapCompanySetup.ErrorCode).Length > 0)
+            // a frame: the status line repaints here). Continue wakes with the first letter.
+            if (_built && _mode == Mode.Name)
                 Paint();
         }
 
@@ -305,8 +296,13 @@ namespace LogistiCore.Map
 
             if (_fittedScreen.x != Screen.width || _fittedScreen.y != Screen.height || _fittedSafe != Screen.safeArea)
                 Fit(Screen.width, Screen.height, Screen.safeArea);
-            if (_painted != LocaleService.CurrentCode || _setupVersion != MapCompanySetup.Version || (!_edited && _field.text.Length == 0))
+            if (_painted != LocaleService.CurrentCode || _setupVersion != MapCompanySetup.Version)
                 Paint();
+            if (_focus && _mode == Mode.Name)
+            {
+                _focus = false;
+                _field.ActivateInputField();
+            }
         }
 
         static string Lookup(string key) => FacilityHud.Lookup(OpsContent.Table, key);
@@ -318,27 +314,18 @@ namespace LogistiCore.Map
         {
             if (!_built)
                 return;
-            var languageChanged = _painted != LocaleService.CurrentCode;
             _painted = LocaleService.LoadedCode(OpsContent.Table);
             _setupVersion = MapCompanySetup.Version;
             _mode = ModeFor(MapCompanySetup.Failed, MapCompanySetup.Step, MapCompanySetup.InFlight);
             var failed = _mode == Mode.Failed;
 
-            // The suggestion follows the language until the player types; one tap on Continue takes it.
-            if (!_edited && (languageChanged || _field.text.Length == 0))
-            {
-                _filling = true;
-                _field.SetTextWithoutNotify(Lookup(Suggestions[_suggestion]));
-                _filling = false;
-            }
-
             _title.text = Lookup(failed ? OpsContent.SetupFailedTitle : OpsContent.SetupTitle);
             FitTitle();
             _body.text = failed ? string.Empty : Lookup(OpsContent.SetupBody);
             SetActive(_body.gameObject, _layout.ShowsBody && !failed);
-            _fieldHint.text = Lookup(OpsContent.SetupHint);
+            _entry.Hint.text = Lookup(OpsContent.SetupHint);
+            PaintChips(!failed);
             SetActive(_field.gameObject, !failed);
-            _another.interactable = _mode == Mode.Name;
             _field.interactable = _mode == Mode.Name;
 
             var code = MapCompanySetup.ErrorCode;
@@ -363,11 +350,37 @@ namespace LogistiCore.Map
 
             // Setup is four commands long: the button turns its mark until the last answer, so the card never looks stuck.
             var face = _continue.GetComponent<UiButtonFace>();
-            face.Enable();
+            if (_mode == Mode.Name && ClientSetupRequests.TrimName(_field.text).Length == 0)
+                face.Disable(string.Empty);
+            else
+                face.Enable();
             _continueLabel.text = Lookup(failed ? OpsContent.SetupRetry : OpsContent.SetupContinue);
             if (_mode == Mode.Busy)
                 face.Load(null);
         }
+
+        /// <summary>The three names in the current language, side by side, each as wide as its words.</summary>
+        void PaintChips(bool show)
+        {
+            var x = CompanyNameLayout.Pad;
+            for (var i = 0; i < ChipCount; i++)
+            {
+                var chip = _chips[i];
+                SetActive(chip.gameObject, show);
+                chip.interactable = _mode == Mode.Name;
+                var label = chip.GetComponent<UiButtonFace>().Label;
+                label.text = Lookup(Suggestions[_picked[i]]);
+                var width = Mathf.Ceil(label.preferredWidth / _unit) + ChipPad * 2f;
+                MapPackWidgets.Put((RectTransform)chip.transform, x, _layout.ChipTop, width, CompanyNameLayout.ChipHeight, _unit);
+                var face = chip.GetComponent<UiButtonFace>();
+                face.FitTouch();
+                // The touch area grows downwards: above the chips is the field, which keeps its own taps.
+                face.Hit.anchoredPosition = new Vector2(0f, -face.Hit.sizeDelta.y * 0.5f);
+                x += width + UiMetrics.Edge;
+            }
+        }
+
+        const float ChipPad = 9f;
 
         /// <summary>The German title is wider than the card of a notched phone: it gets smaller by as much as it needs.</summary>
         void FitTitle() => MapHeadquartersPanel.FitWidth(_title, UiType.PanelTitle.FontSize(_unit), _unit);
@@ -399,24 +412,15 @@ namespace LogistiCore.Map
             Top(_body.rectTransform, pad, _layout.BodyTop, CompanyNameLayout.BodyHeight);
             _body.fontSize = UiType.Label.FontSize(u);
             Top((RectTransform)_field.transform, pad, _layout.FieldTop, CompanyNameLayout.FieldHeight);
-            _fieldText.fontSize = UiType.Body.FontSize(u);
-            _fieldHint.fontSize = UiType.Body.FontSize(u);
-            var icon = (RectTransform)_field.transform.Find("Icon");
-            if (icon != null)
+            _entry.Fit(u);
+            for (var i = 0; i < ChipCount; i++)
             {
-                icon.sizeDelta = new Vector2(UiMetrics.IconRow * u, UiMetrics.IconRow * u);
-                icon.anchoredPosition = new Vector2(pad * u, 0f);
+                _chips[i] = UiButtons.AtUnit(_chips[i], u);
+                _chips[i].GetComponent<UiButtonFace>().Label.fontSize = UiType.Secondary.FontSize(u);
             }
 
-            // Another name stands at the field's right end, in a square as high as the field.
-            var room = CompanyNameLayout.FieldHeight;
-            Inset(_fieldText.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, room * u);
-            Inset(_fieldHint.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, room * u);
-            var another = (RectTransform)_another.transform;
-            another.anchorMin = another.anchorMax = another.pivot = new Vector2(1f, 0.5f);
-            another.sizeDelta = new Vector2(Mathf.Max(room, UiMetrics.MinTouch) * u, Mathf.Max(room, UiMetrics.MinTouch) * u);
-            another.anchoredPosition = Vector2.zero;
-            _anotherIcon.sizeDelta = new Vector2(UiMetrics.IconNav * u, UiMetrics.IconNav * u);
+            if (_painted != null)
+                PaintChips(_mode != Mode.Failed);
             Top(_status.rectTransform, pad, _layout.StatusTop, CompanyNameLayout.StatusHeight);
             _status.fontSize = UiType.Label.FontSize(u);
             // The button's face is drawn at the unit it is built with: build it at this layout's unit.
@@ -435,14 +439,6 @@ namespace LogistiCore.Map
             rect.pivot = new Vector2(0.5f, 1f);
             rect.offsetMin = new Vector2(pad * u, -(top + height) * u);
             rect.offsetMax = new Vector2(-pad * u, -top * u);
-        }
-
-        static void Inset(RectTransform rect, float left, float right)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, 0f);
-            rect.offsetMax = new Vector2(-right, 0f);
         }
 
         static void SetActive(GameObject item, bool active)
@@ -477,42 +473,22 @@ namespace LogistiCore.Map
             _body.verticalOverflow = VerticalWrapMode.Truncate;
             _body.alignment = TextAnchor.UpperLeft;
 
-            var face = UiGlass.Card(_card, FieldName, u, out var faceFill);
-            faceFill.raycastTarget = true;
-            _fieldText = UiGlass.Label(face, "Text", UiType.Body, u);
-            _fieldText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _fieldHint = UiGlass.Label(face, "Hint", UiType.Body, u);
-            _fieldHint.color = MapHudPalette.InkMuted;
-            var icon = UiGlass.Icon(face, "Icon", UiIcons.Company, UiMetrics.IconRow, MapHudPalette.InkMuted, u);
-            var iconRect = (RectTransform)icon.transform;
-            iconRect.anchorMin = new Vector2(0f, 0.5f);
-            iconRect.anchorMax = new Vector2(0f, 0.5f);
-            iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.anchoredPosition = new Vector2(8f, 0f);
-            Inset(_fieldText.rectTransform, 34f, 8f);
-            Inset(_fieldHint.rectTransform, 34f, 8f);
-            _field = face.gameObject.AddComponent<InputField>();
-            _field.targetGraphic = faceFill;
-            _field.textComponent = _fieldText;
-            _field.placeholder = _fieldHint;
-            _field.lineType = InputField.LineType.SingleLine;
-            _field.characterLimit = FieldCharacterLimit;
-            _field.contentType = InputField.ContentType.Standard;
-            _field.keyboardType = TouchScreenKeyboardType.Default;
+            _entry = CompanyNameEntry.Build(_card, FieldName, u);
+            _field = _entry.Field;
             _field.onValueChanged.AddListener(OnEdit);
+            // Every player started as the same company (31 Dec): the two other names are different ones for a new player.
+            if (Application.isPlaying)
+            {
+                _picked[1] = UnityEngine.Random.Range(1, Suggestions.Length);
+                _picked[2] = 1 + (_picked[1] - 1 + UnityEngine.Random.Range(1, Suggestions.Length - 1)) % (Suggestions.Length - 1);
+            }
 
-            var hit = OverlayWidgets.Image(face, AnotherName, OverlayWidgets.Clear, false, true);
-            _another = hit.gameObject.AddComponent<Button>();
-            _another.transition = Selectable.Transition.None;
-            _another.targetGraphic = hit;
-            _another.onClick.AddListener(SuggestAnother);
-            UiPressFeel.Add(_another);
-            var sign = UiGlass.Icon(_another.transform, "Icon", UiIcons.Restore, UiMetrics.IconNav, MapHudPalette.Cyan, u);
-            _anotherIcon = (RectTransform)sign.transform;
-            _anotherIcon.anchorMin = _anotherIcon.anchorMax = _anotherIcon.pivot = new Vector2(0.5f, 0.5f);
-            _anotherIcon.anchoredPosition = Vector2.zero;
-            // Every player started as the same company (31 Dec): a new one begins somewhere else in the list.
-            _suggestion = Application.isPlaying ? UnityEngine.Random.Range(0, Suggestions.Length) : 0;
+            for (var i = 0; i < ChipCount; i++)
+            {
+                var index = i;
+                _chips[i] = UiButtons.Secondary(_card, "Suggestion" + i, u);
+                _chips[i].onClick.AddListener(() => Suggest(index));
+            }
 
             _status = UiGlass.Label(_card, "Status", UiType.Label, u);
             _status.color = MapHudPalette.Warn;

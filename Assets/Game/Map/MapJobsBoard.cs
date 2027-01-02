@@ -1001,7 +1001,7 @@ namespace LogistiCore.Map
             var x = Inset + TruckScene + 8f;
             var room = _left - x - 8f;
             var hasPlate = !string.IsNullOrEmpty(row.Asset.Plate);
-            var name = MapFleetView.Title(root, hasPlate, MapDispatchCard.AssetName(MapDispatch.Fleet, MapFleetKind.Truck, id, LocaleService.CurrentCulture), Plate, 18f, _unit, out var plate, out var nameW);
+            var name = MapFleetView.Title(root, hasPlate, MapDispatchCard.AssetName(MapDispatch.Fleet, MapFleetKind.Truck, id, LocaleService.CurrentCulture), Plate, 18f, _unit, out var plate, out var nameW, row.Asset.PlateCountry);
             var above = (_truckH - 38f) * 0.5f;
             Put(plate != null ? plate : name.rectTransform, x, above, Mathf.Min(nameW, room), 18f);
             var dot = OverlayWidgets.Image(root, "Dot", arrived ? MapHudPalette.Amber : row.Idle || row.Duty == MapFleetDuty.OnDelivery || row.Leaving ? MapHudPalette.Cyan : MapHudPalette.InkMuted, false, false);
@@ -1680,7 +1680,7 @@ namespace LogistiCore.Map
             if (!_coming)
             {
                 var plateText = MapDispatchCard.AssetName(MapDispatch.Fleet, MapFleetKind.Truck, truck.Asset.AssetId, LocaleService.CurrentCulture);
-                var name = MapFleetView.Title(_rest, !string.IsNullOrEmpty(truck.Asset.Plate), plateText, UiType.CardTitleStrong, 24f, _unit, out var plate, out var plateW);
+                var name = MapFleetView.Title(_rest, !string.IsNullOrEmpty(truck.Asset.Plate), plateText, UiType.CardTitleStrong, 24f, _unit, out var plate, out var plateW, truck.Asset.PlateCountry);
                 Put(plate != null ? plate : name.rectTransform, 14f, _h - 88f, plateW, 24f);
             }
 

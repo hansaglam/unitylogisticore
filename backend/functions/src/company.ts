@@ -3,6 +3,7 @@ import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "fir
 import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { assertIdentityRecord, requireUid, validateIdentityRequest } from "./identity";
 import { assertRuntimeEnvironment } from "./runtimeEnvironment";
+import { readNameChange } from "./companyName";
 import { readCompanyScore } from "./companyScore";
 import { readFounder, readFounderGold } from "./founder";
 import { readHoldings } from "./storeState";
@@ -157,11 +158,11 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
   validateIdentityRequest(data);
   try {
     const now = clock();
-    const { state, companyScore, founder, founderGold, badge } = await db.runTransaction(async tx => {
+    const { state, companyScore, founder, founderGold, badge, nameChange } = await db.runTransaction(async tx => {
       const state = await readFoundation(tx, db, uid);
       // COMPANY_SCORE_CONTRACT §5.3: own company only; absent until the economy exists.
       const founder = await readFounder(tx, state), packs = state.economy ? (await readHoldings(tx, state)).packs : [];
-      return { state, companyScore: state.economy ? await readCompanyScore(tx, state, now) : null, founder,
+      return { state, companyScore: state.economy ? await readCompanyScore(tx, state, now) : null, founder, nameChange: await readNameChange(tx, state),
         founderGold: founder ? await readFounderGold(tx, state) : null, badge: packs.find(p => p.def.badgeId !== null) };
     }, { readOnly: true });
     const company = state.companyData;
@@ -175,6 +176,8 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
         currency: founder.currency, scale: founder.scale, ...(founderGold === null ? {} : { gold: founderGold }) } } : {}),
       // COMPANY_CONTRACT packBadge: only while the pack with the badge is active; gone after a refund.
       ...(badge ? { packBadge: { badgeId: badge.def.badgeId, grantedAt: badge.entry.grantedAt.toDate().toISOString() } } : {}),
+      // COMPANY_CONTRACT nameChange: what the next change of the name costs ("0" while the free one is left).
+      ...(nameChange ? { nameChange } : {}),
     } : { hasCompany: false } };
   } catch (error) {
     if (error instanceof CommandError) throw error;

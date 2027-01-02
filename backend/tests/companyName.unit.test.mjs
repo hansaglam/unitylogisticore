@@ -104,3 +104,45 @@ test('an existing company keeps a name the new rules refuse (validation on creat
   await assert.rejects(createCompanyCommand(db, auth, req('again', 'Yıldız Lojistik')), e => e.details?.code === 'COMPANY_EXISTS');
   assert.equal(db.get(`v2Companies/${co}`).name, legacy);
 });
+
+test('renameCompany (2 Jan 2027): once free, then 10,000 LGC; the same name, a bad name and too little money change nothing', async () => {
+  const { initializeCompanyEconomyCommand } = await import('../functions/lib/economy.js');
+  const { renameCompanyCommand, COMPANY_RENAME_V1 } = await import('../functions/lib/companyName.js');
+  const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
+  const { db, auth, co: cid } = await player('rename_1');
+  for (const { path, data } of devWorldDocuments()) db.seed(path, data);
+  const ask = (key, name) => renameCompanyCommand(db, auth, { protocolVersion: 1, idempotencyKey: key, payload: { name } });
+  const fails = (promise, code) => assert.rejects(promise, e => e.details?.code === code);
+  const state = async () => (await readMyCompanyState(db, auth, { protocolVersion: 1 })).result;
+  const ledger = () => [...db.docs.entries()].filter(([path]) => path.startsWith(`v2Companies/${cid}/ledger/`)).map(([, row]) => row);
+  await fails(ask('no_company', 'Kuzey Kargo'), 'FAILED_PRECONDITION');
+  await createCompanyCommand(db, auth, req('create', 'Yıldız Lojistik'));
+  await fails(ask('no_economy', 'Kuzey Kargo'), 'FAILED_PRECONDITION');
+  assert.equal('nameChange' in await state(), false);
+  await initializeCompanyEconomyCommand(db, auth, { protocolVersion: 1, idempotencyKey: 'economy', payload: {} });
+  const finance = `v2Companies/${cid}/state/finance`, start = db.get(finance).balance, rows = ledger().length;
+  assert.deepEqual((await state()).nameChange, { price: '0', laterPrice: '1000000', currency: 'LGC', scale: 2 });
+
+  await fails(ask('same', ' Yıldız  Lojistik '), 'COMPANY_NAME_UNCHANGED');
+  await fails(ask('short', 'ab'), 'COMPANY_NAME_TOO_SHORT');
+  assert.deepEqual((await state()).nameChange.price, '0', 'a refusal does not use up the free change');
+
+  const first = await ask('first', '  Kuzey   Yıldızı ');
+  assert.deepEqual(first.result, { companyId: cid, name: 'Kuzey Yıldızı', price: '0', balance: String(start), currency: 'LGC', scale: 2, nextPrice: '1000000' });
+  assert.equal((await state()).name, 'Kuzey Yıldızı'); assert.equal(ledger().length, rows, 'nothing was paid');
+  assert.deepEqual((await ask('first', 'Kuzey Yıldızı')).result, first.result, 'the same request again is the same answer');
+  assert.deepEqual((await state()).nameChange, { price: '1000000', laterPrice: '1000000', currency: 'LGC', scale: 2 });
+
+  const poor = COMPANY_RENAME_V1.priceMinor - 1;
+  db.docs.get(finance).balance = poor;
+  await fails(ask('poor', 'Anka Nakliyat'), 'INSUFFICIENT_FUNDS');
+  assert.equal((await state()).name, 'Kuzey Yıldızı');
+  db.docs.get(finance).balance = COMPANY_RENAME_V1.priceMinor * 2 + 5;
+  for (const [n, name] of [[2, 'Anka Nakliyat'], [3, 'Kuzey Yıldızı']]) {
+    const paid = (await ask(`paid_${n}`, name)).result, row = ledger().find(r => r.source === `company_rename_${n}`);
+    assert.equal(paid.price, '1000000'); assert.equal(paid.name, name); assert.equal(paid.operationId, row.operationId);
+    assert.deepEqual([row.reason, row.delta, String(row.balanceAfter)], ['company_rename', -1000000, paid.balance]);
+  }
+  assert.equal(db.get(finance).balance, 5);
+  assert.equal(db.get(`v2Companies/${cid}/state/name`).changes, 3);
+});

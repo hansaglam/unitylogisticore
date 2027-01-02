@@ -175,15 +175,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236323
-    m_Localized: "Oyuncular aras\u0131 ara\xE7 al\u0131m sat\u0131m\u0131 Mart'ta geliyor."
+    m_Localized: "Oyuncular aras\u0131 ara\xE7 al\u0131m sat\u0131m\u0131 Mart'ta
+      geliyor."
     m_Metadata:
       m_Items: []
   - m_Id: 372236324
-    m_Localized: "Oyun rehberi"
+    m_Localized: Oyun rehberi
     m_Metadata:
       m_Items: []
   - m_Id: 372236325
-    m_Localized: "Efekt kalitesi"
+    m_Localized: Efekt kalitesi
     m_Metadata:
       m_Items: []
   - m_Id: 372236326
@@ -191,7 +192,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236327
-    m_Localized: "Orta"
+    m_Localized: Orta
     m_Metadata:
       m_Items: []
   - m_Id: 372236328
@@ -199,7 +200,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236329
-    m_Localized: "Ses"
+    m_Localized: Ses
     m_Metadata:
       m_Items: []
   - m_Id: 372236330
@@ -207,7 +208,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236331
-    m_Localized: "Ses efektleri"
+    m_Localized: Ses efektleri
     m_Metadata:
       m_Items: []
   - m_Id: 372236332
@@ -223,11 +224,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236335
-    m_Localized: "%{0}"
+    m_Localized: '%{0}'
     m_Metadata:
       m_Items: []
   - m_Id: 372236336
-    m_Localized: "Hesap"
+    m_Localized: Hesap
     m_Metadata:
       m_Items: []
   - m_Id: 372236337
@@ -235,7 +236,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236338
-    m_Localized: "\u00C7\u0131k\u0131\u015F yap"
+    m_Localized: "\xC7\u0131k\u0131\u015F yap"
     m_Metadata:
       m_Items: []
   - m_Id: 372236339
@@ -247,7 +248,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236341
-    m_Localized: "\u015Eirketini her cihazda s\u00FCrd\u00FCrmek i\u00E7in giri\u015F yap."
+    m_Localized: "\u015Eirketini her cihazda s\xFCrd\xFCrmek i\xE7in giri\u015F yap."
     m_Metadata:
       m_Items: []
   - m_Id: 372236342
@@ -267,15 +268,16 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236346
-    m_Localized: "Hesap silinsin mi?"
+    m_Localized: Hesap silinsin mi?
     m_Metadata:
       m_Items: []
   - m_Id: 372236347
-    m_Localized: "\u015Eirketin, filon, tesisin, teslimatlar\u0131n, paran ve puan\u0131n kal\u0131c\u0131 olarak silinir. Bu i\u015Flem geri al\u0131namaz."
+    m_Localized: "\u015Eirketin, filon, tesisin, teslimatlar\u0131n, paran ve puan\u0131n
+      kal\u0131c\u0131 olarak silinir. Bu i\u015Flem geri al\u0131namaz."
     m_Metadata:
       m_Items: []
   - m_Id: 372236348
-    m_Localized: "Onaylamak i\u00E7in {0} yaz"
+    m_Localized: "Onaylamak i\xE7in {0} yaz"
     m_Metadata:
       m_Items: []
   - m_Id: 372236349
@@ -287,7 +289,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236351
-    m_Localized: "Vazge\u00E7"
+    m_Localized: "Vazge\xE7"
     m_Metadata:
       m_Items: []
   - m_Id: 372236352
@@ -303,11 +305,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236355
-    m_Localized: "Silme iste\u011Fini web'den de g\u00F6nderebilirsin: {0}"
+    m_Localized: "Silme iste\u011Fini web'den de g\xF6nderebilirsin: {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 372236356
-    m_Localized: "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir."
+    m_Localized: Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.
     m_Metadata:
       m_Items: []
   - m_Id: 372236410
@@ -327,19 +329,20 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236414
-    m_Localized: "Bu hesab\u0131n zaten bir \u015Firketi var"
+    m_Localized: "Bu hesab\u0131 tan\u0131yoruz"
     m_Metadata:
       m_Items: []
   - m_Id: 372236415
-    m_Localized: "Hangi \u015Firketle devam etmek istersin? Hesaptaki \u015Firkete ge\u00E7ersen bu cihazdaki misafir \u015Firket silinmez, ama ona bir daha giremezsin."
+    m_Localized: "Bu hesapla daha \xF6nce oynad\u0131n. Ge\xE7ersen orada devam edersin.
+      Bu cihazdaki misafir \u015Firket silinmez, ama ona bir daha giremezsin."
     m_Metadata:
       m_Items: []
   - m_Id: 372236416
-    m_Localized: "Bu cihazdaki \u015Firketle devam et"
+    m_Localized: "Misafir \u015Firkette kal"
     m_Metadata:
       m_Items: []
   - m_Id: 372236417
-    m_Localized: "Hesaptaki \u015Firkete ge\u00E7"
+    m_Localized: "Hesab\u0131ma ge\xE7"
     m_Metadata:
       m_Items: []
   - m_Id: 372236418
@@ -347,11 +350,12 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236419
-    m_Localized: "\u015Eirketini her cihazda s\u00FCrd\u00FCrmek i\u00E7in giri\u015F yap ya da hemen misafir olarak ba\u015Fla. Sonra Ayarlar'dan da giri\u015F yapabilirsin."
+    m_Localized: "Giri\u015F yap, \u015Firketin her cihazda seninle olsun. Ya da
+      misafir ba\u015Fla, sonra Ayarlar'dan girersin."
     m_Metadata:
       m_Items: []
   - m_Id: 372236420
-    m_Localized: "Misafir olarak devam et"
+    m_Localized: Misafir olarak devam et
     m_Metadata:
       m_Items: []
   - m_Id: 372236421
@@ -365,7 +369,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236423
-    m_Localized: "Bildirimleri a\u00E7"
+    m_Localized: "Bildirimleri a\xE7"
     m_Metadata:
       m_Items: []
   - m_Id: 372236424
@@ -373,7 +377,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236425
-    m_Localized: "Bildirimler"
+    m_Localized: Bildirimler
     m_Metadata:
       m_Items: []
   - m_Id: 372236426
@@ -381,11 +385,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236427
-    m_Localized: "Google ile oturum a\u00E7\u0131n"
+    m_Localized: "Google ile oturum a\xE7\u0131n"
     m_Metadata:
       m_Items: []
   - m_Id: 372236428
     m_Localized: "Ma\u011Faza"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28336076989829120
+    m_Localized: "Telefonda kapal\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28338867326062592
+    m_Localized: Eski oyuncu musun?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28338867464474624
+    m_Localized: "Kurucu \xF6d\xFCl\xFCn hesab\u0131nda seni bekliyor."
     m_Metadata:
       m_Items: []
   references:

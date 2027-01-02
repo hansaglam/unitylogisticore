@@ -24,7 +24,8 @@ namespace LogistiCore.Map
                     false,
                     0d,
                     row.Plate,
-                    row.DriverName);
+                    row.DriverName,
+                    row.PlateCountry);
             }
 
             var status = MapFleetStatus.Ready;
@@ -171,7 +172,10 @@ namespace LogistiCore.Map
                 claim.CityBonusCityId,
                 claim.CityBonus,
                 delivery.Plan.RerouteCount,
-                delivery.Moment);
+                delivery.Moment,
+                claim.XpGained,
+                claim.CityVisitCityId,
+                claim.CityVisitXp);
         }
 
         static MapDeliverySettlement Settlement(ClientSettlement settlement)

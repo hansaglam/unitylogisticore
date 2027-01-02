@@ -44,7 +44,7 @@ ID örneği sentetik biçim fixture'ıdır; gerçek ID server tarafından truste
 
 Strict envelope BACKEND-03 ile aynı; payload yalnız name. uid, ownerUid, companyId, balance, cash, money, xp, level, reputation, isAdmin, role, startingFunds ve diğer ek alanlar hem üst seviyede hem payload'da reddedilir. Protokol yalnız numeric 1; anahtar ve 8192-byte request sınırları COMMAND_CONTRACT ile aynıdır.
 
-### Şirket adı kuralları (22 Aralık sahip kararı 1, yalnız `createCompany`)
+### Şirket adı kuralları (22 Aralık sahip kararı 1; `createCompany` ve 2 Ocak 2027'den beri `renameCompany`)
 
 Ad sunucuda bu sırayla işlenir; ilk tutmayan kural hatayı belirler:
 
@@ -55,9 +55,24 @@ Ad sunucuda bu sırayla işlenir; ilk tutmayan kural hatayı belirler:
 5. Uzunluk 3. adımdan sonraki **Unicode code point** sayısıdır: 3'ten az → `COMPANY_NAME_TOO_SHORT` (yalnız boşluk ya da boş ad dahil), 20'den çok → `COMPANY_NAME_TOO_LONG`.
 6. Küfür süzgeci (tr/en/de, küçük ve belgeli bir liste, `company.ts` `BLOCKED_NAME_WORDS`) → `COMPANY_NAME_BLOCKED`. Yalnız **tam kelime** eşleşir (Scunthorpe sorunu yok: `Sikke`, `Classic`, `Scunthorpe` geçer). Karşılaştırmadan önce kelime küçük harfe çevrilir (`İ`→`i`, `I`→`i`; `ı` ayrı harf kalır, `sık` geçer), `ß`→`ss`, basit leet rakamları harfe çevrilir (`0`→o, `1`→i, `3`→e, `4`→a, `5`→s, `7`→t). Aksanlar silinmez (ör. `göt` engelli, `Got` geçer). Bitişik yazılmış kelimeler yakalanmaz; süzgeç kasıtlı olarak basittir.
 
-Saklanan ve sonuçta dönen ad, 3. adımın çıktısıdır (büyük/küçük harf korunur). Örnek `  Yıldız  Lojistik ` → `Yıldız Lojistik`, decomposed `Mu\u0308ller` → `Müller`. Global ad tekilliği yok. Ad literal display verisidir; Unity markup olarak yorumlamamalı, rich-text'i kapatmalı/escape etmelidir. Ad sonradan değiştirilemez (v2.0).
+Saklanan ve sonuçta dönen ad, 3. adımın çıktısıdır (büyük/küçük harf korunur). Örnek `  Yıldız  Lojistik ` → `Yıldız Lojistik`, decomposed `Mu\u0308ller` → `Müller`. Global ad tekilliği yok. Ad literal display verisidir; Unity markup olarak yorumlamamalı, rich-text'i kapatmalı/escape etmelidir. Ad `renameCompany` ile değişir (2 Ocak 2027; öncesinde v2.0'da değişmezdi).
 
-**Mevcut şirketler adlarını korur:** kurallar yalnız yeni `createCompany` isteğine uygulanır. Kayıtlı ad okunurken (`getMyCompanyState`, tüm komutların şirket okuması) eski kural sürer: NFC, Zs birleşmiş, kırpılmış, 2–64 code point, en az bir harf/rakam, kontrol/görünmez karakter yok. Doğrulama idempotency replay'inden önce çalışır; aynı key ile yeni kurallara uymayan adla gelen tekrar, eski receipt'i değil ad hatasını alır.
+**Mevcut şirketler adlarını korur:** kurallar yalnız yeni `createCompany` ve `renameCompany` isteğine uygulanır. Kayıtlı ad okunurken (`getMyCompanyState`, tüm komutların şirket okuması) eski kural sürer: NFC, Zs birleşmiş, kırpılmış, 2–64 code point, en az bir harf/rakam, kontrol/görünmez karakter yok. Doğrulama idempotency replay'inden önce çalışır; aynı key ile yeni kurallara uymayan adla gelen tekrar, eski receipt'i değil ad hatasını alır.
+
+## renameCompany (2 Ocak 2027, sahip; IMPLEMENTED, emülatör)
+
+Şirketin adını değiştirir. İlk değişiklik her şirkete ücretsizdir (yeni kurulanlar dahil), sonraki her değişiklik **10.000 LGC**'dir (`COMPANY_RENAME_V1`).
+
+```json
+{"protocolVersion":1,"idempotencyKey":"synthetic_rename_001","payload":{"name":"Kuzey Yıldızı"}}
+{"companyId":"<id>","name":"Kuzey Yıldızı","price":"1000000","balance":"4000000","currency":"LGC","scale":2,"operationId":"<sha256>","nextPrice":"1000000"}
+```
+
+- Ad kuralları ve hataları `createCompany` ile aynıdır (yukarıda). Şirketi ya da ekonomisi olmayan oyuncuda `FAILED_PRECONDITION`; ad şimdikiyle aynıysa `COMPANY_NAME_UNCHANGED` (`failed-precondition`, para alınmaz); para yetmezse `INSUFFICIENT_FUNDS`.
+- Ücretsiz değişiklikte `price` `"0"`dır, defter satırı ve `operationId` yoktur. Ücretlide defter satırı: reason `company_rename`, kalıcı source `company_rename_{kaçıncı değişiklik}` (claim + ledger). XP ve Şirket Puanı vermez.
+- Tek transaction: şirket belgesinde yalnız `name`, sayaç `v2Companies/{companyId}/state/name` `{schemaVersion:1, changes, updatedAt}`, defter ve makbuz. Şirket belgesinin biçimi değişmez; sayaç yoksa hiç değişiklik yapılmamıştır (migration yok).
+- Finansal komuttur: istemci kendiliğinden yeniden denemez.
+- `getMyCompanyState` ek alanı (additive): ekonomisi hazır şirkette `"nameChange":{"price":"0","laterPrice":"1000000","currency":"LGC","scale":2}`: sıradaki değişikliğin bedeli ve ondan sonrakilerinki (ücretsiz hak kullanılmadan önce oyuncuya söylenir). Alan yoksa (eski sunucu) istemci değiştirme düğmesini göstermez; bedel istemcide yazılı değildir.
 
 ## Atomiklik, concurrency ve replay
 
@@ -140,6 +155,7 @@ Bu sabit yollar dışında üretimde kalmış orphan şirketleri veya bilinmeyen
 | COMPANY_NAME_TOO_LONG | invalid-argument | errors.company_name_too_long |
 | COMPANY_NAME_INVALID_CHARACTERS | invalid-argument | errors.company_name_invalid_characters |
 | COMPANY_NAME_BLOCKED | invalid-argument | errors.company_name_blocked |
+| COMPANY_NAME_UNCHANGED | failed-precondition | errors.company_name_unchanged |
 | COMPANY_STATE_INVALID | failed-precondition | errors.company_state_invalid |
 | MIGRATION_REQUIRED | failed-precondition | errors.migration_required |
 | FAILED_PRECONDITION | failed-precondition | errors.failed_precondition |
