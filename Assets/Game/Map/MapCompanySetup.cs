@@ -577,8 +577,10 @@ namespace LogistiCore.Map
             MapCompanyEconomyRead.RequestTrustedRefresh();
             MapFleetStateRead.RequestTrustedRefresh();
             MapFacilityWarehouseRead.RequestTrustedRefresh();
-            // Before the company there was nothing an ad could bring.
+            // Before the company there was nothing an ad could bring, and no staff to know of: without this the map's
+            // "Next goal" card stayed away until the Facility was opened (2 Jan).
             AdRewards.Refresh();
+            OfflineEarnings.Refresh();
             // The lists refused while there was no company (jobs, deliveries) are asked at once, not at their next slow try.
             MapReadRecovery.Now();
             ReadFounder();

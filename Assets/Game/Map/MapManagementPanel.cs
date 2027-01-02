@@ -52,6 +52,7 @@ namespace LogistiCore.Map
         float _placedWidth;
         float _placedHeight;
         float _placedScale = 1f;
+        MapCommandLayout.Metrics _placedMetrics;
         Rect _placedFrame;
         MapModule _module = MapModule.Fleet;
         MapFleetView _fleet;
@@ -237,6 +238,7 @@ namespace LogistiCore.Map
             _placedWidth = screenWidth;
             _placedHeight = screenHeight;
             _placedScale = scale;
+            _placedMetrics = metrics;
             if (_blocker != null)
             {
                 _blocker.gameObject.SetActive(open && _expanded);
@@ -519,9 +521,26 @@ namespace LogistiCore.Map
                 _binds[i].Unsubscribe();
         }
 
-        void OnLocale(Locale locale)
+        /// <summary>Internal for the Edit Mode test, where no OnEnable subscribes it.</summary>
+        internal void OnLocale(Locale locale)
         {
             Present();
+            PlaceTitleRow();
+        }
+
+        /// <summary>
+        /// The title row again, for a title whose word changed while its screen is open: what stands beside it (the Fleet
+        /// counters, the Jobs job name) starts where the word ends, and only <see cref="Place"/> measured that.
+        /// </summary>
+        void PlaceTitleRow()
+        {
+            if (!IsOpen || _panel == null || _placedWidth < 1f || _placedHeight < 1f)
+                return;
+            var touch = MapCommandLayout.TouchPixels(_placedWidth, _placedHeight);
+            PlaceChrome(_placedMetrics, _placedScale, touch, _placedWidth, _placedHeight);
+            PlaceFleet(_placedMetrics, _placedScale, touch);
+            PlaceJobs(_placedMetrics, _placedScale, touch);
+            RaiseChrome();
         }
 
         static readonly string[] TitleKeys = { OpsContent.TitleFleet, OpsContent.TitleJobs, OpsContent.TitleWarehouses, null, OpsContent.TitleRoad };
@@ -554,8 +573,13 @@ namespace LogistiCore.Map
         void SetTitle(int index, string value)
         {
             _titles[index] = value;
-            if (_chipLabel != null && MapModuleIds.RailIndex(_module) == index)
-                _chipLabel.text = Title(index);
+            if (_chipLabel == null || MapModuleIds.RailIndex(_module) != index)
+                return;
+            var title = Title(index);
+            if (_chipLabel.text == title)
+                return;
+            _chipLabel.text = title;
+            PlaceTitleRow();
         }
 
         void Track(string key, System.Action<string> extra)

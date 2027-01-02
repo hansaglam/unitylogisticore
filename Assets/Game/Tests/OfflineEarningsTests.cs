@@ -91,6 +91,30 @@ namespace LogistiCore.Tests
             OfflineEarnings.Collected += receipt => _paid.Add(receipt);
         }
 
+        /// <summary>
+        /// Played on the local server (2 Jan): the sign-in read runs before there is a company, and after the first delivery the map's
+        /// "Next goal" card stayed away until the Facility was opened. Setup's end asks it again, as the other reads.
+        /// </summary>
+        [Test]
+        public void AfterTheCompanyIsFounded_TheGoalCardKnowsTheStaff_WithoutTheFacility()
+        {
+            _state = Map("hasCompany", false, "economyReady", false, "offlineReady", false);
+            SignIn();
+            Assert.AreEqual(1, _reads);
+            Assert.IsFalse(MapGoals.Read(false).StaffKnown, "no company yet");
+
+            _state = State(0, 0, false, false);
+            _state["staffHire"] = Map("priceMinor", "1500000", "requiredLevel", 2);
+            MapCompanySetup.ResetForTests();
+            MapCompanySetup.Refresh();
+
+            Assert.AreEqual(2, _reads, "one read more, not one per screen");
+            var facts = MapGoals.Read(false);
+            Assert.IsTrue(facts.StaffKnown, "known on the map, the Facility was never opened");
+            Assert.AreEqual("1500000", facts.StaffTerms.PriceMinor, "the server's price");
+            Assert.IsFalse(OfflineEarnings.CardDue, "nothing was earned: no card");
+        }
+
         [Test]
         public void AReturnWithEarnings_HasOneCard_WithTheServersValues()
         {

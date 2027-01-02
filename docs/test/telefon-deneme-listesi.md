@@ -13,6 +13,7 @@
 - [ ] Yeni misafir: ad kutusu boş geliyor; klavye açıkken kutu ve altındaki üç öneri görünüyor mu?
 - [ ] İlk tır varınca halka "Ödülü al" düğmesinde. Sonra Şirket sekmesi, "Günlük ödüller" kartı ve ödülün düğmesi gösteriliyor; ödül alınınca görevler için son söz geliyor. "Geç" kapatıyor ve bir daha çıkmıyor.
 - [ ] Bekleyen günlük ödül varken Şirket sekmesinde sayı, haritada "Günlük ödülün hazır" kartı duruyor; karta dokununca günlük ekran açılıyor.
+- [ ] İlk teslimat ve günlük ödülden sonra, Tesis hiç açılmadan, haritada "Seviye 2: hediye tır" kartı duruyor.
 - [ ] 2. seviye ve hediye tır tek kartta geliyor, sesi duyuluyor.
 - [ ] Filo'da her tırın altında kendi şoförü yazıyor.
 - [ ] Plakalar beyaz ve mavi bantlı: `06 LC 01` gibi.

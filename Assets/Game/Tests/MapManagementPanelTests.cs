@@ -399,6 +399,42 @@ namespace LogistiCore.Tests
             return null;
         }
 
+        /// <summary>
+        /// Played on the local server (2 Jan): with Fleet open the language was changed in Settings and "Flotte" stood against the
+        /// truck icon, because the title row was measured with "Filo". The row follows its word, also in Jobs.
+        /// </summary>
+        [TestCase(MapModule.Fleet)]
+        [TestCase(MapModule.Jobs)]
+        public void TitleRow_IsMeasuredAgain_WhenTheLanguageChangesUnderAnOpenScreen(MapModule module)
+        {
+            MapSceneSetup.EnsureLocalization();
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                shell.Apply(1688f, 780f, new Rect(0f, 0f, 1688f, 780f));
+                shell.OpenManagement(module);
+                shell.SetManagementExpanded(true);
+                var panel = shell.GetComponentInChildren<MapManagementPanel>(true);
+                var chip = (RectTransform)panel.SwitchLabel.transform.parent;
+
+                Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.German));
+                panel.OnLocale(UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale);
+                var changed = chip.rect.width;
+                shell.Apply(1688f, 780f, new Rect(0f, 0f, 1688f, 780f));
+
+                Assert.AreEqual(module == MapModule.Fleet ? "Flotte" : "Aufträge", panel.SwitchLabel.text);
+                Assert.AreEqual(chip.rect.width, changed, 0.5f, "the row was laid out for the other language's word");
+            }
+            finally
+            {
+                LocaleService.TrySelect(LocaleCodes.English);
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         static int Count<T>(Scene scene) where T : Object
         {
             var count = 0;
