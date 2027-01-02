@@ -2,6 +2,18 @@
 
 27 Aralık 2026. Bilgisayarda denenemeyen her şey. Bir iPhone ve bir Android ile yapılır. Yanına ✓ ya da gördüğünüz sorunu yazın; ekran görüntüsü yeter.
 
+## 0. İkinci iç testte yeni olanlar (Android 201, iPhone 3)
+- [ ] **Bildirim:** gündüz (09:00–22:00), bildirim açıkken bir tır yola çıkarın ve oyundan çıkın. Varışta "Tırın varıyor" geliyor mu? İki telefonda da bakın. Ayarlar'daki anahtar daha önce kapandıysa bir kez açın.
+- [ ] Telefonun kendi ayarından bildirimi kapatın: oyunda Ayarlar "Telefonda kapalı" yazıyor, dokununca telefonun ayarı açılıyor.
+- [ ] İş bitince kartta "+XP" yazıyor ve seviye rozetine uçuyor.
+- [ ] Yeni bir şehre ilk teslimat: o şehrin resmiyle "Şehri tanıdın" ve +15 XP.
+- [ ] 2. seviyede (ya da şirket zaten 2. seviyeyi geçtiyse açılışta) hediye tır kartı geliyor; "Ekibe al" bir kez veriyor, tır Filo'da görünüyor.
+- [ ] Tesis: boştaki tır rampada duruyor; "Yola çık" deyince rampadan ayrılıyor. Tır yoksa o rampada forklift çıkmıyor.
+- [ ] Şirket adına dokunun: ilk değişiklik ücretsiz. Karttaki yazı, klavye açıkken de okunuyor mu?
+- [ ] Yeni misafir: ad kutusu boş geliyor, klavye açılınca altındaki üç öneri görünüyor mu?
+- [ ] Plakalar beyaz ve mavi bantlı: `06 LC 01` gibi.
+- [ ] Karşılamada "Eski oyuncu musun?" satırı çıkıyor.
+
 ## 1. İlk beş dakika
 - [ ] Ana ekranda yeni simge (L yol ve kırmızı tır) duruyor: köşeleri kesilmemiş, küçükken de belli.
 - [ ] Oyun doğrudan bizim filmle başlıyor, "Made with Unity" ekranı çıkmıyor.

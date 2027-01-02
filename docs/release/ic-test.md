@@ -52,7 +52,7 @@ npx firebase functions:list --project <PROJE>
 npm run build:live -- --project <PROJE> --founder-cutoff 2027-03-01T00:00+03:00
 ```
 
-Çıktıda **`functions  game`**, **`calls  50`** ve "nothing (both stores closed)" yazmalı. `--founder-cutoff` Kurucu ödülünün bitişidir: **28 Şubat 2027 günü dahil** (sahip, 30 Aralık; mağaza onayı gecikirse diye yayın gününden geniş tutuldu). Çıktıda dünya saatiyle `2027-02-28T21:00:00.000Z` görünür, Türkiye'de 28 Şubat gece yarısıdır. Sunucu bunu bir kez yazar. Tarih değişirse Firestore'da `v2WorldConfig/founder_reward` belgesindeki `cutoffAt` elle düzeltilir.
+Çıktıda **`functions  game`**, **`calls  52`** ve "nothing (both stores closed)" yazmalı. `--founder-cutoff` Kurucu ödülünün bitişidir: **28 Şubat 2027 günü dahil** (sahip, 30 Aralık; mağaza onayı gecikirse diye yayın gününden geniş tutuldu). Çıktıda dünya saatiyle `2027-02-28T21:00:00.000Z` görünür, Türkiye'de 28 Şubat gece yarısıdır. Sunucu bunu bir kez yazar. Tarih değişirse Firestore'da `v2WorldConfig/founder_reward` belgesindeki `cutoffAt` elle düzeltilir.
 
 ```powershell
 npx firebase deploy --config firebase.production.json --project <PROJE> --only functions:game-v2 --dry-run
@@ -65,6 +65,12 @@ npx firebase deploy --config firebase.production.json --project <PROJE> --only f
 - `--only functions:game-v2` **her zaman** yazılır. Onsuz komut kuralları da yükler ve eski oyunu durdurur.
 - "Would you like to proceed with deletion?" diye sorarsa **N**. Yükleme devam eder.
 - "How many days do you want to keep container images…" diye sorarsa **Enter** (1 gün). Eski sunucu kopyalarının depoda birikip küçük bir ücret çıkarmasını önler.
+
+**İkinci iç test (Android 201, iPhone 3; 2 Ocak 2027).** Sıra önemli:
+
+1. Sahip sunucuyu yukarıdaki `build:live` ve `deploy` komutlarıyla yükler; silme sorusuna **N**. `calls  52` yazmalı: iki yeni çağrı var (`renameCompany`, `claimTeamGift`).
+2. Sonra Android 201 ve iPhone 3 alınır. Yeni oyun eski sunucuyla açılır, ama ad değiştirme ve hediye tır çalışmaz.
+3. Eski sürümle oynayan oynamaya devam eder. Tek fark: 2. seviyeyi geçmiş şirkette Mağaza yeni tır satmaz, çünkü hediye tır yeni sürümde onu bekler.
 
 **Sunucunun Avrupa'ya taşınması (1 Ocak 2027, sahip: "Evet, hazırla").** Canlı veritabanı `eur3`'te (Avrupa), sunucu Amerika'daydı. Sıra önemli:
 

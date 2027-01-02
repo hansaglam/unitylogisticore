@@ -368,6 +368,19 @@ Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt
 - Sıfırdan başlama düzeltildi (sahibin denemesi). Hesabını silen ya da çıkış yapan oyuncuya karşılama ekranı yeniden gelir; önceden cihazda "görüldü" kaldığı için şirketsiz boş haritada kalıyordu. Firebase "giriş yapmış kimse yok" demeden karşılama geri gelmez, dönen oyuncu onu görmez. Yeni şirket kuran oyuncuya rehber de baştan gelir.
 - Canlı sunucu Avrupa'ya taşınıyor ("Evet, hazırla"): veritabanı `eur3`'te olduğu için sunucu `us-central1` yerine `europe-west1`'de (21 Aralık'taki bölge kararının yerini aldı). Emülatör aynı kalır. Bölge oyunun içine yazıldığı için ilk telefon sürümünden önce yapılır; adımlar `docs/release/ic-test.md` bölüm 3.
 
+### 2 Ocak kararları
+
+Plan [telefon-notlari/plan.md](telefon-notlari/plan.md), iki sahip onayladı. Oyuncuya her zaman bir duygu yaşatılır: her işin başında ne hissedeceği yazılır.
+
+- **Şirket adı** bir kez ücretsiz değişir, sonraki her değişiklik 10.000 LGC (22 Aralık'taki "sonradan değiştirilemez" kararının yerini aldı).
+- **Plaka** `06 LC 01` biçiminde görünür: beyaz plaka, solda ülke kodlu mavi bant. Eski tırların kaydı değişmez (13 Aralık'taki `LX` kararının yerini aldı).
+- **Yeni şehir:** her şehre ilk teslimat +15 XP verir ve "Şehri tanıdın" kartı çıkar.
+- **İkinci tır ve şoförü** 2. seviyede hediye gelir; mevcut şirketler de bir kez alır. Sıradaki tır üçüncü tırın fiyatıdır (12 Aralık'taki 80.000 LGC'lik ikinci tırın yerini aldı).
+- **Tesis:** bekleyen tır rampada durur, tırı olmayan rampada forklift çalışmaz. Görüntüdür, süre ve kazanç değişmez.
+- **Yayından önce sırada:** mini oyunlar (günde en çok 40 XP), yolculukta telsiz, elini sür ve yol defteri, Tesis yüzeylerinin boyanması, tırın teslim ettiği şehirde kalması.
+- **Arma** başarım ve LGC ile açılır, Altınla satılmaz. Teslimat hızlandırma reklamı yayından sonra.
+- **Özel plakalar** v2.1'de haftalık sıralamayla gelir (Ethem): kendi yazısı 5 Altın, özel tasarım 10 Altın, yazıyı değiştirmek 5 Altın; yalnız görünümdür.
+
 ## Sonraki güncellemeler ve çıkarılanlar
 
 Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Düzenli güncelleme ayrıca oyuncuyu tutmanın kendisi: her ay yeni bir şey gelmesi geri dönüş sebebi.
